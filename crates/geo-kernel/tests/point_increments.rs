@@ -1717,3 +1717,275 @@ fn defined_checks_the_initial_function_fold_and_its_live_row_count() {
         }
     }
 }
+
+#[test]
+fn primed_step_functions_apply_without_adding_derivative_objects() {
+    // Desktop XML evaluation at n=2,1,3. Includes the examples where
+    // treating a prime as a multiplication gives a different result.
+    let mut c = load("n = 2\nA = (n, 4)\nf(x) = n*x\ng(x) = x^3+n*x^2-1\nh(x) = sin(n*x)\np(x) = If(x < 2,x,n*x)\nq(x) = 1/(x - n)\nr(x) = 7\nK = {1,n,3}\nL = {(1,1),(2,1)}\nV = {true,false}\nW = {\"a\",\"b\"}\nU = {x,x^2}").unwrap();
+    let len = c.len();
+    let mut failures = Vec::new();
+    for (stage, n) in [2., 1., 3.].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for (src, want) in [
+            ("f'(5)", [2., 1., 3.]),
+            ("f'(5) + f(1)", [4., 2., 6.]),
+            ("g'(1)", [7., 5., 9.]),
+            ("g'(n)", [20., 5., 45.]),
+            ("g'(1)^2", [49., 25., 81.]),
+            ("g''(1)", [10., 8., 12.]),
+            ("g'''(1)", [6.; 3]),
+            ("g''''(n)", [0.; 3]),
+            ("g''(n)", [16., 8., 24.]),
+            ("g''(n)+f'(2)", [18., 9., 27.]),
+            ("h'(0)", [2., 1., 3.]),
+            ("-h''(pi/(2*n))", [4., 1., 9.]),
+            (
+                "h'(n)",
+                [-1.3072872417272239, 0.5403023058681398, -2.7333907856540307],
+            ),
+            ("p'(n)", [2., 1., 3.]),
+            ("q'(2)", [f64::NEG_INFINITY, -1., -1.]),
+            ("g'(A)", [20., 5., 45.]),
+            ("g'(y(A))", [64., 56., 72.]),
+            ("g'((n,4))", [20., 5., 45.]),
+            ("g'(1,n)", [7., 5., 9.]),
+            ("g'(true)", [7., 5., 9.]),
+            ("f’(5)", [2., 1., 3.]),
+            ("g'(Element(K, 3))", [39., 33., 45.]),
+            ("g'(Element(K,n))", [20., 5., 45.]),
+            ("g'(f'(n))", [20., 5., 45.]),
+            ("g'(f(n))", [64., 5., 297.]),
+            ("f'(f'(f'(n)))", [2., 1., 3.]),
+            ("g'(g'(1))", [175., 85., 297.]),
+            ("Sum(g'(K))", [66., 43., 99.]),
+            ("Length(g'(K))", [3.; 3]),
+            ("Sum(g'(L))", [27., 21., 33.]),
+            ("Sum(g'(V))", [7., 5., 9.]),
+            ("Sum(r'(K))", [0.; 3]),
+            ("Length(r'(K))", [3.; 3]),
+            ("Sum(g'(Sequence(k,k,1,n)))", [27., 5., 78.]),
+            ("Sum(Sequence(g'(k),k,1,n))", [27., 5., 78.]),
+            ("Sum(Zip(g'(k),k,K))", [66., 43., 99.]),
+            ("If(n>1,g'(2),2)", [20., 2., 24.]),
+            ("IsDefined(f')", [1.; 3]),
+            ("IsDefined(g'(n))", [1.; 3]),
+        ] {
+            let got = point_increment_value(&c, src);
+            let want = want[stage];
+            if !matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)))
+                || !got.is_some_and(|x| x == want || (x - want).abs() <= 1e-9)
+            {
+                failures.push(format!("n={n} {src}: expected {want} got {got:?}"));
+            }
+        }
+    }
+    for src in [
+        "f'[5]",
+        "g′(n)",
+        "(n*x + 1)'(4)",
+        "x(g'(n))",
+        r#"g'("a")"#,
+        "Sum(g'(W))",
+        "Sum(g'(U))",
+        "Length(g'(U))",
+    ] {
+        assert!(
+            matches!(validate_point_increment(&c, src, 2048), Ok(None)),
+            "{src}"
+        );
+    }
+    for src in ["f'", "f'(x)", "f'(x)+1", "x(g')", "g'(K)"] {
+        if !matches!(
+            validate_point_increment(&c, src, 2048),
+            Ok(Some(PointIncrement::ConstantNaN))
+        ) {
+            failures.push(format!("{src}: expected a constant NaN"));
+        }
+    }
+    assert!(point_increment_value(&c, "Sum(g'(Sequence(1,1000000)))").is_none());
+    assert!(!matches!(
+        validate_point_increment(&c, "g''(n)", 2),
+        Ok(Some(_))
+    ));
+    assert_eq!(c.len(), len);
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn the_derivative_in_a_zip_is_built_once_per_evaluation_and_tracks_edits() {
+    let mut c=load("n = 2\nf(x) = n*x\ng(x) = x^3+n*x^2-1\nh(x) = x^5*sin(x)*exp(x)\nL = Sequence(k/8, k, 1, 8)\nV = Sequence(k/48, k, 1, 48)\nK = Sequence(k/16, k, 1, 16)").unwrap();
+    // The pinned Desktop XML reader evaluates both spellings to the
+    // same value at each n. Rebuilding the derivative for every row
+    // used to run out of work only on the Zip form.
+    for (stage, n) in [2., 1., 3.].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for (f, l, values) in [
+            ("f'", "V", [96., 48., 144.]),
+            ("g''", "L", [59., 43., 75.]),
+            ("g'", "K", [51.53125, 34.53125, 68.53125]),
+            ("h'", "L", [26.78961012225485; 3]),
+        ] {
+            for source in [format!("Sum({f}({l}))"), format!("Sum(Zip({f}(k),k,{l}))")] {
+                let before = geo_kernel::expr::work_done();
+                let got = point_increment_value(&c, &source);
+                let used = geo_kernel::expr::work_done() - before;
+                assert!(
+                    got.is_some_and(|x| (x - values[stage]).abs() <= 1e-9),
+                    "{source} n={n}: {got:?}, {used} units"
+                );
+                assert!(used <= 2048, "{source} {used}");
+            }
+        }
+    }
+    let long = format!("h{}(1)", "'".repeat(40));
+    let before = geo_kernel::expr::work_done();
+    assert!(point_increment_value(&c, &long).is_none());
+    assert!(geo_kernel::expr::work_done() - before <= 2049);
+}
+
+#[test]
+fn a_named_primed_object_wins_only_on_an_exact_label_match() {
+    let mut c =
+        load("n = 2\nf(x) = n*x\nf'(x) = x^2+n\ng(x) = x^3-1\ng'(x) = x^2-1\nL = {1,2,3}").unwrap();
+    for (stage, n) in [2., 1., 3.].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for (src, want) in [
+            ("f'(3)", [11., 10., 12.]),
+            ("f’(3)", [2., 1., 3.]),
+            ("f''(3)", [0.; 3]),
+            ("f’’(3)", [0.; 3]),
+            ("Sum(f'(L))", [20., 17., 23.]),
+            ("g'(3)", [8.; 3]),
+            ("g''(2)", [12.; 3]),
+            ("g’(3)", [27.; 3]),
+        ] {
+            assert_eq!(
+                point_increment_value(&c, src),
+                Some(want[stage]),
+                "{src} n={n}"
+            );
+        }
+    }
+}
+
+#[test]
+fn primed_step_functions_keep_intervals_and_distinguish_undefined_from_zero() {
+    // Desktop reads the step from XML with n=2. The conditional switches
+    // to the restricted function at n=1 and back again at n=3.
+    let mut c = load(concat!(
+        "n = 2\nf(x) = n*x^2\ng = Function(f, 1, 3)\nq = If(n>1,f,g)\n",
+        "K = {0,2,4}\nh = DataFunction({0,1,2,3}, {1,n,4,8})\n",
+        "d = Function({0,3,1,n,4,8})",
+    ))
+    .unwrap();
+    let len = c.len();
+    let nan = f64::NAN;
+    for (stage, n) in [2., 1., 3.].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for (src, want) in [
+            ("g'(2)", [8., 4., 12.]),
+            ("g'(0)", [nan; 3]),
+            ("g''(1)", [4., 2., 6.]),
+            ("Sum(g'(K))", [nan; 3]),
+            ("IsDefined(g')", [1.; 3]),
+            ("q'(0)", [0., nan, 0.]),
+            ("q'(2)", [8., 4., 12.]),
+            ("q''(1)", [4., 2., 6.]),
+            ("Sum(q'(K))", [24., nan, 36.]),
+            ("IsDefined(q')", [1.; 3]),
+            ("d(1)", [2., 1., 3.]),
+        ] {
+            let got = point_increment_value(&c, src);
+            let want = want[stage];
+            assert!(
+                got.is_some_and(|x| x == want || (x.is_nan() && want.is_nan())),
+                "{src} n={n}: {got:?}"
+            );
+        }
+        // The sampled function has no symbolic derivative. Another
+        // prime differentiates the constant NaN to a numeric zero, even
+        // outside the sampled interval. The function itself stays undefined.
+        for f in ["h", "d"] {
+            for (expr, want) in [
+                (format!("{f}'(1)"), nan),
+                (format!("{f}''(1)"), 0.),
+                (format!("{f}'''(1)"), 0.),
+                (format!("{f}''(7)"), 0.),
+                (format!("Sum({f}'(K))"), nan),
+                (format!("Sum({f}''(K))"), 0.),
+                (format!("IsDefined({f}')"), 0.),
+                (format!("IsDefined({f}'')"), 0.),
+                (format!("IsDefined({f}''')"), 0.),
+                (format!("IsDefined({f}''(1))"), 1.),
+                (format!("IsDefined({f}'*n)"), 1.),
+                (format!("IsDefined(x({f}'))"), 1.),
+            ] {
+                let got = point_increment_value(&c, &expr);
+                assert!(
+                    got.is_some_and(|x| x == want || (x.is_nan() && want.is_nan())),
+                    "{expr} n={n}: {got:?}"
+                );
+            }
+        }
+        assert_eq!(c.len(), len);
+    }
+}
+
+#[test]
+fn checking_a_derivative_function_and_checking_its_value_are_different() {
+    // Desktop with the fallback CAS checks a function of x differently
+    // from a numeric call. Conditional functions have a fast derivative.
+    let mut c = load(concat!(
+        "n = 2\nf(x) = n*x\ng(x) = x^3+n*x^2-1\nh(x) = sin(n*x)\n",
+        "p(x) = If(x < 2,x,n*x)\nq(x) = 1/(x-n)\ns(x) = If(x<2,sin(n*x),n*x)\n",
+        "u(x) = exp(n*x)\nv(x) = n^x\nw(x) = abs(x-n)\nj = Function(h,1,3)\n",
+        "d = Function({0,3,1,n,4,8})"
+    ))
+    .unwrap();
+    for n in [2., 1., 3.] {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        geo_kernel::expr::without_cas(|| {
+            for (name, expected) in [
+                ("f", 1.),
+                ("g", 1.),
+                ("h", 0.),
+                ("p", 1.),
+                ("q", 0.),
+                ("s", 1.),
+                ("u", 0.),
+                ("v", 0.),
+                ("w", 0.),
+                ("j", 1.),
+                ("d", 0.),
+            ] {
+                for arg in ["", "(x)", "(x+n)", "(2*x)"] {
+                    let src = format!("IsDefined({name}'{arg})");
+                    assert_eq!(
+                        point_increment_value(&c, &src),
+                        Some(expected),
+                        "{src} n={n}"
+                    );
+                }
+                let src = format!("IsDefined({name}'(1))");
+                assert_eq!(
+                    point_increment_value(&c, &src),
+                    // abs(x - n) has its corner at this sample when n = 1.
+                    Some(if name == "d" || (name == "w" && n == 1.) {
+                        0.
+                    } else {
+                        1.
+                    }),
+                    "{src} n={n}"
+                );
+                let src = format!("IsDefined({name}'(x)+1)");
+                assert_eq!(point_increment_value(&c, &src), Some(1.), "{src} n={n}");
+            }
+        });
+        if geo_kernel::giac_backend_active() {
+            for src in ["IsDefined(h')", "IsDefined(p')", "IsDefined(q')"] {
+                assert_eq!(point_increment_value(&c, src), Some(1.), "{src} n={n}");
+            }
+        }
+    }
+}

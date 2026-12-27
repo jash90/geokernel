@@ -26,6 +26,7 @@ impl parse::Parser<'_> {
         let function = |i| {
             match self.node(i) {
                 Node::FunctionObject(_)
+                | Node::Call(CallOp::StepDerivative(_), _, 1)
                 | Node::Call(CallOp::FunctionShape, ..)
                 | Node::ListOp(
                     ListOp::Element(Some(Kind::Function))
@@ -128,12 +129,20 @@ impl<const M: bool> super::eval::Ctx<'_, M> {
                 return Some(used > 0 && used <= len && !self.stop(u64::from(used)));
             }
         }
+        if let Node::Call(CallOp::StepDerivative(order), first, 1) = self.node(i) {
+            return self.step_derivative_defined(first, order);
+        }
         if let Some((f, _)) = self.function_shape(i) {
             if self.stop(1) {
                 return None;
             }
             if self.is_list(i) {
                 return Some(self.shape_length(i).is_some());
+            }
+            // The product has a function formula even when a
+            // sampled function cannot supply its own derivative.
+            if matches!(self.node(f), Node::Call(CallOp::StepDerivative(_), _, 1)) {
+                return Some(true);
             }
             return Some(
                 self.function_shape_defined(f)
@@ -571,6 +580,7 @@ pub(super) fn point_list_increment(
                 | CallOp::Percentile
                 | CallOp::Zip
                 | CallOp::FunctionShape
+                | CallOp::StepDerivative(_)
                 | CallOp::Fold
                 | CallOp::SumFold,
                 _,

@@ -2680,6 +2680,73 @@ fn geogebra_reloads_point_list_increments_after_deletion() {
     }
 }
 
+const STEP_PRIMES: &str = r#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="f" exp="f(x) = n*x" type="function"/><element type="function" label="f"/>
+<expression label="f&apos;" exp="f&apos;(x) = x^2+n" type="function"/><element type="function" label="f&apos;"/>
+<expression label="h" exp="h(x) = DataFunction[{0,1,2,3}, {1,2,4,8},x]" type="function"/><element type="function" label="h"/>
+<element type="point" label="P"><coords x="0" y="1" z="1"/><incrementY val="f’(3)"/></element>
+<element type="point" label="Q"><coords x="1" y="1" z="1"/><incrementY val="f&apos;(3)"/></element>
+<element type="point" label="R"><coords x="2" y="2" z="1"/><incrementY val="h(n / 2)"/></element>
+<element type="point" label="S"><coords x="3" y="3" z="1"/><incrementY val="f&apos;&apos;(1)"/></element>
+<element type="point" label="T"><coords x="4" y="3" z="1"/><incrementY val="Length[&quot;f’&quot;] + f’(3)"/></element>
+</construction></geogebra>"#;
+
+#[test]
+fn the_xml_writer_normalizes_primes_in_point_steps_only_outside_text() {
+    fn steps(w: &Workbench) -> [f64; 5] {
+        let c = w.construction();
+        ["P", "Q", "R", "S", "T"].map(|name| {
+            let id = c.id(name).unwrap();
+            let src = w.file_tag(id, "incrementY", "val").unwrap();
+            c.vertical_increment(id, src).unwrap()
+        })
+    }
+    // A named f' takes precedence over differentiation only with
+    // the same apostrophe. Desktop writes a straight prime either
+    // way. h retains the sampled cells from the saved DataFunction.
+    let mut wb = review_workbench(STEP_PRIMES.as_bytes());
+    assert_eq!(wb.file_import_losses(), (0, 0));
+    assert_eq!(steps(&wb), [2., 11., 2., 0., 4.]);
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    assert_eq!(steps(&wb), [1., 10., 1.5, 0., 3.]);
+    assert!(wb.set_number(n, 3.));
+    assert_eq!(steps(&wb), [3., 12., 3., 0., 5.]);
+    let bytes = wb.export_ggb(None).unwrap();
+    assert_eq!(steps(&wb), [3., 12., 3., 0., 5.]);
+    let reopened = review_workbench(&bytes);
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    assert_eq!(steps(&reopened), [12., 12., 3., 0., 14.]);
+    let id = reopened.construction().id("T").unwrap();
+    assert_eq!(
+        reopened.file_tag(id, "incrementY", "val"),
+        Some(r#"Length["f’"] + f'(3)"#)
+    );
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_the_saved_prime_as_the_named_function_in_a_point_step() {
+    let mut wb = review_workbench(STEP_PRIMES.as_bytes());
+    let initial = wb.export_ggb(None).unwrap();
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    assert!(wb.set_number(n, 3.));
+    let bytes = wb.export_ggb(None).unwrap();
+    let (before, after) = review_oracle(&initial, &bytes);
+    assert_eq!(before["reported"], json!([]));
+    assert_eq!(after["reported"], json!([]));
+    assert_eq!(
+        before["pointIncrements"],
+        json!({"P":11.,"Q":11.,"R":2.,"S":0.,"T":13.})
+    );
+    assert_eq!(
+        after["pointIncrements"],
+        json!({"P":12.,"Q":12.,"R":3.,"S":0.,"T":14.})
+    );
+}
+
 const STEP_BRANCHES: &str = r#"<geogebra format="5.0"><construction>
 <expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
 <expression label="K" exp="{1,2,3}"/><element type="list" label="K"/>

@@ -567,6 +567,10 @@ pub(crate) enum CallOp {
     /// operands suffice for Length and IsDefined. A function result is
     /// never a number and cannot itself supply a step.
     FunctionShape,
+    /// An application of a primed function in a saved vertical
+    /// increment. The first item names its original function. A
+    /// second item applies that derivative to a number or a list.
+    StepDerivative(u32),
 }
 
 /// The commands that read a list.

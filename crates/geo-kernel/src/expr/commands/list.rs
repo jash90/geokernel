@@ -833,6 +833,13 @@ pub(crate) fn call_type(
         }),
         CallOp::Lambda => Ty::Function,
         CallOp::LocalApply => Ty::Num(0),
+        CallOp::StepDerivative(_) if len == 1 => Ty::Function,
+        CallOp::StepDerivative(_) => match tys[(first + 1) as usize] {
+            Ty::Num(_) | Ty::Bool | Ty::Vec => Ty::Num(0),
+            Ty::List(Elem::Num | Elem::Bool | Elem::Vec | Elem::Empty) => Ty::List(Elem::Num),
+            Ty::List(Elem::List) => Ty::List(Elem::List),
+            _ => return Err("a derivative needs a number, a point or a list of them".into()),
+        },
         CallOp::FunctionShape => match (tys[first as usize], tys[(first + 1) as usize]) {
             (Ty::List(_), _)
             | (_, Ty::List(Elem::Num | Elem::Bool | Elem::List | Elem::Function | Elem::Empty)) => {
@@ -918,6 +925,7 @@ pub(crate) fn call_value<const M: bool>(
         CallOp::IndexOf => Val::N(ctx.index_of(first, len)),
         CallOp::ElementOf => Val::N(crate::expr::element_of::value(ctx, first, len)),
         CallOp::LocalApply => ctx.local_apply(first, len),
+        CallOp::StepDerivative(order) if len == 2 => Val::N(ctx.step_derivative(first, order)?),
         CallOp::Percentile => Val::N(ctx.percentile(first, len).unwrap_or(f64::NAN)),
         CallOp::Fold => ctx.fold(first, len, true),
         CallOp::SumFold => ctx.fold(first, len, false),
@@ -3139,6 +3147,7 @@ impl<const M: bool> Ctx<'_, M> {
     pub(crate) fn call_list(&self, op: CallOp, first: u32, len: u32) -> Option<(u32, u32)> {
         let lists = self.lists?;
         match op {
+            CallOp::StepDerivative(order) if len == 2 => self.step_derivative_list(first, order),
             CallOp::Fold => self.fold_lists(first, len, Bin::Mul),
             CallOp::SumFold => self.fold_lists(first, len, Bin::Add),
             CallOp::Take => {

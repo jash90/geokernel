@@ -3008,7 +3008,10 @@ fn rule_derivative_for(
     order: u32,
     parameter: Option<u32>,
 ) -> Option<Parsed> {
-    let budget = Budget::new();
+    // A style expression can have less work left than a standalone
+    // calculus command. Share its deadline through every rule pass.
+    let mut budget = Budget::new();
+    budget.end = budget.end.min(expr::work_deadline());
     let mut parsed: Option<Parsed> = None;
     for _ in 0..order {
         let pass;
@@ -3023,8 +3026,7 @@ fn rule_derivative_for(
         // charging that keeps a huge order (the rules build a new tree per
         // pass) inside the work budget, and past it the derivative is
         // undefined
-        expr::charge(8 * source.nodes.len() as u64);
-        if budget.over() {
+        if !expr::reserve_work(8 * source.nodes.len() as u64) || budget.over() {
             return None;
         }
         let mut b = Builder::function(source);
@@ -3124,8 +3126,10 @@ fn differentiate_node(c: &Construction, b: &mut Builder, i: u32, depth: u32) -> 
                 let body = expr::evaluatable::tree(c, f, arg, |node| b.push(node));
                 return differentiate_node(c, b, body, depth + 1);
             };
-            expr::charge(entry.nodes.len() as u64);
-            if entry.nodes.len() > MAX_RULE_NODES || stop_derivative(b, depth) {
+            if entry.nodes.len() > MAX_RULE_NODES
+                || !expr::reserve_work(entry.nodes.len() as u64)
+                || stop_derivative(b, depth)
+            {
                 b.exhausted = true;
                 return i;
             }

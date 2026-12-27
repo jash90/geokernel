@@ -103,6 +103,10 @@ pub(super) fn independent_coordinates<const M: bool>(ctx: &Ctx<'_, M>, root: u32
 impl<const M: bool> Ctx<'_, M> {
     pub(crate) fn is_defined_argument(&self, arg: u32, function: bool) -> Option<bool> {
         if function {
+            if let Node::Call(crate::expr::CallOp::StepDerivative(order), first, 2) = self.node(arg)
+            {
+                return self.step_derivative_defined(first, order);
+            }
             let meter = self
                 .meter
                 .is_none()

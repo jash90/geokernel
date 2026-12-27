@@ -1867,6 +1867,40 @@ impl Parser<'_> {
     /// A name: a constant, the variable `x`, an object, a built-in function
     /// or a command (`Parser.functionOrCommand`, `FunctionParser`).
     fn name(&mut self, text: &str, call: bool) -> Result<u32, String> {
+        if self.point_increment && text.ends_with(['\'', '’']) && self.lookup(text).is_none() {
+            let base = text.trim_end_matches(['\'', '’']);
+            let order = text[base.len()..].chars().count() as u32;
+            if let Some(id) = self
+                .lookup(base)
+                .filter(|&id| self.c.kind(id) == Kind::Function)
+            {
+                if call
+                    && self
+                        .toks
+                        .get(self.pos)
+                        .is_some_and(|tok| self.src.as_bytes()[tok.start] == b'[')
+                {
+                    return Err(format!("unknown command `{text}`"));
+                }
+                self.read(id, true);
+                let f = self.push(Node::FunctionObject(id));
+                if !call {
+                    let first = self.call_run(&[f]);
+                    return Ok(self.push(Node::Call(
+                        super::CallOp::StepDerivative(order),
+                        first,
+                        1,
+                    )));
+                }
+                let arg = match self.arguments()?[..] {
+                    [a] => a,
+                    [x, y] => self.push(Node::Tuple(x, y)),
+                    _ => return Err("a primed function needs a single argument or a pair".into()),
+                };
+                let first = self.call_run(&[f, arg]);
+                return Ok(self.push(Node::Call(super::CallOp::StepDerivative(order), first, 2)));
+            }
+        }
         if self.point_increment && call {
             if self.locals.is_empty()
                 && matches!(

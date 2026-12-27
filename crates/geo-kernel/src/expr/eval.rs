@@ -298,6 +298,10 @@ const MAX_OBJECTS: usize = 32;
 /// documentation), the elements built so far, and where its work ends.
 pub(super) struct Lists {
     pub(super) calls: RefCell<Option<Box<super::FunctionCalls>>>,
+    /// Only for a saved point step. The same immutable function can
+    /// be applied on every row of a Zip or a Sequence. A new read
+    /// starts with an empty map, including after a parameter edit.
+    step_derivatives: RefCell<std::collections::BTreeMap<(Id, u32), std::rc::Rc<Entry>>>,
     arena: RefCell<Vec<Slot>>,
     /// The list objects read in place (`AlgoDependentList` and the commands
     /// read a list object without copying it): the elements of the `k`th
@@ -325,6 +329,7 @@ impl Lists {
         arena.clear();
         Lists {
             arena: RefCell::new(arena),
+            step_derivatives: RefCell::default(),
             calls: RefCell::new(None),
             objects: RefCell::new(([Id(0); MAX_OBJECTS], 0)),
             built: Cell::new(0),
@@ -828,6 +833,12 @@ pub(super) struct Ctx<'a, const M: bool> {
     /// were then; what these trees may add to a recursion at run time is
     /// bounded by as much again.
     pub(super) budget: u32,
+}
+
+#[derive(Clone, Copy)]
+enum ListFunction<'a> {
+    Tree(&'a Entry),
+    Sample(Id),
 }
 
 impl<'a, const M: bool> Ctx<'a, M> {
@@ -3590,21 +3601,174 @@ impl<const M: bool> Ctx<'_, M> {
         }
     }
 
+    fn step_derivative_source(&self, first: u32) -> Option<(Id, bool)> {
+        use crate::algo::calculus::CalculusDef;
+        let Node::Item(obj) = self.node(first) else {
+            return None;
+        };
+        let Node::FunctionObject(id) = self.node(obj) else {
+            return None;
+        };
+        let sampled = matches!(
+            self.c.def(id),
+            crate::Def::Calculus(CalculusDef::Data { .. } | CalculusDef::Freehand { .. })
+        );
+        Some((id, sampled))
+    }
+
+    /// A prime as a function uses the symbolic path except for
+    /// conditionals. At a numeric argument it uses the fast rules.
+    pub(super) fn step_derivative_defined(&self, first: u32, order: u32) -> Option<bool> {
+        let (id, sampled) = self.step_derivative_source(first)?;
+        if sampled {
+            return Some(false);
+        }
+        let Some(entry) = self.application_entry(id) else {
+            return Some(false);
+        };
+        let available = matches!(entry.nodes[entry.root as usize], Node::If(..))
+            || self.step_symbolic_available(entry)?;
+        Some(available && self.step_derivative_entry(first, order).is_some())
+    }
+
+    /// Check if the symbolic operation is available without starting a
+    /// CAS session from a style read. The kernel-only backend expands
+    /// polynomials within the work left in this expression.
+    pub(super) fn step_symbolic_available(&self, entry: &Entry) -> Option<bool> {
+        if super::has_cas() {
+            return Some(true);
+        }
+        let meter = self.meter.or(self.lists)?;
+        if !meter.charge(entry.nodes.len() as u64) {
+            return None;
+        }
+        let mut b = super::equation::Builder::function(entry);
+        let limit = meter.remaining_work();
+        b.limit_expansion(limit);
+        let polynomial = b.expand(self.c, entry.root).is_ok();
+        if !meter.charge(limit - b.expansion_left()) || b.expansion_spent() {
+            meter.give_up();
+            return None;
+        }
+        Some(polynomial)
+    }
+
+    /// Build each order of the fast derivative once for this read,
+    /// without creating helper objects or asking the CAS. The source,
+    /// result and each later application share the enclosing meter.
+    fn step_derivative_entry(&self, first: u32, order: u32) -> Option<std::rc::Rc<Entry>> {
+        let (id, sampled) = self.step_derivative_source(first)?;
+        let meter = self.meter.or(self.lists)?;
+        if let Some(tree) = meter.step_derivatives.borrow().get(&(id, order)) {
+            return Some(tree.clone());
+        }
+        if sampled {
+            // DataFunction and Function(list) have no differentiable
+            // formula. Their first derivative evaluates to NaN. A
+            // further prime differentiates that constant to zero.
+            if !meter.charge(u64::from(order)) {
+                return None;
+            }
+            let value = if order == 1 { f64::NAN } else { 0.0 };
+            let parsed = super::reparse(
+                self.c,
+                crate::Kind::Function,
+                &[Node::Num(value)],
+                &[super::Lit::default()],
+                0,
+            )?;
+            let tree = std::rc::Rc::new(super::function_entry(self.c, parsed));
+            meter
+                .step_derivatives
+                .borrow_mut()
+                .insert((id, order), tree.clone());
+            return Some(tree);
+        }
+        let source = self.application_entry(id)?;
+        let mut current = None;
+        for offset in 1..=order {
+            if let Some(tree) = meter.step_derivatives.borrow().get(&(id, offset)) {
+                if !meter.charge(1) {
+                    return None;
+                }
+                current = Some(tree.clone());
+                continue;
+            }
+            let entry = current.as_deref().unwrap_or(source);
+            if !meter.charge(entry.nodes.len() as u64) {
+                return None;
+            }
+            let Some(parsed) = crate::algo::calculus::derivative_tree(self.c, entry, 1, false)
+            else {
+                // In particular a refused reservation inside a rule
+                // pass must not become a successful NaN increment.
+                meter.give_up();
+                return None;
+            };
+            if !meter.charge(parsed.nodes.len() as u64) {
+                return None;
+            }
+            let tree = std::rc::Rc::new(super::function_entry(self.c, parsed));
+            meter
+                .step_derivatives
+                .borrow_mut()
+                .insert((id, offset), tree.clone());
+            current = Some(tree);
+        }
+        current
+    }
+
+    pub(super) fn step_derivative(&self, first: u32, order: u32) -> Option<f64> {
+        let e = self.step_derivative_entry(first, order)?;
+        let Node::Item(a) = self.node(first + 1) else {
+            return None;
+        };
+        let env = Env::Value(self.argument_number(a));
+        let inner = Ctx::<M> {
+            meter: self.meter,
+            budget: self.enter(&e)?,
+            ..Ctx::new(self.c, &e, &env)
+        };
+        Some(inner.fast(e.root))
+    }
+
+    pub(super) fn step_derivative_list(&self, first: u32, order: u32) -> Option<(u32, u32)> {
+        let e = self.step_derivative_entry(first, order)?;
+        self.map_application(
+            ListFunction::Tree(&e),
+            self.list_for_arithmetic(first + 1)?,
+            super::MAX_DEPTH,
+        )
+    }
+
     /// Function application to a list maps over each row. A point
     /// contributes its first coordinate, as in a scalar call. Keep
     /// the work meter and depth of the enclosing expression.
-    fn list_apply(&self, f: Id, (s, n): (u32, u32), depth: u32) -> Option<(u32, u32)> {
+    fn list_apply(&self, f: Id, run: (u32, u32), depth: u32) -> Option<(u32, u32)> {
+        self.map_application(
+            self.application_entry(f)
+                .map_or(ListFunction::Sample(f), ListFunction::Tree),
+            run,
+            depth,
+        )
+    }
+
+    fn map_application(
+        &self,
+        function: ListFunction<'_>,
+        (s, n): (u32, u32),
+        depth: u32,
+    ) -> Option<(u32, u32)> {
         let depth = depth.checked_sub(1)?;
         let lists = self.lists?;
         if !lists.charge(u64::from(n)) {
             return None;
         }
         let start = lists.reserve(n)?;
-        let entry = self.application_entry(f);
         for k in 0..n {
             let item = lists.read(self.c, s + k);
             if let Some(row) = item.run() {
-                let (at, count) = self.list_apply(f, row, depth)?;
+                let (at, count) = self.map_application(function, row, depth)?;
                 lists.set(start + k, Slot::list(at, count));
                 continue;
             }
@@ -3613,23 +3777,26 @@ impl<const M: bool> Ctx<'_, M> {
                 Val::B(b, _) => bool_number(b),
                 _ => return None,
             };
-            let value = if let Some(e) = entry {
-                let env: Env<'_, M> = Env::Value(x);
-                let inner = Ctx {
-                    meter: self.meter,
-                    budget: self.enter(e)?,
-                    ..Ctx::new(self.c, e, &env)
-                };
-                if e.root_ty() == Ty::Bool {
-                    let Val::B(b, _) = inner.full(e.root).val else {
-                        return None;
+            let value = match function {
+                ListFunction::Tree(e) => {
+                    let env: Env<'_, M> = Env::Value(x);
+                    let inner = Ctx {
+                        meter: self.meter,
+                        budget: self.enter(e)?,
+                        ..Ctx::new(self.c, e, &env)
                     };
-                    Slot::boolean(b)
-                } else {
-                    Slot::number(inner.fast(e.root))
+                    if e.root_ty() == Ty::Bool {
+                        let Val::B(b, _) = inner.full(e.root).val else {
+                            return None;
+                        };
+                        Slot::boolean(b)
+                    } else {
+                        Slot::number(inner.fast(e.root))
+                    }
                 }
-            } else {
-                Slot::number(self.sample_application(f, || x).unwrap_or(f64::NAN))
+                ListFunction::Sample(f) => {
+                    Slot::number(self.sample_application(f, || x).unwrap_or(f64::NAN))
+                }
             };
             lists.set(start + k, value);
         }
