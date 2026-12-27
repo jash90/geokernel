@@ -1134,7 +1134,7 @@ impl Workbench {
             {
                 presentation
                     .rebuilt_values
-                    .insert(id, copy.stored_value(other));
+                    .insert(id, export::RebuiltValue::read(&copy, other));
             }
         }
         Ok(())
@@ -3117,6 +3117,11 @@ mod presentation_tests {
         }
         wb.run_line("h = Derivative(f)").unwrap();
         wb.run_line("a = h(2)").unwrap();
+        if geo_kernel::giac_backend_active() {
+            wb.run_line("c = Circle((0, 0), a)").unwrap();
+            wb.run_line("d: x^2 + a y^2 = 9").unwrap();
+            wb.run_line("s = Semicircle((0, 0), (a, 0))").unwrap();
+        }
         let data = wb.export_ggb(None).unwrap();
         let file = xml(&data);
         let mut next = Workbench::default();
@@ -3128,7 +3133,18 @@ mod presentation_tests {
                     c.value(c.id("a").unwrap()),
                     geo_kernel::Value::Number(expected)
                 );
+                let matrix = c.conic(c.id("c").unwrap()).unwrap().matrix;
+                assert_eq!(matrix[2], -expected * expected);
+                let matrix = c.conic(c.id("d").unwrap()).unwrap().matrix;
+                assert_eq!(matrix[1] / matrix[0], expected);
+                let matrix = c.arc(c.id("s").unwrap()).unwrap().conic.matrix;
+                assert_eq!(matrix[4] / matrix[0], -expected / 2.);
             }
+            let damaged = file.replacen(r#"A2="-4""#, r#"A2="-25""#, 1);
+            assert_ne!(file, damaged);
+            assert!(next
+                .load_for_export(damaged.as_bytes(), "altered-matrix.xml")
+                .is_err());
             let at = file.find(r#"<element type="numeric" label="a""#).unwrap();
             let changed = format!(
                 "{}{}",
@@ -3150,6 +3166,57 @@ mod presentation_tests {
                 assert_eq!(again.matches(op).count(), 1);
                 assert_eq!(again.matches(&op.replace("n x", "m x")).count(), 1);
             }
+        }
+    }
+
+    #[test]
+    fn rebound_conics_save_the_rebuilt_matrix_or_none() {
+        if !geo_kernel::giac_backend_active() {
+            return;
+        }
+        fn element<'a>(file: &'a str, label: &str) -> &'a str {
+            let tag = format!(r#"<element type="conic" label="{label}""#);
+            let rest = &file[file.find(&tag).unwrap()..];
+            &rest[..rest.find("</element>").unwrap()]
+        }
+        let matrix = |book: &Workbench, label: &str| {
+            let c = book.construction();
+            c.conic(c.id(label).unwrap()).map(|conic| conic.matrix)
+        };
+        let mut wb =
+            Workbench::from_script("n = 2\nf(x) = fractionalPart(n x)\ng = Integral(f)\n").unwrap();
+        for line in [
+            r#"Rename(n, "m")"#,
+            "n = 5",
+            "h = Derivative(f)",
+            "a = h(2)",
+            "u = Circle((0, 0), a - 3)", // radius 2 -> -1
+            "v = Circle((0, 0), 3 - a)", // radius -2 -> 1
+        ] {
+            wb.run_line(line).unwrap();
+        }
+        let data = wb.export_ggb(None).unwrap();
+        let file = xml(&data);
+        let mut next = Workbench::default();
+        next.load_for_export(&data, "undefined-conics.ggb").unwrap();
+
+        assert_eq!(matrix(&wb, "u").unwrap()[2], -4.);
+        assert!(matrix(&wb, "v").is_none());
+        assert!(matrix(&next, "u").is_none());
+        assert_eq!(matrix(&next, "v").unwrap()[2], -1.);
+
+        let (u, v) = (element(&file, "u"), element(&file, "v"));
+        assert!(!u.contains("<matrix"));
+        assert!(v.contains(r#"A2="-1""#));
+
+        let stale = format!(r#"{u}<matrix A0="1" A1="1" A2="-4" A3="0" A4="0" A5="0"/>"#);
+        let altered = v.replacen(r#"A2="-1""#, r#"A2="-4""#, 1);
+        for (from, to) in [(u, stale), (v, altered)] {
+            let damaged = file.replacen(from, &to, 1);
+            assert_ne!(file, damaged);
+            assert!(next
+                .load_for_export(damaged.as_bytes(), "altered-conic.xml")
+                .is_err());
         }
     }
 

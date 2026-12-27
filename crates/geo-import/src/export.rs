@@ -67,11 +67,32 @@ impl Default for View {
     }
 }
 
+/// The reader's coordinates and conic matrix come from the same
+/// construction. A missing matrix after replay must stay absent.
+#[derive(Clone, Copy)]
+pub struct RebuiltValue {
+    value: geo_kernel::Value,
+    matrix: Option<[f64; 6]>,
+}
+
+impl RebuiltValue {
+    pub fn read(c: &Construction, id: Id) -> Self {
+        Self {
+            value: c.stored_value(id),
+            matrix: c
+                .arc(id)
+                .map(|arc| arc.conic)
+                .or_else(|| c.conic(id))
+                .map(|conic| conic.matrix),
+        }
+    }
+}
+
 /// Presentation data kept outside the kernel by the document.
 #[derive(Default)]
 pub struct Presentation<'a> {
     /// Cached values of readers whose inputs are rebuilt during loading.
-    pub rebuilt_values: BTreeMap<Id, geo_kernel::Value>,
+    pub rebuilt_values: BTreeMap<Id, RebuiltValue>,
     pub view: View,
     pub settings: Settings,
     pub cas_rows: Vec<crate::SavedCasRow>,
