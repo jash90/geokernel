@@ -114,6 +114,49 @@ fn show_hide_takes_the_sides_of_a_polygon_along() {
 }
 
 #[test]
+fn the_shortcut_uses_current_visibility_and_places_controls_in_selection_order() {
+    let mut app = app("A = (0,0)\nt = true\nu = false\nn = 2\nbox = BoxPlot(1,1,{1,2,3})");
+    app.wb.toggle_visible(id(&app, "A"));
+    select(&mut app, &["box", "A", "n", "t", "u"]);
+    let flags = |app: &App| ["box", "A", "n", "t", "u"].map(|name| app.wb.show_flag(id(app, name)));
+    let before = app.wb.undo_depth().0;
+    app.toggle_selection_visible();
+    assert_eq!(flags(&app), [false, true, true, true, true]);
+    let c = app.wb.construction();
+    assert_eq!(c.slider_interval(id(&app, "n")), Some((-5., 5.)));
+    assert_eq!(c.checkbox_style(id(&app, "t")).position, Some([5, 5]));
+    assert_eq!(c.checkbox_style(id(&app, "u")).position, Some([5, 35]));
+    assert_eq!(app.wb.undo_depth().0, before + 1);
+    app.toggle_selection_visible();
+    assert_eq!(flags(&app), [true, false, false, false, false]);
+    assert!(app.wb.undo() && app.wb.undo());
+    assert_eq!(app.wb.construction().slider_interval(id(&app, "n")), None);
+}
+
+#[test]
+fn show_hide_does_not_invert_the_flags_of_non_drawable_or_conditional_objects_twice() {
+    let mut app = app("B = (1,1)\nC = (2,1)\nn = 2\nU = (0/0,0)\nL = {1,2,3}");
+    for line in [
+        "SetConditionToShowObject(B,n>1)",
+        "SetConditionToShowObject(C,n<1)",
+    ] {
+        app.wb.run_input_line(line).unwrap();
+    }
+    select(&mut app, &["B", "C", "U", "L"]);
+    for _ in 0..2 {
+        app.toggle_selection_visible();
+        let state = ["B", "C", "U", "L"].map(|name| {
+            let x = id(&app, name);
+            (app.wb.show_flag(x), app.wb.is_euclidian_visible(x))
+        });
+        assert_eq!(
+            state,
+            [(false, true), (true, false), (true, false), (true, false)]
+        );
+    }
+}
+
+#[test]
 fn labels_are_toggled_in_one_step() {
     let mut app = app(TRIANGLE);
     let shown = |app: &App, label: &str| {
