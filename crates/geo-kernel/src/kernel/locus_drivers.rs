@@ -102,16 +102,30 @@ impl Construction {
                 .and_then(|id| self.circle_on_locus(id))
             {
                 points.insert(center, reader.center);
-                centers.insert(center.0);
+                centers.insert(center);
             }
         }
         self.apply_locus_places(&BTreeMap::new(), &points);
         if !centers.is_empty() {
             // Compute each centre after its locus. The path of a later
             // centre can itself have changed when the first point moved.
-            let dirty = self.dirty_loci(centers);
+            let dirty = self.locus_place_updates(centers);
             self.resample_loci(dirty);
         }
+    }
+
+    /// A locus can sample a point without a direct dependency edge.
+    /// Both passes of a file read must update those samples as well.
+    fn locus_place_updates(&mut self, changed: impl IntoIterator<Item = Id>) -> DirtySet {
+        let changed: Vec<_> = changed.into_iter().collect();
+        let below = self.everything_below(changed.iter().copied());
+        let mut dirty = self.dirty_loci(changed.into_iter().map(|id| id.0));
+        for id in below {
+            if self.sampled_point(id.0).is_some() {
+                dirty.insert(self.evaluation_rank(id));
+            }
+        }
+        dirty
     }
 
     /// Apply all the places in dependency order. A later moving point
@@ -124,13 +138,7 @@ impl Construction {
         if places.is_empty() && points.is_empty() {
             return;
         }
-        let mut dirty = self.dirty_loci(places.keys().chain(points.keys()).map(|id| id.0));
-        // A locus can sample a point without a direct dependency edge.
-        for &(owner, _) in &self.loci {
-            if self.sampled_point(owner).is_some() {
-                dirty.insert(self.evaluation_rank(Id(owner)));
-            }
-        }
+        let dirty = self.locus_place_updates(places.keys().chain(points.keys()).copied());
         let prepare = &mut |c: &mut Self, i, dirty: &mut DirtySet| {
             let id = Id(i);
             let state = places.get(&id).copied().or_else(|| {
@@ -393,7 +401,16 @@ impl Construction {
         edited: &[&str],
     ) {
         let (placed, placed_before) = (self.placed_locus_drivers(), old.placed_locus_drivers());
-        if placed.is_empty() && placed_before.is_empty() {
+        // A file read can have changed a free point even after the
+        // locus that moved its centre was deleted.
+        if placed.is_empty()
+            && placed_before.is_empty()
+            && (self.loci.is_empty()
+                || !self
+                    .paths
+                    .iter()
+                    .any(|&(i, _)| self.circle_on_locus(Id(i)).is_some()))
+        {
             return;
         }
         // The next frame would sample the loci with the points moved.
@@ -575,7 +592,11 @@ impl<'a> Carry<'a> {
     fn kept_state(&self, c: &Construction, i: usize) -> Option<(PathDef, PathDef, PathState)> {
         let mut drivers = self.drivers.iter();
         let below = drivers.any(|driver| driver.below.contains(&Id(i)));
-        let was = self.origins[i].filter(|_| below && !self.edited[i])?;
+        let was = self.origins[i].filter(|_| !self.edited[i])?;
+        if !below && (c.circle_on_locus(Id(i)).is_none() || self.old.circle_on_locus(was).is_none())
+        {
+            return None;
+        }
         if self.drivers.iter().any(|driver| driver.id.0 == i) {
             return None;
         }

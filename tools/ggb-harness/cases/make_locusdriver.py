@@ -328,10 +328,35 @@ for point in ("Point(d)", "PointIn(d)"):
                  "k = Circle(T, 1)", "K = Point(k)", "v = x(K)"]
     case("circles", chain, [delete("Z"), undo, redo, undo, reload_ggb])
 
+# Deleting a locus leaves a second one whose sampled point reads P.
+two = driver(LOCUS, "0.0004") + [pt("J", 0, 0), "k = 1", "j = Circle(J, 1)", "S = Point(j)",
+        "Q = Point(f, 0.9996)", "V = (x(Q) + 1, y(Q))", "R = S + (x(P), k)"]
+for changes in ([], [run("N = Locus(V, Q)"), setn("k", 2), run("O = Locus(V, Q)")]):
+    case("kept", two, [make, update, run("M = Locus(R, S)")] + changes +
+         [delete("Z"), undo, redo, delete("L"), delete("W"), reload_ggb])
+
+# With the locus gone, a later edit must keep the place read by undo.
+for point in ("Point", "PointIn"):
+    for named in (False, True):
+        free = [run("d = Circle(P, 1)"), run(f"H = {point}(d)")] if named else [
+            run(f"H = {point}(Circle(P, 1))")]
+        case("kept", two, [make, delete("L")] + free +
+             [delete("Z"), undo, run("M = Locus(V, Q)"), delete("W"), reload_ggb])
+        case("kept", two, free + [delete("Z"), undo, delete("W"), reload_ggb])
+
+# A free point is placed on a temporary circle during the read. A
+# second locus must not retain samples from that temporary projection.
+for point in ("Point", "PointIn"):
+    for moved in ([], [make, update]):
+        case("kept", two + [f"H = {point}(Circle(P, 1))"],
+             moved + [run("M = Locus(R, S)"), run("N = Locus(V, Q)"), setn("k", 2),
+                      run("O = Locus(V, Q)"), delete("Z"), undo, redo,
+                      delete("L" if moved else "W"), reload_ggb])
+
 # After an undo a deleted label can be live again.
 for entry in cases.cases:
     actions = [step["action"] for step in entry["steps"]]
-    if entry["id"].startswith(("locusdriver-readpath-", "locusdriver-circles-")) and "delete" in actions and "undo" in actions:
+    if entry["id"].startswith(("locusdriver-readpath-", "locusdriver-circles-", "locusdriver-kept-")) and "delete" in actions and "undo" in actions:
         entry["track_live_labels"] = True
 
 cases.write()
