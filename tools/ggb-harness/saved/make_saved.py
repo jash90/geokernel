@@ -904,7 +904,7 @@ case("export-limits", [], [load_xml(
     '<file name="/org/geogebra/common/icons/svg/web/toolIcons/mode_point.svg"/></element>'
     '<element type="textfield" label="field"><show object="true" label="true"/>'
     '<file name="/org/geogebra/common/icons/svg/web/matDesignIcons/fontawesome/copy.svg"/></element>'
-)])
+)], typed_snapshot=True)
 
 # The first asset stays in the archive for the image tool to insert separately.
 case("export-raster-budget", ["bars = BarChart({2, 3, 4}, {2, 3, 4})"], [

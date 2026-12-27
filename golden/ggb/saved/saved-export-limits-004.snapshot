@@ -3,7 +3,7 @@
   "id": "saved-export-limits-004",
   "script": [],
   "objects": {
-    "b": { "type": "Button", "defined": true },
-    "field": { "type": "TextField", "defined": true }
+    "b": { "type": "button", "defined": true },
+    "field": { "type": "input_box", "defined": true, "text": "" }
   }
 }
