@@ -2117,9 +2117,12 @@ pub(crate) fn forget_decimal(c: &mut Construction, id: Id) -> bool {
     c.exprs.free.get_mut(id.0).and_then(Option::take).is_some() || fraction
 }
 
+/// `GeoElement.isIndependent`: made of constants, by no command.
 pub(crate) fn independent_definition(c: &Construction, def: Def) -> bool {
     match def {
-        Def::Expr(d) => entry(c, d).inputs.is_empty(),
+        Def::Expr(d) => inline::is_constant(c, d),
+        Def::Equation(d) => equation::parents(c, d).is_empty(),
+        Def::ImplicitCurve(index) => equation::implicit::parents(c, index).is_empty(),
         _ => def.is_free(),
     }
 }
@@ -3538,6 +3541,30 @@ pub(crate) fn portable_tool_function(c: &Construction, id: Id) -> Option<Entry> 
         entry.variable = Some(Variable::Named(variables.into()));
     }
     Some(entry)
+}
+
+/// A written list holds references to its geometric items. A locus can
+/// move one of them without updating the expressions or the list's readers.
+pub(crate) fn refresh_list_members(
+    c: &mut Construction,
+    id: Id,
+    changed: &std::collections::BTreeMap<Id, Value>,
+) {
+    let Def::Expr(d) = c.def(id) else { return };
+    let e = &mut c.exprs.entries[d.index as usize];
+    let mut dirty = false;
+    for slot in &mut e.items {
+        let Some(&value) = slot.object_id().and_then(|id| changed.get(&id)) else {
+            continue;
+        };
+        if !slot.value.identical(&value) {
+            slot.value = value;
+            dirty = true;
+        }
+    }
+    if dirty {
+        e.list_value_revision = new_list_value_revision();
+    }
 }
 
 pub(crate) fn list_value_revision(c: &Construction, id: Id) -> Option<u64> {

@@ -809,7 +809,7 @@ impl Workbench {
             (kept(before), kept(after))
         };
         let gesture = self.gesture.take();
-        let restored = self.restore_accepted(log, false, Some(styles), None, |_, c, _| {
+        let restored = self.restore_accepted(log, false, Some(styles), &[], None, |_, c, _| {
             pictures.check(c, &names)
         });
         if let (Err(_), Some(fresh)) = (&restored, unnamed) {
@@ -834,6 +834,7 @@ impl Workbench {
             .filter_map(|(label, order)| Some((names.get(label)?.clone(), *order)))
             .collect();
         self.construction.restore_tangent_order(&tangents, true);
+        self.construction.restore_locus_drivers();
         for label in &overwritten {
             std::sync::Arc::make_mut(&mut self.label_presentation)
                 .offsets

@@ -6,6 +6,7 @@ use super::{Construction, Def, Id};
 use crate::algo::measure::MeasureDef;
 use crate::algo::point::{parse_view_corner, PointDef};
 use crate::algo::vector::VectorDef;
+use crate::kernel::tangent_pairs::Names;
 
 /// The window of the second view while it is shown, and the loci that are
 /// not in the first view only.
@@ -111,6 +112,20 @@ impl Construction {
             self.second_view.loci.insert(id.0, shown);
         }
         self.update_sampled();
+    }
+
+    /// The loci are sampled in the windows of `old`.
+    pub(crate) fn carry_sampling_views_from(&mut self, old: &Construction, names: &Names) {
+        for &(owner, _) in &self.loci {
+            let was = self.counterpart(owner, old, names);
+            if let Some(&shown) = was.and_then(|was| old.second_view.loci.get(&was.0)) {
+                self.second_view.loci.insert(owner, shown);
+            }
+        }
+        self.set_second_view(old.second_view());
+        if let Some([xmin, xmax, ymin, ymax, xscale, yscale]) = old.locus_view {
+            self.set_locus_view(xmin, xmax, ymin, ymax, xscale, yscale);
+        }
     }
 
     /// Where the locus is shown, and the window of the second view; `None`

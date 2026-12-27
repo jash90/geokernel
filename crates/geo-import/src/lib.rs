@@ -98,6 +98,8 @@ pub use trace::SpreadsheetTrace;
 pub struct Imported {
     /// Lines of the script language, in construction order.
     pub script: Vec<String>,
+    /// Original coordinates for free points on circles with a centre on a locus.
+    pub locus_readers: Vec<geo_kernel::kernel::LocusReader>,
     pub cas_rows: Vec<SavedCasRow>,
     pub cas_visible: Option<bool>,
     /// The perspective of the file.

@@ -1678,6 +1678,109 @@ pub fn parse_file(text: &str, source: &str) -> Result<File, String> {
     Ok(file)
 }
 
+/// The earlier snapshot whose full set of labels an undo restores.
+/// A script can allocate new labels when run again.
+fn restored_snapshot(steps: &[Step], i: usize, scripted: bool) -> Option<usize> {
+    let previous = i.checked_sub(2)?;
+    match (&steps[i - 1], &steps[i]) {
+        (Step::Undo, Step::Redo) | (Step::Redo, Step::Undo) if !scripted => Some(previous),
+        (Step::Redefine { .. }, Step::Undo) => Some(previous),
+        (Step::Delete { .. } | Step::Undo, Step::Undo) => {
+            let count = steps[..=i]
+                .iter()
+                .rev()
+                .take_while(|s| **s == Step::Undo)
+                .count();
+            let before = i.checked_sub(2 * count)?;
+            steps[before + 1..=before + count]
+                .iter()
+                .all(|s| matches!(s, Step::Delete { .. }))
+                .then_some(before)
+        }
+        _ => None,
+    }
+}
+
+/// Reading a four-output Tangent seeds the contact points from the saved
+/// lines. A pole can move back onto an arc, or two contacts can split at
+/// touching circles. A formerly hidden slot then gets a default line name.
+/// No earlier label can disappear, even on a scripted step.
+fn restored_contacts(case: &Case, previous: usize, i: usize) -> bool {
+    let before = &case.snapshots[previous];
+    let after = &case.snapshots[i];
+    if before.len() >= after.len() || !before.keys().all(|key| after.contains_key(key)) {
+        return false;
+    }
+    let added = after.len() - before.len();
+    let line_names = "fghijklmnpqrstabcde";
+    let mut defaults = line_names
+        .chars()
+        .map(|name| name.to_string())
+        .filter(|name| !before.contains_key(name));
+    for _ in 0..added {
+        if !defaults.next().is_some_and(|name| {
+            after
+                .get(&name)
+                .is_some_and(|obj| obj.kind == Kind::Line && obj.data.is_some())
+        }) {
+            return false;
+        }
+    }
+    let commands = case.steps[..=previous]
+        .iter()
+        .filter_map(|step| match step {
+            Step::Run {
+                line,
+                reported: false,
+            }
+            | Step::Add { line } => Some(line),
+            _ => None,
+        });
+    case.script.iter().chain(commands).any(|line| {
+        let Some((label, "Tangent", args)) = command_args(line) else {
+            return false;
+        };
+        if args.len() != 2
+            || !args.iter().all(|arg| {
+                before.get(*arg).is_some_and(|obj| {
+                    matches!(
+                        obj.kind,
+                        Kind::Circle | Kind::Conic | Kind::Sector | Kind::Arc
+                    )
+                })
+            })
+        {
+            return false;
+        }
+        let named = before
+            .iter()
+            .filter(|(name, obj)| {
+                obj.kind == Kind::Line && (*name == label || indexed_prefix(name) == Some(label))
+            })
+            .count();
+        // Default names from an earlier read already occupy slots.
+        let earlier = before
+            .iter()
+            .filter(|(name, obj)| {
+                obj.kind == Kind::Line
+                    && name.len() == 1
+                    && line_names.contains(name.as_str())
+                    && *name != label
+                    && !case.snapshots[0].contains_key(*name)
+                    && !case.steps[..=previous].iter().any(|step| {
+                        let line = match step {
+                            Step::Run { line, .. } | Step::Add { line } => line,
+                            _ => return false,
+                        };
+                        line.split_once('=')
+                            .is_some_and(|(lhs, _)| lhs.trim() == *name)
+                    })
+            })
+            .count();
+        named > 0 && named + earlier + added <= 4
+    })
+}
+
 fn validate_case(case: &Case) -> Result<(), String> {
     if case.id.is_empty() {
         return Err("empty id".into());
@@ -1893,6 +1996,7 @@ fn validate_case(case: &Case) -> Result<(), String> {
     if labels.len() + scripting_lines(&case.script) != case.script.len() {
         return Err("script lines must each define a distinct `label = ...`".into());
     }
+    let scripted = runs_scripts(&case.steps);
     let mut previous_keys: Option<BTreeSet<String>> = None;
     let mut boundary_prefixes = BTreeSet::new();
     let mut tangent_prefixes = BTreeSet::new();
@@ -1918,6 +2022,17 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 return Err(format!("snapshot {i} has invalid labels after append"));
             }
             boundary_prefixes.insert(label_prefix(label));
+            previous_keys = Some(keys);
+            continue;
+        }
+        if let Some(previous) = restored_snapshot(&case.steps, i, scripted) {
+            if !case.snapshots[previous].keys().eq(snap.keys())
+                && !restored_contacts(case, previous, i)
+            {
+                return Err(format!(
+                    "snapshot {i} does not restore the labels of snapshot {previous}"
+                ));
+            }
             previous_keys = Some(keys);
             continue;
         }
@@ -2087,13 +2202,28 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 }
                 previous_keys = Some(keys);
             }
-            // A script makes, deletes and renames objects as it likes.
+            // The harness can track every live label, including an object
+            // brought back by undo after a deletion. Every restored label
+            // must match the complete set from the earlier snapshot.
+            Some(_)
+                if i >= 2
+                    && matches!(
+                        (&case.steps[i - 1], &case.steps[i]),
+                        (Step::Delete { .. } | Step::Redo, Step::Undo) | (Step::Undo, Step::Redo)
+                    )
+                    && case.snapshots[i - 2].keys().eq(snap.keys()) =>
+            {
+                previous_keys = Some(keys);
+            }
+            // A script makes, deletes and renames objects as it likes, and a
+            // polygon with a new definition loses its sides.
             Some(_)
                 if matches!(
                     &case.steps[i],
                     Step::Click { .. }
                         | Step::DragEnd { .. }
                         | Step::Run { .. }
+                        | Step::Redefine { .. }
                         | Step::Animate { .. }
                         | Step::Undo
                         | Step::Redo
@@ -2103,6 +2233,12 @@ fn validate_case(case: &Case) -> Result<(), String> {
                         | Step::SetNumber { .. }
                         | Step::OutlyingIntersections { .. }
                 ) && runs_scripts(&case.steps) =>
+            {
+                previous_keys = Some(keys);
+            }
+            Some(previous)
+                if matches!(&case.steps[i], Step::Redefine { line }
+                    if replaced_tangent(&case.script, line, previous, &keys)) =>
             {
                 previous_keys = Some(keys);
             }
@@ -2118,6 +2254,13 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 {
                     return Err(format!("snapshot {i} has invalid labels after deletion"));
                 }
+                previous_keys = Some(keys);
+            }
+            Some(_)
+                if i > 0
+                    && matches!(case.steps[i], Step::ReloadGgb | Step::Reload)
+                    && restored_contacts(case, i - 1, i) =>
+            {
                 previous_keys = Some(keys);
             }
             Some(previous) if *previous != keys => {
@@ -2144,6 +2287,53 @@ fn validate_case(case: &Case) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Replacing one tangent by a line deletes the other output of the
+/// command together with the objects that read that output.
+fn replaced_tangent(
+    script: &[String],
+    line: &str,
+    before: &BTreeSet<String>,
+    after: &BTreeSet<String>,
+) -> bool {
+    let Some(lhs) = geo_kernel::script::assignment_label(line) else {
+        return false;
+    };
+    let Some((prefix, n)) = lhs.split_once('_') else {
+        return false;
+    };
+    let (kept, removed) = match n {
+        "1" | "{1}" => (1, 2),
+        "2" | "{2}" => (2, 1),
+        _ => return false,
+    };
+    let sibling = format!("{prefix}_{{{removed}}}");
+    if !after.contains(&format!("{prefix}_{{{kept}}}"))
+        || !before.contains(&sibling)
+        || !script.iter().any(
+            |source| matches!(command_args(source), Some((label, "Tangent", _)) if label == prefix),
+        )
+    {
+        return false;
+    }
+    let short = format!("{prefix}_{removed}");
+    let mut expected = before.clone();
+    expected.remove(&sibling);
+    let mut lost = BTreeSet::from([short.as_str(), sibling.as_str()]);
+    for source in script {
+        if let Some((label, rhs)) = source.split_once('=') {
+            // Search nested expressions too, respecting quoted strings,
+            // comments and variables bound by a command.
+            let without_lost =
+                geo_kernel::bound::rename_words(rhs, &|name| lost.contains(name).then_some(""));
+            if without_lost != rhs {
+                expected.remove(label.trim());
+                lost.insert(label.trim());
+            }
+        }
+    }
+    *after == expected
 }
 
 /// The part of a label before its first `_`, which GeoGebra numbers when a
@@ -3706,6 +3896,83 @@ mod tests {
         assert!(check_keys_(&set(&["P", "c", "s_{1}"]), &set(&["P", "c", "t"])).is_err());
         // Both labels are present, so nothing was replaced.
         assert!(check_keys_(&set(&["P", "c", "c_{1}"]), &set(&["P", "c"])).is_err());
+    }
+
+    #[test]
+    fn a_restored_snapshot_must_bring_back_every_deleted_label() {
+        let mut case = parse_file(GOOD, "t").unwrap().cases.pop().unwrap();
+        case.steps.extend([
+            Step::Delete {
+                label: "A".to_string(),
+            },
+            Step::Undo,
+            Step::Redo,
+            Step::Undo,
+        ]);
+        let full = case.snapshots[0].clone();
+        case.snapshots
+            .extend([BTreeMap::new(), full.clone(), BTreeMap::new(), full.clone()]);
+        validate_case(&case).unwrap();
+        for index in [2, 3, 4] {
+            let mut broken = case.clone();
+            broken.snapshots[index].clear();
+            if index == 3 {
+                broken.snapshots[index] = full.clone();
+            }
+            assert!(validate_case(&broken).is_err());
+        }
+        case.snapshots[4].insert("X".into(), full["A"].clone());
+        assert!(validate_case(&case).is_err());
+    }
+
+    #[test]
+    fn only_a_newly_named_contact_can_extend_a_restored_group() {
+        let saved = include_str!("../../../golden/expressionargs/touching.json");
+        let file = parse_file(saved, "touching").unwrap();
+        let case = &file.cases[2];
+        assert!(restored_contacts(case, 2, 4));
+        for other in ["Q", "h", "t_{4}"] {
+            let mut wrong = case.clone();
+            let line = wrong.snapshots[4].remove("f").unwrap();
+            wrong.snapshots[4].insert(other.into(), line);
+            assert!(validate_case(&wrong).is_err());
+        }
+        let mut missing = case.clone();
+        missing.snapshots[4].remove("Z");
+        assert!(validate_case(&missing).is_err());
+        let mut extra = case.clone();
+        let line = extra.snapshots[4]["f"].clone();
+        extra.snapshots[4].insert("g".into(), line);
+        assert!(validate_case(&extra).is_err());
+        let mut wrong_kind = case.clone();
+        let point = wrong_kind.snapshots[4]["A"].clone();
+        wrong_kind.snapshots[4].insert("f".into(), point);
+        assert!(validate_case(&wrong_kind).is_err());
+    }
+
+    #[test]
+    fn replacing_a_tangent_drops_exactly_its_sibling_and_the_siblings_readers() {
+        let script = [
+            "g = Tangent(P, c)",
+            "R = Reflect(Q, g_1)",
+            "S = Reflect(Q, Element({g_2}, 1))",
+            "T = Midpoint(Q, S)",
+            "U = \"g_2\"",
+        ]
+        .map(str::to_string);
+        let before = BTreeSet::from(["g_{1}", "g_{2}", "R", "S", "T", "U"].map(str::to_string));
+        let good = BTreeSet::from(["g_{1}", "R", "U"].map(str::to_string));
+        let accepts = |after: &BTreeSet<String>| {
+            replaced_tangent(&script, "g_1 = Line(O, Q)", &before, after)
+        };
+        assert!(accepts(&good));
+        for label in &before {
+            let mut wrong = good.clone();
+            if !wrong.remove(label) {
+                wrong.insert(label.clone());
+            }
+            assert!(!accepts(&wrong));
+        }
     }
 
     #[test]

@@ -35,7 +35,11 @@ const REASONS: [(&str, &str); 5] = [
 
 /// What the document of `script` loses when it is saved and opened again, and
 /// the first reason. `None` for a script that the port does not run.
-fn losses(name: &str, script: &str) -> Option<(String, String)> {
+fn losses(
+    name: &str,
+    script: &str,
+    read: Option<&BTreeMap<&str, &Expected>>,
+) -> Option<(String, String)> {
     let wb = Workbench::from_script(script).ok()?;
     let bytes = match wb.export_ggb(None) {
         Ok(bytes) => bytes,
@@ -60,11 +64,24 @@ fn losses(name: &str, script: &str) -> Option<(String, String)> {
             Some(_) => {}
         }
     }
-    lost.extend(
-        new.keys()
-            .filter(|label| !old.contains_key(*label))
-            .map(|label| format!("+{label}")),
-    );
+    // A reference reload can name a previously hidden contact.
+    // Still require every original label, and check any new ones in
+    // both directions against the reference for this exact script.
+    for (&label, &id) in new.iter().filter(|(label, _)| !old.contains_key(**label)) {
+        if !read.is_some_and(|snap| {
+            snap.get(label)
+                .is_some_and(|obj| compare_construction_object(obj, after, id).is_ok())
+        }) {
+            lost.push(format!("+{label}"));
+        }
+    }
+    if let Some(read) = read {
+        for label in read.keys() {
+            if old.contains_key(*label) || !new.contains_key(*label) {
+                lost.push(format!("-{label}"));
+            }
+        }
+    }
     let skipped = geo_import::import(&bytes).ok()?.skipped;
     let why = skipped
         .first()
@@ -76,6 +93,21 @@ fn losses(name: &str, script: &str) -> Option<(String, String)> {
 #[test]
 fn golden_scripts_keep_their_objects_when_saved_and_opened_again() {
     let cases = load_all(&repo_root()).unwrap();
+    let contacts: BTreeMap<_, _> = cases
+        .iter()
+        .filter(|c| {
+            c.steps.get(1) == Some(&Step::ReloadGgb)
+                && c.script.iter().any(|line| line.contains("= Tangent("))
+        })
+        .map(|c| {
+            let added = c.snapshots[1]
+                .iter()
+                .filter(|(label, _)| !c.snapshots[0].contains_key(*label))
+                .map(|(label, object)| (label.as_str(), object))
+                .collect::<BTreeMap<_, _>>();
+            (&c.script, added)
+        })
+        .collect();
     let next = AtomicUsize::new(0);
     let found = Mutex::new(BTreeMap::new());
     let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(6));
@@ -83,7 +115,13 @@ fn golden_scripts_keep_their_objects_when_saved_and_opened_again() {
         for _ in 0..workers {
             scope.spawn(|| {
                 while let Some(case) = cases.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let run = || losses(&case.id, &case.script.join("\n"));
+                    let run = || {
+                        losses(
+                            &case.id,
+                            &case.script.join("\n"),
+                            contacts.get(&case.script),
+                        )
+                    };
                     let lost = if case.id.contains("-nocas-") {
                         geo_kernel::expr::without_cas(run)
                     } else {

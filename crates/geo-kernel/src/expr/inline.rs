@@ -276,6 +276,7 @@ fn is_command(node: &Node) -> bool {
         | Node::Polar(..)
         | Node::List(..)
         | Node::Item(_)
+        | Node::SystemFunction(..)
         | Node::BetaIncomplete { .. }
         | Node::FnName(_) => false,
         // These read an object, so their tree is no constant anyway.
@@ -317,7 +318,6 @@ fn is_command(node: &Node) -> bool {
         | Node::VertexForm(_)
         | Node::Iteration { .. }
         | Node::PolynomialPart(..)
-        | Node::SystemFunction(..)
         | Node::Inverse(_)
         | Node::Dilate(..)
         | Node::Transform(..)

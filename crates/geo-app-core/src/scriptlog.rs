@@ -995,7 +995,7 @@ fn construct(c: &mut Construction, line: &str) -> Result<Option<Id>, String> {
         return Err("an object definition contains a null character".into());
     }
     let Some((label, rhs)) = line.split_once('=') else {
-        return geo_kernel::script::exec(c, line);
+        return geo_kernel::script::exec_in_journal(c, line);
     };
     let inline_radius = || {
         let args = rhs.trim().strip_prefix("Circle(")?.strip_suffix(')')?;
@@ -1008,7 +1008,7 @@ fn construct(c: &mut Construction, line: &str) -> Result<Option<Id>, String> {
         ))
     };
     let Some((center, cmd, operands)) = inline_radius() else {
-        return geo_kernel::script::exec(c, line);
+        return geo_kernel::script::exec_in_journal(c, line);
     };
     let object = |name: &str| {
         c.id(name.trim())
@@ -1028,7 +1028,8 @@ fn construct(c: &mut Construction, line: &str) -> Result<Option<Id>, String> {
     let helper = format!("\0radius:{label}");
     let checkpoint = c.checkpoint();
     c.add(&helper, def).map_err(|e| e.to_string())?;
-    let result = geo_kernel::script::exec(c, &format!("{label} = Circle({center}, {helper})"));
+    let result =
+        geo_kernel::script::exec_in_journal(c, &format!("{label} = Circle({center}, {helper})"));
     if result.is_err() {
         c.rollback(checkpoint).map_err(|e| e.to_string())?;
     }
@@ -1264,6 +1265,9 @@ impl Log {
 
     pub(crate) fn record_saved_property(&mut self, property: Property) {
         let replace = match (&property, self.ops.last()) {
+            (Property::CommonTangents { label, .. }, Some(Op::SavedProperty(previous))) => {
+                matches!(previous.as_ref(), Property::CommonTangents { label: old, .. } if old == label)
+            }
             (Property::Appearance { label, .. }, Some(Op::SavedProperty(previous))) => {
                 matches!(previous.as_ref(), Property::Appearance { label: old, .. } if old == label)
             }

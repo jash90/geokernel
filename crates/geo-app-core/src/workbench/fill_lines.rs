@@ -75,6 +75,10 @@ impl Workbench {
                 return Err(format!("cannot remove `{label}`"));
             }
         }
+        let written = planned.iter();
+        let edited: Vec<_> = written
+            .map(|write| (String::new(), write.label.clone()))
+            .collect();
         let (mut scratch, _) = next.rebuild()?;
         geo_kernel::spreadsheet::take_fill_writes();
         scratch.take_hidden_requests();
@@ -119,7 +123,7 @@ impl Workbench {
         }
         let group = self.begin_event_group();
         let before = self.state(snapshot);
-        if let Err(error) = self.restore_state(next, false, Some(styles)) {
+        if let Err(error) = self.restore_renamed(next, false, Some(styles), &edited, None) {
             self.abandon_group(group);
             return Err(error);
         }

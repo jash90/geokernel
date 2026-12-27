@@ -113,3 +113,29 @@ fn a_locus_keeps_its_tangent_when_moves_of_the_slider_are_merged() {
     assert!(w.delete(w.construction().id("Z").unwrap()));
     assert_eq!(points(&w), live);
 }
+
+/// A new locus moves its point to another place. When a later line of the same
+/// input fails, the locus goes and the point is where it was.
+#[test]
+fn a_failed_line_puts_the_moving_point_back() {
+    let mut w = Workbench::from_script(
+        "A = (1, 1)\nB = (4, 2)\nr = 1\nf = Hyperbola(A, B, r)\nP = Point(f, 0.0004)\n\
+         X = (x(P) + 1, y(P))\n",
+    )
+    .unwrap();
+    let place = |w: &Workbench| w.construction().value(w.construction().id("P").unwrap());
+    let fail_after = |w: &mut Workbench, line: &str| {
+        let lines = [line.to_owned(), "C = Foo(".to_owned()];
+        assert!(w.exec_lines(&lines, false).is_err());
+    };
+    let at_parameter = place(&w);
+    fail_after(&mut w, "L = Locus(X, P)");
+    assert_eq!(place(&w), at_parameter);
+    w.run_line("L = Locus(X, P)").unwrap();
+    let moved = place(&w);
+    assert_ne!(moved, at_parameter);
+    for line in ["C = (3, 3)", "M = Locus(X, P)", "r = 0.75"] {
+        fail_after(&mut w, line);
+        assert_eq!(place(&w), moved, "{line}");
+    }
+}

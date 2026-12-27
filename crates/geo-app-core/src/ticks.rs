@@ -65,10 +65,10 @@ pub fn multiples(min: f64, max: f64, step: f64) -> std::ops::Range<i64> {
     let first = (min / step).ceil() as i64;
     let last = (max / step).floor() as i64;
     // Guard against absurd counts if the caller passes a tiny step.
-    if last - first > 10_000 {
+    if last.saturating_sub(first) > 10_000 {
         return 0..0;
     }
-    first..last + 1
+    first..last.saturating_add(1)
 }
 
 /// Caption of the tick `index * step`: as many decimals as the step needs (so
@@ -152,6 +152,9 @@ mod tests {
     #[test]
     fn multiples_cover_the_range_exactly() {
         assert_eq!(multiples(-2.5, 3.2, 1.0), -2..4);
+        // Where the indices leave `i64` there is nothing to draw.
+        assert!(multiples(1e270, 2e270, 1.0).is_empty());
+        assert!(multiples(-1e270, 1e270, 1.0).is_empty());
         assert_eq!(multiples(0.1, 0.9, 1.0).count(), 0);
         assert_eq!(multiples(f64::NAN, 1.0, 1.0).count(), 0);
         assert_eq!(multiples(0.0, 1e12, 1e-3).count(), 0);

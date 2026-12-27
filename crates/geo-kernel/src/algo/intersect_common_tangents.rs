@@ -107,14 +107,15 @@ impl CommonTangentDef {
         self,
         c: &Construction,
         lines: [[f64; 3]; 4],
-    ) -> (CommonTangentState, Option<Value>) {
+    ) -> (CommonTangentState, [Value; 4]) {
         let fresh = Self {
             saved: None,
             ..self
         };
-        let (mut state, value) = fresh.create(c);
+        let mut state = CommonTangentState::default();
+        state.contacts(c, fresh, true);
         let Some(a) = conic(c, self.first) else {
-            return (state, value);
+            return (state, [Value::Undefined; 4]);
         };
         let poles = lines.map(|[x, y, z]| {
             if ![x, y, z].iter().all(|v| v.is_finite()) {
@@ -126,8 +127,10 @@ impl CommonTangentDef {
             }
         });
         state.intersection.init_from_poles(poles);
-        let value = state.update(c, fresh);
-        (state, value)
+        let values = state
+            .contacts(c, fresh, false)
+            .map(|contact| contact.map_or(Value::Undefined, |p| p.0));
+        (state, values)
     }
 
     pub(crate) fn create(self, c: &Construction) -> (CommonTangentState, Option<Value>) {
@@ -140,8 +143,11 @@ impl CommonTangentDef {
         if let Some(saved) = self.saved {
             state.intersection.restore_slots(saved);
         }
-        let contact = state.polar(c, self, self.saved.is_none());
-        (state, contact)
+        let contacts = state.contacts(c, self, self.saved.is_none());
+        (
+            state,
+            contacts.get(usize::from(self.which)).copied().flatten(),
+        )
     }
 
     pub(crate) fn value(self, c: &Construction) -> Option<Value> {
@@ -166,17 +172,54 @@ pub(crate) struct CommonTangentState {
     visible: Option<SavedSlots>,
 }
 
+/// In-memory rollback has to keep both the last visible lines and
+/// the permutation that will be used on the next change of an operand.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct SavedContact {
+    pub line: Value,
+    current: SavedSlots,
+    visible: Option<SavedSlots>,
+}
+
+impl SavedContact {
+    pub(crate) fn restore(self, c: &Construction, mut def: CommonTangentDef) -> CommonTangentState {
+        def.saved = Some(self.current);
+        let mut state = def.create(c).0;
+        // Creation computed the current contacts but must not advance
+        // a pending assignment to the next drag's fixed permutation.
+        state.intersection.restore_slots(self.current);
+        state.visible = self.visible;
+        state
+    }
+}
+
 impl CommonTangentState {
-    pub(crate) fn update(&mut self, c: &Construction, def: CommonTangentDef) -> Option<Value> {
-        self.polar(c, def, false).map(|(line, _)| line)
+    pub(crate) fn same_history(&self, other: &Self) -> bool {
+        self.first == other.first
+            && self.visible == other.visible
+            && self.intersection.same_history(&other.intersection)
     }
 
-    fn polar(
+    pub(crate) fn save(&self, line: Value) -> SavedContact {
+        SavedContact {
+            line,
+            current: self.intersection.saved_slots(),
+            visible: self.visible,
+        }
+    }
+
+    pub(crate) fn update(&mut self, c: &Construction, def: CommonTangentDef) -> Option<Value> {
+        self.contacts(c, def, false)
+            .get(usize::from(def.which))?
+            .map(|(line, _)| line)
+    }
+
+    fn contacts(
         &mut self,
         c: &Construction,
         def: CommonTangentDef,
         initialize: bool,
-    ) -> Option<Contact> {
+    ) -> [Option<Contact>; 4] {
         self.visible = None;
         let Some((a, b, auxiliary)) = conic(c, def.first).and_then(|a| {
             let b = conic(c, def.second)?;
@@ -184,7 +227,7 @@ impl CommonTangentState {
         }) else {
             self.first = None;
             self.intersection.undefined();
-            return None;
+            return [None; 4];
         };
         let part = c.arc(def.first);
         let path = ContactPath {
@@ -219,7 +262,7 @@ impl CommonTangentState {
             self.intersection
                 .update(&auxiliary, &a, parts, false, on_path);
         }
-        *assign_slots(&a, &b, points).get(usize::from(def.which))?
+        assign_slots(&a, &b, points)
     }
 }
 

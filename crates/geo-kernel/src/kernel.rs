@@ -45,6 +45,10 @@ mod equation_redefinition_tests;
 pub mod image;
 #[path = "algo/locus.rs"]
 pub mod locus;
+#[cfg(test)]
+mod locus_driver_tests;
+mod locus_drivers;
+pub use locus_drivers::LocusReader;
 pub mod output_labels;
 mod parsed_inputs;
 mod protocol;
@@ -70,7 +74,7 @@ use crate::algo::conic::ConicDef;
 use crate::algo::conic_nd::{ConicData, ConicType};
 use crate::algo::conic_parts::ConicPartDef;
 use crate::algo::general_conic::GeneralConicDef;
-use crate::algo::intersect::common_tangents::CommonTangentState;
+use crate::algo::intersect::common_tangents::{CommonTangentState, SavedContact};
 use crate::algo::intersect::{
     boundary::BoundaryDef,
     line_conic_state::{LineConicDef, LineConicState},
@@ -1143,7 +1147,12 @@ enum Propagation<'a> {
     Reload,
     RecordProtocol(&'a mut BTreeMap<usize, ProtocolRecord>),
     RestoreProtocol(&'a [usize]),
+    /// `Live`, with a call before each object that tells whether this has
+    /// already set it.
+    Prepared(PrepareObject<'a>),
 }
+
+type PrepareObject<'a> = &'a mut dyn FnMut(&mut Construction, usize, &mut DirtySet) -> bool;
 
 type CircleRecord = (f64, f64, f64);
 
@@ -1204,7 +1213,7 @@ enum SavedOrder {
     Conics(PairDef),
     /// The first line of a pair of tangents.
     Tangents(Value),
-    CommonTangent(Value),
+    CommonTangent(SavedContact),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -3335,17 +3344,7 @@ impl Construction {
             self.paths.pop();
         }
         self.list_paths.discard_since(at.len);
-        while let Some(&(owner, driver, state)) = self.list_paths.placements.last() {
-            if owner.0 < at.len {
-                break;
-            }
-            self.list_paths.placements.pop();
-            if let Some(slot) = self.path_slot(driver.0) {
-                self.paths[slot].1 = state;
-                self.values[driver.0] =
-                    self.store_point_coordinates(driver.0, PathDef::value(&state));
-            }
-        }
+        self.take_back_locus_drivers(at.len);
         self.circle_records.truncate(
             self.circle_records
                 .partition_point(|&(owner, _)| owner < at.len),
@@ -3915,6 +3914,7 @@ impl Construction {
             self.parsed_inputs.insert(id, inputs);
         }
         self.values[id.0] = self.store_point_coordinates(id.0, value);
+        self.list_paths.mark_seen(id.0);
         if let Some(locus) = locus {
             self.update_locus(id.0, |_| locus);
         }
@@ -4670,16 +4670,16 @@ impl Construction {
                 value
             }
             Def::Locus(d) => {
-                let ordered_driver = match d {
+                let driver = match d {
                     LocusDef::Path { mover, .. } => self
-                        .register_locus_list_path(mover, id)
+                        .register_locus_path(mover, id)
                         .map(|path| (path, mover)),
                     _ => None,
                 };
                 self.forget_locus_copy(id);
                 let data = locus::record(self, d, id);
-                if let Some((path, mover)) = ordered_driver {
-                    self.reproject_locus_list_driver(path, mover, id);
+                if let Some((path, mover)) = driver {
+                    self.reproject_locus_driver(path, mover, id);
                 }
                 self.store_locus(id, data)
             }
@@ -5201,6 +5201,11 @@ impl Construction {
             }
         }
         // The points that stayed where they were run their cascade too.
+        for &(id, ..) in points {
+            if self.enqueue_below_moved_drivers(id, &mut dirty) {
+                first = first.min(self.evaluation_rank(id));
+            }
+        }
         let cascade = self.enqueue_armed_distributions(&unchanged, None, &mut dirty, &mut first);
         let recomputed = self.propagate_dirty(dirty, first);
         if cascade {
@@ -5572,25 +5577,34 @@ impl Construction {
     /// taking cost a few bit operations, which matters when a point has tens
     /// of thousands of children.
     pub(crate) fn propagate(&mut self, start: Id) -> usize {
+        self.propagate_outputs(&[start])
+    }
+
+    /// The outputs of one algorithm become visible together. A reader
+    /// that uses several of them must still run just once.
+    fn propagate_outputs(&mut self, starts: &[Id]) -> usize {
+        if starts.is_empty() {
+            return 0;
+        }
         // Taken out so that `compute` can borrow `self`. If `compute` panics
         // the set is lost, and `fit` gives a clean one on the next update.
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.defs.len());
         let mut transient = DirtySet::default();
-        let clamped_slider =
-            self.enqueue_updated_children(start, &mut dirty, false, Some(&mut transient));
+        let mut clamped_slider = false;
+        let mut from = self.defs.len();
+        for &start in starts {
+            clamped_slider |=
+                self.enqueue_updated_children(start, &mut dirty, false, Some(&mut transient));
+            self.enqueue_below_moved_drivers(start, &mut dirty);
+            from = from.min(self.evaluation_rank(start));
+        }
         let transient_count = if transient.len != 0 {
             self.propagate_dirty_with(transient, 0, Propagation::SliderTransient)
         } else {
             0
         };
-        let mut from = self.evaluation_rank(start);
-        let cascade = self.enqueue_armed_distributions(
-            std::slice::from_ref(&start),
-            None,
-            &mut dirty,
-            &mut from,
-        );
+        let cascade = self.enqueue_armed_distributions(starts, None, &mut dirty, &mut from);
         let recomputed = self.propagate_dirty(dirty, from);
         if cascade {
             expr::set_distribution_cascade(self, None, None);
@@ -5978,6 +5992,11 @@ impl Construction {
         mut mode: Propagation<'_>,
         within_budget: &mut dyn FnMut() -> bool,
     ) -> Option<usize> {
+        let mut prepare = None;
+        if let Propagation::Prepared(call) = mode {
+            prepare = Some(call);
+            mode = Propagation::Live;
+        }
         let rebuild_records = matches!(
             mode,
             Propagation::Redefinition {
@@ -6031,6 +6050,12 @@ impl Construction {
             {
                 continue;
             }
+            if prepare
+                .as_mut()
+                .is_some_and(|prepare| prepare(self, i, &mut dirty))
+            {
+                continue;
+            }
             let mut def = self.defs[i];
             if self.function_values.contains_key(&Id(i)) && expr::replaces_function_value(self, def)
             {
@@ -6064,6 +6089,7 @@ impl Construction {
                 _ => false,
             };
             recomputed += 1;
+            self.list_paths.mark_seen(i);
             self.forget_symbolic_resolution(Id(i));
             if let Some(children) = self.self_circle_updates.get(&Id(i)) {
                 for &child in children {
@@ -6835,7 +6861,7 @@ impl Construction {
             .chain(
                 self.common_tangents
                     .iter()
-                    .map(|&(i, _)| (i, SavedOrder::CommonTangent(self.values[i]))),
+                    .map(|(i, state)| (*i, SavedOrder::CommonTangent(state.save(self.values[*i])))),
             )
             .collect();
         // Restoring starts at the end, with the objects others depend on.
@@ -6879,6 +6905,10 @@ impl Construction {
                 SavedOrder::CommonTangent(_) => {
                     let owner = self.output_owner(id).unwrap_or(id);
                     if let Some(saved) = common.remove(&owner) {
+                        if !read {
+                            self.rollback_common_tangents(owner, saved);
+                            continue;
+                        }
                         // Only now are the two conics at their restored places.
                         // A slot omitted from the XML starts on its natural line.
                         let mut lines = [[f64::NAN; 3]; 4];
@@ -6891,14 +6921,14 @@ impl Construction {
                                 named.get_or_insert(output);
                             }
                             let at = usize::from(d.which);
-                            let line = saved[at].or_else(|| {
+                            let line = saved[at].map(|contact| contact.line).or_else(|| {
                                 CommonTangentDef::new(d.first, d.second, d.which).value(self)
                             });
                             if let Some(Value::Line { a, b, c }) = line {
                                 lines[at] = [a, b, c];
                             }
                         }
-                        if self.read_common_tangents(id, lines) && read {
+                        if self.read_common_tangents(id, lines) {
                             if let Some(named) = named {
                                 changed_orders.push(
                                     crate::script::saved::Property::CommonTangents {
@@ -7024,36 +7054,63 @@ impl Construction {
         true
     }
 
+    /// Reverting a failed operation does not run the file reader. In
+    /// particular the duplicate inner contact of touching circles stays
+    /// unnamed and retains the permutation reached by the original drag.
+    fn rollback_common_tangents(&mut self, owner: Id, saved: [Option<SavedContact>; 4]) {
+        let mut changed = Vec::new();
+        for output in self.output_slots(owner).unwrap_or_default() {
+            let Def::Lines(LineDef::CommonTangent(d)) = self.def(output) else {
+                continue;
+            };
+            let Some(contact) = saved[usize::from(d.which)] else {
+                continue;
+            };
+            let slot = self.common_tangent_slot(output.0).expect("common tangent");
+            self.common_tangents[slot].1 = contact.restore(self, d);
+            if !self.values[output.0].identical(&contact.line) {
+                self.values[output.0] = contact.line;
+                changed.push(output);
+            }
+        }
+        self.propagate_outputs(&changed);
+    }
+
     pub(crate) fn read_common_tangents(&mut self, id: Id, lines: [[f64; 3]; 4]) -> bool {
         if self.common_tangent_slot(id.0).is_none() {
             return false;
         }
+        let Def::Lines(LineDef::CommonTangent(command)) = self.def(id) else {
+            return false;
+        };
+        let (state, values) = command.read(self, lines);
+        let mut different_order = false;
         // A command restores all its lines together. Set every value
         // before any of their readers run or an empty slot gets a label.
         let mut changed = Vec::new();
         for output in self.output_slots(id).unwrap_or_default() {
             if let Def::Lines(LineDef::CommonTangent(d)) = self.def(output) {
-                let (state, value) = d.read(self, lines);
                 let slot = self.common_tangent_slot(output.0).expect("common tangent");
-                self.common_tangents[slot].1 = state;
-                let value = value.unwrap_or(Value::Undefined);
+                let previous = &mut self.common_tangents[slot].1;
+                // A reload can reset the helper's solver history even
+                // while every visible line and slot remains unchanged.
+                different_order |= !previous.same_history(&state);
+                *previous = state.clone();
+                let value = values[usize::from(d.which)];
                 if !self.values[output.0].identical(&value) {
                     self.values[output.0] = value;
                     changed.push(output);
                 }
             }
         }
-        for &output in &changed {
-            self.publish_output_label(output);
-            self.propagate(output);
-        }
-        !changed.is_empty()
+        self.publish_common_tangents(&changed);
+        different_order || !changed.is_empty()
     }
 
     /// On a journal rebuild a command whose constants changed continues
     /// on the old contact branches. In particular its first intersection
     /// may have appeared only after a drag, before the constants changed.
-    fn carry_common_tangents_from(&mut self, old: &Construction) {
+    fn carry_common_tangents_from(&mut self, old: &Construction, names: &tangent_pairs::Names) {
         for index in 0..self.common_tangents.len() {
             let owner = Id(self.common_tangents[index].0);
             if self.output_owner(owner).is_some() {
@@ -7067,7 +7124,8 @@ impl Construction {
                 if label.starts_with('\0') {
                     return None;
                 }
-                old.id(label).and_then(|id| old.output_slots(id))
+                self.counterpart(id.0, old, names)
+                    .and_then(|id| old.output_slots(id))
             }) else {
                 continue;
             };
@@ -7081,8 +7139,8 @@ impl Construction {
                         return false;
                     };
                     d.which == saved.which
-                        && old.label(saved.first) == self.label(d.first)
-                        && old.label(saved.second) == self.label(d.second)
+                        && self.counterpart(d.first.0, old, names) == Some(saved.first)
+                        && self.counterpart(d.second.0, old, names) == Some(saved.second)
                 }) else {
                     continue;
                 };
@@ -7098,11 +7156,15 @@ impl Construction {
                     changed.push(id);
                 }
             }
-            for output in changed {
-                self.publish_output_label(output);
-                self.propagate(output);
-            }
+            self.publish_common_tangents(&changed);
         }
+    }
+
+    fn publish_common_tangents(&mut self, changed: &[Id]) {
+        for &output in changed {
+            self.publish_output_label(output);
+        }
+        self.propagate_outputs(changed);
     }
 
     fn common_tangent_slot(&self, i: usize) -> Option<usize> {
@@ -7745,25 +7807,38 @@ impl Construction {
         }
     }
 
-    fn reproject_locus_list_driver(&mut self, path: Id, driver: Id, owner: Id) {
-        if let Some(previous) = self.path_state(driver) {
-            let state = self.project_ordered_list_driver(path, previous);
-            self.install_locus_list_driver(driver, owner, state);
+    fn reproject_locus_driver(&mut self, path: Id, driver: Id, owner: Id) {
+        // shortcut: a point stays where the view that traced its curve anew
+        // left it, until that view computes it too
+        let near = self.is_near_parameter(driver);
+        if let Some(previous) = self.path_state(driver).filter(|_| near) {
+            let state = self.project_locus_driver(path, previous);
+            self.install_locus_driver(driver, owner, state);
         }
     }
 
-    fn install_locus_list_driver(&mut self, driver: Id, owner: Id, state: PathState) {
+    fn put_path_state(&mut self, id: Id, slot: usize, state: PathState) {
+        self.paths[slot].1 = state;
+        self.values[id.0] = self.store_point_coordinates(id.0, PathDef::value(&state));
+    }
+
+    fn install_locus_driver(&mut self, driver: Id, owner: Id, state: PathState) {
         let Some(slot) = self.path_slot(driver.0) else {
             return;
         };
         let previous = self.paths[slot].1;
         if state != previous {
+            let len = self.len().max(owner.0 + 1);
+            let paths = &mut self.list_paths;
             if state.coords() != previous.coords() {
-                self.list_paths.place_driver(driver, owner);
+                paths.place_driver(driver, owner);
             }
-            self.list_paths.placements.push((owner, driver, previous));
-            self.paths[slot].1 = state;
-            self.values[driver.0] = self.store_point_coordinates(driver.0, PathDef::value(&state));
+            if paths.seen.len() < len {
+                paths.seen.resize(len, paths.placements.len());
+            }
+            paths.placements.push((owner, driver, previous));
+            self.put_path_state(driver, slot, state);
+            self.refresh_driver_members(driver);
         }
     }
 

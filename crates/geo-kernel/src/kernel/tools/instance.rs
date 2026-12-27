@@ -173,6 +173,8 @@ impl Construction {
             copied.push(id);
         }
         let outputs = expand(&mut local, tool, &copied)?;
+        // `AlgoMacro` computes every algorithm of the tool again.
+        local.restore_locus_drivers();
         Ok((local, ports, outputs))
     }
 
