@@ -530,3 +530,43 @@ fn function_parameters_use_the_view_and_curve_parameters_use_the_full_domain() {
         );
     }
 }
+
+#[test]
+fn anchors_deferred_by_one_budget_do_not_show_the_old_location() {
+    let mut script = String::from("n=2\nM=(3*(n-1),3*(2-n))\nq=Circle(M,1)");
+    for i in 1..=48 {
+        script.push_str(&format!("\nv{i}=(1,2)"));
+    }
+    let mut c = geo_kernel::script::load(&script).unwrap();
+    let mut vs = Vec::new();
+    for i in 1..=48 {
+        let id = c.id(&format!("v{i}")).unwrap();
+        let mut style = c.appearance(id).clone();
+        style
+            .file_tags
+            .insert("startPoint".into(), vec![("exp".into(), "Point(q)".into())]);
+        c.set_appearance(id, style).unwrap();
+        let (x, y) = c.vector_anchor(id).unwrap().unwrap();
+        assert!((x - 2.).abs() < 1e-9 && y.abs() < 1e-9);
+        vs.push(id);
+    }
+    let n = c.id("n").unwrap();
+    geo_kernel::expr::with_evaluation_budget(64, || c.set_number(n, 1.)).unwrap();
+    for &id in &vs {
+        let (x, y) = c.vector_anchor(id).unwrap().unwrap();
+        assert!(
+            (x + 1.).abs() < 1e-9 && (y - 3.).abs() < 1e-9,
+            "{} {x}, {y}",
+            c.label(id)
+        );
+    }
+    c.set_number(n, 3.).unwrap();
+    for id in vs {
+        let (x, y) = c.vector_anchor(id).unwrap().unwrap();
+        assert!(
+            (x - 5.).abs() < 1e-9 && (y + 3.).abs() < 1e-9,
+            "{} {x}, {y}",
+            c.label(id)
+        );
+    }
+}

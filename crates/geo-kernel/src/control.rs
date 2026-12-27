@@ -398,7 +398,7 @@ impl Construction {
                 .or_else(|| attr("label"))
                 .is_some_and(|s| paths.matches(s) && self.id(s).is_none())
             {
-                return Some(match paths.value(self)? {
+                return Some(match paths.value(self, id)? {
                     crate::Value::Point { x, y } => Some([x, y, 1.]),
                     _ => None,
                 });

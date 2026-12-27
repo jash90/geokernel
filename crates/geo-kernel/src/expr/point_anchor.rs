@@ -46,8 +46,15 @@ impl SavedPaths {
         self.source == source
     }
 
-    pub(crate) fn value(&self, c: &Construction) -> Option<Value> {
-        self.follow(c, None)
+    pub(crate) fn value(&self, c: &Construction, owner: Id) -> Option<Value> {
+        // A shared deadline may have interrupted propagation before this
+        // owner. Read from the current carrier and its previous parameter
+        // once. Already updated placements must not run pathChanged again.
+        if c.anchor_paths.pending.contains(&owner) {
+            self.follow(c, Some(&mut Vec::new()))
+        } else {
+            self.follow(c, None)
+        }
     }
 
     fn follow(&self, c: &Construction, next: Option<&mut Vec<Option<PathState>>>) -> Option<Value> {
@@ -116,17 +123,34 @@ impl Placements {
         c: &mut Construction,
         within_budget: &mut dyn FnMut() -> bool,
     ) -> Option<()> {
-        while let Some(owner) = c.anchor_paths.pending.pop_first() {
+        while let Some(&owner) = c.anchor_paths.pending.first() {
             if !within_budget() {
-                c.anchor_paths.pending.insert(owner);
                 return None;
             }
+            let remaining = eval::work_deadline().saturating_sub(super::work_done());
+            if remaining == 0 {
+                break;
+            }
+            let refusals = eval::shared_work_refusals();
             let mut next = Vec::new();
             if let Some(paths) = c.anchor_paths.get(&owner) {
-                if paths.follow(c, Some(&mut next)).is_some() && next.len() == paths.states.len() {
+                let complete =
+                    paths.follow(c, Some(&mut next)).is_some() && next.len() == paths.states.len();
+                // Do not discard this owner or drain the rest of the queue
+                // if the shared budget cut a placement short. Normal parse
+                // failures with a full allowance cannot block later owners.
+                if remaining < MAX_PRESENTATION_WORK
+                    && (!complete
+                        || eval::shared_work_refusals() != refusals
+                        || super::work_done() > eval::work_deadline())
+                {
+                    break;
+                }
+                if complete {
                     c.anchor_paths.owners.get_mut(&owner)?.states = next;
                 }
             }
+            c.anchor_paths.pending.remove(&owner);
         }
         Some(())
     }
