@@ -4314,10 +4314,9 @@ fn curve_coordinates(
             coordinates: [x, y],
             ..
         }) => {
-            let entry = |id: u32| match c.def(gid(id)) {
-                Def::Expr(d) => Some(expr::source_entry(c, d)),
-                _ => None,
-            };
+            // The curve keeps its original coordinate definitions for
+            // XML. Differentiate the same bounded bodies as a named function.
+            let entry = |id: u32| expr::function_object_entry(c, gid(id));
             // a coordinate of a `Curve` command is a number object in
             // GeoGebra: a literal zero among them is not a leaf constant
             Some(Coordinates {

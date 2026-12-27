@@ -443,4 +443,64 @@ for op in ["Sum", "Product"]:
                            [setn(name, 4), *history, setn(name, 5), *history])
                 cases.cases[-1]["track_live_labels"] = True
 
+# Full calls in both coordinates, including the anonymous Curve consumed
+# by a derivative, and in both sides of a two-variable equation.
+for definition, call in [
+    ("F(a,b,c) = a + 2 b + 3 c", "F(t,1,2)"),
+    ("F(a,b,c) = a + n b + 3 c", "F(2,t,n)"),
+    ("F(a,b,c) = a b + c", "F(t,n,t)"),
+    ("F(a,b,c) = a^2 + b c", "F(t,n,t)"),
+    ("F(a,b,c,d) = a + b c + d", "F(t,t,n,1)"),
+    ("G(a,b) = a^2 + b", "G(t,1)"),
+]:
+    for x, y in [(call, "t^2"), ("t", call)]:
+        curve = f"Curve({x}, {y}, t, 0, 1)"
+        for reader in ["v = Derivative(w)", "v = NDerivative(w)", "p = Length(w, 0, 1)",
+                       f"v = Derivative({curve})"]:
+            named = [] if "Curve" in reader else ["w = " + curve]
+            cases.case("callcurves", ["n = 2", definition, *named, reader],
+                       [setn("n", 4), reload, setn("n", 3), *history])
+            cases.cases[-1]["track_live_labels"] = True
+
+for definition, letter, last in [
+    ("F(a,b,c) = a + 2 b + 3 c", "F", ",1"),
+    ("F(a,b,c) = a^2 + b c", "F", ",n"),
+    ("F(a,b,c) = n a + b + c", "F", ",1"),
+    ("F(a,b,c,d) = a + n b + c d", "F", ",n,2"),
+    ("G(a,b) = a^2 + b", "G", ""),
+]:
+    for args, other in [("x,y", "3"), ("y,x", "n"), ("x,1", "y"), ("x,x", "y")]:
+        call = f"{letter}({args}{last})"
+        for relation in [call + " = " + other, other + " = " + call]:
+            cases.case("callequations", ["n = 2", definition, "e: " + relation],
+                       [setn("n", 4), reload, setn("n", 3), *history])
+            cases.cases[-1]["track_live_labels"] = True
+
+# The curve record alone checks the interval. Probe the coordinates of
+# the derivative, including endpoints, and the same calls after a re-read.
+for definition, x, y in [
+    ("F(a,b,c) = a + 2 b + 3 c", "F(t,1,2)", "t^2"),
+    ("F(a,b,c) = a + n b + 3 c", "t", "F(2,t,n)"),
+    ("F(a,b,c) = a b + c", "F(t,n,t)", "F(t,t,n)"),
+    ("F(a,b,c) = a^2 + b c", "F(t,n,t)", "t^2"),
+    ("F(a,b,c,d) = a + b c + d", "F(t,t,n,1)", "t"),
+    ("G(a,b) = a^2 + b", "G(t,1)", "t^2"),
+]:
+    curve = f"Curve({x}, {y}, t, 0, 1)"
+    for op in ["Derivative", "NDerivative"]:
+        for named in [True, False]:
+            source = ["w = " + curve, f"v = {op}(w)"] if named else [f"v = {op}({curve})"]
+            cases.case("curvesamples", ["n = 2", definition, *source, "A = v(0)",
+                       "B = v(0.5)", "C = v(1)"],
+                       [setn("n", 4), reload, setn("n", 3), *history])
+            cases.cases[-1]["track_live_labels"] = True
+
+for definition in ["F(a,b,c) = a + 2 b + 3 c", "F(a,b,c) = a + n b + 3 c"]:
+    for call in ["F(y,x,1)", "F(x,1,y)", "F(F(x,y,0),y,1)", "F(x,y,x+y)",
+                 "F(x,y,n) + F(2,x,y)", "F(n,F(x,y,n),x)"]:
+        cases.case("nestedlines", ["n = 2", definition, f"e: {call} = 3",
+                   "A = Intersect(e, xAxis)", "B = Intersect(e, yAxis)"],
+                   [setn("n", 4), reload, setn("n", 3), *history])
+        cases.cases[-1]["track_live_labels"] = True
+
 cases.write()

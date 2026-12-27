@@ -729,6 +729,23 @@ fn assert_function_near(c: &Construction, label: &str, x: f64, expected: f64) {
 
 /// `F(x, 1, 2)` is `x + 8` for every calculus reader.
 #[test]
+fn derivative_of_a_curve_reuses_the_coordinate_bodies_after_edits() {
+    let mut c = load(
+        "n = 2\nF(a,b,c) = a b + c\nw = Curve(F(t,n,t), F(t,t,n), t, 0, 1)\n\
+         v = Derivative(w)\nA = v(0.5)\nB = v(1)",
+    );
+    for n in [2.0, 4.0, 3.0] {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for (label, y) in [("A", 1.0), ("B", 2.0)] {
+            assert_eq!(
+                c.value(c.id(label).unwrap()),
+                geo_kernel::Value::Point { x: n + 1.0, y }
+            );
+        }
+    }
+}
+
+#[test]
 fn calculus_expands_a_three_variable_call() {
     let c = load(
         "F(a,b,c) = a + 2 b + 3 c\nh(x) = F(x, 1, 2)\ng = Derivative(h)\n\
