@@ -1509,6 +1509,30 @@ impl Log {
         self.record_definition(c, from, None, line);
     }
 
+    /// The two translated endpoints survive deleting their segment and
+    /// either endpoint can outlive the other. Replay them as three steps
+    /// so a deletion removes exactly the entries that read the lost label.
+    fn record_translated_segment(
+        &mut self,
+        c: &Construction,
+        from: usize,
+        labels: &[String],
+        line: &str,
+    ) -> Option<()> {
+        let [a, b, segment] = labels else { return None };
+        let line = split_comment(line).0;
+        let rhs = line.split_once('=').map_or(line, |(_, rhs)| rhs).trim();
+        let images = geo_kernel::script::translated_segment_sources(c, from, c.id(segment)?, rhs)?;
+        if c.label(images[0].0) != a || c.label(images[1].0) != b {
+            return None;
+        }
+        for (id, source) in images {
+            let label = c.label(id);
+            self.push_definition(vec![label.to_owned()], format!("{label} = {source}"));
+        }
+        Some(())
+    }
+
     pub(crate) fn record_definition(
         &mut self,
         c: &Construction,
@@ -1522,6 +1546,12 @@ impl Log {
         if !self.origins.is_empty() {
             let new = c.ids().skip(from).map(|id| c.label(id).to_owned());
             self.note_taken(&new.collect::<Vec<_>>());
+        }
+        if self
+            .record_translated_segment(c, from, &labels, line)
+            .is_some()
+        {
+            return;
         }
         // The arbitrary constant a command made is a free number of its own
         // entry: deleting the command keeps it, and a replay of the line
@@ -1546,6 +1576,34 @@ impl Log {
             || geo_kernel::spreadsheet::is_fill_line(line)
             || geo_kernel::script::is_slider_assignment(c, line)
         {
+            // A bare name can have failed to produce a value even if
+            // the object exists (an undefined ray, for example). Replaying
+            // its edit after a redefinition must keep the original text.
+            if let [label] = labels.as_slice() {
+                if let Some(input) = line
+                    .split_once('=')
+                    .and_then(|(_, rhs)| geo_kernel::spreadsheet::stored_input(rhs))
+                {
+                    let typed = input.trim();
+                    let body = typed.strip_prefix('=').unwrap_or(typed).trim();
+                    if let Some(id) = c.id(label).filter(|&id| {
+                        c.is_independent_text(id)
+                            && c.text(id) == Some(body)
+                            && c.id(body).is_some()
+                    }) {
+                        let definition = c.typed_definition(id, &input);
+                        self.push_definition(
+                            vec![label.clone()],
+                            format!("{label} = {definition}"),
+                        );
+                        self.record_saved_property(Property::CellInput {
+                            label: label.clone(),
+                            input,
+                        });
+                        return;
+                    }
+                }
+            }
             self.ops.push(Op::Define(Entry {
                 labels,
                 line: mark_inline_arguments(line.to_owned()),

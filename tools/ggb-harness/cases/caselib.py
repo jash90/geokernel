@@ -8,6 +8,7 @@ as existing topics are only appended to.
 
 import json
 import random
+import re
 from pathlib import Path
 
 
@@ -38,6 +39,26 @@ def setn(label, v):
 def outlying(label, allowed):
     """Set whether intersections with a segment, ray, arc or sector may lie outside it."""
     return {"action": "outlying_intersections", "label": label, "allowed": bool(allowed)}
+
+
+def live_case(cases, topic, objects, lines, edits):
+    """A case that types `lines` after the `objects` (name to line) they read, then makes
+    the `edits` of those objects. Every labelled object is recorded, whatever its class, and a refusal too.
+    Without one of the moved objects a free point is moved, so that an undo after a refused line has a step."""
+    known = {line.split(" = ")[0].split(":")[0].split("(")[0] for line in lines}
+    wanted, queue = set(), " ".join(lines + [edit.get("line", "") for edit in edits])
+    while queue:
+        found = {name for name in re.findall(r"[A-Za-z][A-Za-z0-9_]*", queue) if name in objects}
+        found -= wanted | known
+        wanted |= found
+        queue = " ".join(objects[name].replace(name, "", 1) for name in found)
+    if any("label" in edit for edit in edits) and not any(edit.get("label") in wanted for edit in edits):
+        objects, wanted = {"Z": "Z = (7, 7)", **objects}, wanted | {"Z"}
+        edits = [{**edit, "label": "Z"} if edit["action"] == "move" else edit for edit in edits]
+    cases.case(topic, [line for name, line in objects.items() if name in wanted],
+               [{"action": "run", "line": line} for line in lines]
+               + [edit for edit in edits if edit.get("label", "") in wanted | {""}])
+    cases.cases[-1]["track_live_labels"] = True
 
 
 class Cases:

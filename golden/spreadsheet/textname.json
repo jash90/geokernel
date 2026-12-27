@@ -1056,6 +1056,1180 @@
           }
         }
       ]
+    },
+    {
+      "id": "spreadsheet-textname-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "t = Line(A, A)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=t",
+          "cells": { "E4": "t" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "t = Line(A, B)",
+          "observe": [],
+          "cells": { "E4": "t" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "clipboard": "",
+          "cells": { "E4": "t" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "t", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "t", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "t", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "t", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "t", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "t", "H1": "1", "H2": "2", "H3": "3" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "t = Line(A, B)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=t",
+          "cells": { "E4": "y = 0" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(B, 3, 2)",
+          "observe": [],
+          "cells": { "E4": "-2x + 3y = 0" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "clipboard": "",
+          "cells": { "E4": "-2x + 3y = 0" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": -2.0, "b": 3.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "-2x + 3y = 0", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": -2.0, "b": 3.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "-2x + 3y = 0", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": -2.0, "b": 3.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "-2x + 3y = 0", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": -2.0, "b": 3.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "-2x + 3y = 0", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": -2.0, "b": 3.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "-2x + 3y = 0", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": -2.0, "b": 3.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Line(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "-2x + 3y = 0", "H1": "1", "H2": "2", "H3": "3" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "line", "defined": true, "a": -2.0, "b": 3.0, "c": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "t = Ray(A, A)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=t",
+          "cells": { "E4": "t" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "t = Ray(A, B)",
+          "observe": [],
+          "cells": { "E4": "t" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Ray(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "clipboard": "",
+          "cells": { "E4": "t" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Ray(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "t", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Ray(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "t", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Ray(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "t", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Ray(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "t", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Ray(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "t", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Ray(A, B)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "t", "H1": "1", "H2": "2", "H3": "3" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.5, "c": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "t = Segment(A, B)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=t",
+          "cells": { "E4": "3.5" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(B, 3, 2)",
+          "observe": [],
+          "cells": { "E4": "3.61" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Segment(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "clipboard": "",
+          "cells": { "E4": "3.61" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 2.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Segment(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "3.61", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 2.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Segment(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "3.61", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 2.0 }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Segment(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "3.61", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 2.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Segment(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "3.61", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 2.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Segment(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "3.61", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 2.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t": "Segment(A, B)", "E4": "t" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t": true },
+          "cells": { "E4": "3.61", "H1": "1", "H2": "2", "H3": "3" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 },
+            "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 2.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "t = Tangent(P, c)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=t",
+          "cells": { "E4": "t" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(P, 4, 2)",
+          "observe": [],
+          "cells": { "E4": "t" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "clipboard": "",
+          "cells": { "E4": "t" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8899748742132401, "b": -3.19498743710662, "c": 9.949874371066201 },
+            "t": { "type": "line", "defined": true, "a": 3.0899748742132402, "b": -1.2050125628933799, "c": -9.949874371066201 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "t", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8899748742132401, "b": -3.19498743710662, "c": 9.949874371066201 },
+            "t": { "type": "line", "defined": true, "a": 3.0899748742132402, "b": -1.2050125628933799, "c": -9.949874371066201 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "t", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8899748742132401, "b": -3.19498743710662, "c": 9.949874371066201 },
+            "t": { "type": "line", "defined": true, "a": 3.0899748742132402, "b": -1.2050125628933799, "c": -9.949874371066201 }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "t", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8899748742132401, "b": -3.19498743710662, "c": 9.949874371066201 },
+            "t": { "type": "line", "defined": true, "a": 3.0899748742132402, "b": -1.2050125628933799, "c": -9.949874371066201 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "t", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8899748742132401, "b": -3.19498743710662, "c": 9.949874371066201 },
+            "t": { "type": "line", "defined": true, "a": 3.0899748742132402, "b": -1.2050125628933799, "c": -9.949874371066201 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "t", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8899748742132401, "b": -3.19498743710662, "c": 9.949874371066201 },
+            "t": { "type": "line", "defined": true, "a": 3.0899748742132402, "b": -1.2050125628933799, "c": -9.949874371066201 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 3)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "t", "H1": "1", "H2": "2", "H3": "3" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8899748742132401, "b": -3.19498743710662, "c": 9.949874371066201 },
+            "t": { "type": "line", "defined": true, "a": 3.0899748742132402, "b": -1.2050125628933799, "c": -9.949874371066201 }
+          }
+        }
+      ]
     }
   ]
 }

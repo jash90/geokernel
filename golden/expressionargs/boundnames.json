@@ -1,0 +1,704 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "expressionargs-boundnames-001",
+      "group": "expressionargs",
+      "script": [
+        "t = 3"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Slope(tt)", "reported": true, "message": "Command Slope:\u000aIllegal argument: Number t t\u000a\u000aSyntax:\u000aSlope( <Line> )" },
+        { "action": "set_number", "label": "t", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-002",
+      "group": "expressionargs",
+      "script": [
+        "t = 3"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Derivative(tt)", "reported": true, "message": "Command Derivative:\u000aIllegal argument: Number t t\u000a\u000aSyntax:\u000aDerivative( <Function> )\u000aDerivative( <Curve> )\u000aDerivative( <Function>, <Number> )\u000aDerivative( <Function>, <Variable> )\u000aDerivative( <Curve>, <Number> )\u000aDerivative( <Function>, <Variable>, <Number> )" },
+        { "action": "set_number", "label": "t", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-003",
+      "group": "expressionargs",
+      "script": [
+        "t = 3"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Root(tt)", "reported": false, "message": null },
+        { "action": "set_number", "label": "t", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-004",
+      "group": "expressionargs",
+      "script": [
+        "t = 3"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Integral(tt, 0, 1)", "reported": false, "message": null },
+        { "action": "set_number", "label": "t", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "u": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "u": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "number", "defined": true, "value": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-005",
+      "group": "expressionargs",
+      "script": [
+        "t = 3"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Slope(ttt)", "reported": true, "message": "Command Slope:\u000aIllegal argument: Number t t t\u000a\u000aSyntax:\u000aSlope( <Line> )" },
+        { "action": "set_number", "label": "t", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-006",
+      "group": "expressionargs",
+      "script": [
+        "t = 3"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Derivative(ttt)", "reported": true, "message": "Command Derivative:\u000aIllegal argument: Number t t t\u000a\u000aSyntax:\u000aDerivative( <Function> )\u000aDerivative( <Curve> )\u000aDerivative( <Function>, <Number> )\u000aDerivative( <Function>, <Variable> )\u000aDerivative( <Curve>, <Number> )\u000aDerivative( <Function>, <Variable>, <Number> )" },
+        { "action": "set_number", "label": "t", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-007",
+      "group": "expressionargs",
+      "script": [
+        "t = 3"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Root(ttt)", "reported": false, "message": null },
+        { "action": "set_number", "label": "t", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-008",
+      "group": "expressionargs",
+      "script": [
+        "t = 3"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Integral(ttt, 0, 1)", "reported": false, "message": null },
+        { "action": "set_number", "label": "t", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "u": { "type": "number", "defined": true, "value": 27.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "number", "defined": true, "value": -8.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "u": { "type": "number", "defined": true, "value": 27.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "number", "defined": true, "value": -8.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "number", "defined": true, "value": -8.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-009",
+      "group": "expressionargs",
+      "script": [
+        "t = 3"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Slope(2 t)", "reported": true, "message": "Command Slope:\u000aIllegal argument: Number 2t\u000a\u000aSyntax:\u000aSlope( <Line> )" },
+        { "action": "set_number", "label": "t", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-010",
+      "group": "expressionargs",
+      "script": [
+        "t = 3"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Derivative(2 t)", "reported": true, "message": "Command Derivative:\u000aIllegal argument: Number 2t\u000a\u000aSyntax:\u000aDerivative( <Function> )\u000aDerivative( <Curve> )\u000aDerivative( <Function>, <Number> )\u000aDerivative( <Function>, <Variable> )\u000aDerivative( <Curve>, <Number> )\u000aDerivative( <Function>, <Variable>, <Number> )" },
+        { "action": "set_number", "label": "t", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-011",
+      "group": "expressionargs",
+      "script": [
+        "t = 3"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Root(2 t)", "reported": false, "message": null },
+        { "action": "set_number", "label": "t", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-012",
+      "group": "expressionargs",
+      "script": [
+        "t = 3"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Integral(2 t, 0, 1)", "reported": false, "message": null },
+        { "action": "set_number", "label": "t", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "u": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "number", "defined": true, "value": -4.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "u": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "number", "defined": true, "value": -4.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "number", "defined": true, "value": -4.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-013",
+      "group": "expressionargs",
+      "script": [
+        "t = 3",
+        "tt = 5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Slope(tt)", "reported": true, "message": "Command Slope:\u000aIllegal argument: Number tt\u000a\u000aSyntax:\u000aSlope( <Line> )" },
+        { "action": "set_number", "label": "tt", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-014",
+      "group": "expressionargs",
+      "script": [
+        "t = 3",
+        "tt = 5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Derivative(tt)", "reported": true, "message": "Command Derivative:\u000aIllegal argument: Number tt\u000a\u000aSyntax:\u000aDerivative( <Function> )\u000aDerivative( <Curve> )\u000aDerivative( <Function>, <Number> )\u000aDerivative( <Function>, <Variable> )\u000aDerivative( <Curve>, <Number> )\u000aDerivative( <Function>, <Variable>, <Number> )" },
+        { "action": "set_number", "label": "tt", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-015",
+      "group": "expressionargs",
+      "script": [
+        "t = 3",
+        "tt = 5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Root(tt)", "reported": false, "message": null },
+        { "action": "set_number", "label": "tt", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 },
+          "u": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-016",
+      "group": "expressionargs",
+      "script": [
+        "t = 3",
+        "tt = 5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Integral(tt, 0, 1)", "reported": false, "message": null },
+        { "action": "set_number", "label": "tt", "value": -2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 },
+          "u": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": -2.0 },
+          "u": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 },
+          "u": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "tt": { "type": "number", "defined": true, "value": 5.0 },
+          "u": { "type": "number", "defined": true, "value": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-017",
+      "group": "expressionargs",
+      "script": [],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Slope(2 t)", "reported": false, "message": null },
+        { "action": "run", "line": "t = 3", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "v = Slope(2 t)", "reported": true, "message": "Command Slope:\u000aIllegal argument: Number 2t\u000a\u000aSyntax:\u000aSlope( <Line> )" }
+      ],
+      "snapshots": [
+        {},
+        {
+          "u": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "u": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "u": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "u": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-018",
+      "group": "expressionargs",
+      "script": [],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Slope(tt)", "reported": false, "message": null },
+        { "action": "run", "line": "t = 3", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "v = Slope(tt)", "reported": true, "message": "Command Slope:\u000aIllegal argument: Number t t\u000a\u000aSyntax:\u000aSlope( <Line> )" }
+      ],
+      "snapshots": [
+        {},
+        {
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "u": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "u": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "u": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-boundnames-019",
+      "group": "expressionargs",
+      "script": [],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Integral(tt, 0, 1)", "reported": false, "message": null },
+        { "action": "run", "line": "t = 3", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "v = Integral(tt, 0, 1)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {},
+        {
+          "u": { "type": "number", "defined": true, "value": 0.3333333333333333 }
+        },
+        {
+          "u": { "type": "number", "defined": true, "value": 0.3333333333333333 },
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "u": { "type": "number", "defined": true, "value": 0.3333333333333333 },
+          "t": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "u": { "type": "number", "defined": true, "value": 0.3333333333333333 },
+          "t": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 9.0 }
+        }
+      ]
+    }
+  ]
+}
