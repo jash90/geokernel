@@ -496,6 +496,21 @@ fn copy_free_object_makes_independent_copies() {
 }
 
 #[test]
+fn set_value_uses_the_alternate_subscript_spelling_for_its_target() {
+    for (saved, typed) in [("c_{1}", "c_1"), ("c_1", "c_{1}")] {
+        let mut wb = Workbench::default();
+        allowed(&mut wb, &format!("{saved} = 2\na = {saved} + 1"));
+        wb.run_command(&format!("SetValue({typed}, 7)")).unwrap();
+        assert_eq!(number(&wb, saved), 7.);
+        assert_eq!(number(&wb, "a"), 8.);
+        assert!(wb.undo());
+        assert_eq!(number(&wb, saved), 2.);
+        assert!(wb.redo());
+        assert_eq!(number(&wb, "a"), 8.);
+    }
+}
+
+#[test]
 fn set_value_covers_the_free_kinds_and_undefined_numbers() {
     let mut wb = Workbench::default();
     allowed(

@@ -222,6 +222,7 @@ fn derivative_leaf_zero(c: &Construction, e: &Entry, i: u32, depth: u32) -> Opti
         | Node::AngleLiteral(_)
         | Node::Obj(_)
         | Node::VarY => zero,
+        Node::Un(Un::FractionalPart, arg) => rec(arg),
         // `new ExpressionNode(kernel, 0)`
         Node::Un(Un::Floor | Un::Ceil | Un::Round, _)
         | Node::Bin(
@@ -361,6 +362,7 @@ impl Walker<'_> {
             // No rule for the financial commands, as GeoGebra's derivative
             // tree has none for the operations behind them.
             Node::Financial(..) | Node::Random(..) | Node::RandomList(..) => f64::NAN,
+            Node::Un(Un::FractionalPart, arg) => self.gradient(arg, depth)?,
             Node::Un(Un::Floor | Un::Ceil | Un::Round, _) => 0.0,
             Node::Un(Un::Length, arg) => {
                 if self.reads_variable(arg)? {
@@ -581,7 +583,9 @@ impl Walker<'_> {
             Un::Sqrt => (du * math::java_pow(u, -0.5)) / 2.0,
             Un::Cbrt => (du / math::cbrt(squared(u))) / 3.0,
             Un::Abs => (du * u) / u.abs(),
-            Un::Floor | Un::Ceil | Un::Round | Un::Sgn | Un::Length => unreachable!(),
+            Un::FractionalPart | Un::Floor | Un::Ceil | Un::Round | Un::Sgn | Un::Length => {
+                unreachable!()
+            }
             Un::Exp => du * u.exp(),
             Un::Ln => du / u,
             // `Derivative` has no rule for the functions of a complex number
