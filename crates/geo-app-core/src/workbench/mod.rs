@@ -2273,6 +2273,12 @@ impl Workbench {
         if id.index() >= self.construction.len() {
             return true;
         }
+        self.can_draw(id)
+            && (self.log.is_visible(&self.construction, id)
+                || self.shown_by_show_hide(self.construction.label(id)))
+    }
+
+    fn can_draw(&self, id: Id) -> bool {
         // `GeoSegment.showInEuclidianView` suppresses a zero-width segment
         // even when its show flag or condition is true.
         if self.construction.kind(id) == Kind::Segment
@@ -2301,16 +2307,34 @@ impl Workbench {
             return false;
         }
         self.construction.available_at_step(id)
-            && (self.log.is_visible(&self.construction, id)
-                || self.shown_by_show_hide(self.construction.label(id)))
+    }
+
+    /// `ContextMenuGeoElementD.addForAllItems` tests the first object's
+    /// `isEuclidianToggleable`. Unlike the properties panel it allows a
+    /// locked box plot. The check mark reflects the saved show flag.
+    pub(crate) fn menu_show_flag(&self, id: Id) -> Option<bool> {
+        let c = &self.construction;
+        if !c.exists(id)
+            || !self.can_draw(id)
+            || (c.kind(id) == Kind::Number && !c.has_slider_bounds(id) && !c.is_drawn_number(id))
+            || self.log.condition_source(c.label(id)).is_some()
+            || c.tool_condition(id).is_some()
+            || !self.is_euclidian_showable(id)
+        {
+            return None;
+        }
+        Some(self.show_flag(id))
     }
 
     /// Visibility of a drawable, as reported by GeoElement.isEuclidianVisible.
     pub fn is_euclidian_visible(&self, id: Id) -> bool {
+        id.index() < self.construction.len()
+            && self.is_visible(id)
+            && self.is_euclidian_showable(id)
+    }
+
+    fn is_euclidian_showable(&self, id: Id) -> bool {
         let c = &self.construction;
-        if id.index() >= c.len() || !self.is_visible(id) {
-            return false;
-        }
         match (c.kind(id), c.value(id)) {
             (Kind::ImplicitCurve, _) => true,
             (Kind::List, value) => {
@@ -2426,21 +2450,29 @@ impl Workbench {
         });
     }
 
-    fn give_checkbox_position(&mut self, id: Id) {
+    fn visible_checkboxes(&self, except: Option<Id>) -> usize {
         let c = &self.construction;
-        if c.kind(id) != Kind::Boolean || c.checkbox_position(id).is_none() {
-            return;
+        c.ids()
+            .filter(|&other| {
+                Some(other) != except
+                    && c.checkbox_position(other).is_some()
+                    && self.is_visible(other)
+            })
+            .count()
+    }
+
+    fn give_checkbox_position(&mut self, id: Id) {
+        if self.construction.checkbox_position(id).is_some() {
+            self.position_new_checkbox(id, self.visible_checkboxes(Some(id)));
         }
+    }
+
+    fn position_new_checkbox(&mut self, id: Id, visible: usize) {
+        let c = &self.construction;
         let mut style = c.checkbox_style(id);
         if style.position.is_some_and(|position| position != [0, 0]) {
             return;
         }
-        let visible = c
-            .ids()
-            .filter(|&other| {
-                other != id && c.checkbox_position(other).is_some() && self.is_visible(other)
-            })
-            .count();
         let y = 5 + 30 * visible;
         style.position = Some([5, (y / 400 * 10 + y % 400) as i32]);
         let property = Property::CheckboxStyle {
