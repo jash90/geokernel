@@ -956,6 +956,75 @@ for expression in [
 ]:
     c.case(expression.split("(", 1)[0].lower(), [], [])
     c.cases[-1]["cascell"] = expression
+# The file reader must leave equations and variable lists for the solver.
+# An independent reader of a result makes a frozen coefficient visible.
+reopen = {"action": "reload_ggb"}
+for solver in SOLVERS:
+    values = solver.endswith("Solutions")
+    for inputs, read in [
+        ("t^2 = b, t", "Element(r, 2)"),
+        ("x^2 = b, x", "Element(r, 1)"),
+        ("{x+y=b, x-y=2}, {x, y}", "Element(r, 1, 1)"),
+        ("{x+y=b, x-y=2}, {y, x}", "Element(r, 1, 2)"),
+        ("{x + y = 2b, x - y = b}, {x, y}", "Element(r, 1, 2)"),
+    ]:
+        reader = read if values else "Length(r)"
+        c.case("solverreopen", ["b = 4", f"r = {solver}({inputs})", f"n = {reader}"],
+               [reopen, setn("b", 9), reopen, setn("b", 16), reopen])
+# Observe the column order on both assignment lists and value lists.
+# A second root and a third axis distinguish row and column permutations.
+for solver in SOLVERS:
+    for equations, order in [
+        ("x + y = b, x - y = 2", "y, x"),
+        ("y - x = 1, x^2 = b", "y, x"),
+        ("y - x = 1, x^2 = b", "x, y"),
+        ("x + y = b, x - y = 2, z - x = 3", "z, x, y"),
+        ("x + y = b, x - y = 2, z - x = 3", "y, z, x"),
+        ("x + y = b, x - y = 2, z - x = 3", "x, y, z"),
+    ]:
+        result = f"r = {solver}({{{equations}}}, {{{order}}})"
+        # Select entries of a value list only. The reference throws
+        # ClassCastException on mixed line/plane assignments.
+        reads = (["u = Element(r, 1, 1)", "v = Element(r, 1, 2)"]
+                 if solver.endswith("Solutions") else ["n = Length(r)"])
+        c.case("solvercolumns", ["b = 4", result] + reads,
+               [setn("b", 9), reopen, setn("b", 16), reopen])
+# A quadratic and a line have two possible solutions. Each solver
+# chooses its own number of rows and order of output coordinates.
+for equations in [
+    "x^2=4, y=x+1", "x^2=4, y=1-x", "x^2=4, y=1", "x^2=4, y=x",
+    "y^2=4, x=y+1", "y^2=4, x=1-y", "y^2=4, x=1", "y^2=4, x=y",
+    "x^2+y^2=5, x-y=1", "x^2+y^2=5, x+y=1",
+    "x^2+5x+6=0, x+y=1", "x^2-5x+6=0, x+y=1",
+    "x^2-3x=0, x+y=1", "x^2+3x=0, x+y=1",
+    "x*y=2, x+y=3", "x*y=2, x-y=1",
+]:
+    for order in ["x, y", "y, x"]:
+        c.case("solverbranches", results(
+            f"{solver}({{{equations}}}, {{{order}}})" for solver in SOLVERS), [])
+# Include repeated coordinates, irrational roots, a factored zero,
+# independent equations, and more than two branches.
+for equations in [
+    "x^2-3x=0, y=1", "x^2-2x-1=0, x+y=1", "x^2=4, y^2=9",
+    "x^3-x=0, x+y=1", "x+y=1, x^3-x=0", "x^2=2, y=x+1",
+    "x^2+y^2=4, x=y", "x^2=1, y^2=1", "x^2=4, y^2=y",
+    "x^2-3x=0, y^2=9", "x^2=4, y^2-x=1", "x^2=4, y^2-x=3",
+    "x^3-6x^2+11x-6=0, y=1", "x^3-x=0, y=0",
+]:
+    for order in ["x, y", "y, x"]:
+        c.case("solverorder", results(
+            f"{solver}({{{equations}}}, {{{order}}})" for solver in SOLVERS), [])
+# Reversing independent equations changes which roots are grouped together.
+for equations in [
+    "y^2=9, x^2=4", "y^2=y, x^2=4", "y^2=9, x^2-3x=0",
+    "x^2=4, y^2+x=3", "x^2=4, y^2-x=7", "x^2=4, y^2+x=7",
+    "x^2=4, y^2-x=4", "x^2=4, y^2+x=4",
+    "y^2=4, x^2-y=3", "y^2=4, x^2+y=3",
+    "x^2=2, y^2=3", "y^2=3, x^2=2",
+]:
+    for order in ["x, y", "y, x"]:
+        c.case("solvergroup", results(
+            f"{solver}({{{equations}}}, {{{order}}})" for solver in SOLVERS), [])
 c.write()
 
 # Expand, Factor, IFactor and Simplify of an implicit curve answer an

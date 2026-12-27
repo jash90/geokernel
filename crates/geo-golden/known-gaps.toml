@@ -1611,13 +1611,6 @@ mismatches = ["0:script line 3"]
 failure = "expected up to three distinct solving variables"
 
 [[gap]]
-id = "cas-name-004"
-phase = 2
-phase_step = "4"
-reason = "Forced: phase-2 scope (CAS compatibility). The Giac build agrees. Same as main: main's solver answers this input and its answer is kept unchanged, so that no input main answers changes; GeoGebra answers differently here. A follow-up for main's solver."
-mismatches = ["0:r1", "0:r2"]
-
-[[gap]]
 id = "cas-name-005"
 phase = 2
 phase_step = "4"
@@ -2988,13 +2981,6 @@ phase_step = "4"
 reason = "Forced: phase-2 scope (CAS compatibility). The Giac build agrees. Refused as on main. The reference rewrites this object in its CAS and evaluates the printed result (cancelled poles, Math.pow, factored forms), which the lane's removed rewrite paths could not reproduce exactly; future work."
 mismatches = ["0:script line 5"]
 failure = "invalid arguments to `Simplify`"
-
-[[gap]]
-id = "cas-solve-013"
-phase = 2
-phase_step = "4"
-reason = "Forced: phase-2 scope (CAS compatibility). The Giac build agrees. Same as main: main's solver answers this input and its answer is kept unchanged, so that no input main answers changes; GeoGebra answers differently here. A follow-up for main's solver."
-mismatches = ["0:result"]
 
 [[gap]]
 id = "cas-solve-040"

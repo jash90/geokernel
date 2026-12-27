@@ -1,39 +1,3 @@
-cas-edge-010: s t
-cas-edge-015: r1
-cas-family-001: r1 r2
-cas-family-002: r1 r2
-cas-family-003: r1 r2 r3
-cas-freevariable-001: r1 r2
-cas-freevariable-002: r1 r2
-cas-freevariable-003: r1 r2
-cas-freevariable-004: r1 r2
-cas-freevariable-005: r1 r2
-cas-freevariable-006: r1 r2
-cas-freevariable-007: r1 r2
-cas-freevariable-008: r1 r2
-cas-freevariable-009: r1 r2
-cas-freevariable-010: r1 r2
-cas-freevariable-011: r1 r2
-cas-freevariable-012: r1 r2
-cas-name-004: r1 r2
-cas-name-014: r1 r2 r3
-cas-shape-021: r5 r6
-cas-shape-022: r1 r2
-cas-shape-024: r1 r2 r3 r4
-cas-shape-026: r1 r2
-cas-shape-033: r1 r2
-cas-solve-012: result
-cas-solve-013: result
-cas-solve-014: result
-cas-solve-015: result
-cas-solve-016: result
-cas-solve-020: result
-cas-solve-024: result
-cas-solve-028: result
-cas-solve-032: result
-cas-solve-039: result
-cas-solve-045: result
-cas-solve-046: result
 geomextras-rigidpolygon-001: D E F d e f p
 geomextras-rigidpolygon-002: D E F d e f p
 geomforms-rigidpolygon-002: D E F d e f q

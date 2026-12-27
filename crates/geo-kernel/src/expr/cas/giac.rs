@@ -1471,6 +1471,13 @@ fn has_name(e: &Expr, name: &str) -> bool {
 /// One element of the list `AlgebraProcessor.evaluateToList` builds.
 fn element<const M: bool>(ctx: &Ctx<'_, M>, e: &Expr) -> Option<Slot> {
     if let Expr::Eq(left, right) = e {
+        if matches!(&**left, Expr::Name(name) if name == "z")
+            && ["x", "y", "z"].iter().all(|name| !has_name(right, name))
+        {
+            if let Some(height) = finite_number(right) {
+                return super::solutions::horizontal_plane(ctx.c, height);
+            }
+        }
         // A scalar assigned to a name outside the two-dimensional equation
         // variables has an equation definition but no defined line.
         if matches!(&**left, Expr::Name(name) if name.starts_with("ggbtmpvar"))
