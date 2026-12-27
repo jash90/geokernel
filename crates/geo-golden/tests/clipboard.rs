@@ -48,6 +48,9 @@ struct Object {
     kind: String,
     visible: bool,
     label_visible: bool,
+    /// The effective visibility if a condition is attached.
+    conditional: Option<bool>,
+    dynamic: Option<[u8; 3]>,
     layer: u8,
     x: Option<f64>,
     y: Option<f64>,
@@ -74,7 +77,7 @@ fn open(script: &[String], start: &State) -> App {
         if wb.construction().drawing_style(id).show_label != object.label_visible {
             wb.toggle_all_labels(&labels);
         }
-        if object.kind != "numeric" && wb.is_visible(id) != object.visible {
+        if object.kind != "numeric" && wb.show_flag(id) != object.visible {
             wb.toggle_visible(id);
         }
     }
@@ -246,8 +249,8 @@ fn describe(state: &State, ordered: bool) -> Vec<String> {
                 scripts => format!(" {scripts:?}"),
             };
             format!(
-                "{label} visible={visible} label={label_visible} layer={} {place}{scripts}",
-                object.layer
+                "{label} visible={visible} label={label_visible} layer={} conditional={:?} dynamic={:?} {place}{scripts}",
+                object.layer, object.conditional, object.dynamic
             )
         })
         .collect();
@@ -292,8 +295,13 @@ fn current(app: &App, recorded: &State, start: &State) -> State {
                     .copied()
                     .unwrap_or_default()
                     .to_owned(),
-                visible: app.wb.is_visible(id),
+                visible: app.wb.show_flag(id),
                 label_visible: style.show_label,
+                conditional: app
+                    .wb
+                    .visibility_condition(c.label(id))
+                    .map(|_| app.wb.is_euclidian_visible(id)),
+                dynamic: c.dynamic_color(id, [0; 3]),
                 layer: style.layer,
                 x,
                 y,
@@ -327,7 +335,7 @@ fn current(app: &App, recorded: &State, start: &State) -> State {
 fn the_clipboard_and_the_selection_agree_with_the_recording() {
     let text = include_str!("fixtures/clipboard.json");
     let recording: Recording = serde_json::from_str(text).unwrap();
-    assert_eq!(recording.cases.len(), 139);
+    assert_eq!(recording.cases.len(), 198);
     let mut report = String::new();
     for case in &recording.cases {
         let mut app = open(&case.script, &case.states[0]);
