@@ -190,6 +190,7 @@ HistogramRight,charts,8,"list,list | list,list,boolean | list,list,boolean,numbe
 DotPlot,charts,4,"list | list,boolean | list,number | list,boolean,number"
 ResidualPlot,charts,1,"list,function"
 FrequencyPolygon,charts,6,"list,list | list,list,boolean | boolean,list,list,boolean | list,list,boolean,number | boolean,list,list,boolean,number | boolean,list,list,list,boolean"
+FrequencyTable,charts,11,"list | number | boolean,list | list,list | list,number | boolean,list,list | list,list,boolean | boolean,list,number | list,list,boolean,number | boolean,list,list,boolean | boolean,list,list,boolean,number"
 NormalQuantilePlot,charts,3,"list | number,number,... | point,point,..."
 StickGraph,charts,4,"list | list,boolean | list,list | list,list,boolean"
 StepGraph,charts,6,"list | list,boolean | list,list | list,boolean,number | list,list,boolean | list,list,boolean,number"

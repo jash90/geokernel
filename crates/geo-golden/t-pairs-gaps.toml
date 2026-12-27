@@ -399,67 +399,11 @@ reason = "the kernel refuses the input: unknown object `X`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1834"
-phase = 2
-phase_step = "2"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `FrequencyTable`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1839"
-phase = 2
-phase_step = "2"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `FrequencyTable`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:184"
 phase = 2
 phase_step = "5"
 category = "error-behaviour"
 reason = "Forced: phase-2 scope (3D). The angle bisector uses a spatial line and has a spatial output. the kernel refuses the input: unknown object `X`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1844"
-phase = 2
-phase_step = "2"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `FrequencyTable`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1848"
-phase = 2
-phase_step = "2"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `FrequencyTable`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1853"
-phase = 2
-phase_step = "2"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `FrequencyTable`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1858"
-phase = 2
-phase_step = "2"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `FrequencyTable`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1862"
-phase = 2
-phase_step = "2"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `FrequencyTable`"
 mismatches = ["step"]
 
 [[gap]]

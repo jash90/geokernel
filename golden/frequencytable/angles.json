@@ -1,0 +1,1771 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "frequencytable-angles-001",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {0°, 45°, 90°}",
+        "v = FrequencyTable(k)",
+        "f = Frequency(k)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-002",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {0°, 45°, 90°}",
+        "v = FrequencyTable(k, {0.1, 1.1})",
+        "f = Frequency(k, {0.1, 1.1})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-003",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {0°, 45°, 90°}",
+        "v = FrequencyTable({0, 1, 5}, k)",
+        "f = Frequency({0, 1, 5}, k)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-004",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {0, 45°, 90°}",
+        "v = FrequencyTable(k)",
+        "f = Frequency(k)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-005",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {0, 45°, 90°}",
+        "v = FrequencyTable(k, {0.1, 1.1})",
+        "f = Frequency(k, {0.1, 1.1})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-006",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {0, 45°, 90°}",
+        "v = FrequencyTable({0, 1, 5}, k)",
+        "f = Frequency({0, 1, 5}, k)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-007",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {n, 90°}",
+        "v = FrequencyTable(k)",
+        "f = Frequency(k)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-008",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {n, 90°}",
+        "v = FrequencyTable(k, {0.1, 1.1})",
+        "f = Frequency(k, {0.1, 1.1})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-009",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {n, 90°}",
+        "v = FrequencyTable({0, 1, 5}, k)",
+        "f = Frequency({0, 1, 5}, k)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948966 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-010",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {n°, 3, 5}",
+        "v = FrequencyTable(k)",
+        "f = Frequency(k)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-011",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {n°, 3, 5}",
+        "v = FrequencyTable(k, {0.1, 1.1})",
+        "f = Frequency(k, {0.1, 1.1})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-012",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {n°, 3, 5}",
+        "v = FrequencyTable({0, 1, 5}, k)",
+        "f = Frequency({0, 1, 5}, k)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-013",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {n°, 2°, 1°}",
+        "v = FrequencyTable(k)",
+        "f = Frequency(k)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-014",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {n°, 2°, 1°}",
+        "v = FrequencyTable(k, {0.1, 1.1})",
+        "f = Frequency(k, {0.1, 1.1})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-angles-015",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "k = {n°, 2°, 1°}",
+        "v = FrequencyTable({0, 1, 5}, k)",
+        "f = Frequency({0, 1, 5}, k)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+              { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+              { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+            ]
+          },
+          "v": { "type": "text", "defined": false },
+          "f": { "type": "list", "defined": false }
+        }
+      ]
+    }
+  ]
+}

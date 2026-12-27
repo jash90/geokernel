@@ -234,7 +234,9 @@ fn move_property(
         Ok::<_, String>(())
     };
     match property {
-        Property::UndefinedValue { label } => move_label(label, to),
+        Property::ReadFrequencyTable { label } | Property::UndefinedValue { label } => {
+            move_label(label, to)
+        }
         Property::CellInput { label, input } => {
             move_label(label, to);
             // The editor text a file saved: its object moves by its definition.

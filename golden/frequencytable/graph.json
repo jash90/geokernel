@@ -1,0 +1,1707 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "frequencytable-graph-001",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StickGraph({1, 2, n}, {1, 2, 3})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 2&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-002",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StickGraph({1, 2, n}, {1, 2, 3}, true)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 2&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-003",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StickGraph({1, 2, n}, {1, 2, 3}, false)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 2&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-004",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StickGraph({(1, n), (2, 2), (π, 3)})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-005",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StickGraph({(1, n), (2, 2), (π, 3)}, true)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-006",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StickGraph({(1, n), (2, 2), (π, 3)}, false)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-007",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StickGraph({\"α\", \"25%\", \"b\"}, {1, n, 3})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25%&2\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-008",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StickGraph({\"α\", \"25%\", \"b\"}, {1, n, 3}, true)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25%&2\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-009",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StickGraph({\"α\", \"25%\", \"b\"}, {1, n, 3}, false)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25%&2\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-010",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StickGraph({π, -1, 3}, {n, -2, 0})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&2\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-011",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StickGraph({π, -1, 3}, {n, -2, 0}, true)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&2\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-012",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StickGraph({π, -1, 3}, {n, -2, 0}, false)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&2\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-013",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(StickGraph({(1, n), (2, 2)}))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-014",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(StickGraph({1, n, 3}, {2, n, 1}))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 1&1\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 1&1\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 4&4\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 1&1\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 4&4\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 4&4\\\\ 3&1\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-015",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StepGraph({1, 2, n}, {1, 2, 3})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 2&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-016",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StepGraph({1, 2, n}, {1, 2, 3}, true)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 2&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-017",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StepGraph({1, 2, n}, {1, 2, 3}, false)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 2&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 1&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ 4&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-018",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StepGraph({(1, n), (2, 2), (π, 3)})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-019",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StepGraph({(1, n), (2, 2), (π, 3)}, true)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-020",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StepGraph({(1, n), (2, 2), (π, 3)}, false)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ π&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-021",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StepGraph({\"α\", \"25%\", \"b\"}, {1, n, 3})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25%&2\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-022",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StepGraph({\"α\", \"25%\", \"b\"}, {1, n, 3}, true)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25%&2\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-023",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StepGraph({\"α\", \"25%\", \"b\"}, {1, n, 3}, false)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25%&2\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&1\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 8.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ 25\\%&4\\\\ b&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-024",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StepGraph({π, -1, 3}, {n, -2, 0})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&2\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-025",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StepGraph({π, -1, 3}, {n, -2, 0}, true)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&2\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-026",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StepGraph({π, -1, 3}, {n, -2, 0}, false)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&2\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&4\\\\ -1&-2\\\\ 3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-027",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(StepGraph({(1, n), (2, 2)}))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&1\\\\ 2&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&4\\\\ 2&2\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-graph-028",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(StepGraph({1, n, 3}, {2, n, 1}))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 1&1\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 1&1\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 4&4\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 1&1\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 4&4\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&2\\\\ 4&4\\\\ 3&1\\\\ \\end{array}" }
+        }
+      ]
+    }
+  ]
+}

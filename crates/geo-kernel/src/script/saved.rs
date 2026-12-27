@@ -124,6 +124,9 @@ pub enum Property {
     FreedListPoint {
         label: String,
     },
+    ReadFrequencyTable {
+        label: String,
+    },
     UndefinedValue {
         label: String,
     },
@@ -258,7 +261,7 @@ impl Property {
             | Self::CasSymbol { label, .. }
             | Self::NanCasResult { label, .. }
             | Self::FunctionValue { label, .. } => Some(label),
-            Self::UndefinedValue { label } => Some(label),
+            Self::ReadFrequencyTable { label } | Self::UndefinedValue { label } => Some(label),
             Self::ImageAsset { .. }
             | Self::Tool(_)
             | Self::NumberRounding(_)
@@ -429,6 +432,10 @@ impl Property {
             Self::FreedListPoint { label } => c
                 .free_list_point(object(c, label)?)
                 .map_err(|e| e.to_string()),
+            Self::ReadFrequencyTable { label } => {
+                c.read_frequency_table(object(c, label)?);
+                Ok(())
+            }
             Self::UndefinedValue { label } => {
                 let id = object(c, label)?;
                 c.set_undefined_until_computed(id)
@@ -782,6 +789,9 @@ impl fmt::Display for Property {
             Self::FreedListPoint { label } => {
                 write!(f, "$freedListPoint({})", encode_text(label))
             }
+            Self::ReadFrequencyTable { label } => {
+                write!(f, "$readFrequencyTable({})", encode_text(label))
+            }
             Self::EquationType { label, kind } => {
                 let name = match kind {
                     Kind::Line => "line",
@@ -1040,6 +1050,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$arbitraryConstant(")
         && !line.starts_with("$deletedArbitraryConstant(")
         && !line.starts_with("$freedListPoint(")
+        && !line.starts_with("$readFrequencyTable(")
         && !line.starts_with("$undefinedValue(")
         && !line.starts_with("$regularVertex(")
         && !line.starts_with("$pathPoint(")
@@ -1224,6 +1235,9 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                 detached: true,
             }),
             ("$freedListPoint", [label]) => Ok(Property::FreedListPoint {
+                label: decode_text(label)?,
+            }),
+            ("$readFrequencyTable", [label]) => Ok(Property::ReadFrequencyTable {
                 label: decode_text(label)?,
             }),
             ("$equationType", [label, kind]) => Ok(Property::EquationType {
