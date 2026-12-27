@@ -1296,7 +1296,8 @@ impl<'a> Writer<'a> {
         if let Some([x, y]) = c.turtle(id).map(|turtle| turtle.coords()) {
             return self.xml.coords("coords", [x, y, 1.0]);
         }
-        match c.stored_value(id) {
+        let saved = self.presentation.rebuilt_values.get(&id).copied();
+        match saved.unwrap_or_else(|| c.stored_value(id)) {
             Value::Point { x, y } | Value::NormalizedPointAtInfinity { x, y } => {
                 self.xml.coords("coords", [x, y, 1.0])?;
             }

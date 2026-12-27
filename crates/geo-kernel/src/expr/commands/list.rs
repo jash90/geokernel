@@ -372,6 +372,19 @@ fn product(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             p.reset(saved);
             return Ok(None);
         }
+        (&[l] | &[l, _], _)
+            if (lists.len() == 1 || !lists[1])
+                && p.list_element_type(l).is_some_and(|elem| {
+                    super::super::function_fold_argument(p.c, p.node(l), Ty::List(elem))
+                }) =>
+        {
+            if matches!(p.node(l), Node::Obj(id) if super::super::sequence_product::invalid_operand(p.c, id))
+            {
+                return Err("invalid or unbounded sequence product".into());
+            }
+            p.push_var();
+            Node::ListOp(ListOp::Product, l, args.get(1).copied().unwrap_or(NONE))
+        }
         (&[l], _) => Node::ListOp(ListOp::Product, l, NONE),
         // `AlgoProduct`, an `AlgoStats1D`, of a list with frequencies
         (&[l, n], [_, true]) => super::statistics::angle_result(
@@ -672,6 +685,9 @@ pub(super) fn list_type(
         // `AlgoStats1D` reads numbers
         ListOp::Product if n != NONE && matches!(tys[n as usize], Ty::List(_)) => {
             of_numbers(numbers)?
+        }
+        ListOp::Product if elem == Elem::Function && matches!(nodes[l as usize], Node::Obj(_)) => {
+            Ty::Num(0)
         }
         ListOp::Product if elem == Elem::List => Ty::List(Elem::Any),
         // `Product` of points, vectors or complex numbers multiplies them as
@@ -2924,7 +2940,12 @@ impl<const M: bool> Ctx<'_, M> {
             let mut table: BTreeMap<Vec<u16>, u64> = BTreeMap::new();
             for k in 0..dsize {
                 let slot = lists.read(self.c, ds + k);
-                let text = slot.text_value().unwrap_or("").to_owned();
+                let text = slot.text_value().unwrap_or("");
+                // A list can repeat a shared, very long string. Pay for
+                // UTF-16 conversion and the ordered lookup before copying.
+                if !lists.charge((text.len() as u64).saturating_mul(u64::from(1 + dsize.ilog2()))) {
+                    return None;
+                }
                 *table.entry(text.encode_utf16().collect()).or_insert(0) += 1;
             }
             Table::Texts(table)
@@ -2938,7 +2959,7 @@ impl<const M: bool> Ctx<'_, M> {
             let mut undefined = 0u32;
             for k in 0..dsize {
                 let v = Self::check_decimal_fraction(
-                    matches!(lists.read(self.c, ds + k).kind, Kind::Number | Kind::Angle)
+                    (lists.read(self.c, ds + k).kind == Kind::Number)
                         .then(|| number_of(lists.read(self.c, ds + k)))
                         .flatten()?,
                 );
@@ -3017,7 +3038,7 @@ impl<const M: bool> Ctx<'_, M> {
             let mut bounds = Vec::with_capacity(csize as usize);
             for k in 0..csize {
                 let slot = lists.read(self.c, cs + k);
-                let v = matches!(slot.kind, Kind::Number | Kind::Angle)
+                let v = (slot.kind == Kind::Number)
                     .then(|| number_of(slot))
                     .flatten()?;
                 bounds.push(Self::check_decimal_fraction(v));

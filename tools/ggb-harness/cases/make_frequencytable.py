@@ -101,4 +101,90 @@ for x in ["{1, 2, 4}", '{"a", "b", "c"}', '{"one word", "a label", "a label"}',
           '{"A", "B", "A", "a"}', '{"😀", "～", "ą", "z"}']:
     cases.case("rawbars", ["n = 2", "l = " + x, "h = BarChart(l, n / 2)", "v = FrequencyTable(h)"], edits)
 
+for data in ['{"50%", "25%", "25%"}', "{π, 2/3, 5}", "{10^18, 12, 12, 0}"]:
+    for reader in ["v = FrequencyTable(l)", "v = FrequencyTable(n > 0, l)",
+                   "v = FrequencyTable(l, n/4)", "v = FrequencyTable(BarChart(l, 1))"]:
+        cases.case("template", ["n = 2", "l = " + data, reader,
+                   "t = Text(v)", "m = Length(v)", "p = m + 1"],
+                   [setn("n", 1), dict(action="undo"), dict(action="redo"), reload,
+                    setn("n", 4), *history, reload])
+    for reader in ["Length(FrequencyTable(l))", "Length(FrequencyTable(l, n/8))",
+                   "Text(FrequencyTable(l))", "Text(FrequencyTable(l, n/8))"]:
+        cases.case("anonymous", ["n = 2", "l = " + data, "v = " + reader], edits)
+
+for label in ['"A"', '"α"', '"one word"', '"25%"']:
+    cases.case("dynamicbars", ["n = 2", 's = If(n > 1, ' + label + ', "B")',
+               'l = {s, "X", "Y"}', "h = BarChart(l, {1, 2, 3})", "v = FrequencyTable(h)"], edits)
+for expr in ["Histogram({0, 1, 2}, {0, 0, 1}, n > 1)",
+             "HistogramRight({0, 1, 2}, {0, 0, 1}, n > 1)"]:
+    cases.case("dynamicbars", ["n = 2", "h = " + expr, "v = FrequencyTable(h)"], edits)
+
+# Class boundaries keep their own value templates. The header of a
+# density table is independent of the scale used to count its rows.
+gap_edits = [setn("n", 1), reload, setn("n", 3), *history]
+for classes in ["{0°, 45°, 90°}", "{0°, n * 30°, 180°}", "{0, π, 2π}",
+                "{-π, 0, π}", "{0, 1 / 3, 10^18}"]:
+    cases.case("boundaries", ["n = 2", "k = " + classes, "l = {0.1, 0.5, 1}",
+               "v = FrequencyTable(k, l)", "m = Length(v)"], gap_edits)
+for prefix in ["", "true, "]:
+    cases.case("headings", ["n = 2", "k = {0, 2, 4}", "l = {1, n, 3, 3}",
+               f"v = FrequencyTable({prefix}k, l, true, 1 / Length(l))"], gap_edits)
+for data, scale in [("{n}", "1"), ("{n}", "1.000000001"),
+                    ("{1, n, 2}", "0.333333333"), ("{1, n, 2}", "0.3333")]:
+    cases.case("headings", ["n = 2", "l = " + data,
+               f"v = FrequencyTable(l, {scale})"], gap_edits)
+for classes in ["{4, 2, 0}", "{0, n, n, 4}", "{0, 3, n, 4}"]:
+    base = ["n = 2", "k = " + classes, "l = {1, 2, 2, 3}"]
+    cases.case("boundaries", base + ["v = FrequencyTable(k, l)"], gap_edits)
+    cases.case("boundaries", base + ["h = Histogram(k, l)", "v = FrequencyTable(h)"],
+               gap_edits)
+
+for data, new in [('{"50%"}', '{"25%", "25%"}'), ("{1, 2}", "{π, 2}"),
+                  ("{π, 2}", "{10^18, 12, 12, 0}"), ('{"s"}', '{"s", "50%"}')]:
+    for table in [["v = FrequencyTable(l)", "m = Length(v)"],
+                  ["m = Length(FrequencyTable(l))"]]:
+        cases.case("editlist", ["l = " + data, *table, "q = m + 1", "b = m > 78"],
+                   [dict(action="redefine", line="l = " + new),
+                    dict(action="add", line="a = 1"), *history,
+                    dict(action="redefine", line="l = " + data), *history])
+        cases.cases[-1]["track_live_labels"] = True
+
+# The table reads the histogram algorithm's arrays even if area is
+# undefined, and the algorithm can reuse them when the class list shrinks.
+for hist in ["Histogram", "HistogramRight"]:
+    for opts in ["k, l", "k, l, false", "true, k, l, true, 2"]:
+        for classes, data in [("{0, 2, 4}", "{1, 2, n, 5}"),
+                              ("{0, n, 4}", "{1, 2, 2, 3}"),
+                              ("{0, 1, n}", "{n, 1, 0, 2}")]:
+            cases.case("partialchart", ["n = 2", "k = " + classes, "l = " + data,
+                       f"h = {hist}({opts})", "v = FrequencyTable(h)", "m = Length(v)"],
+                       [setn("n", 4), reload, setn("n", 1), *history])
+    for opts in ["k, l", "k, l, false", "true, k, l, true, 2"]:
+        cases.case("resize", ["n = 3", "k = Sequence(j, j, 0, n)",
+                   "l = {0, 1, 1, 1, 0}", f"h = {hist}({opts})",
+                   "v = FrequencyTable(h)", "m = Length(v)"],
+                   [setn("n", 2), setn("n", 1), reload, setn("n", 4),
+                    setn("n", 2), *history])
+
+for data in ["{0°, 45°, 90°}", "{0, 45°, 90°}", "{n, 90°}", "{n°, 3, 5}",
+             "{n°, 2°, 1°}"]:
+    for args in ["k", "k, {0.1, 1.1}", "{0, 1, 5}, k"]:
+        cases.case("angles", ["n = 2", "k = " + data,
+                   f"v = FrequencyTable({args})", f"f = Frequency({args})"], edits)
+
+for chart in ["StickGraph", "StepGraph"]:
+    for data in ["{1, 2, n}, {1, 2, 3}", "{(1, n), (2, 2), (π, 3)}",
+                 '{"α", "25%", "b"}, {1, n, 3}', "{π, -1, 3}, {n, -2, 0}"]:
+        for options in ["", ", true", ", false"]:
+            cases.case("graph", ["n = 2", f"h = {chart}({data}{options})",
+                       "v = FrequencyTable(h)", "m = Length(v)"], edits)
+    for data in ["{(1, n), (2, 2)}", "{1, n, 3}, {2, n, 1}"]:
+        cases.case("graph", ["n = 2", f"v = FrequencyTable({chart}({data}))"], edits)
+for expr in ["BarChart({1, n, 2}, 0)", "BarChart({1, 3, 5}, {2, n, 3}, 0)",
+             "BarChart(0, 0, {1, 2, n})", "BarChart(3, 0, {1, 2, n})",
+             'BarChart({"a", "a", "b"}, 0)']:
+    cases.case("thinbars", ["n = 2", "h = " + expr, "v = FrequencyTable(h)"], edits)
+for val in ["42", "n", "3.5", "{}", "{true, false}"]:
+    cases.case("nonchart", ["n = 2", f"v = FrequencyTable({val})"], edits)
+
 cases.write()

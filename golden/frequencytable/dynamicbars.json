@@ -1,0 +1,625 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "frequencytable-dynamicbars-001",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "s = If(n > 1, \"A\", \"B\")",
+        "l = {s, \"X\", \"Y\"}",
+        "h = BarChart(l, {1, 2, 3})",
+        "v = FrequencyTable(h)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "text", "defined": true, "text": "A" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "A" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline A&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "B" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "B" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline B&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "B" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "B" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline B&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "text", "defined": true, "text": "A" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "A" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline A&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "B" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "B" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline B&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "text", "defined": true, "text": "A" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "A" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline A&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "text", "defined": true, "text": "A" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "A" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline A&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-dynamicbars-002",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "s = If(n > 1, \"α\", \"B\")",
+        "l = {s, \"X\", \"Y\"}",
+        "h = BarChart(l, {1, 2, 3})",
+        "v = FrequencyTable(h)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "text", "defined": true, "text": "α" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "B" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "B" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline B&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "B" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "B" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline B&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "text", "defined": true, "text": "α" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "B" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "B" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline B&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "text", "defined": true, "text": "α" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "text", "defined": true, "text": "α" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline α&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-dynamicbars-003",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "s = If(n > 1, \"one word\", \"B\")",
+        "l = {s, \"X\", \"Y\"}",
+        "h = BarChart(l, {1, 2, 3})",
+        "v = FrequencyTable(h)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "text", "defined": true, "text": "one word" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline one word&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "B" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "B" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline B&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "B" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "B" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline B&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "text", "defined": true, "text": "one word" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline one word&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "B" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "B" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline B&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "text", "defined": true, "text": "one word" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline one word&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "text", "defined": true, "text": "one word" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline one word&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-dynamicbars-004",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "s = If(n > 1, \"25%\", \"B\")",
+        "l = {s, \"X\", \"Y\"}",
+        "h = BarChart(l, {1, 2, 3})",
+        "v = FrequencyTable(h)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "text", "defined": true, "text": "25%" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 25%&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "B" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "B" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline B&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "B" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "B" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline B&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "text", "defined": true, "text": "25%" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 25\\%&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "B" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "B" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline B&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "text", "defined": true, "text": "25%" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 25\\%&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "text", "defined": true, "text": "25%" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "X" },
+              { "type": "text", "defined": true, "text": "Y" }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 25\\%&1\\\\ X&2\\\\ Y&3\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-dynamicbars-005",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = Histogram({0, 1, 2}, {0, 0, 1}, n > 1)",
+        "v = FrequencyTable(h)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }2&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }2&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }2&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }2&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }2&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }2&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }2&1\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-dynamicbars-006",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = HistogramRight({0, 1, 2}, {0, 0, 1}, n > 1)",
+        "v = FrequencyTable(h)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&3\\\\ 1\\text{ \\leq x \\leq }2&0\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&3\\\\ 1\\text{ \\leq x \\leq }2&0\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&3\\\\ 1\\text{ \\leq x \\leq }2&0\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&3\\\\ 1\\text{ \\leq x \\leq }2&0\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&3\\\\ 1\\text{ \\leq x \\leq }2&0\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&3\\\\ 1\\text{ \\leq x \\leq }2&0\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&3\\\\ 1\\text{ \\leq x \\leq }2&0\\\\ \\end{array}" }
+        }
+      ]
+    }
+  ]
+}

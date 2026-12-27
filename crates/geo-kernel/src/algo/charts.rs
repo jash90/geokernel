@@ -190,7 +190,7 @@ impl ChartDef {
             Command::Box => inputs.box_plot(args),
             Command::Histogram | Command::HistogramRight | Command::FrequencyPolygon => {
                 Histogram::compute(&inputs, args, self.command == Command::HistogramRight)
-                    .and_then(|hist| hist.output(self.command, &work))
+                    .and_then(|hist| hist.output(self.command, &work, previous))
             }
             Command::Stick | Command::Step => inputs.stick_or_step(args, self.command),
             Command::Line => inputs.line_graph(args),
@@ -372,8 +372,8 @@ impl ChartMark {
 /// coordinates even though their text, or the histogram heading, changed.
 #[derive(Debug, PartialEq)]
 pub(crate) enum FrequencySource {
-    Histogram { density: bool },
-    Bars(Vec<BarLabel>),
+    Histogram(Box<Histogram>),
+    Bars(Vec<(BarLabel, f64)>),
 }
 
 #[derive(Debug, PartialEq)]
@@ -600,6 +600,7 @@ impl Inputs<'_> {
                 let width = (b - a) / count as f64;
                 let mut sum = 0.0;
                 let mut bars = Vec::with_capacity(count);
+                let mut labels = Vec::with_capacity(count);
                 for (i, item) in list.iter().take(count).enumerate() {
                     let h = match item {
                         Element::Value(Kind::Number | Kind::Angle, _) => number(item)?,
@@ -607,13 +608,11 @@ impl Inputs<'_> {
                     };
                     sum += h;
                     bars.push(bar(a + i as f64 * width, width, h));
+                    // AlgoBarChart.computeWithExpression uses half the bar
+                    // width per index for these labels, starting at a.
+                    labels.push((BarLabel::Number(a + i as f64 * width / 2.0), h));
                 }
                 let mut data = ChartData::number(sum * width, bars)?.with_part_marks(1);
-                // AlgoBarChart.computeWithExpression uses half the bar
-                // width per index for these labels, starting at a.
-                let labels = (0..count)
-                    .map(|i| BarLabel::Number(a + i as f64 * width / 2.0))
-                    .collect();
                 data.frequency = Some(FrequencySource::Bars(labels));
                 Some(data)
             }
@@ -711,7 +710,7 @@ impl Inputs<'_> {
         let (marks, labels) = rows
             .map(|(x, height, label)| {
                 sum += height;
-                (bar(x - width * 0.5, width, height), label)
+                (bar(x - width * 0.5, width, height), (label, height))
             })
             .unzip();
         let mut data = ChartData::number(sum.abs() * width, marks)?.with_part_marks(1);
@@ -823,6 +822,18 @@ impl Inputs<'_> {
             return None;
         }
         let value = rows.iter().map(|&(_, y)| y).sum::<f64>();
+        // Stick and step graphs are AlgoBarChart subclasses. Their
+        // segment marks do not identify the original labels or heights.
+        let labels = rows
+            .iter()
+            .enumerate()
+            .map(|(i, &(x, y))| {
+                let label = list
+                    .text_item(i)
+                    .map_or(BarLabel::Number(x), BarLabel::Text);
+                (label, y)
+            })
+            .collect();
         let flag = style.first().is_some_and(|&id| self.flag(id));
         let mut marks = Vec::new();
         let part_marks;
@@ -864,8 +875,9 @@ impl Inputs<'_> {
                 }
             }
         }
-        ChartData::number(if points { value } else { value.abs() }, marks)
-            .map(|data| data.with_part_marks(part_marks))
+        let mut data = ChartData::number(if points { value } else { value.abs() }, marks)?;
+        data.frequency = Some(FrequencySource::Bars(labels));
+        Some(data.with_part_marks(part_marks))
     }
 }
 
@@ -934,6 +946,14 @@ fn frequencies<T>(
         let mut values = (0..list.len())
             .map(|i| list.text_item(i))
             .collect::<Option<Vec<_>>>()?;
+        // Accounting by item count alone misses long common prefixes.
+        let comparisons = u64::from(1 + values.len().ilog2());
+        if !values
+            .iter()
+            .all(|text| work.charge((text.as_str().len() as u64).saturating_mul(comparisons)))
+        {
+            return None;
+        }
         values.sort_unstable_by(|a, b| a.as_str().encode_utf16().cmp(b.as_str().encode_utf16()));
         for group in values.chunk_by(|a, b| a == b) {
             result.push(row(

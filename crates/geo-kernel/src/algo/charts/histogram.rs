@@ -8,14 +8,73 @@ use crate::expr::IntersectionWork;
 use crate::kernel::{Id, Kind, Value};
 use crate::tol::STANDARD_PRECISION;
 
-pub(super) struct Histogram {
+/// AlgoFunctionAreaSums publishes the arrays separately from the sum.
+/// It may have counted only part of the list if a later item is invalid.
+/// The arrays also keep their old length when a list gets shorter.
+#[derive(Debug)]
+pub(crate) struct Histogram {
+    count: usize,
+    raw: bool,
+    valid: bool,
     borders: Vec<f64>,
     heights: Vec<f64>,
     cumulative: bool,
     show_density: bool,
 }
 
+impl PartialEq for Histogram {
+    fn eq(&self, other: &Self) -> bool {
+        self.count == other.count
+            && self.show_density == other.show_density
+            && self.borders == other.borders
+            && self
+                .heights
+                .iter()
+                .map(|x| x.to_bits())
+                .eq(other.heights.iter().map(|x| x.to_bits()))
+    }
+}
+
 impl Histogram {
+    pub(crate) fn density(&self) -> bool {
+        self.show_density
+    }
+
+    pub(crate) fn rows(&self) -> impl ExactSizeIterator<Item = (f64, f64, f64)> + '_ {
+        self.borders
+            .windows(2)
+            .zip(&self.heights)
+            .map(|(b, &y)| (b[0], b[1], y))
+    }
+
+    pub(crate) fn retains_rows(&self) -> bool {
+        self.heights.len() > self.count
+    }
+
+    pub(crate) fn reset(&mut self) {
+        self.borders.truncate(self.count + 1);
+        self.heights.truncate(self.count);
+    }
+
+    fn keep_tail(&mut self, previous: &Self, work: &IntersectionWork) -> Option<()> {
+        let extra = previous.heights.len().saturating_sub(self.count);
+        if extra != 0 {
+            if !work.charge(2 * extra as u64) {
+                return None;
+            }
+            self.borders
+                .extend_from_slice(&previous.borders[self.count + 1..]);
+            self.heights
+                .extend_from_slice(&previous.heights[self.count..]);
+            // For raw observations Java zeroes N slots, including the
+            // unused one at the end. Supplied heights write N - 1 slots.
+            if self.raw {
+                self.heights[self.count] = 0.0;
+            }
+        }
+        Some(())
+    }
+
     pub(super) fn compute(input: &Inputs<'_>, args: &[Id], right: bool) -> Option<Self> {
         let (cumulative, args) = match args {
             [id, tail @ ..] if input.c.kind(*id) == Kind::Boolean => (Some(*id), tail),
@@ -45,6 +104,7 @@ impl Histogram {
         if !input.work.charge(3 * count as u64) {
             return None;
         }
+        let mut valid = true;
         let mut heights = if raw {
             let weights = match frequencies {
                 Some(id) => Some(input.numbers(id)?),
@@ -78,7 +138,8 @@ impl Histogram {
             for (i, x) in data.into_iter().enumerate() {
                 let weight = weights.as_ref().map_or(1.0, |w| w[i]);
                 if weight < 0.0 || x < borders[0] || x > last {
-                    return None;
+                    valid = false;
+                    break;
                 }
                 let bin = cutoffs.partition_point(|b| {
                     if right {
@@ -95,19 +156,22 @@ impl Histogram {
         } else {
             data
         };
-        if cumulative_flag {
+        if valid && cumulative_flag {
             let mut sum = 0.0;
             for h in &mut heights {
                 sum += *h;
                 *h = sum;
             }
         }
-        if density != -1.0 {
+        if valid && density != -1.0 {
             for (b, h) in borders.windows(2).zip(&mut heights) {
                 *h = density * *h / (b[1] - b[0]);
             }
         }
         Some(Self {
+            count,
+            raw,
+            valid,
             borders,
             heights,
             cumulative: cumulative_flag,
@@ -115,12 +179,20 @@ impl Histogram {
         })
     }
 
-    pub(super) fn output(self, command: Command, work: &IntersectionWork) -> Option<ChartData> {
+    pub(super) fn output(
+        mut self,
+        command: Command,
+        work: &IntersectionWork,
+        previous: Option<&ChartData>,
+    ) -> Option<ChartData> {
+        if !self.valid && command == Command::FrequencyPolygon {
+            return None;
+        }
         let count = self.heights.len();
         if !work.charge(2 * count as u64) {
             return None;
         }
-        let bins = self.borders.windows(2).zip(self.heights);
+        let bins = self.borders.windows(2).zip(self.heights.iter().copied());
         let mut area = 0.0;
         let mut vertices = Vec::new();
         let mut marks = Vec::new();
@@ -173,10 +245,17 @@ impl Histogram {
                 ..ChartData::default()
             });
         }
-        let mut data = ChartData::number(area, marks)?;
-        data.frequency = Some(super::FrequencySource::Histogram {
-            density: self.show_density,
-        });
+        let mut data = if self.valid {
+            ChartData::number(area, marks).unwrap_or_default()
+        } else {
+            ChartData::default()
+        };
+        if let Some(super::FrequencySource::Histogram(old)) =
+            previous.and_then(|chart| chart.frequency.as_ref())
+        {
+            self.keep_tail(old, work)?;
+        }
+        data.frequency = Some(super::FrequencySource::Histogram(Box::new(self)));
         Some(data)
     }
 }

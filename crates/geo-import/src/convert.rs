@@ -1846,7 +1846,16 @@ impl Converter {
         let mut args = Vec::with_capacity(inputs.len());
         for (index, input) in inputs.iter().enumerate() {
             let arg = expression_line(input)?;
+            // Keep the anonymous table inside the reader. Lowering it
+            // to a hidden object loses its one-time XML template update.
+            let table_reader = index == 0
+                && matches!(name, "Length" | "Take" | "IndexOf")
+                && matches!(
+                    geo_kernel::script::split_call(&arg),
+                    Some(("FrequencyTable", _))
+                );
             let raw = text_command
+                || table_reader
                 || legacy_interval
                 || self.reads_own_variables(name, inputs, index, &arg)
                 || matches!(name, "Curve" | "CurveCartesian" | "Slider")
@@ -2343,6 +2352,18 @@ impl Converter {
         let count = inputs.len();
         match name {
             "TriangleCurve" => index == 3,
+            // A list literal containing the function variable is folded
+            // as written. Lowering it to a saved list first would turn a
+            // mixed input such as Sum({x, 2}) into a numeric expression.
+            "Sum" | "Product" if count <= 2 && index == 0 && arg.starts_with('{') => {
+                expression_names(arg).iter().any(|&label| {
+                    label == "x"
+                        || self
+                            .kernel
+                            .id(label)
+                            .is_some_and(|id| self.kernel.kind(id) == Kind::Function)
+                })
+            }
             // A free t in Slope(2 t) gets its local meaning only in Slope.
             "Slope" if count == 1 => {
                 self.kernel.id("t").is_none() && expression_names(arg).contains(&"t")
@@ -2638,6 +2659,16 @@ impl Converter {
         }
         self.apply_text_style(el, font_size);
         self.apply_text_rounding(el);
+        if let Some(id) = self.kernel.id(&el.label) {
+            if self.kernel.read_frequency_table(id) {
+                self.out.script.push(
+                    Property::ReadFrequencyTable {
+                        label: el.label.clone(),
+                    }
+                    .to_string(),
+                );
+            }
+        }
         self.apply_coefficient_simplification(el)?;
         if el.kind == "list" {
             let saved = el

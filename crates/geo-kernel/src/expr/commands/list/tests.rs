@@ -343,6 +343,54 @@ fn a_list_coordinate_creates_a_list_of_points() {
 }
 
 #[test]
+fn an_iterator_over_a_mixed_list_is_not_a_list_fold() {
+    // Desktop recurses in AlgoFoldExpression.updateLocalVar for this Sum.
+    // Reject the unsupported iterator body before expanding its members.
+    for command in ["Sum", "Product"] {
+        let mut c = load("g(x) = x^2\nk = 3\nn = 2").unwrap();
+        let count = c.len();
+        let work = crate::expr::work_done();
+        let input = format!("f(x) = 2 {command}({{g, 3}}, j, 1, 2)");
+        assert!(crate::script::exec(&mut c, &input).is_err());
+        assert_eq!(c.len(), count);
+        assert!(crate::expr::work_done() - work < 2048);
+    }
+}
+
+#[test]
+fn a_single_function_is_a_valid_fold_argument() {
+    // foldvariables-sourceedits-001 and -009 in the Desktop recordings.
+    for command in ["Sum", "Product"] {
+        let c = load(&format!(
+            "a = 2\nA = (1, 2)\nl = {{1, 2}}\nf(x) = {command}({{x}})\nu = f(3)\nv = f'(2)"
+        ))
+        .unwrap();
+        assert_eq!(c.kind(c.id("f").unwrap()), Kind::Function);
+        assert_eq!(num(&c, "u"), 3.0);
+        assert_eq!(num(&c, "v"), 1.0);
+    }
+}
+
+#[test]
+fn retained_function_slots_still_read_live_parameters() {
+    for (command, first, second) in [("Sum", 12., 30.), ("Product", 32., 200.)] {
+        for part in ["First", "Last"] {
+            let mut c = load(&format!(
+                "n = 2\nc = 2\ng(x) = c x\nh(x) = c x^2\nf = {command}({part}({{g,h}}, n))\nu = f(2)"
+            )).unwrap();
+            let f = c.id("f").unwrap();
+            c.set_number(c.id("n").unwrap(), 4.0).unwrap();
+            assert_eq!(num(&c, "u"), first);
+            c.set_number(c.id("c").unwrap(), 5.0).unwrap();
+            assert_eq!(c.function_value(f, 2.), Some(second));
+            assert_eq!(num(&c, "u"), second);
+            c.set_number(c.id("n").unwrap(), 0.0).unwrap();
+            assert_eq!(c.value(c.id("u").unwrap()), Value::Undefined);
+        }
+    }
+}
+
+#[test]
 fn misplaced_lists_are_errors() {
     let base = "a = 2\nA = (1, 2)\nl = {1, 2}";
     for line in [
@@ -351,7 +399,6 @@ fn misplaced_lists_are_errors() {
         "b = l < A",
         "b = l && true",
         "f(x) = {x, 1}",
-        "f(x) = Sum({x})",
         "b = Sequence(k, k, 1)",
         "b = Sequence(k, 2, 1, 3)",
         "b = Sequence(k, k, 1, 2, 3, 4)",

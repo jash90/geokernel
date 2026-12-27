@@ -1,0 +1,1347 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "frequencytable-editlist-001",
+      "group": "frequencytable",
+      "script": [
+        "l = {\"50%\"}",
+        "v = FrequencyTable(l)",
+        "m = Length(v)",
+        "q = m + 1",
+        "b = m > 78"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {\"25%\", \"25%\"}" },
+        { "action": "add", "line": "a = 1" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {\"50%\"}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 50%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 69.0 },
+          "q": { "type": "number", "defined": true, "value": 70.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 50\\%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 50\\%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 50\\%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-editlist-002",
+      "group": "frequencytable",
+      "script": [
+        "l = {\"50%\"}",
+        "m = Length(FrequencyTable(l))",
+        "q = m + 1",
+        "b = m > 78"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {\"25%\", \"25%\"}" },
+        { "action": "add", "line": "a = 1" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {\"50%\"}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 69.0 },
+          "q": { "type": "number", "defined": true, "value": 70.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 70.0 },
+          "q": { "type": "number", "defined": true, "value": 71.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-editlist-003",
+      "group": "frequencytable",
+      "script": [
+        "l = {1, 2}",
+        "v = FrequencyTable(l)",
+        "m = Length(v)",
+        "q = m + 1",
+        "b = m > 78"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {π, 2}" },
+        { "action": "add", "line": "a = 1" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1, 2}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 },
+          "q": { "type": "number", "defined": true, "value": 74.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&1\\\\ \\pi &1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&1\\\\ \\pi &1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&1\\\\ \\pi &1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&1\\\\ \\pi &1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&1\\\\ \\pi &1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 },
+          "q": { "type": "number", "defined": true, "value": 74.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&1\\\\ \\pi &1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 },
+          "q": { "type": "number", "defined": true, "value": 74.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 },
+          "q": { "type": "number", "defined": true, "value": 74.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-editlist-004",
+      "group": "frequencytable",
+      "script": [
+        "l = {1, 2}",
+        "m = Length(FrequencyTable(l))",
+        "q = m + 1",
+        "b = m > 78"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {π, 2}" },
+        { "action": "add", "line": "a = 1" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1, 2}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 73.0 },
+          "q": { "type": "number", "defined": true, "value": 74.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 73.0 },
+          "q": { "type": "number", "defined": true, "value": 74.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 73.0 },
+          "q": { "type": "number", "defined": true, "value": 74.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 73.0 },
+          "q": { "type": "number", "defined": true, "value": 74.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-editlist-005",
+      "group": "frequencytable",
+      "script": [
+        "l = {π, 2}",
+        "v = FrequencyTable(l)",
+        "m = Length(v)",
+        "q = m + 1",
+        "b = m > 78"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {10^18, 12, 12, 0}" },
+        { "action": "add", "line": "a = 1" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {π, 2}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&1\\\\ π&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 },
+          "q": { "type": "number", "defined": true, "value": 74.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0E18 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 12&2\\\\ 1 \\cdot 10^{18}&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 94.0 },
+          "q": { "type": "number", "defined": true, "value": 95.0 },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0E18 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 12&2\\\\ 1 \\cdot 10^{18}&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 94.0 },
+          "q": { "type": "number", "defined": true, "value": 95.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0E18 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 12&2\\\\ 1 \\cdot 10^{18}&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 94.0 },
+          "q": { "type": "number", "defined": true, "value": 95.0 },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0E18 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 12&2\\\\ 1 \\cdot 10^{18}&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 94.0 },
+          "q": { "type": "number", "defined": true, "value": 95.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0E18 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 12&2\\\\ 1 \\cdot 10^{18}&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 94.0 },
+          "q": { "type": "number", "defined": true, "value": 95.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&1\\\\ \\pi &1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0E18 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 12&2\\\\ 1 \\cdot 10^{18}&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 94.0 },
+          "q": { "type": "number", "defined": true, "value": 95.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&1\\\\ \\pi &1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&1\\\\ \\pi &1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-editlist-006",
+      "group": "frequencytable",
+      "script": [
+        "l = {π, 2}",
+        "m = Length(FrequencyTable(l))",
+        "q = m + 1",
+        "b = m > 78"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {10^18, 12, 12, 0}" },
+        { "action": "add", "line": "a = 1" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {π, 2}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 73.0 },
+          "q": { "type": "number", "defined": true, "value": 74.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0E18 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 94.0 },
+          "q": { "type": "number", "defined": true, "value": 95.0 },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0E18 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 94.0 },
+          "q": { "type": "number", "defined": true, "value": 95.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0E18 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 94.0 },
+          "q": { "type": "number", "defined": true, "value": 95.0 },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0E18 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 94.0 },
+          "q": { "type": "number", "defined": true, "value": 95.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0E18 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 94.0 },
+          "q": { "type": "number", "defined": true, "value": 95.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0E18 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 94.0 },
+          "q": { "type": "number", "defined": true, "value": 95.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-editlist-007",
+      "group": "frequencytable",
+      "script": [
+        "l = {\"s\"}",
+        "v = FrequencyTable(l)",
+        "m = Length(v)",
+        "q = m + 1",
+        "b = m > 78"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {\"s\", \"50%\"}" },
+        { "action": "add", "line": "a = 1" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {\"s\"}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline s&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 67.0 },
+          "q": { "type": "number", "defined": true, "value": 68.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 50\\%&1\\\\ s&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 50\\%&1\\\\ s&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 50\\%&1\\\\ s&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 50\\%&1\\\\ s&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 50\\%&1\\\\ s&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline s&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 67.0 },
+          "q": { "type": "number", "defined": true, "value": 68.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 50\\%&1\\\\ s&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline s&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 67.0 },
+          "q": { "type": "number", "defined": true, "value": 68.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline s&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 67.0 },
+          "q": { "type": "number", "defined": true, "value": 68.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-editlist-008",
+      "group": "frequencytable",
+      "script": [
+        "l = {\"s\"}",
+        "m = Length(FrequencyTable(l))",
+        "q = m + 1",
+        "b = m > 78"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {\"s\", \"50%\"}" },
+        { "action": "add", "line": "a = 1" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {\"s\"}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 67.0 },
+          "q": { "type": "number", "defined": true, "value": 68.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 67.0 },
+          "q": { "type": "number", "defined": true, "value": 68.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "50%" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 76.0 },
+          "q": { "type": "number", "defined": true, "value": 77.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 67.0 },
+          "q": { "type": "number", "defined": true, "value": 68.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 67.0 },
+          "q": { "type": "number", "defined": true, "value": 68.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "a": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    }
+  ]
+}

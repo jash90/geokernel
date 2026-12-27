@@ -6,7 +6,7 @@
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
 use super::{format_number, format_number_with_template, rounding, Ctx, Node, Ty, MAX_TEXT_BYTES};
-use crate::algo::charts::{BarLabel, ChartMark, FrequencySource};
+use crate::algo::charts::{BarLabel, FrequencySource};
 use crate::expr::commands::list::FrequencyLabel;
 use crate::kernel::text::TextRounding;
 
@@ -30,6 +30,7 @@ struct Rows {
     rounding: Option<TextRounding>,
     intervals: bool,
     latex: bool,
+    escape: bool,
 }
 
 impl Rows {
@@ -69,7 +70,7 @@ impl Rows {
         }
         table.push_str(&self.body);
         table.push_str(end);
-        Some(if self.latex {
+        Some(if self.escape {
             super::format::escape_percent(table)
         } else {
             table
@@ -82,13 +83,20 @@ pub(super) fn evaluate<const M: bool>(
     first: u32,
     args: &[u32],
 ) -> Option<String> {
+    let initial = ctx.e.frequency_template == Some(crate::expr::FrequencyTemplate::Initial);
+    // Text applied directly to an unlabelled table passes down its
+    // own number template. GeoText still escapes percent signs.
+    let embedded_text = matches!(
+        ctx.node(ctx.e.root),
+        Node::TextCmd(super::TextOp::Display, ..)
+    );
+    let escape = !initial && ctx.text_latex_override != Some(false);
     let mut rows = Rows {
         body: String::new(),
         rounding: ctx.text_rounding,
         intervals: false,
-        // AlgoFrequencyTable computes once before setting LaTeX. Subsequent
-        // changes, including XML load, use the new template and escape %.
-        latex: ctx.text_latex(),
+        latex: escape && (!embedded_text || ctx.text_latex()),
+        escape,
     };
     if let &[arg] = args {
         if matches!(ctx.e.tys[arg as usize], Ty::Num(_)) {
@@ -97,36 +105,41 @@ pub(super) fn evaluate<const M: bool>(
             };
             let chart = ctx.c.chart(id)?;
             let source = chart.frequency.as_ref()?;
-            if !ctx.lists?.charge(chart.marks.len() as u64) {
-                return None;
-            }
-            for (i, mark) in chart.marks.iter().enumerate() {
-                let ChartMark::Bar {
-                    left,
-                    right,
-                    height,
-                } = *mark
-                else {
-                    return None;
-                };
-                match source {
-                    FrequencySource::Histogram { .. } => {
-                        rows.interval(left, right, i + 1 == chart.marks.len());
+            let heading = match source {
+                FrequencySource::Histogram(histogram) => {
+                    let bins = histogram.rows();
+                    let n = bins.len();
+                    if !ctx.lists?.charge(n as u64) {
+                        return None;
                     }
-                    FrequencySource::Bars(labels) => match labels.get(i)? {
-                        BarLabel::Number(value) => rows.body.push_str(&format_number(*value)),
-                        BarLabel::Text(text) => {
-                            ctx.bounded_text(text.as_str().len())?;
-                            rows.body.push_str(text.as_str());
-                        }
-                    },
+                    for (i, (left, right, height)) in bins.enumerate() {
+                        rows.interval(left, right, i + 1 == n);
+                        rows.count(height)?;
+                    }
+                    if histogram.density() {
+                        "Frequency"
+                    } else {
+                        "Count"
+                    }
                 }
-                rows.count(height)?;
-            }
-            return rows.finish(match source {
-                FrequencySource::Histogram { density: true } => "Frequency",
-                _ => "Count",
-            });
+                FrequencySource::Bars(labels) => {
+                    if !ctx.lists?.charge(labels.len() as u64) {
+                        return None;
+                    }
+                    for (label, height) in labels {
+                        match label {
+                            BarLabel::Number(value) => rows.body.push_str(&format_number(*value)),
+                            BarLabel::Text(text) => {
+                                ctx.bounded_text(text.as_str().len())?;
+                                rows.body.push_str(text.as_str());
+                            }
+                        }
+                        rows.count(*height)?;
+                    }
+                    "Count"
+                }
+            };
+            return rows.finish(heading);
         }
     }
     let relative = ctx.frequency_rows(first, args.len() as u32, |label, count| {

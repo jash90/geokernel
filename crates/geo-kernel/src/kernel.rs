@@ -4052,6 +4052,7 @@ impl Construction {
             for i in 0..self.len() {
                 if let Def::Expr(d) = self.defs[i] {
                     let lists = expr::reset_list_records(self, d);
+                    self.clear_retained_functions(Id(i), d, &mut dirty);
                     let transforms = expr::reset_transform_outputs(self, d);
                     let distributions = expr::reset_distributions(self, d);
                     let random = rebuild_list && expr::restart_random_draws(self, d);
@@ -7824,19 +7825,77 @@ impl Construction {
         Ok(self.reset_transform_outputs())
     }
 
-    /// Reloading an undo snapshot starts each list transformation with fresh outputs.
+    /// Undefined First and Last results hold their last function copies
+    /// only until their algorithms are rebuilt from the XML.
+    pub fn retains_function_copies(&self, id: Id) -> bool {
+        matches!(self.def(id), Def::Expr(d) if expr::has_retained_functions(self, d))
+    }
+
+    fn clear_retained_functions(&mut self, id: Id, d: expr::ExprDef, dirty: &mut DirtySet) {
+        if expr::reset_retained_functions(self, d) {
+            // The list remains undefined, so the usual value comparison
+            // would miss a fold that reads its previous elements.
+            for child in self.children(id) {
+                dirty.insert(self.evaluation_rank(child));
+            }
+        }
+    }
+
+    /// A table may be reading unused slots of a histogram that shrank.
+    pub fn retains_histogram_rows(&self, id: Id) -> bool {
+        matches!(self.chart(id).and_then(|chart| chart.frequency.as_ref()),
+            Some(algo::charts::FrequencySource::Histogram(h)) if h.retains_rows())
+    }
+
+    fn clear_histogram_rows(&mut self, id: Id, dirty: &mut DirtySet) -> bool {
+        let Some(chart) = self.charts.get_mut(&id) else {
+            return false;
+        };
+        let Some(algo::charts::FrequencySource::Histogram(h)) = &mut chart.frequency else {
+            return false;
+        };
+        if !h.retains_rows() {
+            return false;
+        }
+        h.reset();
+        chart.bump_revision();
+        for child in self.children(id) {
+            dirty.insert(self.evaluation_rank(child));
+        }
+        true
+    }
+
+    /// Recompute readers of transient list elements and frequency tables
+    /// on an export copy, using a single pass in dependency order.
+    pub fn reset_list_outputs_for_export(&mut self) -> bool {
+        self.reset_list_outputs(false)
+    }
+
+    /// Reloading an undo snapshot starts each list operation with fresh outputs.
     fn reset_transform_outputs(&mut self) -> bool {
+        self.reset_list_outputs(true)
+    }
+
+    fn reset_list_outputs(&mut self, transforms: bool) -> bool {
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
+        let mut cleared = false;
         for i in 0..self.len() {
             let def = self.defs[i];
-            if matches!(def, Def::Expr(d) if expr::reset_transform_outputs(self, d)) {
-                dirty.insert(self.evaluation_rank(Id(i)));
+            if let Def::Expr(d) = def {
+                self.clear_retained_functions(Id(i), d, &mut dirty);
+                if (transforms && expr::reset_transform_outputs(self, d))
+                    || expr::initial_frequency_table(self, d)
+                {
+                    dirty.insert(self.evaluation_rank(Id(i)));
+                }
+            } else if matches!(def, Def::Chart(_)) {
+                cleared |= self.clear_histogram_rows(Id(i), &mut dirty);
             }
         }
         if dirty.len == 0 {
             self.dirty = dirty;
-            return false;
+            return cleared;
         }
         self.propagate_dirty(dirty, 0);
         true

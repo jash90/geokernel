@@ -1,0 +1,1579 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "frequencytable-resize-001",
+      "group": "frequencytable",
+      "script": [
+        "n = 3",
+        "k = Sequence(j, j, 0, n)",
+        "l = {0, 1, 1, 1, 0}",
+        "h = Histogram(k, l)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x < }2&3\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 135.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x < }2&3\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 135.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 135.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x \\leq }1&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 87.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x < }2&3\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 159.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x < }2&3\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 159.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x < }2&3\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 159.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }2&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }2&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-resize-002",
+      "group": "frequencytable",
+      "script": [
+        "n = 3",
+        "k = Sequence(j, j, 0, n)",
+        "l = {0, 1, 1, 1, 0}",
+        "h = Histogram(k, l, false)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x < }2&3\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 135.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x < }2&3\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 135.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 135.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x \\leq }1&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 87.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x < }2&3\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 159.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x < }2&3\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 159.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x < }2&3\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 159.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }2&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }2&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-resize-003",
+      "group": "frequencytable",
+      "script": [
+        "n = 3",
+        "k = Sequence(j, j, 0, n)",
+        "l = {0, 1, 1, 1, 0}",
+        "h = Histogram(true, k, l, true, 2)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 24.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&4\\\\ 1\\text{ \\leq x < }2&10\\\\ 2\\text{ \\leq x \\leq }3&10\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 141.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 14.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&4\\\\ 1\\text{ \\leq x < }2&10\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 140.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&4\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 139.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x \\leq }1&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 91.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 34.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&4\\\\ 1\\text{ \\leq x < }2&10\\\\ 2\\text{ \\leq x < }3&10\\\\ 3\\text{ \\leq x \\leq }4&10\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 166.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 14.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&4\\\\ 1\\text{ \\leq x < }2&10\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&10\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 165.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 34.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&4\\\\ 1\\text{ \\leq x < }2&10\\\\ 2\\text{ \\leq x < }3&10\\\\ 3\\text{ \\leq x \\leq }4&10\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 166.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 14.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&4\\\\ 1\\text{ \\leq x \\leq }2&10\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 116.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 14.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&4\\\\ 1\\text{ \\leq x \\leq }2&10\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 116.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-resize-004",
+      "group": "frequencytable",
+      "script": [
+        "n = 3",
+        "k = Sequence(j, j, 0, n)",
+        "l = {0, 1, 1, 1, 0}",
+        "h = HistogramRight(k, l)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 135.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 135.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 135.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x \\leq }1&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 87.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 159.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 159.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 159.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x \\leq }2&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x \\leq }2&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-resize-005",
+      "group": "frequencytable",
+      "script": [
+        "n = 3",
+        "k = Sequence(j, j, 0, n)",
+        "l = {0, 1, 1, 1, 0}",
+        "h = HistogramRight(k, l, false)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 135.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 135.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 135.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x \\leq }1&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 87.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 159.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 159.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 159.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x \\leq }2&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&5\\\\ 1\\text{ \\leq x \\leq }2&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-resize-006",
+      "group": "frequencytable",
+      "script": [
+        "n = 3",
+        "k = Sequence(j, j, 0, n)",
+        "l = {0, 1, 1, 1, 0}",
+        "h = HistogramRight(true, k, l, true, 2)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 30.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&10\\\\ 1\\text{ \\leq x < }2&10\\\\ 2\\text{ \\leq x \\leq }3&10\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 142.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 20.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&10\\\\ 1\\text{ \\leq x < }2&10\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 141.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 10.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&10\\\\ 1\\text{ \\leq x < }2&0\\\\ 2\\text{ \\leq x \\leq }3&0\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 140.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 10.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x \\leq }1&10\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 92.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 40.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&10\\\\ 1\\text{ \\leq x < }2&10\\\\ 2\\text{ \\leq x < }3&10\\\\ 3\\text{ \\leq x \\leq }4&10\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 167.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 20.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&10\\\\ 1\\text{ \\leq x < }2&10\\\\ 2\\text{ \\leq x < }3&0\\\\ 3\\text{ \\leq x \\leq }4&10\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 166.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 40.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&10\\\\ 1\\text{ \\leq x < }2&10\\\\ 2\\text{ \\leq x < }3&10\\\\ 3\\text{ \\leq x \\leq }4&10\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 167.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 20.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&10\\\\ 1\\text{ \\leq x \\leq }2&10\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 117.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 20.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&10\\\\ 1\\text{ \\leq x \\leq }2&10\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 117.0 }
+        }
+      ]
+    }
+  ]
+}
