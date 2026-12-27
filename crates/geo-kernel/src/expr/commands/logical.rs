@@ -43,6 +43,9 @@ pub(in crate::expr) fn defined_object<const M: bool>(ctx: &Ctx<'_, M>, id: Id) -
         Kind::Vector => matches!(c.value(id), Value::Vector { x, y }
             if x.is_finite() && y.is_finite()),
         Kind::Ray => c.raw_carrier(id).is_some(),
+        // AlgoIntegralDefinite can leave a defined GeoNumeric whose
+        // raw value is NaN after a symbolic result has been restored.
+        Kind::Number if c.defined_nan_integral(id) => true,
         Kind::Arc | Kind::Sector => c.stored_value(id).is_defined(),
         Kind::Function if crate::expr::object_defined(c, id) => {
             return super::text::function_has_value(ctx, id);

@@ -67,12 +67,32 @@ impl Default for View {
     }
 }
 
+/// The reader's coordinates and conic matrix come from the same
+/// construction. A missing matrix after replay must stay absent.
+#[derive(Clone, Copy)]
+pub struct RebuiltValue {
+    value: geo_kernel::Value,
+    matrix: Option<[f64; 6]>,
+}
+
+impl RebuiltValue {
+    pub fn read(c: &Construction, id: Id) -> Self {
+        Self {
+            value: c.stored_value(id),
+            matrix: c
+                .arc(id)
+                .map(|arc| arc.conic)
+                .or_else(|| c.conic(id))
+                .map(|conic| conic.matrix),
+        }
+    }
+}
+
 /// Presentation data kept outside the kernel by the document.
 #[derive(Default)]
 pub struct Presentation<'a> {
-    /// Cached values of readers of temporary First and Last elements.
-    /// The file rebuilds these lists without their retained copies.
-    pub rebuilt_list_values: BTreeMap<Id, geo_kernel::Value>,
+    /// Cached values of readers whose inputs are rebuilt during loading.
+    pub rebuilt_values: BTreeMap<Id, RebuiltValue>,
     pub view: View,
     pub settings: Settings,
     pub cas_rows: Vec<crate::SavedCasRow>,
@@ -389,9 +409,7 @@ const TOO_MANY_ITEMS: &str = "construction exceeds the import object limit";
 impl ExportError {
     /// A replay needed to reproduce a saved value did not finish.
     pub fn replay(message: String) -> Self {
-        failure(format!(
-            "could not reconstruct the saved list values: {message}"
-        ))
+        failure(format!("could not reconstruct the saved values: {message}"))
     }
 
     /// Whether the file would have more items than a reader takes.
@@ -517,7 +535,7 @@ fn reference_order<'a>(
     let owner = |definition: &Definition<'_>| match definition.outputs {
         [label] => construction
             .id(label)
-            .and_then(|id| construction.arbitrary_constant_owner(id)),
+            .and_then(|id| construction.arbitrary_constant_creator(id)),
         _ => None,
     };
     let mut ordered = Vec::new();

@@ -34,6 +34,18 @@ One JSON object per file, stored under `golden/<group>/`.
 | `upstream_commit` | string or null | Full GeoGebra commit the values were recorded from. `null` only in the fixture. |
 | `cases` | array of Case | See below. |
 
+### Two Desktop CAS configurations
+
+The `parsefunctions` recordings for `fractionalPart` cover both the
+Desktop without a CAS and the Desktop with its native Giac. For topics
+whose outputs differ, the second files are under
+`crates/geo-golden/tests/fixtures/giac/parsefunctions/`. Both files
+must parse and describe the same scripts, actions and arguments. Only
+the snapshots and the outcome fields of `run` (`reported` and
+`message`) may vary. Each replay uses the file for its active backend.
+A paired case counts once in the corpus. The comparison includes live
+labels such as the free number made by an indefinite integral.
+
 ## Case
 
 ```json

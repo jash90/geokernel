@@ -244,6 +244,12 @@ fn move_property(
             move_label(label, to);
             bounds.iter_mut().try_for_each(source)?;
         }
+        Property::CasSymbol {
+            label, parameter, ..
+        } => {
+            move_label(label, to);
+            move_label(parameter, to);
+        }
         Property::FunctionValue { label, body, .. } => {
             move_label(label, to);
             *body = move_references(body, to)?;
@@ -283,6 +289,7 @@ fn move_property(
             }
         }
         Property::DrawingStyle { label, .. }
+        | Property::NanCasResult { label, .. }
         | Property::EquationForm { label, .. }
         | Property::TextRounding { label, .. }
         | Property::ClosestCircleAngle { label, .. }
@@ -290,7 +297,7 @@ fn move_property(
         | Property::FirstTangent { label, .. }
         | Property::CommonTangents { label, .. }
         | Property::OutlyingIntersections { label, .. }
-        | Property::ArbitraryConstant { label }
+        | Property::ArbitraryConstant { label, .. }
         | Property::RegularVertex { label, .. }
         | Property::TurtleCoords { label, .. }
         | Property::PathPoint { label, .. }

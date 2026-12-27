@@ -1697,6 +1697,9 @@ fn result_type(kind: Kind) -> Result<Ty, String> {
 fn unary_type(op: Un, a: Ty) -> Result<Ty, String> {
     if let Ty::List(e) = a {
         // `MyList.apply`: element by element
+        if op == Un::FractionalPart && e == Elem::List {
+            return Ok(Ty::List(Elem::List));
+        }
         return Ok(Ty::List(elem_of(scalar_unary_type(op, ty_of(e)?)?)));
     }
     scalar_unary_type(op, a)

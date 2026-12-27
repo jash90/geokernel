@@ -53,6 +53,7 @@ pub(crate) fn unary_builtin(name: &str) -> Option<Un> {
         "cbrt" => Un::Cbrt,
         "abs" => Un::Abs,
         "sgn" | "sign" => Un::Sgn,
+        "fractionalPart" | "fractionalpart" => Un::FractionalPart,
         "floor" => Un::Floor,
         "ceil" => Un::Ceil,
         "round" => Un::Round,
