@@ -992,10 +992,6 @@ mod tests {
         assert!(g.panning());
     }
 
-    /// A running drag whose last moves share a frame with the release: the
-    /// moves are applied before the drag ends (`wrapMouseDraggedND` runs
-    /// for each move before `wrapMouseReleasedND`). Fails if `Event::Up`
-    /// drops the motion of the frame (the mode cleared before `end_frame`).
     #[test]
     fn temporary_move_checks_the_positions_after_the_first_motion() {
         for (next, crossed) in [(0.0, false), (12.0, true)] {
@@ -1013,6 +1009,10 @@ mod tests {
         }
     }
 
+    /// A running drag whose last moves share a frame with the release: the
+    /// moves are applied before the drag ends (`wrapMouseDraggedND` runs
+    /// for each move before `wrapMouseReleasedND`). Fails if `Event::Up`
+    /// drops the motion of the frame (the mode cleared before `end_frame`).
     #[test]
     fn the_last_moves_of_a_running_drag_count_when_the_release_comes_in_their_frame() {
         let mut g = mouse();
