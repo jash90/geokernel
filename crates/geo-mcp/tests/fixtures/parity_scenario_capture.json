@@ -1,7 +1,7 @@
 {
   "upstream": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "generator": "ggb-harness",
-  "harness_revision_sha256": "e8d3e8755fe03afb8bf17eacaa85a664bab2d118b9565c235eea319da9c199b3",
+  "harness_revision_sha256": "ef5be69befd986a546e904dedd53badf7222489b6655458bd9048a469ee2b31e",
   "command": "GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh golden parity-scenarios",
   "scenarios": [
     {
@@ -19429,6 +19429,3628 @@
               35
             ],
             "locked": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_move",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.82, 1.37]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                100,
+                300
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_button",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.82, 1.37]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                100,
+                300
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [
+        {
+          "kind": "button",
+          "pos": [
+            105,
+            305
+          ]
+        }
+      ],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_delete",
+      "tool_mode": 6,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.82, 1.37]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 6,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 6,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 6,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 6,
+          "selection": [],
+          "undo_steps_added": 3,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_point",
+      "tool_mode": 1,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.82, 1.37]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                100,
+                300
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 1,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_slider",
+      "tool_mode": 25,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.82, 1.37]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                100,
+                300
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 25,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_right",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37],
+          "right_click": true
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.82, 1.37],
+          "right_click": true
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 0.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                100,
+                300
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_drag",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [-6.5, 1.17]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [-6.22, 0.97]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [-6.22, 0.97]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 1500,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                130,
+                320
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1500,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            130,
+            320
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_drag_long",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [-6.7, 1.2]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [-6.4, 1.1]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_move",
+          "pos": [
+            -5,
+            1
+          ]
+        },
+        {
+          "t": 1800,
+          "type": "mouse_move",
+          "pos": [
+            -4,
+            1
+          ]
+        },
+        {
+          "t": 2100,
+          "type": "mouse_move",
+          "pos": [
+            -3,
+            1
+          ]
+        },
+        {
+          "t": 2400,
+          "type": "mouse_up",
+          "pos": [
+            -3,
+            1
+          ]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 2400,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                296,
+                324
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1500,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1800,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 2100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 2400,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 3,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            296,
+            324
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_drag_move",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [-6.5, 1.17]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [-6.22, 0.97]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [-6.22, 0.97]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 1500,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                130,
+                320
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1500,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 3,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            130,
+            320
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_drag_right",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37],
+          "right_click": true
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [-6.5, 1.17],
+          "right_click": true
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [-6.22, 0.97],
+          "right_click": true
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [-6.22, 0.97],
+          "right_click": true
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 1500,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 0.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                130,
+                320
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 1200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 1500,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            130,
+            320
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_first_motion",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [-6.3, 1.07]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_up",
+          "pos": [-6.3, 1.07]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 1200,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                100,
+                300
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_back",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [-6.3, 1.07]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [-6.82, 1.37]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_move",
+          "pos": [
+            -6,
+            1
+          ]
+        },
+        {
+          "t": 1800,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            1
+          ]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 1800,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                146,
+                324
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1500,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1800,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            146,
+            324
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_three",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [-6.3, 1.07]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            -6,
+            1
+          ]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_move",
+          "pos": [
+            -5,
+            1
+          ]
+        },
+        {
+          "t": 1800,
+          "type": "mouse_up",
+          "pos": [
+            -5,
+            1
+          ]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 1800,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                196,
+                324
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1500,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1800,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 3,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            196,
+            324
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_drag_same",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, 0)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [-6.5, 1.17]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [-6.22, 0.97]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [-6.22, 0.97]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 1500,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 0.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                130,
+                320
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 1500,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            130,
+            320
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_remove",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)\u000aDelete(k)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.82, 1.37]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 40,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 40,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press_script_rename",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)\u000aRename(k, \"u\")", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        { "t": 600, "type": "state", "name": "pressed" },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.82, 1.37]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "u": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                100,
+                300
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [
+        {
+          "kind": "button",
+          "pos": [
+            105,
+            305
+          ]
+        }
+      ],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 60,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "pressed": {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "u": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      },
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "u": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
           }
         }
       ]
