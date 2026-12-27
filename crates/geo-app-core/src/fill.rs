@@ -15,6 +15,7 @@
 use crate::hatching::Pattern;
 pub use geo_import::export::FillImage;
 use geo_import::export::ObjectStyle;
+pub use geo_import::widget_icons::{Icon as PresetImage, ICONS as PRESET_IMAGES};
 use geo_kernel::expr::Element;
 use geo_kernel::kernel::appearance::FillStyle;
 use geo_kernel::{Construction, Id, Kind};

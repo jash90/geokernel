@@ -169,7 +169,8 @@ def stage_payload(config, platform, arch, variant, binary, dest, sources=None, l
         shutil.copyfile(REPO / filename, docs / filename)
     head = run("git", "rev-parse", "HEAD", cwd=REPO, capture_output=True, text=True).stdout.strip()
     (docs / "REVISION").write_text(f"geokernel {head}\nPlatform {platform}-{arch}\n", encoding="ascii")
-    shutil.copytree(LICENSES / "fonts", docs / "licenses/fonts")
+    for group in ("fonts", "material-icons"):
+        shutil.copytree(LICENSES / group, docs / "licenses" / group)
     run("git", "archive", "--format=tar.gz", "--prefix=geokernel-source/",
         "-o", docs / "geokernel-source.tar.gz", head, cwd=REPO)
     if variant == "gpl":
