@@ -1097,15 +1097,19 @@ impl Workbench {
         export::ggb(c, definitions, &presentation)
     }
 
-    /// Loading resolves CAS names again and rebuilds list elements,
-    /// frequency tables and histogram rows. Cache the affected readers
-    /// from a single replay without changing the live construction.
+    /// Loading resolves command parameters and CAS names again and
+    /// rebuilds list elements, frequency tables and histogram rows.
+    /// Cache the affected readers from a single replay without changing
+    /// the live construction. The importer can check every saved result.
     fn saved_reader_values(
         c: &geo_kernel::Construction,
         journal: &Log,
         presentation: &mut Presentation<'_>,
     ) -> Result<(), export::ExportError> {
-        let mut pending = c.rebound_cas_readers();
+        let mut pending = c
+            .rebound_command_readers()
+            .map_err(export::ExportError::replay)?;
+        pending.extend(c.rebound_cas_readers());
         let mut readers = std::collections::BTreeSet::new();
         for id in c.ids() {
             if c.initial_frequency_table(id) {
@@ -1128,12 +1132,16 @@ impl Workbench {
         }
         // Use the same ID space as the exported definitions. Reading a
         // selector at its final value can change construction order.
-        let mut log = journal.clone();
+        let mut log = journal
+            .with_saved_functions(c)
+            .unwrap_or_else(|| journal.clone());
         log.record_random_values(c);
         let (mut copy, _) = log
             .rebuild_with_text_anchors(Some(c))
             .map_err(export::ExportError::replay)?;
         copy.reset_list_outputs_for_export();
+        copy.reset_command_variables()
+            .map_err(export::ExportError::replay)?;
         copy.reset_cas_symbols();
         for id in readers {
             if let Some(other) = copy

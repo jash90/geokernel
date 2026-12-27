@@ -175,9 +175,110 @@ pub(crate) fn neg_power_integers(base0: f64, a: f64, b: f64) -> Option<f64> {
     Some(f64::NAN)
 }
 
+/// Preserve the low part of the argument and polynomial while reducing
+/// to the nearest quadrant. On a level curve a one-bit change in squared
+/// distance can alter the branch selected by the Desktop minimum finder
+/// (Math.sin and Math.cos on the reference JVM).
+pub(super) fn trig(v: f64, cosine: bool) -> f64 {
+    use std::f64::consts::FRAC_2_PI;
+    if v.abs() > 524_288.0 || !v.is_finite() {
+        return if cosine { libm::cos(v) } else { libm::sin(v) };
+    }
+    // Below 2^-27 both functions round to their leading term.
+    if v.abs() < 7.450580596923828e-9 {
+        return if cosine { 1.0 } else { v };
+    }
+    // Successive f64 parts of π/2. When v is the nearest double to
+    // n * π/2, even the rounding error of HALF_PI_LOW can exceed many
+    // ulps of the residual used by the unsnapped evaluator.
+    const HALF_PI_LOW: f64 = 6.123233995736766e-17;
+    const HALF_PI_TAIL: f64 = -1.4973849048591698e-33;
+    let n = (v * FRAC_2_PI).round();
+    let z = (-n).mul_add(FRAC_PI_2, v);
+    let r = (-n).mul_add(HALF_PI_LOW, z);
+    // If the remainder is tiny, z - r can itself discard its low
+    // bits. Carry that subtraction error into the compensated term.
+    let delta = z - r;
+    let lost = (z - delta) - r;
+    let dr = (-n).mul_add(HALF_PI_TAIL, (-n).mul_add(HALF_PI_LOW, delta) + lost);
+    let q = ((n as i32) + i32::from(cosine)).rem_euclid(4);
+    let sq = r * r;
+    let tail = r.mul_add(r, -sq) + 2.0 * r * dr;
+
+    // On [-π/4,π/4], terms from degree eight up contribute less
+    // than 4e-6. Use ordinary Horner steps there, keeping the residuals
+    // of the four leading coefficients and their products below.
+    const fn reciprocal_factorial(mut n: u32) -> f64 {
+        let mut d = 1.0;
+        while n > 1 {
+            d *= n as f64;
+            n -= 1;
+        }
+        1.0 / d
+    }
+    const SIN_HIGH: [f64; 6] = [
+        -reciprocal_factorial(19),
+        reciprocal_factorial(17),
+        -reciprocal_factorial(15),
+        reciprocal_factorial(13),
+        -reciprocal_factorial(11),
+        reciprocal_factorial(9),
+    ];
+    const COS_HIGH: [f64; 6] = [
+        -reciprocal_factorial(18),
+        reciprocal_factorial(16),
+        -reciprocal_factorial(14),
+        reciprocal_factorial(12),
+        -reciprocal_factorial(10),
+        reciprocal_factorial(8),
+    ];
+    // Each low part is the exact signed reciprocal factorial minus
+    // its nearest f64, rounded once more to f64.
+    const SIN_LOW: [(f64, f64); 4] = [
+        (-1.0 / 5040.0, -1.7209558293420705e-22),
+        (1.0 / 120.0, 1.1564823173178714e-19),
+        (-1.0 / 6.0, -9.25185853854297e-18),
+        (1.0, 0.0),
+    ];
+    const COS_LOW: [(f64, f64); 4] = [
+        (-1.0 / 720.0, 5.300543954373577e-20),
+        (1.0 / 24.0, 2.3129646346357427e-18),
+        (-0.5, 0.0),
+        (1.0, 0.0),
+    ];
+    let (higher, lower) = if q % 2 == 0 {
+        (&SIN_HIGH, &SIN_LOW)
+    } else {
+        (&COS_HIGH, &COS_LOW)
+    };
+    let mut value = higher[0];
+    for &coefficient in &higher[1..] {
+        value = value.mul_add(sq, coefficient);
+    }
+    let mut error = 0.0;
+    for &(high, low) in lower {
+        let product = value * sq;
+        let sum = product + high;
+        error = (high - sum + product)
+            + (value.mul_add(sq, -product) + value * tail + sq * error + low);
+        value = sum;
+    }
+    let magnitude = if q % 2 == 0 {
+        let high = value * r;
+        high + ((value.mul_add(r, -high) + error * r) + value * dr)
+    } else {
+        value + error
+    };
+    if q < 2 {
+        magnitude
+    } else {
+        -magnitude
+    }
+}
+
 /// `MyDouble.sin`: zero is snapped for arguments away from zero.
 pub(crate) fn sin(v: f64) -> f64 {
-    let r = libm::sin(v);
+    let r = trig(v, false);
     if v.abs() > 0.1 && is_zero(r) {
         0.0
     } else {
@@ -187,7 +288,7 @@ pub(crate) fn sin(v: f64) -> f64 {
 
 /// `MyDouble.cos`.
 pub(crate) fn cos(v: f64) -> f64 {
-    let r = libm::cos(v);
+    let r = trig(v, true);
     if is_zero(r) {
         0.0
     } else {
@@ -718,6 +819,69 @@ pub(crate) fn ei(a: f64) -> f64 {
 mod tests {
     use super::*;
     use crate::expr::special::{erf, gamma, gamma_incomplete};
+
+    #[test]
+    fn trig_matches_desktop_probes() {
+        for (t, c, s, squared) in [
+            (
+                1.3069631097630552,
+                0.2607830366329706,
+                0.9653974351553285,
+                1.0,
+            ),
+            (
+                1.3059413860769629,
+                0.26176926976913706,
+                0.9651304830977688,
+                0.9999999999999999,
+            ),
+        ] {
+            assert_eq!(cos(t).to_bits(), f64::to_bits(c));
+            assert_eq!(sin(t).to_bits(), f64::to_bits(s));
+            let (x, y) = (trig(t, true), trig(t, false));
+            assert_eq!(x * x + y * y, squared);
+        }
+    }
+
+    #[test]
+    fn unsnapped_values_near_quadrant_boundaries_match_desktop() {
+        // Math.sin and Math.cos on the reference JVM, at the double
+        // nearest to a multiple of pi/2. Test the raw coordinate bits.
+        for (x, cosine, expected) in [
+            (29.845130209103036, true, 6.12942380210265e-16_f64),
+            (45.553093477052, true, -6.189806365883577e-19),
+            (1570.7963267948967, false, 6.666535247945037e-14),
+            (49780.10639245707, true, 1.127254176055294e-12),
+            (321307.9594422229, true, -4.429600834596129e-17),
+            (524286.26079065946, true, 2.446694520328837e-11),
+        ] {
+            assert_eq!(trig(x, cosine).to_bits(), expected.to_bits());
+            let reflected = if cosine { expected } else { -expected };
+            assert_eq!(trig(-x, cosine).to_bits(), reflected.to_bits());
+        }
+    }
+
+    #[test]
+    fn trig_boundaries() {
+        use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
+        assert_eq!(trig(-0.0, false).to_bits(), (-0.0f64).to_bits());
+        assert_eq!(trig(FRAC_PI_2, true), 6.123233995736766e-17);
+        assert_eq!(sin(PI), 0.0);
+        assert_eq!(cos(FRAC_PI_2), 0.0);
+        for v in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(sin(v).is_nan() && cos(v).is_nan());
+        }
+        let tiny = 7.450580596923828e-9;
+        for b in [tiny, FRAC_PI_4, 3.0 * FRAC_PI_4, 524_288.0] {
+            for bits in [b.to_bits() - 1, b.to_bits(), b.to_bits() + 1] {
+                let v = f64::from_bits(bits);
+                assert!((trig(v, false) - libm::sin(v)).abs() < 2.3e-16);
+                assert!((trig(v, true) - libm::cos(v)).abs() < 2.3e-16);
+                assert_eq!(trig(-v, false), -trig(v, false));
+                assert_eq!(trig(-v, true), trig(v, true));
+            }
+        }
+    }
 
     #[test]
     fn special_functions_agree_with_the_reference() {

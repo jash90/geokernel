@@ -11,7 +11,7 @@
 
 mod format;
 pub(in crate::expr) use format::conic_index_equation;
-pub(crate) use format::{expand_function_calls, parameter_expression, xml_number};
+pub(crate) use format::{expand_function_calls, expanded_body, parameter_expression, xml_number};
 pub(super) use format::{function_expression_has_value, function_has_value};
 mod frequency;
 mod numeric;

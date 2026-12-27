@@ -16,7 +16,7 @@ fn recorded_xml(name: &str) -> String {
 fn definitions(xml: &str) -> Vec<(Vec<String>, Vec<String>)> {
     let items = geo_import::xml::parse(xml).unwrap().items.into_iter();
     let definition = |item| match item {
-        Item::Expression { label, exp } => Some((vec![label], vec![exp])),
+        Item::Expression { label, exp, .. } => Some((vec![label], vec![exp])),
         Item::Command {
             name,
             inputs,
