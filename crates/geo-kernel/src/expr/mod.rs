@@ -5515,39 +5515,17 @@ fn argument_is_vector(c: &Construction, parsed: &parse::Parsed) -> bool {
 }
 
 fn argument_is_vector_at(c: &Construction, nodes: &[Node], types: &[Ty], root: u32) -> bool {
-    let mut vectors = Vec::with_capacity(root as usize + 1);
-    for (node, ty) in nodes.iter().zip(types).take(root as usize + 1) {
-        let read = |index: u32| vectors[index as usize];
-        let vector = matches!(ty, Ty::Vec)
-            && match *node {
-                Node::Obj(id) => c.kind(id) == Kind::Vector,
-                Node::Cmd(def, _) => def.kind() == Kind::Vector,
-                Node::Vector(_) => true,
-                Node::ListOp(ListOp::ApplyMatrixCoordinates { vector }, ..) => vector,
-                Node::ListOp(
-                    ListOp::Element(Some(Kind::Vector))
-                    | ListOp::ObjectIndex(Some(Kind::Vector))
-                    | ListOp::SelectedElement(Kind::Vector),
-                    ..,
-                ) => true,
-                // ExpressionNode.shouldEvaluateToGeoVector starts with
-                // the left operand, then lets the right operand veto it.
-                // A named point vetoes a vector, whereas a literal pair
-                // inherits the left side's choice: v-A is a point, but
-                // v-(1,2) and 2*(1,2) are vectors.
-                Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div, a, b) => {
-                    let numeric = |i: u32| matches!(types[i as usize], Ty::Num(_));
-                    (read(a) || numeric(a))
-                        && (read(b)
-                            || numeric(b)
-                            || matches!(nodes[b as usize], Node::Tuple(..) | Node::Polar(..)))
-                }
-                Node::If(_, _, value, _) => read(value),
-                _ => false,
-            };
-        vectors.push(vector);
+    if types[root as usize] != Ty::Vec {
+        return false;
     }
-    vectors[root as usize]
+    // Visit the arena in order, even during parsing before the depth check.
+    let mut permits_vector = Vec::with_capacity(root as usize + 1);
+    for (node, ty) in nodes.iter().zip(types).take(root as usize + 1) {
+        let read = |i: u32| permits_vector[i as usize];
+        let permits = types::permits_vector(c, nodes, *node, *ty, read);
+        permits_vector.push(permits);
+    }
+    permits_vector[root as usize]
 }
 
 /// `ExpressionNode.shouldEvaluateToGeoVector` for the expression at `at`
