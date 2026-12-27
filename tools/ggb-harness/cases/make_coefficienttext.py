@@ -325,4 +325,75 @@ for direct in [[], ["q = F(0,0,6)"]]:
                         dict(action="delete", label="p"), *history])
             cases.cases[-1]["track_live_labels"] = True
 
+# Full calls in a one-variable function. Numeric readers, text and
+# the plane slice of the source function are independently observable.
+for definition, call in [
+    ("G(a,b) = a + b", "G(x, 1)"),
+    ("F(a,b,c) = a + b + c", "F(x, 1, 2)"),
+    ("F(a,b,c) = a + b + c", "F(1, x, 2)"),
+    ("F(a,b,c) = a + b + c", "F(1, 2, x)"),
+    ("G(a,b) = a^2 + n b", "G(x, n) + x"),
+    ("F(a,b,c) = a b + n c", "F(x, 1, n)"),
+    ("F(a,b,c) = a b + n c", "F(x, 1, x^2)"),
+    ("F(a,b,c) = a b + n c", "F(x, x, x) + F(2, 1, n)"),
+    ("F(a,b,c,d) = a b + c d", "F(x, 1, x, 2)"),
+]:
+    for v in ["x", "t"]:
+        for reads in [[], ["u = h(3)", 's = "" + h']]:
+            lines = [definition, f"h({v}) = " + call.replace("x", v)] + reads
+            cases.case("callbodies", ["n = 2"],
+                       [dict(action="run", line=line) for line in lines] +
+                       [setn("n", 4), reload, setn("n", 3), *history])
+            cases.cases[-1]["track_live_labels"] = True
+
+# An asymmetric map detects a swap of any two arguments, even in
+# a call nested at the start or end of the outer argument run.
+for name, formula, body in [
+    ("F", "a + b + c", "F(x, n, 2)"),
+    ("F", "a + b + c", "F(1, n, x)"),
+    ("F", "a + b + c", "F(F(x, 1, 2), n, F(1, 2, x))"),
+    ("D", "a + 10 b + 100 c", "D(1, 2, x)"),
+    ("D", "a + 10 b + 100 c", "D(D(x, 1, 2), n, x)"),
+    ("D", "a + 10 b + 100 c", "D(1, D(1, x, n), 4)"),
+    ("D", "a + 10 b + 100 c", "D(x, n, D(x, 1, 2))"),
+]:
+    for v in ["x", "t"]:
+        for initial in [[], ["w = " + name + "(0,0,9)"]]:
+            lines = [f"{name}(a,b,c) = {formula}"] + initial + [
+                f"h({v}) = " + body.replace("x", v), "u = h(3)", 's = "" + h']
+            cases.case("nestedcalls", ["n = 2"],
+                       [dict(action="run", line=line) for line in lines] +
+                       [setn("n", 4), reload, setn("n", 3), *history])
+            cases.cases[-1]["track_live_labels"] = True
+
+# Body creation sets the initial full call. A numeric reader may replace
+# it. Reopening updates the readers after the bodies have been created.
+for expr in [
+    "F(x, 1, n)", "F(x + 2, n, x + 3)", "F(x, 2, x + n)",
+    "F(x, x, n) + F(2, n, x)", "F(x, n, 2) F(1, x, n)",
+    "F(x, 1, n) + G(2, x, n)", "F(x, n, G(x, 1, 2))",
+]:
+    for direct in [[], ["w = F(0,0,9)"], ["w = F(0,1,n)"], ["w = G(1,2,7)"]]:
+        lines = ["G(a,b,c) = a + b + c", "F(a,b,c) = a + 2 b + 3 c"] + direct
+        lines += ["h(x) = " + expr, "u = h(3)", 's = "" + h']
+        cases.case("bodyreads", ["n = 2"],
+                   [dict(action="run", line=line) for line in lines] +
+                   [setn("n", 4), *history, setn("n", 5),
+                    dict(action="delete", label="h"), *history])
+        cases.cases[-1]["track_live_labels"] = True
+
+# Invoking a function with an expanded call must not supply new
+# arguments to the source, including when both occur in one expression.
+for reader in [
+    "u = h(3)", "u = h(n)", "u = h(3) + F(1,2,7)", "u = F(1,2,7) + h(3)",
+    "u = F(1,2,n) + h(3)", "u = F(h(3),h(2),n)", "u = h(F(1,2,7))",
+    "k(x) = h(x) + F(x,1,7)", "k(x) = F(x,1,7) + h(x)",
+]:
+    for rhs in ["F(x,1,n)", "F(1,2,x)", "F(x,1,x+n)"]:
+        lines = ["F(a,b,c) = a + b + c", "w = F(0,0,9)", "h(x) = " + rhs, reader]
+        cases.case("expandedcalls", ["n = 2"],
+                   [dict(action="run", line=line) for line in lines] +
+                   [setn("n", 4), reload, setn("n", 3), *history])
+        cases.cases[-1]["track_live_labels"] = True
+
 cases.write()

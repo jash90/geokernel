@@ -896,6 +896,17 @@ pub(crate) fn convert_tool(
     // the file is known. A newly visible slot must not take the name
     // of an object that follows the Tangent command.
     c.out.script.extend(c.contact_orders);
+    // Desktop constructs dependent function bodies before it updates
+    // the direct numeric readers. A script runs in declaration order.
+    if c.kernel.function_calls_out_of_order()
+        && c.kernel
+            .reset_command_variables()
+            .map_err(ImportError::Internal)?
+    {
+        c.out
+            .script
+            .push(Property::ResetCommandVariables.to_string());
+    }
     let mut out = c.out;
     out.settings = doc.settings;
     out.cas_rows = doc.cas_rows;

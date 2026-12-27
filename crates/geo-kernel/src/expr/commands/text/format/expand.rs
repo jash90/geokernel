@@ -45,14 +45,16 @@ pub(super) fn calls_functions(c: &Construction, e: &Entry) -> bool {
     // called function has no value, keep the other calls by name too.
     if matches!(e.nodes[e.root as usize], Node::If(..))
         && e.nodes.iter().any(|node| {
-            matches!(*node, Node::Apply(id, _) | Node::Apply2(id, ..)
+            matches!(*node, Node::Apply(id, _) | Node::Apply2(id, ..) | Node::ApplyN(id, ..)
                 if !c.value(id).is_defined())
         })
     {
         return false;
     }
     e.nodes.iter().any(|node| match *node {
-        Node::Apply2(f, ..) => crate::expr::function_object_entry(c, f).is_some(),
+        Node::Apply2(f, ..) | Node::ApplyN(f, ..) => {
+            crate::expr::function_object_entry(c, f).is_some()
+        }
         Node::Apply(f, _) => {
             is_secret(c, f)
                 || evaluatable::is_evaluatable(c.kind(f))
@@ -105,13 +107,13 @@ pub(super) fn expanded_at(c: &Construction, e: &Entry, node: u32) -> Option<Entr
 }
 
 /// What the variables of a copied function stand for: the argument of a
-/// function of one variable, or the arguments of one of two.
+/// function of one variable, or the arguments of one of several.
 #[derive(Clone, Copy, Default)]
-struct Subst {
+struct Subst<'a> {
     x: Option<u32>,
     y: Option<u32>,
-    /// the first parameters of a function of several variables
-    locals: [Option<u32>; 2],
+    /// The parameters of a function of several variables, in declaration order.
+    locals: &'a [u32],
 }
 
 struct Copier<'a> {
@@ -123,7 +125,7 @@ struct Copier<'a> {
 impl Copier<'_> {
     /// Copies the subtree `i` of `source` into the new arena, `argument`
     /// in place of the variable of `source`; where it is.
-    fn copy(&mut self, source: &Entry, i: u32, argument: Subst, depth: u32) -> Option<u32> {
+    fn copy(&mut self, source: &Entry, i: u32, argument: Subst<'_>, depth: u32) -> Option<u32> {
         if depth > MAX_DEPTH || self.nodes.len() >= MAX_EXPANDED_NODES {
             return None;
         }
@@ -131,12 +133,36 @@ impl Copier<'_> {
         match (node, argument) {
             (Node::Var, Subst { x: Some(x), .. }) => return Some(x),
             (Node::VarY, Subst { y: Some(y), .. }) => return Some(y),
-            (Node::Local(k @ (0 | 1), _), Subst { locals, .. }) if locals[k as usize].is_some() => {
-                return locals[k as usize];
+            (Node::Local(k, _), Subst { locals, .. }) if (k as usize) < locals.len() => {
+                return Some(locals[k as usize]);
             }
             _ => {}
         }
         let lit = || source.lits[i as usize].clone();
+        if let Node::ApplyN(f, first, len) = node {
+            if let Some(callee) = crate::expr::function_object_entry(self.c, f) {
+                if let Node::SystemFunction(n, body) = callee.nodes[callee.root as usize] {
+                    if u32::from(n) != len || !(3..=17).contains(&len) {
+                        return None;
+                    }
+                    // Arguments in ApplyN are Item references. Substitute
+                    // the underlying roots so precedence is preserved.
+                    let mut locals = Vec::with_capacity(len as usize);
+                    for i in first..first + len {
+                        let Node::Item(j) = source.nodes[i as usize] else {
+                            return None;
+                        };
+                        locals.push(self.copy(source, j, argument, depth + 1)?);
+                    }
+                    let inner = Subst {
+                        x: Some(locals[0]),
+                        y: Some(locals[1]),
+                        locals: &locals,
+                    };
+                    return self.copy(callee, body, inner, depth + 1);
+                }
+            }
+        }
         // a function of two variables: its body, the arguments in place of
         // its parameters
         if let Node::Apply2(f, a, b) = node {
@@ -156,7 +182,7 @@ impl Copier<'_> {
                     let inner = Subst {
                         x: Some(a),
                         y: Some(b),
-                        locals: [Some(a), Some(b)],
+                        locals: &[a, b],
                     };
                     self.copy(callee, body, inner, depth + 1)
                 }
@@ -247,7 +273,7 @@ impl Copier<'_> {
         source: &Entry,
         first: u32,
         len: u32,
-        argument: Subst,
+        argument: Subst<'_>,
         depth: u32,
     ) -> Option<u32> {
         if len as usize > MAX_EXPANDED_NODES.saturating_sub(self.nodes.len()) {

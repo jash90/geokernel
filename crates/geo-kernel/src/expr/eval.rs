@@ -799,6 +799,9 @@ pub(super) struct Ctx<'a, const M: bool> {
     pub(super) c: &'a Construction,
     pub(super) e: &'a Entry,
     pub(super) env: &'a Env<'a, M>,
+    /// A direct expression or the initial evaluation of a new function.
+    /// Calling an already expanded body must not change its sources.
+    pub(super) records_full_calls: bool,
     /// The scratch of a tree with lists; `None` for a tree without.
     pub(super) lists: Option<&'a Lists>,
     /// The budget when `M`, charged for every node visited (see [`Lists::step`]),
@@ -831,6 +834,7 @@ impl<'a, const M: bool> Ctx<'a, M> {
             c,
             e,
             env,
+            records_full_calls: matches!(env, Env::None),
             lists: None,
             meter: None,
             locals: None,
@@ -2268,9 +2272,9 @@ impl<const M: bool> Ctx<'_, M> {
         }
         let tail = &args[2..n as usize];
         let value = super::system_value(self.c, id, args[0], &args[1..n as usize], meter);
-        // The body of a system function is expanded by Desktop, so a
-        // nested call does not set the inner function's variables.
-        if !matches!(self.env, Env::Pair(..)) && meter.charge(u64::from(n)) {
+        // Desktop expands a function body. Only direct calls and the
+        // initial evaluation of the new body set the source's variables.
+        if self.records_full_calls && meter.charge(u64::from(n)) {
             let mut calls = meter.calls.borrow_mut();
             let slot = calls
                 .get_or_insert_with(Default::default)

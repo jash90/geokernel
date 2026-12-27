@@ -23,6 +23,78 @@ fn a_saved_function_binds_operands_and_preserves_command_arguments() {
     }
 }
 
+fn check_full_call(def: &str, before: f64, after: f64) {
+    let mut c = load(&format!(
+        "n = 2\nF(a,b,c) = a + b + c\nD(a,b,c) = a + 10 b + 100 c\n{def}\nu = h(3)"
+    ))
+    .unwrap();
+    assert_eq!(num(&c, "u"), before, "n = 2: {def}");
+    c.set_number(c.id("n").unwrap(), 4.).unwrap();
+    assert_eq!(num(&c, "u"), after, "n = 4: {def}");
+}
+
+#[test]
+fn full_calls_follow_variable_and_parameter() {
+    check_full_call("h(x) = F(x, 1, 2)", 6.0, 6.0);
+    check_full_call("h(t) = F(1, 2, t)", 6.0, 6.0);
+    check_full_call("h(x) = F(x, n, 2)", 7.0, 9.0);
+    check_full_call("h(t) = F(1, n, t)", 6.0, 8.0);
+}
+
+#[test]
+fn nested_full_calls_keep_argument_order() {
+    check_full_call("h(t) = D(1, 2, t)", 321.0, 321.0);
+    check_full_call("h(x) = F(F(x, 1, 2), n, F(1, 2, x))", 14.0, 16.0);
+    check_full_call("h(t) = D(D(t, 1, 2), n, t)", 533.0, 553.0);
+}
+
+#[test]
+fn a_new_body_sets_the_extra_argument_once_before_expansion() {
+    let mut c = load("n = 2\nF(a,b,c) = a + b + c\nw = F(0,0,9)\nh(x) = F(x,1,n)").unwrap();
+    let f = c.id("F").unwrap();
+    let h = c.id("h").unwrap();
+    assert_eq!(c.function_slice_value_xy(f, 0., 0.), Some(2.));
+    c.set_number(c.id("n").unwrap(), 4.).unwrap();
+    assert_eq!(c.function_value(h, 3.), Some(8.));
+    assert_eq!(c.function_slice_value_xy(f, 0., 0.), Some(2.));
+    assert!(c.function_calls_out_of_order());
+    assert!(c.reset_command_variables().unwrap());
+    assert_eq!(c.function_slice_value_xy(f, 0., 0.), Some(9.));
+    assert!(!c.function_calls_out_of_order());
+}
+
+#[test]
+fn applying_a_body_does_not_set_the_extra_argument() {
+    let mut c =
+        load("n = 2\nF(a,b,c) = a + b + c\nw = F(0,0,9)\nh(x) = F(x,1,n)\nu = h(3)").unwrap();
+    let f = c.id("F").unwrap();
+    c.set_number(c.id("n").unwrap(), 4.).unwrap();
+    assert_eq!(num(&c, "u"), 8.);
+    assert_eq!(c.function_slice_value_xy(f, 0., 0.), Some(2.));
+    assert!(c.reset_command_variables().unwrap());
+    assert_eq!(c.function_slice_value_xy(f, 0., 0.), Some(9.));
+}
+
+#[test]
+fn the_numeric_reader_keeps_the_direct_call_even_when_the_body_runs_last() {
+    for (line, number) in [
+        ("F(1,2,7) + h(3)", 16.),
+        ("h(3) + F(1,2,7)", 16.),
+        ("h(F(1,2,7))", 13.),
+    ] {
+        let c = load(&format!(
+            "F(a,b,c) = a + b + c\nh(x) = F(1,2,x)\nu = {line}"
+        ))
+        .unwrap();
+        assert_eq!(num(&c, "u"), number, "{line}");
+        assert_eq!(
+            c.function_slice_value_xy(c.id("F").unwrap(), 0., 0.),
+            Some(7.),
+            "{line}"
+        );
+    }
+}
+
 #[test]
 fn full_arguments_and_two_coordinate_calls_use_different_slices() {
     let mut c = load("n = 2\nF(a,b,c) = a + 2 b + 3 c\np = F(0,1,n)\nq = F(2,3,7)").unwrap();

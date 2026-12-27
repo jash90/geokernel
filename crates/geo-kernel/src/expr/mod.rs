@@ -1423,7 +1423,7 @@ impl Entry {
         // a set test scans its list at every sample
         let inverts = inverts || function && reads_list;
         // a function builds no list of its own: each set test has a scratch
-        let lists = reads_list && !(function && only_set_tests(&p.nodes, &p.tys));
+        let lists = reads_list && !(function && scalar_function_body(&p.nodes, &p.tys));
         let has_if_algorithm = !function
             && p.nodes
                 .iter()
@@ -1601,6 +1601,8 @@ pub(crate) struct Table {
     /// order. Later live updates take precedence over that order.
     calls_at_read: u64,
     has_full_calls: bool,
+    /// An edit may change arguments used once during creation of a body.
+    edited_body_calls: bool,
     /// Removing a caller does not invoke the functions it used. Retain
     /// the last actual arguments until the next call or XML read.
     deleted_calls: Option<Box<FunctionCalls>>,
@@ -1881,16 +1883,9 @@ fn reads_list(nodes: &[Node], tys: &[Ty]) -> bool {
     nodes.iter().any(is_list_node) || tys.iter().any(|t| matches!(t, Ty::List(_)))
 }
 
-/// Whether the only lists of a tree are list objects and literals without
-/// nested lists, and only `∈`, `⊆` and `⊂` read them (`f(x) = x ∈ l`); also
-/// true without any list.
-fn only_set_tests(nodes: &[Node], tys: &[Ty]) -> bool {
-    reads_no_list(nodes, tys, false)
-}
-
 /// Whether the evaluator of functions refuses `parsed` for its lists.
 pub(crate) fn reads_other_list(parsed: &Parsed) -> bool {
-    !only_set_tests(&parsed.nodes, &parsed.tys)
+    !scalar_function_body(&parsed.nodes, &parsed.tys)
 }
 
 /// Whether the function `id` of two and more variables has a list in its
@@ -1900,16 +1895,18 @@ pub(crate) fn body_reads_list(c: &Construction, id: Id) -> bool {
         return false;
     };
     let e = entry(c, def);
-    c.kind(id) == Kind::FunctionNVar && !reads_no_list(&e.nodes, &e.tys, true)
+    c.kind(id) == Kind::FunctionNVar && !scalar_function_body(&e.nodes, &e.tys)
 }
 
-/// [`only_set_tests`]; `calls` also accepts calls of functions of several
-/// variables, which the body of such a function evaluates.
-fn reads_no_list(nodes: &[Node], tys: &[Ty], calls: bool) -> bool {
+/// Both a single-variable and a multivariable function can evaluate
+/// these trees without building a list outside the evaluator's scratch.
+/// Calls like `h(x) = F(x, 1, 2)` store their arguments as an item run,
+/// but the arguments and the result are scalars.
+fn scalar_function_body(nodes: &[Node], tys: &[Ty]) -> bool {
     let is_list = |i: u32| matches!(tys[i as usize], Ty::List(_));
     nodes.iter().enumerate().all(|(i, node)| match node {
         Node::Bin(op, ..) if op.is_set_test() => true,
-        Node::Apply2(..) | Node::ApplyN(..) if calls => children(node).all(|child| !is_list(child)),
+        Node::Apply2(..) | Node::ApplyN(..) => children(node).all(|child| !is_list(child)),
         Node::Obj(_) => true,
         Node::List(..) | Node::Item(_) => children(node).all(|child| !is_list(child)),
         Node::ListOp(ListOp::Sum, list, _) if tys[*list as usize] == Ty::List(Elem::Function) => {
@@ -2029,7 +2026,7 @@ pub(crate) fn retype(c: &mut Construction, readers: &[Id]) {
                 continue;
             };
             let lists =
-                reads_list(&e.nodes, &tys) && !(e.function && only_set_tests(&e.nodes, &tys));
+                reads_list(&e.nodes, &tys) && !(e.function && scalar_function_body(&e.nodes, &tys));
             let e = &mut c.exprs.entries[index as usize];
             e.tys = tys;
             e.lists = lists;
@@ -2398,7 +2395,7 @@ fn reparse(
         return None;
     }
     if uses_var && kind != Kind::Function && vars[r] != 0
-        || kind == Kind::Function && !only_set_tests(&nodes, &tys)
+        || kind == Kind::Function && !scalar_function_body(&nodes, &tys)
     {
         return None;
     }
@@ -2843,6 +2840,9 @@ impl SavedResult {
 /// Recomputes the expression object `d` and keeps its result; its value,
 /// and whether it changed (see [`store`]).
 pub(crate) fn update(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
+    if d.kind == Kind::Function && c.exprs.pending != Some(d.index) && entry(c, d).calls.is_some() {
+        c.exprs.edited_body_calls = true;
+    }
     let e = entry(c, d);
     e.distributions.begin();
     e.draws.begin();
@@ -3406,34 +3406,68 @@ pub(crate) fn copied_object(c: &Construction, id: Id) -> Option<Id> {
     element_slot(c, id)?.object_id()
 }
 
+/// The initial evaluation of a dependent function happens before
+/// Desktop expands the full calls. The formal starts at zero. Later
+/// samples and edits evaluate the expanded tree without writing the
+/// called function's arguments again.
+fn initial_body_calls(c: &Construction, entry: &Entry) -> Option<Box<FunctionCalls>> {
+    let meter = eval::Lists::new(Vec::new());
+    let ctx = eval::Ctx::<true> {
+        meter: Some(&meter),
+        records_full_calls: true,
+        ..eval::Ctx::new(c, entry, &eval::Env::Value(0.0))
+    };
+    ctx.full(entry.root);
+    if meter.over() {
+        return None;
+    }
+    Some(meter.calls.take().unwrap_or_default())
+}
+
 fn call_order(c: &Construction, calls: &FunctionCalls, rank: usize) -> (u64, usize) {
     (calls.revision.saturating_sub(c.exprs.calls_at_read), rank)
+}
+
+/// On a file read, constructing function bodies sets initial arguments
+/// before the subsequent update of the numeric readers.
+fn call_read_rank(c: &Construction, id: Id) -> usize {
+    let offset = if c.kind(id) == Kind::Function {
+        0
+    } else {
+        c.len()
+    };
+    offset + c.evaluation_rank(id)
 }
 
 /// A snapshot can change which call last supplied the extra coordinates.
 /// Skip the scan in constructions with no calls of three or more arguments.
 pub(crate) fn calls_out_of_order(c: &Construction) -> bool {
-    if c.exprs.deleted_calls.is_some() {
+    if c.exprs.deleted_calls.is_some() || c.exprs.edited_body_calls {
         return true;
     }
     if !c.exprs.has_full_calls {
         return false;
     }
     let mut previous = std::collections::BTreeMap::new();
-    for rank in 0..c.len() {
-        let Def::Expr(d) = c.def(Id(c.evaluation_id(rank))) else {
-            continue;
-        };
-        let Some(calls) = entry(c, d).calls.as_ref() else {
-            continue;
-        };
-        let order = call_order(c, calls, rank);
-        for &function in calls.tails.keys() {
-            if previous
-                .insert(function, order)
-                .is_some_and(|earlier| earlier > order)
-            {
-                return true;
+    for functions in [true, false] {
+        for position in 0..c.len() {
+            let id = Id(c.evaluation_id(position));
+            if (c.kind(id) == Kind::Function) != functions {
+                continue;
+            }
+            let Def::Expr(d) = c.def(id) else { continue };
+            let Some(calls) = entry(c, d).calls.as_ref() else {
+                continue;
+            };
+            let rank = position + if functions { 0 } else { c.len() };
+            let order = call_order(c, calls, rank);
+            for &function in calls.tails.keys() {
+                if previous
+                    .insert(function, order)
+                    .is_some_and(|earlier| earlier > order)
+                {
+                    return true;
+                }
             }
         }
     }
@@ -3441,7 +3475,42 @@ pub(crate) fn calls_out_of_order(c: &Construction) -> bool {
 }
 
 pub(crate) fn reset_call_order(c: &mut Construction) -> bool {
-    if !calls_out_of_order(c) {
+    // Undo reads the body at the saved values of its arguments. The
+    // value below belongs to this snapshot, not to the previous live call.
+    let mut changed = false;
+    if std::mem::take(&mut c.exprs.edited_body_calls) {
+        for position in 0..c.len() {
+            let Def::Expr(d) = c.def(Id(c.evaluation_id(position))) else {
+                continue;
+            };
+            if d.kind != Kind::Function {
+                continue;
+            }
+            let index = d.index as usize;
+            let e = &c.exprs.entries[index];
+            let Some(old) = e.calls.as_ref() else {
+                continue;
+            };
+            let Some(mut calls) = initial_body_calls(c, e) else {
+                continue;
+            };
+            if calls.tails.len() == old.tails.len()
+                && calls.tails.iter().all(|(id, tail)| {
+                    old.tails.get(id).is_some_and(|prev| {
+                        prev.iter()
+                            .map(|n| n.to_bits())
+                            .eq(tail.iter().map(|n| n.to_bits()))
+                    })
+                })
+            {
+                continue;
+            }
+            calls.revision = old.revision;
+            c.exprs.entries[index].calls = Some(std::sync::Arc::from(calls));
+            changed = true;
+        }
+    }
+    if !changed && !calls_out_of_order(c) {
         return false;
     }
     c.exprs.deleted_calls = None;
@@ -3471,7 +3540,7 @@ pub(crate) fn last_function_arguments<'a>(
         let Some(args) = calls.tails.get(&id) else {
             continue;
         };
-        let order = call_order(c, calls, c.evaluation_rank(child));
+        let order = call_order(c, calls, call_read_rank(c, child));
         if latest.is_none_or(|old| order > old) {
             latest = Some(order);
             last = Some(args.as_ref());
@@ -5158,7 +5227,7 @@ fn two_variable_function(
     name: &str,
     mut parsed: parse::Parsed,
 ) -> Result<Id, String> {
-    if !reads_no_list(&parsed.nodes, &parsed.tys, true) {
+    if !scalar_function_body(&parsed.nodes, &parsed.tys) {
         return Err("a list in a function is not supported".into());
     }
     let ty = parsed.tys[parsed.root as usize];
@@ -6020,7 +6089,7 @@ fn function_tree(
             "name the polynomial division result before using it in another function".into(),
         );
     }
-    if only_set_tests(&parsed.nodes, &parsed.tys) {
+    if scalar_function_body(&parsed.nodes, &parsed.tys) {
         Ok(parsed)
     } else {
         sequence_product::expand(c, &parsed)
@@ -6203,7 +6272,7 @@ fn add_parsed(
 fn add_entry(
     c: &mut Construction,
     name: &str,
-    entry: Entry,
+    mut entry: Entry,
     kind: Kind,
     angle_style: AngleStyle,
     independent: bool,
@@ -6220,6 +6289,18 @@ fn add_entry(
                     ..
                 )
         );
+    if kind == Kind::Function
+        && entry
+            .nodes
+            .iter()
+            .any(|node| matches!(node, Node::ApplyN(..)))
+    {
+        entry.calls = initial_body_calls(c, &entry).map(|mut calls| {
+            calls.revision = new_list_value_revision();
+            std::sync::Arc::from(calls)
+        });
+        c.exprs.has_full_calls |= entry.calls.is_some();
+    }
     c.exprs.entries.push(entry);
     c.exprs.pending = Some(index);
     let result = c.add(
