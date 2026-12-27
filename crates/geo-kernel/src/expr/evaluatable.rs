@@ -43,9 +43,11 @@ pub(crate) fn coefficients(c: &Construction, id: Id) -> Option<[f64; 3]> {
         }
         Kind::Conic => {
             let [xx, yy, constant, xy, x, y] = c.conic(id)?.matrix;
+            if !is_zero(xy) || !is_zero(yy) || is_zero(y) {
+                return None;
+            }
             let divisor = -2.0 * y;
-            (is_zero(xy) && is_zero(yy) && !is_zero(y))
-                .then(|| [constant / divisor, 2.0 * x / divisor, xx / divisor])
+            Some([constant / divisor, 2.0 * x / divisor, xx / divisor])
         }
         _ => None,
     }
