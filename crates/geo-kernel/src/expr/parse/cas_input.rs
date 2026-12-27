@@ -268,6 +268,8 @@ impl Parser<'_> {
             axes[names.len()] = match name {
                 "y" => 1,
                 "z" => 2,
+                // An assignment to t is an equation without a 2D line.
+                "t" => 3,
                 _ => 0,
             };
             names.push(name.to_owned());

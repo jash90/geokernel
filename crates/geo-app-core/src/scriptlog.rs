@@ -719,6 +719,9 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
             label: name(label),
             detached: *detached,
         },
+        Property::ReadFrequencyTable { label } => {
+            Property::ReadFrequencyTable { label: name(label) }
+        }
         Property::UndefinedValue { label } => Property::UndefinedValue { label: name(label) },
         Property::OutlyingIntersections { label, allowed } => Property::OutlyingIntersections {
             label: name(label),
@@ -3071,6 +3074,7 @@ impl Log {
                         Property::RandomValues { label: owner, .. }
                         | Property::FunctionValue { label: owner, .. }
                         | Property::CellInput { label: owner, .. }
+                        | Property::ReadFrequencyTable { label: owner }
                         | Property::EquationType { label: owner, .. }
                         | Property::UndefinedValue { label: owner }
                         if owner == label) => {}

@@ -1100,10 +1100,10 @@ impl Workbench {
         export::ggb(c, definitions, &presentation)
     }
 
-    /// Loading resolves both command parameters and CAS names and drops temporary
-    /// copies of undefined list elements. Cache the affected readers from
-    /// the same replay, leaving unrelated values and the live document
-    /// untouched. The importer can still check every saved result.
+    /// Loading resolves command parameters and CAS names again and
+    /// rebuilds list elements, frequency tables and histogram rows.
+    /// Cache the affected readers from a single replay without changing
+    /// the live construction. The importer can check every saved result.
     fn saved_reader_values(
         c: &geo_kernel::Construction,
         journal: &Log,
@@ -1113,11 +1113,19 @@ impl Workbench {
             .rebound_command_readers()
             .map_err(export::ExportError::replay)?;
         pending.extend(c.rebound_cas_readers());
-        pending.extend(c.ids().filter(|&id| c.retains_function_copies(id)));
+        let mut readers = std::collections::BTreeSet::new();
+        for id in c.ids() {
+            if c.initial_frequency_table(id) {
+                // A numeric expression can contain the table itself.
+                readers.insert(id);
+                pending.push(id);
+            } else if c.retains_function_copies(id) || c.retains_histogram_rows(id) {
+                pending.push(id);
+            }
+        }
         if pending.is_empty() {
             return Ok(());
         }
-        let mut readers = std::collections::BTreeSet::new();
         while let Some(id) = pending.pop() {
             for child in c.direct_dependents(id) {
                 if readers.insert(child) {
@@ -1134,7 +1142,7 @@ impl Workbench {
         let (mut copy, _) = log
             .rebuild_with_text_anchors(Some(c))
             .map_err(export::ExportError::replay)?;
-        copy.reset_function_copies();
+        copy.reset_list_outputs_for_export();
         copy.reset_command_variables()
             .map_err(export::ExportError::replay)?;
         copy.reset_cas_symbols();

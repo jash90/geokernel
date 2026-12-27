@@ -20,6 +20,8 @@ use std::process::Command;
 
 #[path = "export/chart_parts.rs"]
 mod chart_parts;
+#[path = "export/frequency.rs"]
+mod frequency;
 #[path = "export/frozen.rs"]
 mod frozen;
 #[path = "export/options.rs"]

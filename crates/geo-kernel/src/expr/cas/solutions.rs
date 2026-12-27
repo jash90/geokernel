@@ -90,7 +90,7 @@ pub(super) fn list<const M: bool>(
             Roots::Finite(roots) => roots
                 .into_iter()
                 .filter(|r| !is_pole(*r, &denominator))
-                .map(|r| solution(r, assignments, approximate, coordinate))
+                .map(|r| solution(ctx.c, r, assignments, approximate, coordinate))
                 .collect(),
         };
         if !system || slots.is_empty() {
@@ -123,24 +123,33 @@ pub(super) fn list<const M: bool>(
         .collect::<Option<Vec<_>>>()?;
     match systems(&equations, width, work)? {
         SystemRoots::Finite(mut rows) => {
-            rows.sort_by(|a, b| {
-                a.iter()
-                    .zip(b)
-                    .find_map(|(r, s)| {
-                        let cmp = r.value().total_cmp(&s.value());
-                        cmp.is_ne().then_some(cmp)
-                    })
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            });
+            if width > 1 && rows.len() > 1 {
+                order_solutions(&equations, width, &mut rows, work)?;
+            }
+            // NSolve extracts ggbnsans[0] from a list of solution
+            // vectors before it pairs values with coordinate names.
+            if assignments && approximate && system {
+                rows.truncate(1);
+            }
             let lists = ctx.lists?;
             let count = rows.len().try_into().ok()?;
             let start = lists.reserve(count)?;
+            // NSolve returns the assignments of each finite solution in
+            // coordinate order even for {y,x}. Solve and the two value
+            // commands retain the requested order.
+            let mut columns = [0usize, 1, 2];
+            let columns = columns.get_mut(..width)?;
+            if assignments && approximate {
+                columns.sort_by_key(|&j| axes[j]);
+            }
             for (i, roots) in rows.into_iter().enumerate() {
+                if roots.len() != width {
+                    return None;
+                }
                 let row = ctx.cas_slots(
-                    roots
-                        .into_iter()
-                        .enumerate()
-                        .map(|(j, root)| solution(root, assignments, approximate, axes[j])),
+                    columns
+                        .iter()
+                        .map(|&j| solution(ctx.c, roots[j], assignments, approximate, axes[j])),
                 )?;
                 lists.set(start + i as u32, Slot::list(row.0, row.1));
             }
@@ -169,6 +178,77 @@ pub(super) fn list<const M: bool>(
             Some((start, count))
         }
     }
+}
+
+/// Order the output of the algebra-view commands separately from the
+/// canonical tuples used by the geometry algorithms. Independent
+/// equations contribute their solutions in input order. For coupled
+/// systems the last requested coordinate is resolved first. In an
+/// even equation such as y² = x + a the two signs of y stay together.
+fn order_solutions(
+    equations: &[std::collections::BTreeMap<[u8; 3], Rat>],
+    width: usize,
+    rows: &mut [Vec<Root>],
+    work: &mut Work<'_>,
+) -> Option<()> {
+    let levels = rows.len().checked_ilog2().unwrap_or(0) as usize + 1;
+    work.spend(width * rows.len() * levels)?;
+    let mut order = Vec::with_capacity(width);
+    let mut independent = true;
+    let mut even = [true; 3];
+    let mut mixed = [false; 3];
+    for equation in equations {
+        work.spend(width * equation.len())?;
+        let mut active = [false; 3];
+        for power in equation.keys() {
+            for j in 0..width {
+                active[j] |= power[j] != 0;
+                even[j] &= power[j] % 2 == 0;
+            }
+        }
+        if active.iter().filter(|&&v| v).count() > 1 {
+            independent = false;
+            for j in 0..width {
+                mixed[j] |= active[j];
+            }
+        }
+        for (j, &used) in active.iter().enumerate() {
+            if used && !order.contains(&j) {
+                order.push(j);
+            }
+        }
+    }
+    if !independent {
+        order = (0..width).rev().collect();
+        order.sort_by_key(|&j| !(even[j] && mixed[j]));
+    }
+    rows.sort_by(|a, b| {
+        order
+            .iter()
+            .map(|&j| {
+                let (r, s) = (a[j], b[j]);
+                let (x, y) = (r.value(), s.value());
+                let pair = even[j] && mixed[j];
+                // A factored zero comes first. Rational factors precede
+                // quadratic factors, with the positive branch first.
+                (x != 0.0)
+                    .cmp(&(y != 0.0))
+                    .then_with(|| {
+                        matches!(s, Root::Rational(_)).cmp(&matches!(r, Root::Rational(_)))
+                    })
+                    .then_with(|| {
+                        if pair {
+                            y.abs().total_cmp(&x.abs())
+                        } else {
+                            std::cmp::Ordering::Equal
+                        }
+                    })
+                    .then_with(|| y.total_cmp(&x))
+            })
+            .find(|o| o.is_ne())
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    Some(())
 }
 
 fn affine_families(
@@ -291,7 +371,7 @@ pub(super) fn is_pole(root: Root, denominator: &[Rat]) -> bool {
 }
 
 fn identity(axis: u8) -> Slot {
-    let variable = ["x", "y", "z"][usize::from(axis)];
+    let variable = ["x", "y", "z", "t"][usize::from(axis)];
     Slot::undefined(Kind::Line).with_symbolic(format!("{variable} = {variable}"))
 }
 
@@ -312,8 +392,32 @@ fn affine_assignment(j: usize, free: usize, axes: [u8; 3], coefficients: &[Rat])
     Slot::line(Value::Line { a, b, c: -value })
 }
 
-fn solution(root: Root, assignment: bool, approximate: bool, axis: u8) -> Slot {
+/// In the 2D kernel a solved equation z = k is a function of x and y.
+/// Keep a tree so Element, list copies and ordinary samples all read k.
+pub(super) fn horizontal_plane(c: &crate::Construction, value: f64) -> Option<Slot> {
+    if !value.is_finite() || !crate::expr::reserve_work(2) {
+        return None;
+    }
+    let mut builder = crate::expr::equation::Builder::empty();
+    let height = builder.push(Node::Num(value));
+    let root = builder.push(Node::SystemFunction(2, height));
+    let expression = builder.finish(c, root).ok()?;
+    Some(Slot::function_copy(crate::expr::function_entry(
+        c, expression,
+    )))
+}
+
+fn solution(
+    c: &crate::Construction,
+    root: Root,
+    assignment: bool,
+    approximate: bool,
+    axis: u8,
+) -> Slot {
     let value = root.value();
+    if assignment && axis == 2 {
+        return horizontal_plane(c, value).unwrap_or_else(|| Slot::undefined(Kind::FunctionNVar));
+    }
     if assignment && axis > 1 {
         return Slot::undefined(Kind::Line);
     }
