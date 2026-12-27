@@ -72,6 +72,11 @@ pub enum Property {
         label: String,
         line: [f64; 3],
     },
+    /// The four lines of a common tangent command, in output order.
+    CommonTangents {
+        label: String,
+        lines: Box<[[f64; 3]; 4]>,
+    },
     /// A free number that is the arbitrary constant of a CAS answer, for
     /// the next command to take (`arbitraryConstant` of `<slider>`).
     ArbitraryConstant {
@@ -196,6 +201,7 @@ impl Property {
             | Self::TextRounding { label, .. }
             | Self::ClosestCircleAngle { label, .. }
             | Self::FirstTangent { label, .. }
+            | Self::CommonTangents { label, .. }
             | Self::OutlyingIntersections { label, .. }
             | Self::ArbitraryConstant { label }
             | Self::RegularVertex { label, .. }
@@ -324,6 +330,10 @@ impl Property {
             Self::ClosestCircleAngle { label, angle } => c
                 .restore_closest_circle_angle(object(c, label)?, *angle)
                 .map_err(|e| e.to_string()),
+            Self::CommonTangents { label, lines } => {
+                c.read_common_tangents(object(c, label)?, **lines);
+                Ok(())
+            }
             Self::FirstTangent { label, line } => {
                 c.read_tangent_order(object(c, label)?, *line);
                 Ok(())
@@ -634,6 +644,13 @@ impl fmt::Display for Property {
             Self::ClosestCircleAngle { label, angle } => {
                 write!(f, "$closestCircleAngle({}, {angle:?})", encode_text(label))
             }
+            Self::CommonTangents { label, lines } => {
+                write!(f, "$commonTangents({}", encode_text(label))?;
+                for [a, b, c] in lines.iter() {
+                    write!(f, ", {a:?}, {b:?}, {c:?}")?;
+                }
+                write!(f, ")")
+            }
             Self::FirstTangent { label, line } => {
                 let [x, y, z] = line;
                 write!(
@@ -881,6 +898,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$cellInput(")
         && !line.starts_with("$closestCircleAngle(")
         && !line.starts_with("$firstTangent(")
+        && !line.starts_with("$commonTangents(")
         && !line.starts_with("$outlyingIntersections(")
         && !line.starts_with("$arbitraryConstant(")
         && !line.starts_with("$deletedArbitraryConstant(")
@@ -1006,6 +1024,16 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                 label: decode_text(label)?,
                 angle: angle.parse().map_err(|_| "invalid closest-circle angle")?,
             }),
+            ("$commonTangents", [label, values @ ..]) if values.len() == 12 => {
+                let mut lines = Box::new([[0.0; 3]; 4]);
+                for (value, part) in lines.iter_mut().flatten().zip(values) {
+                    *value = part.parse().map_err(|_| "invalid common tangent")?;
+                }
+                Ok(Property::CommonTangents {
+                    label: decode_text(label)?,
+                    lines,
+                })
+            }
             ("$firstTangent", [label, x, y, z]) => {
                 let number = |part: &str| part.parse().map_err(|_| "invalid tangent".to_owned());
                 Ok(Property::FirstTangent {

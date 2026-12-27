@@ -74,7 +74,7 @@ use crate::algo::conic::ConicDef;
 use crate::algo::conic_nd::{ConicData, ConicType};
 use crate::algo::conic_parts::ConicPartDef;
 use crate::algo::general_conic::GeneralConicDef;
-use crate::algo::intersect::common_tangents::CommonTangentState;
+use crate::algo::intersect::common_tangents::{CommonTangentState, SavedContact};
 use crate::algo::intersect::{
     boundary::BoundaryDef,
     line_conic_state::{LineConicDef, LineConicState},
@@ -1213,6 +1213,7 @@ enum SavedOrder {
     Conics(PairDef),
     /// The first line of a pair of tangents.
     Tangents(Value),
+    CommonTangent(SavedContact),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -1488,8 +1489,8 @@ pub struct Construction {
     circle_records: Vec<(usize, CircleRecord)>,
     rigid_replacements: Vec<RigidReplacement>,
     rigid_removals: Vec<rigid::Removal>,
-    /// Helper intersection states for common tangents starting on an arc.
-    limited_common_tangents: Vec<(usize, CommonTangentState)>,
+    /// The persistent intersection of each common tangent with its polar conic.
+    common_tangents: Vec<(usize, CommonTangentState)>,
     /// The records of the arcs and sectors, with the index of each object,
     /// in creation order.
     arcs: Vec<(usize, ArcData)>,
@@ -2088,7 +2089,7 @@ impl Construction {
             Def::Lines(LineDef::CommonTangent(d)) => {
                 self.common_tangent_slot(id.0).map_or(def, |slot| {
                     Def::Lines(LineDef::CommonTangent(
-                        d.with_state(&self.limited_common_tangents[slot].1),
+                        d.with_state(&self.common_tangents[slot].1),
                     ))
                 })
             }
@@ -3351,8 +3352,8 @@ impl Construction {
         while self.arcs.last().is_some_and(|&(owner, _)| owner >= at.len) {
             self.arcs.pop();
         }
-        self.limited_common_tangents.truncate(
-            self.limited_common_tangents
+        self.common_tangents.truncate(
+            self.common_tangents
                 .partition_point(|&(owner, _)| owner < at.len),
         );
         while self
@@ -4637,9 +4638,9 @@ impl Construction {
                 self.arcs.push((id.0, record));
                 algo::arc::value(d.kind() == Kind::Sector, &record)
             }
-            Def::Lines(LineDef::CommonTangent(d)) if d.has_state(self) => {
+            Def::Lines(LineDef::CommonTangent(d)) => {
                 let (state, value) = d.create(self);
-                self.limited_common_tangents.push((id.0, state));
+                self.common_tangents.push((id.0, state));
                 value.unwrap_or(Value::Undefined)
             }
             Def::ImplicitCurve(index) => expr::equation::implicit::update(self, index),
@@ -5576,26 +5577,34 @@ impl Construction {
     /// taking cost a few bit operations, which matters when a point has tens
     /// of thousands of children.
     pub(crate) fn propagate(&mut self, start: Id) -> usize {
+        self.propagate_outputs(&[start])
+    }
+
+    /// The outputs of one algorithm become visible together. A reader
+    /// that uses several of them must still run just once.
+    fn propagate_outputs(&mut self, starts: &[Id]) -> usize {
+        if starts.is_empty() {
+            return 0;
+        }
         // Taken out so that `compute` can borrow `self`. If `compute` panics
         // the set is lost, and `fit` gives a clean one on the next update.
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.defs.len());
         let mut transient = DirtySet::default();
-        let clamped_slider =
-            self.enqueue_updated_children(start, &mut dirty, false, Some(&mut transient));
-        self.enqueue_below_moved_drivers(start, &mut dirty);
+        let mut clamped_slider = false;
+        let mut from = self.defs.len();
+        for &start in starts {
+            clamped_slider |=
+                self.enqueue_updated_children(start, &mut dirty, false, Some(&mut transient));
+            self.enqueue_below_moved_drivers(start, &mut dirty);
+            from = from.min(self.evaluation_rank(start));
+        }
         let transient_count = if transient.len != 0 {
             self.propagate_dirty_with(transient, 0, Propagation::SliderTransient)
         } else {
             0
         };
-        let mut from = self.evaluation_rank(start);
-        let cascade = self.enqueue_armed_distributions(
-            std::slice::from_ref(&start),
-            None,
-            &mut dirty,
-            &mut from,
-        );
+        let cascade = self.enqueue_armed_distributions(starts, None, &mut dirty, &mut from);
         let recomputed = self.propagate_dirty(dirty, from);
         if cascade {
             expr::set_distribution_cascade(self, None, None);
@@ -6174,7 +6183,7 @@ impl Construction {
                         continue;
                     }
                 }
-                Def::Lines(LineDef::CommonTangent(d)) if d.has_state(self) => {
+                Def::Lines(LineDef::CommonTangent(d)) => {
                     if !self.update_common_tangent(i, d) {
                         continue;
                     }
@@ -6849,6 +6858,11 @@ impl Construction {
                 Some((*index, order))
             })
             .chain(self.tangent_order())
+            .chain(
+                self.common_tangents
+                    .iter()
+                    .map(|(i, state)| (*i, SavedOrder::CommonTangent(state.save(self.values[*i])))),
+            )
             .collect();
         // Restoring starts at the end, with the objects others depend on.
         orders.sort_by_key(|&(index, _)| std::cmp::Reverse(index));
@@ -6864,13 +6878,67 @@ impl Construction {
         &mut self,
         saved: &[(String, ConicIntersectionOrder)],
         read: bool,
-    ) {
+    ) -> Vec<crate::script::saved::Property> {
+        let mut changed_orders = Vec::new();
+        let mut common = std::collections::BTreeMap::new();
+        for (label, order) in saved {
+            if let SavedOrder::CommonTangent(line) = order.0 {
+                let Some(id) = self.id(label) else { continue };
+                let Def::Lines(LineDef::CommonTangent(d)) = self.def(id) else {
+                    continue;
+                };
+                let owner = self.output_owner(id).unwrap_or(id);
+                let lines = common.entry(owner).or_insert([None; 4]);
+                if !read || !label.starts_with('\0') {
+                    lines[usize::from(d.which)] = Some(line);
+                }
+            }
+        }
         for (label, order) in saved.iter().rev() {
             let Some(id) = self.id(label) else { continue };
             let order = match order.0 {
                 SavedOrder::Conics(order) => order,
                 SavedOrder::Tangents(line) => {
                     self.put_tangents_on(id, line, read);
+                    continue;
+                }
+                SavedOrder::CommonTangent(_) => {
+                    let owner = self.output_owner(id).unwrap_or(id);
+                    if let Some(saved) = common.remove(&owner) {
+                        if !read {
+                            self.rollback_common_tangents(owner, saved);
+                            continue;
+                        }
+                        // Only now are the two conics at their restored places.
+                        // A slot omitted from the XML starts on its natural line.
+                        let mut lines = [[f64::NAN; 3]; 4];
+                        let mut named = None;
+                        for output in self.output_slots(owner).unwrap_or_default() {
+                            let Def::Lines(LineDef::CommonTangent(d)) = self.def(output) else {
+                                continue;
+                            };
+                            if !self.label(output).starts_with('\0') {
+                                named.get_or_insert(output);
+                            }
+                            let at = usize::from(d.which);
+                            let line = saved[at].map(|contact| contact.line).or_else(|| {
+                                CommonTangentDef::new(d.first, d.second, d.which).value(self)
+                            });
+                            if let Some(Value::Line { a, b, c }) = line {
+                                lines[at] = [a, b, c];
+                            }
+                        }
+                        if self.read_common_tangents(id, lines) {
+                            if let Some(named) = named {
+                                changed_orders.push(
+                                    crate::script::saved::Property::CommonTangents {
+                                        label: self.label(named).to_owned(),
+                                        lines: Box::new(lines),
+                                    },
+                                );
+                            }
+                        }
+                    }
                     continue;
                 }
             };
@@ -6889,6 +6957,7 @@ impl Construction {
                 self.propagate(id);
             }
         }
+        changed_orders
     }
 
     /// The reference updates every algorithm once more after it has read a
@@ -6912,20 +6981,204 @@ impl Construction {
         !self.conic_intersections.is_empty()
     }
 
+    /// One command has four slots, including contacts with no label.
+    /// Use the saved coefficients of the complete group together.
+    pub fn common_tangent_order(
+        &self,
+        id: Id,
+        saved: impl Fn(&str) -> Option<[f64; 3]>,
+    ) -> Option<crate::script::saved::Property> {
+        self.common_tangent_slot(id.0)?;
+        let mut lines = [[f64::NAN; 3]; 4];
+        let mut found = false;
+        for slot in self.output_slots(id)? {
+            let Def::Lines(LineDef::CommonTangent(d)) = self.def(slot) else {
+                continue;
+            };
+            if let Some(line) = saved(self.label(slot)) {
+                lines[usize::from(d.which)] = line;
+                found = true;
+            } else if let Value::Line { a, b, c } = self.value(slot) {
+                // Slots without an XML element keep the values produced
+                // while constructing the command.
+                lines[usize::from(d.which)] = [a, b, c];
+            }
+        }
+        found.then(|| crate::script::saved::Property::CommonTangents {
+            label: self.label(id).to_owned(),
+            lines: Box::new(lines),
+        })
+    }
+
+    /// For an importer checking a newly made command in a disposable
+    /// construction. Readers in the file were computed on the saved
+    /// contacts. The live document reads their order anew instead.
+    pub fn check_common_tangent_places(
+        &mut self,
+        id: Id,
+        matches: impl Fn(&str, Value) -> bool,
+    ) -> bool {
+        let Def::Lines(LineDef::CommonTangent(d)) = self.def(id) else {
+            return false;
+        };
+        let Some(slots) = self.output_slots(id) else {
+            return false;
+        };
+        if slots
+            .iter()
+            .all(|&slot| matches(self.label(slot), self.value(slot)))
+        {
+            return true;
+        }
+        if slots
+            .iter()
+            .any(|&slot| self.children(slot).next().is_some())
+        {
+            return false;
+        }
+        let Some(lines) = d.saved_lines(self, |lines| {
+            slots.iter().all(|&slot| {
+                let Def::Lines(LineDef::CommonTangent(output)) = self.def(slot) else {
+                    return false;
+                };
+                matches(self.label(slot), lines[usize::from(output.which)])
+            })
+        }) else {
+            return false;
+        };
+        for slot in slots {
+            if let Def::Lines(LineDef::CommonTangent(output)) = self.def(slot) {
+                self.values[slot.0] = lines[usize::from(output.which)];
+            }
+        }
+        true
+    }
+
+    /// Reverting a failed operation does not run the file reader. In
+    /// particular the duplicate inner contact of touching circles stays
+    /// unnamed and retains the permutation reached by the original drag.
+    fn rollback_common_tangents(&mut self, owner: Id, saved: [Option<SavedContact>; 4]) {
+        let mut changed = Vec::new();
+        for output in self.output_slots(owner).unwrap_or_default() {
+            let Def::Lines(LineDef::CommonTangent(d)) = self.def(output) else {
+                continue;
+            };
+            let Some(contact) = saved[usize::from(d.which)] else {
+                continue;
+            };
+            let slot = self.common_tangent_slot(output.0).expect("common tangent");
+            self.common_tangents[slot].1 = contact.restore(self, d);
+            if !self.values[output.0].identical(&contact.line) {
+                self.values[output.0] = contact.line;
+                changed.push(output);
+            }
+        }
+        self.propagate_outputs(&changed);
+    }
+
+    pub(crate) fn read_common_tangents(&mut self, id: Id, lines: [[f64; 3]; 4]) -> bool {
+        if self.common_tangent_slot(id.0).is_none() {
+            return false;
+        }
+        let Def::Lines(LineDef::CommonTangent(command)) = self.def(id) else {
+            return false;
+        };
+        let (state, values) = command.read(self, lines);
+        let mut different_order = false;
+        // A command restores all its lines together. Set every value
+        // before any of their readers run or an empty slot gets a label.
+        let mut changed = Vec::new();
+        for output in self.output_slots(id).unwrap_or_default() {
+            if let Def::Lines(LineDef::CommonTangent(d)) = self.def(output) {
+                let slot = self.common_tangent_slot(output.0).expect("common tangent");
+                let previous = &mut self.common_tangents[slot].1;
+                // A reload can reset the helper's solver history even
+                // while every visible line and slot remains unchanged.
+                different_order |= !previous.same_history(&state);
+                *previous = state.clone();
+                let value = values[usize::from(d.which)];
+                if !self.values[output.0].identical(&value) {
+                    self.values[output.0] = value;
+                    changed.push(output);
+                }
+            }
+        }
+        self.publish_common_tangents(&changed);
+        different_order || !changed.is_empty()
+    }
+
+    /// On a journal rebuild a command whose constants changed continues
+    /// on the old contact branches. In particular its first intersection
+    /// may have appeared only after a drag, before the constants changed.
+    fn carry_common_tangents_from(&mut self, old: &Construction, names: &tangent_pairs::Names) {
+        for index in 0..self.common_tangents.len() {
+            let owner = Id(self.common_tangents[index].0);
+            if self.output_owner(owner).is_some() {
+                continue;
+            }
+            let Some(outputs) = self.output_slots(owner) else {
+                continue;
+            };
+            let Some(previous) = outputs.iter().find_map(|&id| {
+                let label = self.label(id);
+                if label.starts_with('\0') {
+                    return None;
+                }
+                self.counterpart(id.0, old, names)
+                    .and_then(|id| old.output_slots(id))
+            }) else {
+                continue;
+            };
+            let mut changed = Vec::new();
+            for id in outputs {
+                let Def::Lines(LineDef::CommonTangent(d)) = self.def(id) else {
+                    continue;
+                };
+                let Some(&prior) = previous.iter().find(|&&prior| {
+                    let Def::Lines(LineDef::CommonTangent(saved)) = old.def(prior) else {
+                        return false;
+                    };
+                    d.which == saved.which
+                        && self.counterpart(d.first.0, old, names) == Some(saved.first)
+                        && self.counterpart(d.second.0, old, names) == Some(saved.second)
+                }) else {
+                    continue;
+                };
+                let Some(slot) = old.common_tangent_slot(prior.0) else {
+                    continue;
+                };
+                let mut state = old.common_tangents[slot].1.clone();
+                let value = state.update(self, d).unwrap_or(Value::Undefined);
+                let slot = self.common_tangent_slot(id.0).expect("common tangent");
+                self.common_tangents[slot].1 = state;
+                if !self.values[id.0].identical(&value) {
+                    self.values[id.0] = value;
+                    changed.push(id);
+                }
+            }
+            self.publish_common_tangents(&changed);
+        }
+    }
+
+    fn publish_common_tangents(&mut self, changed: &[Id]) {
+        for &output in changed {
+            self.publish_output_label(output);
+        }
+        self.propagate_outputs(changed);
+    }
+
     fn common_tangent_slot(&self, i: usize) -> Option<usize> {
-        self.limited_common_tangents
+        self.common_tangents
             .binary_search_by_key(&i, |&(owner, _)| owner)
             .ok()
     }
 
     #[inline(never)]
     fn update_common_tangent(&mut self, i: usize, d: CommonTangentDef) -> bool {
-        let slot = self
-            .common_tangent_slot(i)
-            .expect("limited common tangent state");
-        let mut state = std::mem::take(&mut self.limited_common_tangents[slot].1);
+        let slot = self.common_tangent_slot(i).expect("common tangent state");
+        let mut state = std::mem::take(&mut self.common_tangents[slot].1);
         let value = state.update(self, d).unwrap_or(Value::Undefined);
-        self.limited_common_tangents[slot].1 = state;
+        self.common_tangents[slot].1 = state;
         let changed = !value.identical(&self.values[i]);
         self.values[i] = value;
         changed

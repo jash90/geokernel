@@ -72,6 +72,26 @@ impl Intersection {
         self.needs_permutation = false;
     }
 
+    /// Slots alone do not describe the next solve. At a double
+    /// intersection even an earlier pencil or candidate can decide
+    /// whether the fourth point repeats the third.
+    pub(crate) fn same_history(&self, other: &Self) -> bool {
+        let bits = |p: Pt| p.map(|(x, y)| (x.to_bits(), y.to_bits()));
+        self.pencil.same(&other.pencil)
+            && self.scratch.order == other.scratch.order
+            && self.scratch.points.map(bits) == other.scratch.points.map(bits)
+            && self.restored_scratch == other.restored_scratch
+            && self.current.map(bits) == other.current.map(bits)
+            && bits(self.suppressed) == bits(other.suppressed)
+            && self.previous.map(bits) == other.previous.map(bits)
+            && self.age == other.age
+            && self.labelled == other.labelled
+            && self.alive == other.alive
+            && self.order == other.order
+            && self.first == other.first
+            && self.needs_permutation == other.needs_permutation
+    }
+
     pub(crate) fn saved_slots(&self) -> SavedSlots {
         SavedSlots {
             order: pack_order(self.order),
@@ -126,6 +146,13 @@ impl Intersection {
         if self.labelled[1] && self.current[1].is_none() {
             self.current[1] = self.suppressed.take();
         }
+    }
+
+    /// AlgoCommonTangents.initForNearToRelationship replaces the
+    /// intersection outputs with the poles of its saved lines.
+    pub(crate) fn init_from_poles(&mut self, poles: Points) {
+        self.current = poles;
+        self.reset_permutation();
     }
 
     pub(crate) fn reset_permutation(&mut self) {
