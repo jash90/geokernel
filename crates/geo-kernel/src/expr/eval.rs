@@ -808,6 +808,8 @@ pub(super) struct Ctx<'a, const M: bool> {
     pub(super) sequence_list_draws_prepared: bool,
     pub(super) zip_sources: Option<&'a ZipSources<'a>>,
     pub(super) use_zip_templates: bool,
+    /// Each term of an expanded function fold uses the enclosing parameter.
+    pub(super) fold_variable: Option<&'a Entry>,
     /// A saved template override for the text being evaluated.
     pub(super) text_latex_override: Option<bool>,
     /// Whether a dependent text's template allows symbolic fractions.
@@ -835,6 +837,7 @@ impl<'a, const M: bool> Ctx<'a, M> {
             sequence_list_draws_prepared: false,
             zip_sources: None,
             use_zip_templates: false,
+            fold_variable: None,
             text_latex_override: None,
             text_symbolic: false,
             text_rounding: c.document_text_rounding(),

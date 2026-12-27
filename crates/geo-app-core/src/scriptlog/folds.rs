@@ -57,6 +57,80 @@ impl Read<'_> {
 
 impl Log {
     pub(crate) fn reread_fold_types(&self, c: &Construction) -> Option<(Construction, Log)> {
+        if let Some((copy, log)) = self.reread_fold_headers(c) {
+            return log.reread_selectors(&copy).or(Some((copy, log)));
+        }
+        self.reread_selectors(c)
+    }
+
+    /// The live f(k) = 2 Sum({g,k}) binds k in the list. Desktop
+    /// writes f(x) with the original right hand side. If the file
+    /// also contains a number k, the list now reads that number.
+    fn reread_fold_headers(&self, c: &Construction) -> Option<(Construction, Log)> {
+        if !c
+            .ids()
+            .any(|id| expr::takes_fold_variable(c, id) || expr::invalid_embedded_fold(c, id))
+        {
+            return None;
+        }
+        let header = |entry: &Entry| {
+            let [label] = entry.labels.as_slice() else {
+                return None;
+            };
+            let id = c.id(label)?;
+            let (lhs, rhs) = entry.line.split_once('=')?;
+            // During an XML read, a failed expression leaves the
+            // undefined GeoFunction from its element tag. Adjusting
+            // the limit later no longer restores the dependency.
+            if expr::invalid_embedded_fold(c, id) {
+                let variable = c.function_variable(id)?;
+                return Some(format!("{label}({variable}) = ?"));
+            }
+            let (name, args) = geo_kernel::script::split_call(lhs.trim())?;
+            let [formal] = args.as_slice() else {
+                return None;
+            };
+            if name != label || *formal == "x" {
+                return None;
+            }
+            if !expr::takes_fold_variable(c, id) || c.function_variable(id) != Some("x") {
+                return None;
+            }
+            let unresolved = !matches!(*formal, "t" | "z")
+                && c.id(formal).is_none()
+                && expr::expression_names(rhs).contains(formal);
+            Some(if unresolved {
+                format!("{label}(x) = ?")
+            } else {
+                format!("{label}(x) ={rhs}")
+            })
+        };
+        let mut journal = None;
+        for (i, &op) in self.ops.items().iter().enumerate() {
+            if let Op::Define(entry) = op {
+                if let Some(line) = header(entry) {
+                    let log = journal.get_or_insert_with(|| {
+                        let mut log = self.clone();
+                        log.ops = self.ops.prefix(i);
+                        log
+                    });
+                    log.ops.push(Op::Define(Entry {
+                        labels: entry.labels.clone(),
+                        line,
+                    }));
+                    continue;
+                }
+            }
+            if let Some(log) = &mut journal {
+                log.ops.push(op.clone());
+            }
+        }
+        let mut log = journal?;
+        log.record_random_values(c);
+        log.rebuild_with_text_anchors(Some(c)).ok()
+    }
+
+    fn reread_selectors(&self, c: &Construction) -> Option<(Construction, Log)> {
         let mut waiting: Vec<_> = c.ids().filter(|&id| expr::is_list_fold(c, id)).collect();
         let folds = waiting.clone();
         if waiting.is_empty() {
@@ -210,6 +284,24 @@ mod tests {
     fn value(w: &Workbench, name: &str) -> Value {
         let c = w.construction();
         c.value(c.id(name).unwrap())
+    }
+
+    #[test]
+    fn only_a_parameter_confined_to_a_fold_changes_on_reopen() {
+        let live = Workbench::from_script(
+            "k = 3\ng(x) = x^2\nf(k) = 2 Sum({g,k})\nh(k) = k + Sum({g,k})\nu = f(2)\nv = h(2)",
+        )
+        .unwrap();
+        let mut copy = reopened(&live);
+        assert_eq!(value(&live, "u"), Value::Number(12.0));
+        assert_eq!(value(&copy, "u"), Value::Number(14.0));
+        let k = copy.construction().id("k").unwrap();
+        assert!(copy.set_number(k, 5.0));
+        assert_eq!(value(&copy, "u"), Value::Number(18.0));
+        assert_eq!(value(&copy, "v"), Value::Number(8.0));
+        let again = reopened(&copy);
+        assert_eq!(value(&again, "u"), Value::Number(18.0));
+        assert_eq!(value(&again, "v"), Value::Number(8.0));
     }
 
     #[test]

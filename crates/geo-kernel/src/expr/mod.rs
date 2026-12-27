@@ -3671,7 +3671,27 @@ fn function_fold_argument(c: &Construction, node: Node, ty: Ty) -> bool {
         return false;
     };
     ty == Ty::List(Elem::Function)
-        || (matches!(ty, Ty::List(Elem::Any | Elem::Object)) && function_terms(c, id).is_some())
+        || (matches!(ty, Ty::List(Elem::Any | Elem::Object)) && foldable_functions(c, id))
+}
+
+/// An empty First or Last has no slots. CmdSum and CmdProduct
+/// consult the type string inherited from the source GeoList.
+pub(crate) fn foldable_functions(c: &Construction, id: Id) -> bool {
+    if !matches!(c.value(id), Value::Undefined | Value::List { len: 0 }) {
+        return function_terms(c, id).is_some();
+    }
+    let Def::Expr(d) = c.def(id) else {
+        return false;
+    };
+    let e = entry(c, d);
+    let Node::ListOp(ListOp::First | ListOp::Last, source, _) = e.nodes[e.root as usize] else {
+        return false;
+    };
+    match e.nodes[source as usize] {
+        Node::Obj(list) => c.list_type(list) == Some(Kind::Function),
+        Node::List(first, len) if len > 0 => e.tys[first as usize] == Ty::Function,
+        _ => false,
+    }
 }
 
 /// CmdSum chooses the fold over the whole list, even when the limit
@@ -5332,7 +5352,9 @@ pub(crate) fn define_function(
         _ => {
             let parsed = parse::parse_variable(c, rhs, variable)?;
             let id = function(c, name, parsed, false)?;
-            set_variable(c, id, Some(Variable::Named(variable.into())));
+            if !takes_fold_variable(c, id) {
+                set_variable(c, id, Some(Variable::Named(variable.into())));
+            }
             Ok(id)
         }
     }
@@ -5453,6 +5475,48 @@ fn function_comparison(c: &mut Construction, name: &str, rhs: &str) -> Option<Re
     Some(result)
 }
 
+/// A fold inside an expression supplies its own x unless a variable
+/// of the surrounding function occurs outside the list. Desktop writes
+/// the resulting header to XML, retaining the original list expression.
+pub fn takes_fold_variable(c: &Construction, id: Id) -> bool {
+    let Def::Expr(d) = c.def(id) else {
+        return false;
+    };
+    let e = entry(c, d);
+    c.kind(id) == Kind::Function
+        && e.nodes.iter().enumerate().any(|(i, node)| {
+            matches!(*node, Node::ListOp(ListOp::Sum | ListOp::Product, list, _)
+                if i != e.root as usize && e.tys[list as usize] == Ty::List(Elem::Function))
+        })
+        // A list fold pushes an unused Var to signal that the result
+        // is a function. Only actual operands take the declared name.
+        && !e.nodes.iter().flat_map(children).any(|i| matches!(e.nodes[i as usize], Node::Var))
+}
+
+/// A standalone fold may be created undefined. In a larger expression
+/// Desktop must have a function value to combine with its other operands.
+/// Only check at creation: a later change of the limit can be undone.
+pub fn invalid_embedded_fold(c: &Construction, id: Id) -> bool {
+    if c.kind(id) != Kind::Function || c.value(id).is_defined() {
+        return false;
+    }
+    let Def::Expr(d) = c.def(id) else {
+        return false;
+    };
+    let e = entry(c, d);
+    let ctx = eval::Ctx::<false>::new(c, e, &eval::Env::None);
+    e.nodes.iter().enumerate().any(|(i, node)| {
+        matches!(*node, Node::ListOp(ListOp::Sum | ListOp::Product, list, count)
+            if i != e.root as usize &&
+            e.tys[list as usize] == Ty::List(Elem::Function) &&
+            ctx.function_fold_terms(list, count).is_none())
+    }) || e.parents.iter().any(|&parent| {
+        // The list parser may already have turned the nested fold
+        // into a function object. A named fold has the same behaviour.
+        c.kind(parent) == Kind::Function && is_list_fold(c, parent) && !c.value(parent).is_defined()
+    })
+}
+
 /// Lower a mixed literal to a hidden list before parsing the fold.
 /// The named and anonymous forms then share the same type checks,
 /// including for a numeric limit. Element still sees the scalar slots.
@@ -5482,19 +5546,7 @@ fn mixed_function_fold(c: &mut Construction, name: &str, rhs: &str) -> Option<Id
         }
     }
     let start = c.checkpoint();
-    let label = format!("\0arg{}", c.len());
-    // A slice of a mixed list can contain only functions at creation.
-    // It still needs a list object for the later changes of its length.
-    if !define_object(c, &label, args[0], None).is_ok_and(|id| {
-        if args[0].starts_with('{') {
-            mixed_function_items(c, id)
-        } else {
-            function_terms(c, id).is_some()
-        }
-    }) {
-        c.discard_since(start);
-        return None;
-    }
+    let label = function_fold_list(c, args[0], false)?;
     let call = match args.get(1) {
         Some(limit) => format!("{command}({label}, {limit})"),
         None => format!("{command}({label})"),
@@ -5509,6 +5561,30 @@ fn mixed_function_fold(c: &mut Construction, name: &str, rhs: &str) -> Option<Id
             None
         }
     }
+}
+
+/// Keep the class and value of each member while the fold treats
+/// numeric members as constant functions.
+pub(crate) fn function_fold_list(
+    c: &mut Construction,
+    input: &str,
+    lowered: bool,
+) -> Option<String> {
+    let start = c.checkpoint();
+    let label = format!("\0arg{}", c.len());
+    // A slice of a mixed list can contain only functions at creation.
+    // It still needs a list object for the later changes of its length.
+    if !define_object(c, &label, input, None).is_ok_and(|id| {
+        if !lowered && input.starts_with('{') {
+            mixed_function_items(c, id)
+        } else {
+            foldable_functions(c, id)
+        }
+    }) {
+        c.discard_since(start);
+        return None;
+    }
+    Some(label)
 }
 
 /// `{x, 2x, ...}`: a list of functions of `x`. GeoGebra makes each element

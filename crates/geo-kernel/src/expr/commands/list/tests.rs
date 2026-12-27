@@ -343,6 +343,21 @@ fn a_list_coordinate_creates_a_list_of_points() {
 }
 
 #[test]
+fn an_iterator_over_a_mixed_list_is_not_a_list_fold() {
+    // Desktop recurses in AlgoFoldExpression.updateLocalVar for this Sum.
+    // Reject the unsupported iterator body before expanding its members.
+    for command in ["Sum", "Product"] {
+        let mut c = load("g(x) = x^2\nk = 3\nn = 2").unwrap();
+        let count = c.len();
+        let work = crate::expr::work_done();
+        let input = format!("f(x) = 2 {command}({{g, 3}}, j, 1, 2)");
+        assert!(crate::script::exec(&mut c, &input).is_err());
+        assert_eq!(c.len(), count);
+        assert!(crate::expr::work_done() - work < 2048);
+    }
+}
+
+#[test]
 fn a_single_function_is_a_valid_fold_argument() {
     // foldvariables-sourceedits-001 and -009 in the Desktop recordings.
     for command in ["Sum", "Product"] {

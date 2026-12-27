@@ -307,4 +307,159 @@ for command in ["Sum", "Product"]:
             retyped("foldchains", ["m = 1", "h = 2"], extra,
                     [setn("h", 3), setn("m", 2)])
 
+# A fold consumes the whole literal before it becomes part of a larger
+# expression. Both the limit and a numeric member can change later.
+for command in ["Sum", "Product"]:
+    for items in ["{g, 3}", "{3, g}", "{g, k}", "{k, g}"]:
+        for suffix in ["", ", 2", ", n"]:
+            for outer in ["2 {}", "1 + {}"]:
+                call = outer.format(f"{command}({items}{suffix})")
+                cases.case("nestedmixed", ["g(x) = x^2", "k = 3", "n = 2"],
+                           [run("f(x) = " + call), run("u = f(2)"), run("v = f(-1)"),
+                            run("d = f'(2)"), run("s = Text(f)"), setn("k", -1),
+                            setn("n", 1), undo, redo] + reload + [setn("n", 2)])
+                cases.cases[-1]["track_live_labels"] = True
+
+def nested(body, n=2, head="f(x)", edits=()):
+    cases.case("nestedforms",
+               ["g(x) = x^2", "k = 3", f"n = {n}", "L = {g, k}"],
+               [run(f"{head} = {body}"), run("u = f(2)"),
+                run("v = f(-1)"), run("s = Text(f)")]
+               + list(edits) + reload + [setn("n", 2)])
+    cases.cases[-1]["track_live_labels"] = True
+
+# Wrapped lists, inline variables and multiple folds.
+for body in ["2 Sum(Reverse({g, k}))", "2 Sum(First({g, k}, n))",
+             "2 Sum(If(n > 1, {g, k}, {k, g}))", "2 Sum(L, n)",
+             "2 Sum({g(x), k})", "2 Sum({g, x})",
+             "Sum({g, k}) + Product({k, g}, n)",
+             "2 Sum({g, Sum({g, k})})"]:
+    nested(body, edits=[setn("k", -1), undo, redo])
+
+# Select the prefix at construction, before it changes on reload.
+for items in ["{g, k}", "{k, g}"]:
+    for command in ["Sum", "Product"]:
+        for n in [0, 1, 1.5, 3]:
+            nested(f"2 {command}({items}, n)", n=n)
+        nested(f"2 {command}({items}, 1)")
+
+# Function parameters can also shadow a number in the construction.
+nested("2 Sum({g, k})", head="f(t)")
+nested("2 Sum({g, k})", head="f(k)")
+
+# Redefine a member, then undo, redo and reload.
+for edit in ["g(x) = x^3", "k(x) = x + 1"]:
+    nested("2 Sum({g, k}, n)", edits=[run(edit), undo, redo])
+
+for command in ["Sum", "Product"]:
+    for source in ["{g, k}", "{k, g}", "{g, 3}", "{3, g}", "L"]:
+        for outer in ["{}", "2 {}", "{}^2", "1 / {}", "x {}", "-{}"]:
+            nested(outer.format(f"{command}({source})"), head="f",
+                   edits=[setn("k", 4), undo, redo])
+
+# The XML header can use the variable of g even when the input list
+# contains a bound variable of the same name as a number.
+def formal(body, var="k", n=2):
+    cases.case("nestedparams",
+               ["g(x) = x^2", "k = 3", f"n = {n}", "L = {g, k}"],
+               [run(f"f({var}) = {body}"), run("u = f(2)"),
+                run("s = Text(f)"), setn("k", 5), undo, redo] + reload
+               + [setn("k", 4), setn("n", 2)])
+    cases.cases[-1]["track_live_labels"] = True
+
+
+for command in ["Sum", "Product"]:
+    for var in ["k", "t"]:
+        for term in [var, f"{var} + 1", f"2 {var}", "3"]:
+            for prefix in ["2 ", f"{var} + "]:
+                formal(f"{prefix}{command}({{g, {term}}})", var)
+        formal(f"{var} + {command}({{g, {var}}}, 1)", var)
+        formal(f"2 {command}({{{var}, g}}, 2)", var)
+    for count in [0, 1, 2, 3]:
+        formal(f"2 {command}(L, n)", "x", count)
+        formal(f"{command}({{g, k}}, n)^2", "x", count)
+    for inner in ["Sum", "Product"]:
+        formal(f"2 {command}({{g, {inner}({{g, k}})}})", "x")
+
+# An initially valid count can be invalid at the time of saving.
+for command in ["Sum", "Product"]:
+    for source in ["{g, k}", "{k, g}", "L", "{g, g}"]:
+        for outer in ["2 {}", "1 + {}", "{}^2"]:
+            for count in [0, 3]:
+                body = outer.format(f"{command}({source}, n)")
+                cases.case("nestedlimits",
+                           ["g(x) = x^2", "k = 3", "n = 2", "L = {g, k}"],
+                           [run("f(x) = " + body), run("u = f(2)"),
+                            run("s = Text(f)"), setn("n", count), undo, redo]
+                           + reload + [setn("n", 2), undo, redo])
+                cases.cases[-1]["track_live_labels"] = True
+
+# Without a number of the former name, t and z can still resolve
+# as free variables. Other missing names produce an undefined function.
+for line in ["f(v) = Sum({g, 2 v}) + 1", "f(a) = 2 Sum({g, a})",
+             "f(k) = 2 Sum({g, k})", "f(theta) = 2 Sum({g, theta})",
+             "f(s) = 2 Sum({g, s})", "f(v) = v + Sum({g, 2 v})",
+             "f(t) = 2 Sum({g, 2 t})", "f(x) = 2 Sum({g, v})",
+             "f(a) = Sum(L) + 1", "f(x) = 2 Sum({g, z})",
+             "f = Sum({g(1), Sum({1, 2})}) + 1", "f = 2 Sum({g(1), 3})",
+             "f = Sum({g(1), 3}, n) + 1"]:
+    cases.case("nestednames", ["g(x) = x^2", "n = 2", "L = {g, 3}"],
+               [run(line), run("u = f(2)"), run("s_1 = Text(f)")]
+               + reload + [run("g(x) = x^3"), undo, redo] + reload)
+    cases.cases[-1]["track_live_labels"] = True
+
+# Invalid counts at a snapshot and during uninterrupted editing differ.
+for command in ["Sum", "Product"]:
+    for body in ["2 {}({{g, k}}, n)", "{}({{g, k}}, n)",
+                 "2 {}(L, n)", "2 {}(First({{g, k}}, n))"]:
+        for actions in [[setn("n", 2)], reload, [undo, redo]]:
+            cases.case("nestedrecovery",
+                       ["g(x) = x^2", "k = 3", "n = 2", "L = {g, k}"],
+                       [run("f(x) = " + body.format(command)), run("u = f(2)"),
+                        setn("n", 0)] + actions + [setn("n", 1), setn("n", 2)]
+                       + reload)
+            cases.cases[-1]["track_live_labels"] = True
+
+# Creation with an empty slice or a named, undefined fold.
+for command in ["Sum", "Product"]:
+    for n in [0, 2]:
+        for arg in ["First({g, k}, n)", "Last({g, k}, n)", "First(L, n)",
+                    "Last(L, n)", "First({g, g}, n)", "{g, g}, n", "{g, x}, n",
+                    "L, n", "{g, k}, n"]:
+            cases.case("nestedslices",
+                       ["g(x) = x^2", "k = 3", f"n = {n}", "L = {g, k}"],
+                       [run(f"f(x) = 2 {command}({arg})"), run("u = f(2)"),
+                        setn("n", 1), setn("n", 2), setn("k", -1)] + reload)
+            cases.cases[-1]["track_live_labels"] = True
+        cases.case("nestedslices",
+                   ["g(x) = x^2", "k = 3", f"n = {n}", "L = {g, k}",
+                    f"h = {command}(L, n)"],
+                   [run("f(x) = 2 h"), run("u = f(2)"), setn("n", 2)] + reload)
+        cases.cases[-1]["track_live_labels"] = True
+
+# The first member determines the default class of an empty slice.
+# The selected terms determine the class once the slice has members.
+for command in ["Sum", "Product"]:
+    for n in [0, 1, 3]:
+        for arg in ["First({g, k}, n)", "Last({g, k}, n)", "Last(L, n)",
+                    "First({k, g}, n)", "Last({k, g}, n)", "First({3, 5}, n)",
+                    "Last({g(2), k}, n)"]:
+            cases.case("nestedprefixes",
+                       ["g(x) = x^2", "k = 3", f"n = {n}", "L = {g, k}"],
+                       [run(f"f(x) = 2 {command}({arg})"), run("u = f(2)"),
+                        run("s = Text(f)"), setn("n", 2)] + reload + [setn("k", -1)])
+            cases.cases[-1]["track_live_labels"] = True
+
+# Numeric members keep their name in a literal or reversed list.
+# A copied member prints like a number in Text(f).
+for arg in ["{k, g}", "First({k, g}, 2)", "Last({k, g}, 2)",
+            "Reverse({g, k})", "If(n > 1, {k, g}, {g, k})", "M",
+            "First(M, 2)", "Last(M, 2)", "Reverse(L)", "If(n > 1, M, L)",
+            "If(n < 1, M, Reverse(L))", "Join({k}, {g})", "Take(M, 1, 2)"]:
+    cases.case("nestedcopies",
+               ["g(x) = x^2", "k = 3", "n = 2", "L = {g, k}", "M = {k, g}"],
+               [run(f"f(x) = 2 Product({arg})"), run("u = f(2)"), run("s = Text(f)"),
+                setn("n", 1), setn("k", -1)] + reload + [setn("k", 4)])
+    cases.cases[-1]["track_live_labels"] = True
+
 cases.write()
