@@ -288,4 +288,23 @@ for command in ["Sum", "Product"]:
                     setn("k", 5), setn("m", 3)] + reload + [setn("k", 3)] + history)
         cases.cases[-1]["track_live_labels"] = True
 
+# A numeric application is saved as a product. A reader of that
+# product can change class when the first reader does.
+for command in ["Sum", "Product"]:
+    for a, b in [(1, 2), (2, 1)]:
+        initial = [f"m = {a}", f"l = {conditional}"]
+        calls = [f"f = {command}(l)", "u = f(2)"]
+        for readers in [["v = u(3)"], ["v = u(3)", "w = v(4)"],
+                        ["v = u(3) + f(2)"], ["v = u(k) + 1", "w = v(3) + u(4)"]]:
+            retyped("foldchains", initial, calls + readers, [setn("m", b)])
+    # Keep a stale First in the same file. The temporary construction
+    # can order its readers differently when the other list changes.
+    for keep in ["First", "Last"]:
+        for order in [False, True]:
+            stale = [f"r = {keep}({{g, g}}, h)", f"p = {command}(r)", "q = p(3)"]
+            change = [f"l = {conditional}", f"f = {command}(l)", "u = f(2)"]
+            extra = (stale + change) if order else (change + stale)
+            retyped("foldchains", ["m = 1", "h = 2"], extra,
+                    [setn("h", 3), setn("m", 2)])
+
 cases.write()

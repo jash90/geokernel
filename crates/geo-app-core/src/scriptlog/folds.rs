@@ -7,12 +7,12 @@ use geo_kernel::expr;
 
 pub(super) struct Read<'a> {
     previous: &'a Construction,
-    folds: BTreeSet<&'a str>,
+    affected: BTreeSet<&'a str>,
 }
 
 impl Read<'_> {
     fn changed(&self, c: &Construction, label: &str) -> Option<Kind> {
-        if !self.folds.contains(label) {
+        if !self.affected.contains(label) {
             return None;
         }
         let old = self.previous.kind(self.previous.id(label)?);
@@ -57,15 +57,8 @@ impl Read<'_> {
 
 impl Log {
     pub(crate) fn reread_fold_types(&self, c: &Construction) -> Option<(Construction, Log)> {
-        let mut read = Read {
-            previous: c,
-            folds: BTreeSet::new(),
-        };
-        let mut waiting = Vec::new();
-        for id in c.ids().filter(|&id| expr::is_list_fold(c, id)) {
-            read.folds.insert(c.label(id));
-            waiting.push(id);
-        }
+        let mut waiting: Vec<_> = c.ids().filter(|&id| expr::is_list_fold(c, id)).collect();
+        let folds = waiting.clone();
         if waiting.is_empty() {
             return None;
         }
@@ -147,11 +140,16 @@ impl Log {
         log.record_random_values(c);
         // An unsupported reordering leaves a valid journal intact.
         // The normal saved value comparison still checks the result.
+        // The entire chain can change class. For example, u = f(2)
+        // and v = u(3) were both products when f was a number.
+        let read = Read {
+            previous: c,
+            affected: delayed,
+        };
         let (mut copy, mut journal) = log.replayed_with(Some(c), false, Some(&read)).ok()?;
-        if !read
-            .folds
+        if !folds
             .iter()
-            .any(|label| read.changed(&copy, label).is_some())
+            .any(|&id| read.changed(&copy, c.label(id)).is_some())
         {
             return None;
         }
@@ -212,6 +210,25 @@ mod tests {
     fn value(w: &Workbench, name: &str) -> Value {
         let c = w.construction();
         c.value(c.id(name).unwrap())
+    }
+
+    #[test]
+    fn a_reader_of_a_changed_reader_stays_a_product() {
+        for (command, total, slope, shift) in FOLDS {
+            let mut w = fold_bench(1, command, "\nv = u(3)");
+            assert_eq!(value(&w, "v"), Value::Number(6.0 * total));
+            set_m(&mut w, 2.0);
+            let opened = reopened(&w);
+            assert!(same_kind(&opened, "u", "g"), "{command} u");
+            assert!(same_kind(&opened, "v", "g"), "{command} v");
+            let c = opened.construction();
+            for x in [-2.0, 0.0, 3.0] {
+                assert_eq!(
+                    c.function_value(c.id("v").unwrap(), x),
+                    Some(6.0 * (slope * x + shift))
+                );
+            }
+        }
     }
 
     #[test]

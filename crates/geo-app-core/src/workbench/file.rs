@@ -1103,7 +1103,7 @@ impl Workbench {
                 .iter()
                 .map(|(&label, style)| (label, style)),
         );
-        self.saved_list_values(&mut presentation)?;
+        Self::saved_list_values(c, journal, &mut presentation)?;
         export::ggb(c, definitions, &presentation)
     }
 
@@ -1111,10 +1111,10 @@ impl Workbench {
     /// an undefined list. Cache its readers as the file will compute them.
     /// Keep unrelated values and the live document untouched.
     fn saved_list_values(
-        &self,
+        c: &geo_kernel::Construction,
+        journal: &Log,
         presentation: &mut Presentation<'_>,
     ) -> Result<(), export::ExportError> {
-        let c = self.construction();
         let mut pending: Vec<_> = c
             .ids()
             .filter(|&id| c.retains_function_copies(id))
@@ -1130,9 +1130,13 @@ impl Workbench {
                 }
             }
         }
-        let mut log = self.log.clone();
+        // Use the same ID space as the exported definitions. Reading a
+        // selector at its final value can change construction order.
+        let mut log = journal.clone();
         log.record_random_values(c);
-        let (mut copy, _) = self.replay(&log).map_err(export::ExportError::replay)?;
+        let (mut copy, _) = log
+            .rebuild_with_text_anchors(Some(c))
+            .map_err(export::ExportError::replay)?;
         copy.reset_function_copies();
         for id in readers {
             if let Some(other) = copy
