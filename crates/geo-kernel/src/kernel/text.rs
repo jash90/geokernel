@@ -665,6 +665,26 @@ impl Construction {
         self.propagate_dirty(dirty, 0)
     }
 
+    /// A table may be nested inside a numeric reader, such as Length.
+    pub fn initial_frequency_table(&self, id: Id) -> bool {
+        matches!(self.def(id), super::Def::Expr(d) if crate::expr::initial_frequency_table(self,d))
+    }
+
+    /// The one-time template change after an XML or undo load. A marker
+    /// on another expression or a second marker cannot trigger a replay.
+    pub fn read_frequency_table(&mut self, id: Id) -> bool {
+        let super::Def::Expr(def) = self.def(id) else {
+            return false;
+        };
+        if !crate::expr::initial_frequency_table(self, def) {
+            return false;
+        }
+        if self.update_expr(id.0, def) {
+            self.propagate(id);
+        }
+        true
+    }
+
     /// File colours are applied after the expressions that display them.
     pub fn refresh_table_text_colors(&mut self) {
         let tables: Vec<_> = self

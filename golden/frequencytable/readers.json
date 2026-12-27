@@ -1,0 +1,3719 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "frequencytable-readers-001",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"50%\", \"25%\", \"25%\"}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(l)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25%&2\\\\ 50%&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25%&2\\\\ 50%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25%&2\\\\ 50%&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25%&2\\\\ 50%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-002",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"50%\", \"25%\", \"25%\"}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(b, l)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25%&2\\\\ 50%&3\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25%&2\\\\ 50%&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 77.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&3\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&3\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&3\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&2\\\\ 50\\%&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-003",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"50%\", \"25%\", \"25%\"}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(l, s)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25%&0.5\\\\ 50%&0.25\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25%&0.5\\\\ 50%&0.25\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 82.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&0.25\\\\ 50\\%&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&0.25\\\\ 50\\%&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 85.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&0.25\\\\ 50\\%&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&0.25\\\\ 50\\%&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 85.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&1\\\\ 50\\%&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&1\\\\ 50\\%&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 81.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&0.25\\\\ 50\\%&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&0.25\\\\ 50\\%&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 85.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&1\\\\ 50\\%&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&1\\\\ 50\\%&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 81.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&1\\\\ 50\\%&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&1\\\\ 50\\%&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 81.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-004",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"50%\", \"25%\", \"25%\"}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(true, l, s)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25%&0.5\\\\ 50%&0.75\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25%&0.5\\\\ 50%&0.75\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 82.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&0.25\\\\ 50\\%&0.38\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&0.25\\\\ 50\\%&0.38\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 85.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&0.25\\\\ 50\\%&0.38\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&0.25\\\\ 50\\%&0.38\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 85.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&1\\\\ 50\\%&1.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&1\\\\ 50\\%&1.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 81.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&0.25\\\\ 50\\%&0.38\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&0.25\\\\ 50\\%&0.38\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 85.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&1\\\\ 50\\%&1.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&1\\\\ 50\\%&1.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 81.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "50%" },
+              { "type": "text", "defined": true, "text": "25%" },
+              { "type": "text", "defined": true, "text": "25%" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&1\\\\ 50\\%&1.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 25\\%&1\\\\ 50\\%&1.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 81.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-005",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"x_2\", \"x^2\", \"π\", \"α\", \"λ\", \"∞\"}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(l)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-006",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"x_2\", \"x^2\", \"π\", \"α\", \"λ\", \"∞\"}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(b, l)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&2\\\\ α&3\\\\ λ&4\\\\ π&5\\\\ ∞&6\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&2\\\\ α&3\\\\ λ&4\\\\ π&5\\\\ ∞&6\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&2\\\\ α&3\\\\ λ&4\\\\ π&5\\\\ ∞&6\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&2\\\\ α&3\\\\ λ&4\\\\ π&5\\\\ ∞&6\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&1\\\\ α&1\\\\ λ&1\\\\ π&1\\\\ ∞&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&2\\\\ α&3\\\\ λ&4\\\\ π&5\\\\ ∞&6\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&2\\\\ α&3\\\\ λ&4\\\\ π&5\\\\ ∞&6\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&2\\\\ α&3\\\\ λ&4\\\\ π&5\\\\ ∞&6\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&1\\\\ x_2&2\\\\ α&3\\\\ λ&4\\\\ π&5\\\\ ∞&6\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 101.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-007",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"x_2\", \"x^2\", \"π\", \"α\", \"λ\", \"∞\"}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(l, s)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.25\\\\ x_2&0.25\\\\ α&0.25\\\\ λ&0.25\\\\ π&0.25\\\\ ∞&0.25\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.25\\\\ x_2&0.25\\\\ α&0.25\\\\ λ&0.25\\\\ π&0.25\\\\ ∞&0.25\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 119.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.13\\\\ x_2&0.13\\\\ α&0.13\\\\ λ&0.13\\\\ π&0.13\\\\ ∞&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.13\\\\ x_2&0.13\\\\ α&0.13\\\\ λ&0.13\\\\ π&0.13\\\\ ∞&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 119.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.13\\\\ x_2&0.13\\\\ α&0.13\\\\ λ&0.13\\\\ π&0.13\\\\ ∞&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.13\\\\ x_2&0.13\\\\ α&0.13\\\\ λ&0.13\\\\ π&0.13\\\\ ∞&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 119.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.5\\\\ x_2&0.5\\\\ α&0.5\\\\ λ&0.5\\\\ π&0.5\\\\ ∞&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.5\\\\ x_2&0.5\\\\ α&0.5\\\\ λ&0.5\\\\ π&0.5\\\\ ∞&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 113.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.13\\\\ x_2&0.13\\\\ α&0.13\\\\ λ&0.13\\\\ π&0.13\\\\ ∞&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.13\\\\ x_2&0.13\\\\ α&0.13\\\\ λ&0.13\\\\ π&0.13\\\\ ∞&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 119.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.5\\\\ x_2&0.5\\\\ α&0.5\\\\ λ&0.5\\\\ π&0.5\\\\ ∞&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.5\\\\ x_2&0.5\\\\ α&0.5\\\\ λ&0.5\\\\ π&0.5\\\\ ∞&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 113.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.5\\\\ x_2&0.5\\\\ α&0.5\\\\ λ&0.5\\\\ π&0.5\\\\ ∞&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.5\\\\ x_2&0.5\\\\ α&0.5\\\\ λ&0.5\\\\ π&0.5\\\\ ∞&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 113.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-008",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"x_2\", \"x^2\", \"π\", \"α\", \"λ\", \"∞\"}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(true, l, s)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.25\\\\ x_2&0.5\\\\ α&0.75\\\\ λ&1\\\\ π&1.25\\\\ ∞&1.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.25\\\\ x_2&0.5\\\\ α&0.75\\\\ λ&1\\\\ π&1.25\\\\ ∞&1.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 114.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.13\\\\ x_2&0.25\\\\ α&0.38\\\\ λ&0.5\\\\ π&0.63\\\\ ∞&0.75\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.13\\\\ x_2&0.25\\\\ α&0.38\\\\ λ&0.5\\\\ π&0.63\\\\ ∞&0.75\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 118.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.13\\\\ x_2&0.25\\\\ α&0.38\\\\ λ&0.5\\\\ π&0.63\\\\ ∞&0.75\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.13\\\\ x_2&0.25\\\\ α&0.38\\\\ λ&0.5\\\\ π&0.63\\\\ ∞&0.75\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 118.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.5\\\\ x_2&1\\\\ α&1.5\\\\ λ&2\\\\ π&2.5\\\\ ∞&3\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.5\\\\ x_2&1\\\\ α&1.5\\\\ λ&2\\\\ π&2.5\\\\ ∞&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 107.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.13\\\\ x_2&0.25\\\\ α&0.38\\\\ λ&0.5\\\\ π&0.63\\\\ ∞&0.75\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.13\\\\ x_2&0.25\\\\ α&0.38\\\\ λ&0.5\\\\ π&0.63\\\\ ∞&0.75\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 118.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.5\\\\ x_2&1\\\\ α&1.5\\\\ λ&2\\\\ π&2.5\\\\ ∞&3\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.5\\\\ x_2&1\\\\ α&1.5\\\\ λ&2\\\\ π&2.5\\\\ ∞&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 107.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x_2" },
+              { "type": "text", "defined": true, "text": "x^2" },
+              { "type": "text", "defined": true, "text": "π" },
+              { "type": "text", "defined": true, "text": "α" },
+              { "type": "text", "defined": true, "text": "λ" },
+              { "type": "text", "defined": true, "text": "∞" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.5\\\\ x_2&1\\\\ α&1.5\\\\ λ&2\\\\ π&2.5\\\\ ∞&3\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x^2&0.5\\\\ x_2&1\\\\ α&1.5\\\\ λ&2\\\\ π&2.5\\\\ ∞&3\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 107.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-009",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {0.333333, 2/3, π, 0.000001, 345.125}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(l)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ π&1\\\\ 345.13&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ π&1\\\\ 345.13&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 102.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ π&1\\\\ 345.13&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ π&1\\\\ 345.13&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 102.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 105.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 105.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 105.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 105.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 105.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-010",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {0.333333, 2/3, π, 0.000001, 345.125}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(b, l)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&2\\\\ 0.67&3\\\\ π&4\\\\ 345.13&5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&2\\\\ 0.67&3\\\\ π&4\\\\ 345.13&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 102.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 105.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 105.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&2\\\\ 0.67&3\\\\ \\pi &4\\\\ 345.13&5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&2\\\\ 0.67&3\\\\ \\pi &4\\\\ 345.13&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 105.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&1\\\\ 0.67&1\\\\ \\pi &1\\\\ 345.13&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 105.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&2\\\\ 0.67&3\\\\ \\pi &4\\\\ 345.13&5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&2\\\\ 0.67&3\\\\ \\pi &4\\\\ 345.13&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 105.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&2\\\\ 0.67&3\\\\ \\pi &4\\\\ 345.13&5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&1\\\\ 0.33&2\\\\ 0.67&3\\\\ \\pi &4\\\\ 345.13&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 105.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-011",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {0.333333, 2/3, π, 0.000001, 345.125}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(l, s)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.25\\\\ 0.33&0.25\\\\ 0.67&0.25\\\\ π&0.25\\\\ 345.13&0.25\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.25\\\\ 0.33&0.25\\\\ 0.67&0.25\\\\ π&0.25\\\\ 345.13&0.25\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 117.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.13\\\\ 0.33&0.13\\\\ 0.67&0.13\\\\ \\pi &0.13\\\\ 345.13&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.13\\\\ 0.33&0.13\\\\ 0.67&0.13\\\\ \\pi &0.13\\\\ 345.13&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 120.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.13\\\\ 0.33&0.13\\\\ 0.67&0.13\\\\ \\pi &0.13\\\\ 345.13&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.13\\\\ 0.33&0.13\\\\ 0.67&0.13\\\\ \\pi &0.13\\\\ 345.13&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 120.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.5\\\\ 0.33&0.5\\\\ 0.67&0.5\\\\ \\pi &0.5\\\\ 345.13&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.5\\\\ 0.33&0.5\\\\ 0.67&0.5\\\\ \\pi &0.5\\\\ 345.13&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 115.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.13\\\\ 0.33&0.13\\\\ 0.67&0.13\\\\ \\pi &0.13\\\\ 345.13&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.13\\\\ 0.33&0.13\\\\ 0.67&0.13\\\\ \\pi &0.13\\\\ 345.13&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 120.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.5\\\\ 0.33&0.5\\\\ 0.67&0.5\\\\ \\pi &0.5\\\\ 345.13&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.5\\\\ 0.33&0.5\\\\ 0.67&0.5\\\\ \\pi &0.5\\\\ 345.13&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 115.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.5\\\\ 0.33&0.5\\\\ 0.67&0.5\\\\ \\pi &0.5\\\\ 345.13&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.5\\\\ 0.33&0.5\\\\ 0.67&0.5\\\\ \\pi &0.5\\\\ 345.13&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 115.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-012",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {0.333333, 2/3, π, 0.000001, 345.125}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(true, l, s)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.25\\\\ 0.33&0.5\\\\ 0.67&0.75\\\\ π&1\\\\ 345.13&1.25\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.25\\\\ 0.33&0.5\\\\ 0.67&0.75\\\\ π&1\\\\ 345.13&1.25\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 113.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.13\\\\ 0.33&0.25\\\\ 0.67&0.38\\\\ \\pi &0.5\\\\ 345.13&0.63\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.13\\\\ 0.33&0.25\\\\ 0.67&0.38\\\\ \\pi &0.5\\\\ 345.13&0.63\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 119.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.13\\\\ 0.33&0.25\\\\ 0.67&0.38\\\\ \\pi &0.5\\\\ 345.13&0.63\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.13\\\\ 0.33&0.25\\\\ 0.67&0.38\\\\ \\pi &0.5\\\\ 345.13&0.63\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 119.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.5\\\\ 0.33&1\\\\ 0.67&1.5\\\\ \\pi &2\\\\ 345.13&2.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.5\\\\ 0.33&1\\\\ 0.67&1.5\\\\ \\pi &2\\\\ 345.13&2.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.13\\\\ 0.33&0.25\\\\ 0.67&0.38\\\\ \\pi &0.5\\\\ 345.13&0.63\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.13\\\\ 0.33&0.25\\\\ 0.67&0.38\\\\ \\pi &0.5\\\\ 345.13&0.63\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 119.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.5\\\\ 0.33&1\\\\ 0.67&1.5\\\\ \\pi &2\\\\ 345.13&2.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.5\\\\ 0.33&1\\\\ 0.67&1.5\\\\ \\pi &2\\\\ 345.13&2.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.333333 },
+              { "type": "number", "defined": true, "value": 0.6666666666666666 },
+              { "type": "number", "defined": true, "value": 3.141592653589793 },
+              { "type": "number", "defined": true, "value": 1.0E-6 },
+              { "type": "number", "defined": true, "value": 345.125 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.5\\\\ 0.33&1\\\\ 0.67&1.5\\\\ \\pi &2\\\\ 345.13&2.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0&0.5\\\\ 0.33&1\\\\ 0.67&1.5\\\\ \\pi &2\\\\ 345.13&2.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-013",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"x\", \"x\", \"x\", \"x\", \"y\"}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(l)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-014",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"x\", \"x\", \"x\", \"x\", \"y\"}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(b, l)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&4\\\\ y&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-015",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"x\", \"x\", \"x\", \"x\", \"y\"}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(l, s)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&1\\\\ y&0.25\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&1\\\\ y&0.25\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&0.5\\\\ y&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&0.5\\\\ y&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&0.5\\\\ y&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&0.5\\\\ y&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&2\\\\ y&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&2\\\\ y&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&0.5\\\\ y&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&0.5\\\\ y&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&2\\\\ y&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&2\\\\ y&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&2\\\\ y&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&2\\\\ y&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-016",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"x\", \"x\", \"x\", \"x\", \"y\"}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(true, l, s)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&1\\\\ y&1.25\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&1\\\\ y&1.25\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&0.5\\\\ y&0.63\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&0.5\\\\ y&0.63\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&0.5\\\\ y&0.63\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&0.5\\\\ y&0.63\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&2\\\\ y&2.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&2\\\\ y&2.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&0.5\\\\ y&0.63\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&0.5\\\\ y&0.63\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&2\\\\ y&2.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&2\\\\ y&2.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "y" }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&2\\\\ y&2.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline x&2\\\\ y&2.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-017",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {1, 2, 2, 3, n}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(l)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&3\\\\ 3&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&3\\\\ 3&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&2\\\\ 3&1\\\\ 4&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&2\\\\ 3&1\\\\ 4&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 85.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&2\\\\ 3&1\\\\ 4&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&2\\\\ 3&1\\\\ 4&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 85.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&2\\\\ 3&1\\\\ 4&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&2\\\\ 3&1\\\\ 4&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 85.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-018",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {1, 2, 2, 3, n}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(b, l)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&4\\\\ 3&5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&4\\\\ 3&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&3\\\\ 3&4\\\\ 4&5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&3\\\\ 3&4\\\\ 4&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 85.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ 3&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&3\\\\ 3&4\\\\ 4&5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&3\\\\ 3&4\\\\ 4&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 85.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&3\\\\ 3&4\\\\ 4&5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&1\\\\ 2&3\\\\ 3&4\\\\ 4&5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 85.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-019",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {1, 2, 2, 3, n}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(l, s)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.75\\\\ 3&0.25\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.75\\\\ 3&0.25\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 88.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.25\\\\ 3&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.25\\\\ 3&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 88.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.25\\\\ 3&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.25\\\\ 3&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 88.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.5\\\\ 2&1\\\\ 3&0.5\\\\ 4&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.5\\\\ 2&1\\\\ 3&0.5\\\\ 4&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 91.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.25\\\\ 3&0.13\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.25\\\\ 3&0.13\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 88.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.5\\\\ 2&1\\\\ 3&0.5\\\\ 4&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.5\\\\ 2&1\\\\ 3&0.5\\\\ 4&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 91.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.5\\\\ 2&1\\\\ 3&0.5\\\\ 4&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.5\\\\ 2&1\\\\ 3&0.5\\\\ 4&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 91.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-020",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {1, 2, 2, 3, n}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(true, l, s)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&1\\\\ 3&1.25\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&1\\\\ 3&1.25\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 85.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.5\\\\ 3&0.63\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.5\\\\ 3&0.63\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 87.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.5\\\\ 3&0.63\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.5\\\\ 3&0.63\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 87.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.5\\\\ 2&1.5\\\\ 3&2\\\\ 4&2.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.5\\\\ 2&1.5\\\\ 3&2\\\\ 4&2.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 91.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.5\\\\ 3&0.63\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.5\\\\ 3&0.63\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 87.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.5\\\\ 2&1.5\\\\ 3&2\\\\ 4&2.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.5\\\\ 2&1.5\\\\ 3&2\\\\ 4&2.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 91.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.5\\\\ 2&1.5\\\\ 3&2\\\\ 4&2.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.5\\\\ 2&1.5\\\\ 3&2\\\\ 4&2.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 91.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-021",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {n, n, 2 n, 2 n}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(l)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&2\\\\ 4&2\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&2\\\\ 4&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 8.0 },
+              { "type": "number", "defined": true, "value": 8.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&2\\\\ 8&2\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&2\\\\ 8&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 8.0 },
+              { "type": "number", "defined": true, "value": 8.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&2\\\\ 8&2\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&2\\\\ 8&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 8.0 },
+              { "type": "number", "defined": true, "value": 8.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&2\\\\ 8&2\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&2\\\\ 8&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-022",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {n, n, 2 n, 2 n}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(b, l)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&2\\\\ 4&4\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 2&2\\\\ 4&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 8.0 },
+              { "type": "number", "defined": true, "value": 8.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&2\\\\ 8&4\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&2\\\\ 8&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 8.0 },
+              { "type": "number", "defined": true, "value": 8.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&2\\\\ 8&4\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&2\\\\ 8&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 8.0 },
+              { "type": "number", "defined": true, "value": 8.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&2\\\\ 8&4\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&2\\\\ 8&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-023",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {n, n, 2 n, 2 n}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(l, s)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline 2&0.5\\\\ 4&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline 2&0.5\\\\ 4&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 86.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.25\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.25\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.25\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.25\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 8.0 },
+              { "type": "number", "defined": true, "value": 8.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&1\\\\ 8&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&1\\\\ 8&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.25\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.25\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 79.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 8.0 },
+              { "type": "number", "defined": true, "value": 8.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&1\\\\ 8&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&1\\\\ 8&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 8.0 },
+              { "type": "number", "defined": true, "value": 8.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&1\\\\ 8&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&1\\\\ 8&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-readers-024",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {n, n, 2 n, 2 n}",
+        "b = n > 1",
+        "s = n / 8",
+        "v = FrequencyTable(true, l, s)",
+        "t = Text(v)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline 2&0.5\\\\ 4&1\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline 2&0.5\\\\ 4&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 84.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 8.0 },
+              { "type": "number", "defined": true, "value": 8.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&1\\\\ 8&2\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&1\\\\ 8&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "number", "defined": true, "value": 0.125 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.5\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&0.25\\\\ 2&0.5\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 78.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 8.0 },
+              { "type": "number", "defined": true, "value": 8.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&1\\\\ 8&2\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&1\\\\ 8&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 8.0 },
+              { "type": "number", "defined": true, "value": 8.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&1\\\\ 8&2\\\\ \\end{array}" },
+          "t": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 4&1\\\\ 8&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 73.0 }
+        }
+      ]
+    }
+  ]
+}

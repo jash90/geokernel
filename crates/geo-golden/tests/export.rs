@@ -22,6 +22,8 @@ use std::process::Command;
 mod anchors;
 #[path = "export/chart_parts.rs"]
 mod chart_parts;
+#[path = "export/frequency.rs"]
+mod frequency;
 #[path = "export/frozen.rs"]
 mod frozen;
 #[path = "export/options.rs"]
@@ -59,6 +61,28 @@ const GOLDEN_CASES: &[(&str, usize)] = &[
     ("commandtexts-numbers-001", 2),
     ("commandtexts-tangents-001", 2),
     ("commandtexts-vectors-001", 2),
+    // Edited lists and separate points, including a second XML read.
+    ("coordstats-lists-001", 7),
+    ("coordstats-lists-008", 8),
+    ("coordstats-lists-015", 7),
+    ("coordstats-lists-022", 8),
+    ("coordstats-lists-029", 7),
+    ("coordstats-lists-036", 8),
+    ("coordstats-separate-001", 6),
+    ("coordstats-separate-006", 6),
+    ("coordstats-separate-011", 6),
+    ("coordstats-separate-016", 6),
+    ("coordstats-computed-001", 4),
+    ("coordstats-computed-010", 4),
+    ("coordstats-computed-019", 4),
+    ("coordstats-computed-024", 4),
+    ("coordstats-complexargs-002", 7),
+    ("coordstats-vectorargs-003", 6),
+    ("coordstats-vectorargs-009", 8),
+    ("coordstats-vectorargs-015", 7),
+    ("coordstats-vectorargs-021", 2),
+    ("coordstats-operands-005", 7),
+    ("coordstats-operands-023", 8),
     ("expr-apply-001", 1),
     ("keptvalues-pointgrowth-004", 3),
     ("export-geometry-001", 0),

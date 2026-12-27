@@ -1,0 +1,3923 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "coordstats-vectorargs-001",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SDX(n + n*ί, A+v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-002",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SDX(v+A, n+ί)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-003",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SDX(v-A,A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-004",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SDX((A-B),A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-005",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SDX((A-B)+C,A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-006",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reject", "line": "q = SDX(2v,A)" },
+        { "action": "reject", "line": "q = SDX(A,v+v)" },
+        { "action": "reject", "line": "q = SDX(n+ί,2v)" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-007",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SDY(n + n*ί, A+v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.5 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-008",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SDY(v+A, n+ί)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-009",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SDY(v-A,A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.5 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-010",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SDY((A-B),A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.5 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-011",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SDY((A-B)+C,A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.5 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-012",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reject", "line": "q = SDY(2v,A)" },
+        { "action": "reject", "line": "q = SDY(A,v+v)" },
+        { "action": "reject", "line": "q = SDY(n+ί,2v)" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-013",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SampleSDX(n + n*ί, A+v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-014",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SampleSDX(v+A, n+ί)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-015",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SampleSDX(v-A,A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.8284271247461903 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.8284271247461903 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.8284271247461903 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.8284271247461903 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.8284271247461903 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.8284271247461903 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-016",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SampleSDX((A-B),A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-017",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SampleSDX((A-B)+C,A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-018",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reject", "line": "q = SampleSDX(2v,A)" },
+        { "action": "reject", "line": "q = SampleSDX(A,v+v)" },
+        { "action": "reject", "line": "q = SampleSDX(n+ί,2v)" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-019",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SampleSDY(n + n*ί, A+v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-020",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SampleSDY(v+A, n+ί)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-021",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SampleSDY(v-A,A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 3.5355339059327378 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 3.5355339059327378 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 3.5355339059327378 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 3.5355339059327378 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 3.5355339059327378 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 3.5355339059327378 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-022",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SampleSDY((A-B),A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.1213203435596424 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-023",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)",
+        "q = SampleSDY((A-B)+C,A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "move", "label": "C", "x": 4.0, "y": 5.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 3.5355339059327378 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 4.242640687119285 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 4.242640687119285 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 4.242640687119285 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 4.242640687119285 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 4.242640687119285 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 2.8284271247461903 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-vectorargs-024",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "B = (2, n)",
+        "C = (5, 7)",
+        "S = {A, B, C}",
+        "v = (2,1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reject", "line": "q = SampleSDY(2v,A)" },
+        { "action": "reject", "line": "q = SampleSDY(A,v+v)" },
+        { "action": "reject", "line": "q = SampleSDY(n+ί,2v)" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 7.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        }
+      ]
+    }
+  ]
+}

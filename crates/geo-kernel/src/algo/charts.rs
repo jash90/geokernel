@@ -190,7 +190,7 @@ impl ChartDef {
             Command::Box => inputs.box_plot(args),
             Command::Histogram | Command::HistogramRight | Command::FrequencyPolygon => {
                 Histogram::compute(&inputs, args, self.command == Command::HistogramRight)
-                    .and_then(|hist| hist.output(self.command, &work))
+                    .and_then(|hist| hist.output(self.command, &work, previous))
             }
             Command::Stick | Command::Step => inputs.stick_or_step(args, self.command),
             Command::Line => inputs.line_graph(args),
@@ -368,8 +368,35 @@ impl ChartMark {
     }
 }
 
+/// Tables use the original categories. Two bars can have identical
+/// coordinates even though their text, or the histogram heading, changed.
+#[derive(Debug, PartialEq)]
+pub(crate) enum FrequencySource {
+    Histogram(Box<Histogram>),
+    Bars(Vec<(BarLabel, f64)>),
+}
+
+#[derive(Debug, PartialEq)]
+pub(crate) enum BarLabel {
+    Number(f64),
+    Angle(f64),
+    Text(expr::TextItem),
+}
+
+impl BarLabel {
+    // The label comes from GeoElement.toValueString, independently of
+    // the horizontal coordinate used to paint the bar.
+    fn read(list: List<'_>, i: usize, x: f64) -> Self {
+        match list.get(i) {
+            Some(Element::Value(Kind::Angle, Value::Number(angle))) => Self::Angle(angle),
+            _ => list.text_item(i).map_or(Self::Number(x), Self::Text),
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct ChartData {
+    pub(crate) frequency: Option<FrequencySource>,
     revision: u64,
     pub(crate) value: Value,
     pub marks: Vec<ChartMark>,
@@ -397,6 +424,7 @@ impl Default for ChartData {
     fn default() -> Self {
         Self {
             revision: 0,
+            frequency: None,
             value: Value::Undefined,
             marks: Vec::new(),
             vertices: Vec::new(),
@@ -482,6 +510,7 @@ impl ChartData {
     pub(crate) fn same(&self, other: &Self) -> bool {
         self.value == other.value
             && self.marks == other.marks
+            && self.frequency == other.frequency
             && self.vertices == other.vertices
             && self.dot_stack == other.dot_stack
             && self.parts == other.parts
@@ -583,6 +612,7 @@ impl Inputs<'_> {
                 let width = (b - a) / count as f64;
                 let mut sum = 0.0;
                 let mut bars = Vec::with_capacity(count);
+                let mut labels = Vec::with_capacity(count);
                 for (i, item) in list.iter().take(count).enumerate() {
                     let h = match item {
                         Element::Value(Kind::Number | Kind::Angle, _) => number(item)?,
@@ -590,18 +620,36 @@ impl Inputs<'_> {
                     };
                     sum += h;
                     bars.push(bar(a + i as f64 * width, width, h));
+                    // AlgoBarChart.computeWithExpression uses half the bar
+                    // width per index for these labels, starting at a.
+                    labels.push((BarLabel::Number(a + i as f64 * width / 2.0), h));
                 }
-                ChartData::number(sum * width, bars).map(|data| data.with_part_marks(1))
+                let mut data = ChartData::number(sum * width, bars)?.with_part_marks(1);
+                data.frequency = Some(FrequencySource::Bars(labels));
+                Some(data)
             }
             &[data, width] | &[data, width, _] if self.c.kind(width).is_number() => {
                 let width = self.number(width).filter(|w| *w >= 0.0)?;
                 let scale = args.get(2).map_or(Some(1.0), |&id| self.number(id))?;
-                let rows = frequencies(self.list(data)?, self.work)?;
+                let list = self.list(data)?;
+                // AlgoFrequency requires numeric or text data. An angle
+                // list leaves its two result lists empty, so the chart
+                // has zero intervals and the table still has a header.
+                if !self.work.charge(list.len() as u64) {
+                    return None;
+                }
+                if list
+                    .iter()
+                    .any(|e| matches!(e, Element::Value(Kind::Angle, _)))
+                {
+                    self.counted.set(Some(0));
+                    return self.bars(std::iter::empty(), width);
+                }
+                let rows = frequencies(list, self.work, |x, count, label| {
+                    (x, count as f64 * scale, label)
+                })?;
                 self.counted.set(Some(rows.len()));
-                self.bars(
-                    rows.into_iter().map(|(x, count)| (x, count as f64 * scale)),
-                    width,
-                )
+                self.bars(rows.into_iter(), width)
             }
             &[x, y] | &[x, y, _] => {
                 self.count_frequency_table(x, y, args.get(2).copied());
@@ -623,7 +671,13 @@ impl Inputs<'_> {
                         [] => return None,
                     }
                 };
-                self.bars(rows.into_iter(), width)
+                let source = self.c.elements(x)?;
+                self.bars(
+                    rows.into_iter()
+                        .enumerate()
+                        .map(|(i, (x, height))| (x, height, BarLabel::read(source, i, x))),
+                    width,
+                )
             }
             _ => None,
         }
@@ -669,20 +723,22 @@ impl Inputs<'_> {
 
     fn bars(
         &self,
-        rows: impl ExactSizeIterator<Item = (f64, f64)>,
+        rows: impl ExactSizeIterator<Item = (f64, f64, BarLabel)>,
         width: f64,
     ) -> Option<ChartData> {
         if !self.work.charge(rows.len() as u64) {
             return None;
         }
         let mut sum = 0.0;
-        let marks = rows
-            .map(|(x, height)| {
+        let (marks, labels) = rows
+            .map(|(x, height, label)| {
                 sum += height;
-                bar(x - width * 0.5, width, height)
+                (bar(x - width * 0.5, width, height), (label, height))
             })
-            .collect();
-        ChartData::number(sum.abs() * width, marks).map(|data| data.with_part_marks(1))
+            .unzip();
+        let mut data = ChartData::number(sum.abs() * width, marks)?.with_part_marks(1);
+        data.frequency = Some(FrequencySource::Bars(labels));
+        Some(data)
     }
 
     fn box_plot(&self, args: &[Id]) -> Option<ChartData> {
@@ -789,6 +845,13 @@ impl Inputs<'_> {
             return None;
         }
         let value = rows.iter().map(|&(_, y)| y).sum::<f64>();
+        // Stick and step graphs are AlgoBarChart subclasses. Their
+        // segment marks do not identify the original labels or heights.
+        let labels = rows
+            .iter()
+            .enumerate()
+            .map(|(i, &(x, y))| (BarLabel::read(list, i, x), y))
+            .collect();
         let flag = style.first().is_some_and(|&id| self.flag(id));
         let mut marks = Vec::new();
         let part_marks;
@@ -830,8 +893,9 @@ impl Inputs<'_> {
                 }
             }
         }
-        ChartData::number(if points { value } else { value.abs() }, marks)
-            .map(|data| data.with_part_marks(part_marks))
+        let mut data = ChartData::number(if points { value } else { value.abs() }, marks)?;
+        data.frequency = Some(FrequencySource::Bars(labels));
+        Some(data.with_part_marks(part_marks))
     }
 }
 
@@ -887,28 +951,40 @@ fn sort_work(work: &IntersectionWork, count: usize) -> bool {
     work.charge((count as u64) * (8 + u64::from(usize::BITS - count.leading_zeros())))
 }
 
-fn frequencies(list: List<'_>, work: &IntersectionWork) -> Option<Vec<(f64, usize)>> {
+fn frequencies<T>(
+    list: List<'_>,
+    work: &IntersectionWork,
+    row: impl Fn(f64, usize, BarLabel) -> T,
+) -> Option<Vec<T>> {
     if !sort_work(work, list.len()) {
         return None;
     }
-    let mut result: Vec<(f64, usize)> = Vec::new();
+    let mut result = Vec::new();
     if matches!(list.get(0), Some(Element::Text(_))) {
-        let mut values = list
-            .iter()
-            .map(|element| match element {
-                Element::Text(text) => Some(text),
-                _ => None,
-            })
+        let mut values = (0..list.len())
+            .map(|i| list.text_item(i))
             .collect::<Option<Vec<_>>>()?;
-        values.sort_unstable();
+        // Accounting by item count alone misses long common prefixes.
+        let comparisons = u64::from(1 + values.len().ilog2());
+        if !values
+            .iter()
+            .all(|text| work.charge((text.as_str().len() as u64).saturating_mul(comparisons)))
+        {
+            return None;
+        }
+        values.sort_unstable_by(|a, b| a.as_str().encode_utf16().cmp(b.as_str().encode_utf16()));
         for group in values.chunk_by(|a, b| a == b) {
-            result.push(((result.len() + 1) as f64, group.len()));
+            result.push(row(
+                (result.len() + 1) as f64,
+                group.len(),
+                BarLabel::Text(group[0].clone()),
+            ));
         }
     } else {
         let mut values = list.iter().map(number).collect::<Option<Vec<_>>>()?;
         values.sort_unstable_by(f64::total_cmp);
         for group in values.chunk_by(|a, b| a == b) {
-            result.push((group[0], group.len()));
+            result.push(row(group[0], group.len(), BarLabel::Number(group[0])));
         }
     }
     Some(result)

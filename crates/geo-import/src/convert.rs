@@ -1864,7 +1864,7 @@ impl Converter {
             "Text" | "LaTeX" | "FormulaText" | "LetterToUnicode" | "TextToUnicode"
             | "UnicodeToLetter" | "UnicodeToText" | "Ordinal" | "FractionText"
             | "ScientificText" | "SurdText" | "ContinuedFraction" | "TableText"
-            | "VerticalText" | "RotateText" | "ReplaceAll" | "Split" => true,
+            | "FrequencyTable" | "VerticalText" | "RotateText" | "ReplaceAll" | "Split" => true,
             "Length" | "Take" | "IndexOf" => inputs.first().is_some_and(|arg| {
                 arg.contains('"')
                     || self
@@ -1878,7 +1878,16 @@ impl Converter {
         let mut args = Vec::with_capacity(inputs.len());
         for (index, input) in inputs.iter().enumerate() {
             let arg = expression_line(input)?;
+            // Keep the anonymous table inside the reader. Lowering it
+            // to a hidden object loses its one-time XML template update.
+            let table_reader = index == 0
+                && matches!(name, "Length" | "Take" | "IndexOf")
+                && matches!(
+                    geo_kernel::script::split_call(&arg),
+                    Some(("FrequencyTable", _))
+                );
             let raw = text_command
+                || table_reader
                 || legacy_interval
                 || self.reads_own_variables(name, inputs, index, &arg)
                 || matches!(name, "Curve" | "CurveCartesian" | "Slider")
@@ -2720,6 +2729,16 @@ impl Converter {
         }
         self.apply_text_style(el, font_size);
         self.apply_text_rounding(el);
+        if let Some(id) = self.kernel.id(&el.label) {
+            if self.kernel.read_frequency_table(id) {
+                self.out.script.push(
+                    Property::ReadFrequencyTable {
+                        label: el.label.clone(),
+                    }
+                    .to_string(),
+                );
+            }
+        }
         self.apply_coefficient_simplification(el)?;
         if el.kind == "list" {
             let saved = el

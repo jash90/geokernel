@@ -44,7 +44,6 @@ EXCLUDED_ALGEBRA = {
 
 EXCLUDED_CHARTS = {
     "StemPlot": "Produces a LaTeX stem-and-leaf table.",
-    "FrequencyTable": "Produces a LaTeX frequency table.",
     "ContingencyTable": "Produces a LaTeX contingency table, optionally with a test report.",
 }
 
@@ -240,6 +239,12 @@ PARTIAL = {
     "SXY": "Centered cross-product sum of a 2D point list, paired numeric-compatible lists, or at least two separate 2D points.",
     "SigmaXY": "Cross-product sum of a 2D point list, paired numeric-compatible lists, or at least two separate 2D points.",
     "Spearman": "Average-rank correlation of a 2D point list, paired numeric-compatible lists, or at least two separate 2D points.",
+    "MeanX": "Mean of the x coordinates in a list of 2D points.",
+    "MeanY": "Mean of the y coordinates in a list of 2D points.",
+    "SDX": "Population standard deviation of the x coordinates in a list of 2D points or at least two separate 2D points.",
+    "SDY": "Population standard deviation of the y coordinates in a list of 2D points or at least two separate 2D points.",
+    "SampleSDX": "Sample standard deviation of the x coordinates in a list of 2D points or at least two separate 2D points.",
+    "SampleSDY": "Sample standard deviation of the y coordinates in a list of 2D points or at least two separate 2D points.",
     "SYY": "Centered y sum of squares of a 2D point list or at least two separate 2D points.",
     "SigmaYY": "Y sum of squares of a 2D point list or at least two separate 2D points.",
     "Mode": "Ascending modes of a numeric-compatible list or at least two separate numbers.",
@@ -264,6 +269,7 @@ PARTIAL = {
     "Insert": "Insert(object, list, position)",
     "Frequency": "Frequency of numbers, with classes, a cumulative flag, "
                  "density and a scale factor",
+    "FrequencyTable": "LaTeX tables of values, classes, bar charts and histograms, with cumulative, relative and density options.",
     "Unique": "Unique(list)",
     "Classes": "Classes(list, number of classes); Classes(list, start, width)",
     "Zip": "Zip(expression, variable, list, ...)",

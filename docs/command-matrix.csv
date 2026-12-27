@@ -209,7 +209,7 @@ StemPlot,,charts,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts
 ResidualPlot,,charts,P2,done,1,1,
 FrequencyPolygon,,charts,P2,done,6,6,
 NormalQuantilePlot,,charts,P2,done,3,3,
-FrequencyTable,,charts,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts. Produces a LaTeX frequency table.
+FrequencyTable,,charts,P2,done,11,11,"LaTeX tables of values, classes, bar charts and histograms, with cumulative, relative and density options."
 StickGraph,,charts,P2,done,4,4,
 StepGraph,,charts,P2,done,6,6,
 LineGraph,,charts,P2,done,1,1,
@@ -239,13 +239,13 @@ Covariance,,statistics,P2,done,3,3,"Population covariance of a 2D point list, pa
 SXY,,statistics,P2,done,3,3,"Centered cross-product sum of a 2D point list, paired numeric-compatible lists, or at least two separate 2D points."
 SXX,,statistics,P2,done,3,3,"Centered sum of squares of a numeric-compatible list, x coordinates of 2D points, or X in two equal-length numeric-compatible lists."
 SYY,,statistics,P2,done,2,2,Centered y sum of squares of a 2D point list or at least two separate 2D points.
-MeanX,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
-MeanY,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+MeanX,,statistics,P2,done,1,1,Mean of the x coordinates in a list of 2D points.
+MeanY,,statistics,P2,done,1,1,Mean of the y coordinates in a list of 2D points.
 PMCC,,statistics,P2,done,3,3,"Pearson correlation of a 2D point list, paired numeric-compatible lists, or at least two separate 2D points."
-SampleSDX,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
-SampleSDY,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
-SDX,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
-SDY,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+SampleSDX,,statistics,P2,done,2,2,Sample standard deviation of the x coordinates in a list of 2D points or at least two separate 2D points.
+SampleSDY,,statistics,P2,done,2,2,Sample standard deviation of the y coordinates in a list of 2D points or at least two separate 2D points.
+SDX,,statistics,P2,done,2,2,Population standard deviation of the x coordinates in a list of 2D points or at least two separate 2D points.
+SDY,,statistics,P2,done,2,2,Population standard deviation of the y coordinates in a list of 2D points or at least two separate 2D points.
 FitLineY,,statistics,P2,done,4,4,Least-squares regression of y on x from a list of finite 2D points.
 FitLineX,,statistics,P2,done,4,4,Least-squares regression of x on y from a list of finite 2D points.
 FitPoly,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.

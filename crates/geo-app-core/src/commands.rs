@@ -107,6 +107,7 @@ pub const NAMES: &[&str] = &[
     "FractionText",
     "Frequency",
     "FrequencyPolygon",
+    "FrequencyTable",
     "FromBase",
     "Function",
     "FutureValue",
