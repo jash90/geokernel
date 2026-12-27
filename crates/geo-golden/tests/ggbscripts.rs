@@ -88,7 +88,7 @@ fn script_fixed_flags_and_angle_sliders_match_geogebra() {
 fn scriptevents_match_geogebra() {
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| case.id.starts_with("scriptevents-"));
-    assert_eq!(cases.len(), 10);
+    assert_eq!(cases.len(), 91);
     let report = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
 }

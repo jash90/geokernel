@@ -160,6 +160,10 @@ public final class GoldenGenerator {
             Map<String, Object> outStep = new LinkedHashMap<>();
             String action = (String) step.get("action");
             outStep.put("action", action);
+            if (!"editor_submit".equals(action)
+                    && !("editor_key".equals(action) && step.containsKey("key"))) {
+                session.closeEditor();
+            }
             switch (action) {
                 case "initial":
                     if (i != 0) {
@@ -228,6 +232,27 @@ public final class GoldenGenerator {
                     boolean reported = session.click(label);
                     outStep.put("reported", reported);
                     outStep.put("message", reported ? session.scriptMessage() : null);
+                    break;
+                }
+                case "editor_submit": {
+                    String label = (String) step.get("label");
+                    String text = (String) step.get("text");
+                    outStep.put("label", label);
+                    outStep.put("text", text);
+                    outStep.put("valid", session.submitEditor(label, text));
+                    break;
+                }
+                case "editor_key": {
+                    String label = (String) step.get("label");
+                    String text = (String) step.get("text");
+                    outStep.put("label", label);
+                    outStep.put("text", text);
+                    if (step.get("key") instanceof String key) {
+                        outStep.put("key", key);
+                        session.typeKey(label, key, outStep);
+                    } else {
+                        session.editorKey(label, text, outStep);
+                    }
                     break;
                 }
                 case "drag_end": {
@@ -370,11 +395,15 @@ public final class GoldenGenerator {
                     throw new IllegalArgumentException("unknown action " + action);
             }
             if (outStep.size() != step.size()
-                    + (Set.of("slider_animation", "look").contains(action) ? 1 : 0)
+                    + (Set.of("slider_animation", "look", "editor_submit").contains(action) ? 1 : 0)
+                    + ("editor_key".equals(action) ? 4 : 0)
                     + (Set.of("click", "drag_end", "run").contains(action) ? 2 : 0)) {
                 throw new IllegalArgumentException("unexpected fields in step " + step);
             }
-            if (undo && i > 0 && !Set.of("undo", "redo", "reload", "look").contains(action)) {
+            // Unlike a click, GeoScriptRunner does not checkpoint a key.
+            // GeoInputBox.updateLinkedGeo stores the submission itself.
+            if (undo && i > 0 && !Set.of("undo", "redo", "reload", "look",
+                    "editor_key", "editor_submit").contains(action)) {
                 session.kernel().storeUndoInfo();
             }
             if (trackLiveLabels) {
@@ -395,6 +424,7 @@ public final class GoldenGenerator {
             outSteps.add(outStep);
             snapshots.add(snap);
         }
+        session.closeEditor();
 
         Map<String, Object> golden = new LinkedHashMap<>();
         golden.put("id", input.get("id"));

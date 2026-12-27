@@ -19,6 +19,7 @@ use crate::{Construction, Def, Id, Kind};
 
 #[path = "control/formula.rs"]
 mod formula;
+pub use formula::editor_state;
 #[path = "control/label.rs"]
 mod label;
 pub(crate) use label::write_decimal;
@@ -602,8 +603,7 @@ impl Construction {
         field: Id,
         edit: impl FnOnce(&mut Self) -> T,
     ) -> T {
-        let linked = self.input_box_link(field);
-        let previous = std::mem::replace(&mut self.input_box_replacement, linked);
+        let previous = self.input_box_replacement.replace(field);
         let result = edit(self);
         self.input_box_replacement = previous;
         result

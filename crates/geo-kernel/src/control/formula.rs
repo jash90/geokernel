@@ -1,6 +1,8 @@
 // Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/InputBoxRenderer.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/SymbolicEditor.java
+//   source/shared/editor-base/src/main/java/org/geogebra/editor/share/serializer/GeoGebraSerializer.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
@@ -61,6 +63,59 @@ pub(crate) fn editor_formula(text: &str, column: bool) -> String {
             format!(r"\begin{{pmatrix}} {} \end{{pmatrix}}", rows.join(r" \\ "))
         }
         _ => Reader::new(&rows.join(","), column).sequence(None, 0).tex(),
+    }
+}
+
+/// The formula supplied to an editor-key event by
+/// `SymbolicEditor.getEditorStateWithQuestionMarks`. A vector supplies the
+/// entries of its protected matrix, not the braces of the display formula.
+/// As in MathFieldInternal.parse, an incomplete template can fail to
+/// parse. The caller in that case retains the previous editor contents.
+pub fn editor_state(text: &str, vector: bool) -> Option<String> {
+    fn serialize(text: &str) -> Option<String> {
+        if text.is_empty() {
+            return Some("?".to_owned());
+        }
+        let mut reader = Reader::new(text, true);
+        reader.script = true;
+        let sequence = reader.sequence(None, 0).tex();
+        (!reader.parse_failed).then_some(sequence)
+    }
+
+    if let Some(inner) = text.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
+        let cells = split(inner)
+            .into_iter()
+            .map(|row| {
+                let inner = row.strip_prefix('{')?.strip_suffix('}')?;
+                Some(split(inner))
+            })
+            .collect::<Option<Vec<_>>>();
+        if let Some(rows) = cells.filter(|rows| rows.iter().all(|row| row.len() == rows[0].len())) {
+            let mut entries = Vec::new();
+            for row in rows {
+                let cells = row
+                    .iter()
+                    .map(|cell| serialize(cell))
+                    .collect::<Option<Vec<_>>>()?
+                    .join(",");
+                entries.push(if vector {
+                    cells
+                } else {
+                    format!("{{{cells}}}")
+                });
+            }
+            let entries = entries.join(",");
+            return Some(if vector {
+                format!("({entries})")
+            } else {
+                format!("{{{entries}}}")
+            });
+        }
+    }
+    if vector {
+        Some("()".to_owned())
+    } else {
+        serialize(text)
     }
 }
 
@@ -132,6 +187,9 @@ struct Reader {
     chars: Vec<char>,
     at: usize,
     keep_spaces: bool,
+    script: bool,
+    parse_failed: bool,
+    closed: bool,
 }
 
 fn is_operator(ch: char) -> bool {
@@ -144,6 +202,9 @@ impl Reader {
             chars: text.chars().collect(),
             at: 0,
             keep_spaces,
+            script: false,
+            parse_failed: false,
+            closed: false,
         }
     }
 
@@ -159,13 +220,27 @@ impl Reader {
 
     fn sequence(&mut self, close: Option<char>, depth: u32) -> Sequence {
         let mut items = Sequence::default();
+        let mut after_comma = false;
         while let Some(ch) = self.peek() {
             if close == Some(ch) {
+                if after_comma {
+                    items.push("?", false, false);
+                }
                 self.at += 1;
-                break;
+                self.closed = true;
+                return items;
             }
+            // Only empty fields of a multi-entry array get placeholders.
+            // A comma in the root sequence and an empty call like sin()
+            // remain plain input.
+            let comma = self.script && close.is_some() && ch == ',';
+            if comma && (items.0.is_empty() || after_comma) {
+                items.push("?", false, false);
+            }
+            after_comma = comma;
             self.item(&mut items, depth);
         }
+        self.closed = false;
         items
     }
 
@@ -185,6 +260,9 @@ impl Reader {
                 break;
             }
         }
+        if self.script && items.0.is_empty() {
+            self.parse_failed = true;
+        }
         items.operand()
     }
 
@@ -199,6 +277,33 @@ impl Reader {
         };
         let nested = depth < MAX_DEPTH;
         match ch {
+            ' ' if self.script => items.push(' ', false, true),
+            '(' | '[' | '{' if nested && self.script => {
+                let close = match ch {
+                    '(' => ')',
+                    '[' => ']',
+                    _ => '}',
+                };
+                let begin = self.at;
+                let inner = self.sequence(Some(close), depth + 1).tex();
+                let complete = self.closed;
+                if !complete
+                    && begin == self.at
+                    && start > 0
+                    && "/^".contains(self.chars[start - 1])
+                {
+                    self.parse_failed = true;
+                }
+                let end = if complete {
+                    close.to_string()
+                } else {
+                    String::new()
+                };
+                items.push(format!("{ch}{inner}{end}"), false, false);
+                if complete && ch != '[' {
+                    items.0.last_mut().expect("just pushed").inner = Some(inner);
+                }
+            }
             ' ' => {
                 let between = |ch: Option<&char>| {
                     ch.is_some_and(|&ch| !is_operator(ch) && !"()[]{} ".contains(ch))
@@ -221,6 +326,37 @@ impl Reader {
                 let inner = self.sequence(Some('}'), depth + 1).tex();
                 items.push(format!(r"\left\{{{inner}\right\}}"), false, false);
             }
+            '/' if nested && self.script => {
+                while items.0.last().is_some_and(|item| item.tex == " ") {
+                    items.0.pop();
+                }
+                let from = items.0.iter().rposition(|item| item.operator);
+                let top = Sequence(items.0.split_off(from.map_or(0, |at| at + 1)));
+                let above = if top.0.is_empty() {
+                    String::new()
+                } else {
+                    top.operand()
+                };
+                let below = self.operand(depth + 1);
+                // Mixed numbers use the invisible plus for the algebra parser.
+                let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+                let mut whole = String::new();
+                if items.0.last().is_some_and(|item| item.tex == " ")
+                    && digits(&above)
+                    && digits(&below)
+                {
+                    let end = items.0.len() - 1;
+                    let first = items.0[..end]
+                        .iter()
+                        .rposition(|i| !digits(&i.tex))
+                        .map_or(0, |at| at + 1);
+                    if first < end && (first == 0 || items.0[first - 1].operator) {
+                        whole = Sequence(items.0.split_off(first)).tex();
+                        whole.push('\u{2064}');
+                    }
+                }
+                items.push(format!("({whole}({above})/({below}))"), true, false);
+            }
             '/' if nested => {
                 while items.0.last().is_some_and(|item| item.tex == r"\nbsp{}") {
                     items.0.pop();
@@ -232,7 +368,22 @@ impl Reader {
             }
             '^' | '_' if nested => {
                 let script = self.operand(depth + 1);
-                items.push(format!("{ch}{{{script}}}"), false, false);
+                if self.script {
+                    let script = script.trim();
+                    if !script.is_empty() {
+                        let script = if ch == '^' {
+                            format!("^({script})")
+                        } else {
+                            format!("_{{{script}}}")
+                        };
+                        items.push(script, false, false);
+                    }
+                } else {
+                    items.push(format!("{ch}{{{script}}}"), false, false);
+                }
+            }
+            _ if self.script && superscript(ch).is_none() => {
+                items.push(ch, false, is_operator(ch));
             }
             'π' => items.push(r"\pi{}", true, false),
             '°' => items.push(r"\degree{}", true, false),
@@ -244,7 +395,12 @@ impl Reader {
                     power.push(digit);
                     self.at += 1;
                 }
-                items.push(format!("^{{{power}}}"), false, false);
+                let script = if self.script {
+                    format!("^({power})")
+                } else {
+                    format!("^{{{power}}}")
+                };
+                items.push(script, false, false);
             }
             _ if ch.is_alphabetic() => {
                 while self

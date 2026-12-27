@@ -3794,6 +3794,16 @@ impl Converter {
                 }
             }
             let actual = self.kernel.kind(id);
+            // An input box can put an independent numeric expression
+            // on an angle. The expression creates a number before the
+            // angle element is read. Keep its exact value and formula.
+            if kind == Some(Kind::Angle)
+                && actual == Kind::Number
+                && expression
+                    .is_some_and(|(_, source)| self.kernel.input_box_number(source).is_some())
+            {
+                return Ok(line);
+            }
             // a saved conic is a circle when its expression makes one
             if let Some(kind) = kind
                 .filter(|&kind| kind != actual && !(kind == Kind::Conic && actual == Kind::Circle))
