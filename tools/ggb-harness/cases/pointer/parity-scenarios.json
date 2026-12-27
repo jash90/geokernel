@@ -9697,6 +9697,678 @@
         "Q",
         "L"
       ]
+    },
+    {
+      "name": "locus_driver_hyperbola_made",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_free_made",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetValue(A, (1.3, 0.4))"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_then_step",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "Z = (5, 5)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_free_then_step",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetValue(A, (1.3, 0.4))"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 200,
+          "type": "command",
+          "input": "Z = (5, 5)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_then_delete",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "Delete(L)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_free_then_delete",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetValue(A, (1.3, 0.4))"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 200,
+          "type": "command",
+          "input": "Delete(L)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_then_retype",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "L = Locus(Y, P)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_free_then_retype",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetValue(A, (1.3, 0.4))"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 200,
+          "type": "command",
+          "input": "L = Locus(Y, P)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_then_move",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(A, (1.5, 1.25))"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_free_then_move",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetValue(A, (1.3, 0.4))"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 200,
+          "type": "command",
+          "input": "SetValue(A, (1.5, 1.25))"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_locus_made",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_locus_free_made",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetValue(A, (1.3, 0.4))"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_locus_then_step",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "Z = (5, 5)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_locus_free_then_step",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetValue(A, (1.3, 0.4))"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 200,
+          "type": "command",
+          "input": "Z = (5, 5)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_locus_then_delete",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "Delete(L)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_locus_free_then_delete",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetValue(A, (1.3, 0.4))"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 200,
+          "type": "command",
+          "input": "Delete(L)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_locus_then_retype",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "L = Locus(Y, P)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_locus_free_then_retype",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetValue(A, (1.3, 0.4))"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 200,
+          "type": "command",
+          "input": "L = Locus(Y, P)"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_locus_then_move",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(A, (1.5, 1.25))"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_locus_free_then_move",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetValue(A, (1.3, 0.4))"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 200,
+          "type": "command",
+          "input": "SetValue(A, (1.5, 1.25))"
+        }
+      ],
+      "observe": [
+        "P",
+        "X"
+      ]
+    },
+    {
+      "name": "locus_driver_segment_dragged",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "Q = (-3, -2)",
+        "R = (-3, -4)",
+        "s = Segment(Q, R)",
+        "B = (4, 2)",
+        "r = floor(x(Q)) + 4",
+        "f = Hyperbola(A, B, r)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "L = Locus(X, P)"
+        },
+        {
+          "t": 100,
+          "type": "mouse_down",
+          "pos": [
+            -3,
+            -2.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_move",
+          "pos": [
+            -2.5,
+            -2.99
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_up",
+          "pos": [
+            -2.5,
+            -2.99
+          ]
+        }
+      ],
+      "observe": [
+        "P",
+        "X",
+        "Q",
+        "r"
+      ]
     }
   ]
 }

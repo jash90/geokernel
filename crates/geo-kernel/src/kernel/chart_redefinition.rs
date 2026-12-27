@@ -120,12 +120,7 @@ impl Construction {
     }
 
     fn is_constant_input(&self, id: Id) -> bool {
-        self.is_inline(id)
-            && match self.def(id) {
-                Def::Expr(def) => expr::inline::is_constant(self, def),
-                Def::Equation(_) => self.reads(id).is_empty(),
-                def => def.is_free(),
-            }
+        self.is_inline(id) && expr::independent_definition(self, self.def(id))
     }
 }
 

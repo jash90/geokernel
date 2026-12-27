@@ -103,6 +103,10 @@ WORDS = "\n".join([
 ])
 
 
+DRIVEN = ["X=(x(P)+1,y(P))", "W=(6,5)", "L=Locus(X,P)", "G=(x(P),1)"]
+HYPERBOLA_LOCUS = ["A=(1,1)", "B=(4,2)", "f=Hyperbola(A,B,1)", "P=Point(f,0.0004)", *DRIVEN]
+IMPLICIT_LOCUS = ["A=(1,1)", "f: x^3 + y^3 - 3 x y = x(A) - 1", "P=Point(f,0.3)", *DRIVEN]
+
 CASES = [
     copied("segment", SEGMENT, "s"),
     copied("segment-with-a-point", SEGMENT, "s", "A"),
@@ -443,6 +447,9 @@ CASES = [
     scripted_copy("dependent-boolean", ["m=a>0"], "m", "update"),
     scripted_copy("text", ['t="text"'], "t", "click", "update"),
     scripted_copy("dependent-text", ['u="v"+a'], "u", "update"),
+    # Pasting computes every point again, also one that a locus moved.
+    copied("moved-driver", HYPERBOLA_LOCUS, "W"),
+    copied("moved-driver-implicit", IMPLICIT_LOCUS, "W"),
     {
         "id": "clipboard-scripts-cut",
         "script": BUTTON,

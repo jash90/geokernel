@@ -31,7 +31,11 @@ pub(crate) struct ListPaths {
     independent_loci: BTreeSet<Id>,
     /// The constructor moves the driver without refreshing its children.
     pending_drivers: BTreeMap<Id, Id>,
+    /// The new locus, the point it moved and where that was before.
     pub(crate) placements: Vec<(Id, Id, PathState)>,
+    /// How many placements there were when each object was computed last. An
+    /// object past the end is newer than all of them.
+    pub(crate) seen: Vec<usize>,
 }
 
 impl ListPaths {
@@ -44,6 +48,7 @@ impl ListPaths {
         self.paths.retain(|_, (owner, _)| owner.0 < len);
         self.independent_loci.retain(|owner| owner.0 < len);
         self.pending_drivers.retain(|_, owner| owner.0 < len);
+        self.seen.truncate(len);
     }
 
     pub(crate) fn samples_independently(&self, owner: Id) -> bool {
@@ -57,20 +62,36 @@ impl ListPaths {
     pub(crate) fn take_driver_update(&mut self, driver: Id) -> bool {
         self.pending_drivers.remove(&driver).is_some()
     }
+
+    /// `driver` waits for an update when `was` does in `old`.
+    pub(crate) fn carry_driver_update(&mut self, driver: Id, old: &Self, was: Id) {
+        self.pending_drivers.remove(&driver);
+        if old.pending_drivers.contains_key(&was) {
+            self.pending_drivers.insert(driver, driver);
+        }
+    }
+
+    /// The object `i` is computed with the points where they are now.
+    pub(crate) fn mark_seen(&mut self, i: usize) {
+        if let Some(seen) = self.seen.get_mut(i) {
+            *seen = self.placements.len();
+        }
+    }
 }
 
 impl Construction {
-    pub(crate) fn register_locus_list_path(&mut self, driver: Id, owner: Id) -> Option<Id> {
+    /// The path of the moving point `driver` of the locus `owner`. A list is
+    /// registered as the path of a locus.
+    pub(crate) fn register_locus_path(&mut self, driver: Id, owner: Id) -> Option<Id> {
         let Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) = self.def(driver)
         else {
             return None;
         };
-        if self.kind(path) != Kind::List {
-            return None;
-        }
-        self.track_locus_list_path(path, owner);
-        if self.list_paths.paths[&path].1.is_none() {
-            self.list_paths.independent_loci.insert(owner);
+        if self.kind(path) == Kind::List {
+            self.track_locus_list_path(path, owner);
+            if self.list_paths.paths[&path].1.is_none() {
+                self.list_paths.independent_loci.insert(owner);
+            }
         }
         Some(path)
     }
@@ -102,12 +123,33 @@ impl Construction {
         true
     }
 
-    pub(crate) fn project_ordered_list_driver(&self, path: Id, previous: PathState) -> PathState {
+    /// The constructors of `AlgoLocusND` and `AlgoLocusList` end with
+    /// `path.pointChanged(P)`: the point gets the parameter of its place anew.
+    /// On conics, implicit curves, loci and lists it also shows the place of
+    /// that parameter. On a list without an order the sampling of the new
+    /// locus has already placed the point.
+    pub(crate) fn project_locus_driver(&self, path: Id, previous: PathState) -> PathState {
         let geom = super::geom(self, path);
+        if !previous.is_defined() || matches!(geom, Geom::List { order: None, .. }) {
+            return previous;
+        }
         let mut state = previous;
-        if state.is_defined() && matches!(geom, Geom::List { order: Some(_), .. }) {
-            geom.point_changed(&mut state);
-            state.update_coords();
+        geom.point_changed(&mut state);
+        state.update_coords();
+        if !state.is_defined() {
+            // a point at infinity on a line, whose locus is drawn all the same
+            return previous;
+        }
+        let shown = matches!(
+            geom,
+            Geom::Conic(_)
+                | Geom::Arc(_)
+                | Geom::Implicit { .. }
+                | Geom::Locus { .. }
+                | Geom::List { .. }
+        );
+        if !shown {
+            (state.x, state.y, state.z) = (previous.x, previous.y, previous.z);
         }
         state
     }

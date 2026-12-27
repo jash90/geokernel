@@ -170,6 +170,7 @@ pub(crate) fn convert_tool(
     }
     let mut flags = Flags::default();
     let mut elements = BTreeMap::new();
+    let mut repeated = BTreeSet::new();
     let mut polygon_inputs = BTreeMap::new();
     let mut images: Vec<Option<&Element>> = Vec::new();
     let mut deferred_images: BTreeMap<&str, usize> = BTreeMap::new();
@@ -208,7 +209,9 @@ pub(crate) fn convert_tool(
                 }
             }
             Item::Element(el) => {
-                elements.insert(el.label.as_str(), el.as_ref());
+                if elements.insert(el.label.as_str(), el.as_ref()).is_some() {
+                    repeated.insert(el.label.as_str());
+                }
             }
         }
     }
@@ -240,6 +243,21 @@ pub(crate) fn convert_tool(
             c.intersect_siblings.insert(label.clone(), group);
         }
     }
+    let saved_polygon = |el: &Element| {
+        polygon_inputs.get(el.label.as_str()).and_then(|inputs| {
+            inputs
+                .iter()
+                .map(|label| {
+                    let point = elements
+                        .get(label.as_str())
+                        .filter(|el| el.kind == "point")?;
+                    let [x, y, z] = coords3(point)?;
+                    let (x, y) = (x / z, y / z);
+                    (x.is_finite() && y.is_finite()).then_some([x, y])
+                })
+                .collect::<Option<Vec<_>>>()
+        })
+    };
     for item in &doc.items {
         match item {
             Item::Expression { label, exp } => {
@@ -303,19 +321,7 @@ pub(crate) fn convert_tool(
                     }
                     continue;
                 }
-                let points = polygon_inputs.get(el.label.as_str()).and_then(|inputs| {
-                    inputs
-                        .iter()
-                        .map(|label| {
-                            let point = elements
-                                .get(label.as_str())
-                                .filter(|el| el.kind == "point")?;
-                            let [x, y, z] = coords3(point)?;
-                            let (x, y) = (x / z, y / z);
-                            (x.is_finite() && y.is_finite()).then_some([x, y])
-                        })
-                        .collect::<Option<Vec<_>>>()
-                });
+                let points = saved_polygon(el);
                 c.element(
                     el,
                     points,
@@ -741,35 +747,47 @@ pub(crate) fn convert_tool(
     }
     // A spreadsheet lookup can acquire its value when the XML defines a
     // cell later in the construction. Recheck those results after loading.
-    let mut spreadsheet_readers = BTreeSet::new();
-    if !c.out.mismatched.is_empty() {
-        let mut pending: Vec<_> = c.kernel.spreadsheet_cells().map(|(_, id)| id).collect();
-        while let Some(id) = pending.pop() {
-            for child in c.kernel.direct_dependents(id) {
-                if spreadsheet_readers.insert(child) {
-                    pending.push(child);
-                }
-            }
+    c.out.locus_readers = c.kernel.locus_reader_positions(|label| {
+        let el = elements.get(label)?;
+        if el.kind != "point" {
+            return None;
         }
-    }
-    c.out.mismatched.retain(|mismatch| {
-        let Some(id) = c.kernel.id(&mismatch.label) else {
-            return true;
-        };
-        if !spreadsheet_readers.contains(&id) {
-            return true;
-        }
-        elements.get(mismatch.label.as_str()).is_none_or(|element| {
-            cross_check(
-                element,
-                &c.kernel,
-                id,
-                c.expressions.get(&mismatch.label).map(String::as_str),
-                None,
-            )
-            .is_some()
-        })
+        let [x, y, z] = coords3(el)?;
+        let point = [x / z, y / z];
+        point.iter().all(|n| n.is_finite()).then_some(point)
     });
+    // The moving point of a locus can be saved where one of its loci put it,
+    // or where reading the file does, and so can what reads the point.
+    if !c.out.mismatched.is_empty() {
+        let mut drivers = c.kernel.placed_locus_drivers();
+        let cells = c.kernel.spreadsheet_cells().map(|(_, id)| id);
+        let mut later = c
+            .kernel
+            .everything_below(cells.chain(drivers.iter().copied()));
+        later.extend(&drivers);
+        // A locus that moved a point can be deleted before the file is saved.
+        let mismatched = c.out.mismatched.iter();
+        drivers.extend(mismatched.filter_map(|mismatch| c.kernel.id(&mismatch.label)));
+        let fits = |kernel: &Construction, id: Id| {
+            let label = kernel.label(id);
+            let expression = c.expressions.get(label).map(String::as_str);
+            elements
+                .get(label)
+                .is_some_and(|el| cross_check(el, kernel, id, expression, None).is_none())
+        };
+        c.kernel.check_locus_driver_places(
+            &drivers,
+            &c.out.locus_readers,
+            fits,
+            |kernel, readers| {
+                c.out.mismatched.retain(|mismatch| {
+                    kernel.id(&mismatch.label).is_none_or(|id| {
+                        !(later.contains(&id) || readers.contains(&id)) || !fits(kernel, id)
+                    })
+                });
+            },
+        );
+    }
     for (address, input) in doc.spreadsheet_cells {
         if doc.archive_spreadsheet_cells.contains(&address) {
             if let Some(id) = c.kernel.spreadsheet_cell(address) {
@@ -822,6 +840,40 @@ pub(crate) fn convert_tool(
                 reason,
             }),
         }
+    }
+    // A document keeps the script and the tools only. A macro needs its
+    // kernel, so never move its objects while checking saved values.
+    if !c.in_tool && !c.out.mismatched.is_empty() && c.kernel.has_tangents() {
+        let agrees = |kernel: &Construction, id| {
+            let label = kernel.label(id);
+            // The map contains only the last occurrence. It cannot
+            // explain a mismatch on an earlier element of that name.
+            if repeated.contains(label) {
+                return false;
+            }
+            let Some(el) = elements.get(label) else {
+                return true;
+            };
+            let expression = c.expressions.get(label).map(String::as_str);
+            cross_check(el, kernel, id, expression, saved_polygon(el).as_deref()).is_none()
+        };
+        let mut suspects: Vec<_> = c
+            .out
+            .mismatched
+            .iter()
+            .filter_map(|mismatch| c.kernel.id(&mismatch.label))
+            .filter(|&id| !agrees(&c.kernel, id))
+            .collect();
+        suspects.sort_unstable();
+        let reader_cost = |label: &str| polygon_inputs.get(label).map_or(0, |points| points.len());
+        let verified = c
+            .kernel
+            .check_nested_tangents(&suspects, reader_cost, agrees);
+        c.out.mismatched.retain(|mismatch| {
+            c.kernel
+                .id(&mismatch.label)
+                .is_none_or(|id| !verified.contains(&id) || suspects.binary_search(&id).is_err())
+        });
     }
     let mut out = c.out;
     out.settings = doc.settings;
@@ -4682,6 +4734,29 @@ fn cross_check(
                         .flatten();
                 }
                 _ => {}
+            }
+        }
+    }
+    // A finite circle far out on a hyperbola can overflow just the
+    // constant term in the unscaled XML matrix. A radius cannot be
+    // recovered from it, but the centre and the sign are still known.
+    if let Value::Circle { cx, cy, r } = value {
+        if let Some([xx, yy, constant, xy, x, y]) = &el.matrix {
+            let term = cx * cx + cy * cy - r * r;
+            if el.kind == "conic"
+                && value.is_defined()
+                && cx.is_finite()
+                && cy.is_finite()
+                && r.is_finite()
+                && term.is_infinite()
+                && saved_infinity(constant) == Some(term)
+                && num(xx) == Some(1.0)
+                && num(yy) == Some(1.0)
+                && num(xy) == Some(0.0)
+                && num(x).is_some_and(|x| close(x, -cx))
+                && num(y).is_some_and(|y| close(y, -cy))
+            {
+                return None;
             }
         }
     }

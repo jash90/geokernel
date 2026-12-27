@@ -142,7 +142,8 @@ impl Workbench {
         // A new chart has not seen the rows of the old one.
         let renamed = matches!(change, Some(Redefined::Chart(..))).then_some((&*label, ""));
         let notice = self.notice.clone();
-        self.restore_accepted(next, false, None, renamed, |wb, c, log| {
+        let edited = [(String::new(), label.clone())];
+        self.restore_accepted(next, false, None, &edited, renamed, |wb, c, log| {
             wb.check_released_labels(c, log)?;
             if let Some(parts) = &held {
                 c.carry_chart_parts_from(&wb.construction, renamed);
@@ -150,13 +151,16 @@ impl Workbench {
             }
             if let Some(old) = wb.construction.tangents_before(target) {
                 c.read_tangents_from(&old, same_algorithm);
-            } else if let Some(id) = c.id(&label).filter(|_| !same) {
-                c.restart_locus_copy(id);
+            } else if let Some(id) = c.id(&label) {
+                c.make_locus_again(id, same);
             }
-            // A locus listens to the constants of a command and to no other
-            // object with a definition.
-            if let Some(id) = c.id(&label).filter(|_| same_algorithm && same == is_locus) {
-                c.recalculate_loci_over(id);
+            if let Some(id) = c.id(&label).filter(|_| same_algorithm) {
+                c.update_locus_drivers(id);
+                // A locus listens to the constants of a command and to no
+                // other object with a definition.
+                if same == is_locus {
+                    c.recalculate_loci_over(id);
+                }
             }
             Ok(())
         })

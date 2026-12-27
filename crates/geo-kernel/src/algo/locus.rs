@@ -426,7 +426,7 @@ fn on_path(c: &Construction, id: Id) -> bool {
 }
 
 /// The path of a point on a path.
-fn path_of(c: &Construction, id: Id) -> Option<Id> {
+pub(crate) fn path_of(c: &Construction, id: Id) -> Option<Id> {
     match c.def(id) {
         Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) => Some(path),
         _ => None,

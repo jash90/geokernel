@@ -151,6 +151,8 @@ impl Workbench {
             self.randomize_on_open();
             self.refresh_script_bounds();
             self.restart_locus_copies();
+            self.construction
+                .read_locus_reader_positions(&imported.locus_readers);
             if self.file_import_losses != (0, 0) {
                 let c = &self.construction;
                 let labels = c

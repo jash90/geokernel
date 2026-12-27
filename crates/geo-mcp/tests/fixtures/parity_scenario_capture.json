@@ -95957,6 +95957,1502 @@
           }
         }
       ]
+    },
+    {
+      "name": "locus_driver_hyperbola_made",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "L = Locus(X, P)" }
+      ],
+      "initial": {
+        "$object_count": 6,
+        "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 7,
+        "P": { "type": "point", "defined": true, "x": 3.448683298050514, "y": 1.816227766016838, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_free_made",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "SetValue(A, (1.3, 0.4))" },
+        { "t": 100, "type": "command", "input": "L = Locus(X, P)" }
+      ],
+      "initial": {
+        "$object_count": 6,
+        "P": { "type": "point", "defined": true, "x": 1.4904564182184559, "y": -0.35677946946384953, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.490456418218456, "y": -0.35677946946384953, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 7,
+        "P": { "type": "point", "defined": true, "x": 2.046947104724284, "y": -0.8127427365692492, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 3.0469471047242846, "y": -0.8127427365692488, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 2.0469471047242846, "y": -0.8127427365692488, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 3.0469471047242846, "y": -0.8127427365692488, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 1.4904564182184559, "y": -0.3567794694638502, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.490456418218456, "y": -0.3567794694638502, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_then_step",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 100, "type": "command", "input": "Z = (5, 5)" }
+      ],
+      "initial": {
+        "$object_count": 6,
+        "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 8,
+        "P": { "type": "point", "defined": true, "x": 3.448683298050514, "y": 1.816227766016838, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 7,
+          "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_free_then_step",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "SetValue(A, (1.3, 0.4))" },
+        { "t": 100, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 200, "type": "command", "input": "Z = (5, 5)" }
+      ],
+      "initial": {
+        "$object_count": 6,
+        "P": { "type": "point", "defined": true, "x": 1.4904564182184559, "y": -0.35677946946384953, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.490456418218456, "y": -0.35677946946384953, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        },
+        {
+          "t": 200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 3
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 8,
+        "P": { "type": "point", "defined": true, "x": 2.046947104724284, "y": -0.8127427365692492, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 3.0469471047242846, "y": -0.8127427365692488, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 7,
+          "P": { "type": "point", "defined": true, "x": 2.046947104724284, "y": -0.8127427365692523, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 3.046947104724284, "y": -0.8127427365692523, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 2.0469471047242846, "y": -0.8127427365692488, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 3.0469471047242846, "y": -0.8127427365692488, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 1.4904564182184559, "y": -0.3567794694638502, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.490456418218456, "y": -0.3567794694638502, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_then_delete",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 100, "type": "command", "input": "Delete(L)" }
+      ],
+      "initial": {
+        "$object_count": 6,
+        "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 6,
+        "P": { "type": "point", "defined": true, "x": 3.448683298050514, "y": 1.816227766016838, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 7,
+          "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_free_then_delete",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "SetValue(A, (1.3, 0.4))" },
+        { "t": 100, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 200, "type": "command", "input": "Delete(L)" }
+      ],
+      "initial": {
+        "$object_count": 6,
+        "P": { "type": "point", "defined": true, "x": 1.4904564182184559, "y": -0.35677946946384953, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.490456418218456, "y": -0.35677946946384953, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        },
+        {
+          "t": 200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 3
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 6,
+        "P": { "type": "point", "defined": true, "x": 2.046947104724284, "y": -0.8127427365692492, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 3.0469471047242846, "y": -0.8127427365692488, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 7,
+          "P": { "type": "point", "defined": true, "x": 2.046947104724284, "y": -0.8127427365692523, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 3.046947104724284, "y": -0.8127427365692523, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 2.0469471047242846, "y": -0.8127427365692488, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 3.0469471047242846, "y": -0.8127427365692488, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 1.4904564182184559, "y": -0.3567794694638502, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.490456418218456, "y": -0.3567794694638502, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_then_retype",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 100, "type": "command", "input": "L = Locus(Y, P)" }
+      ],
+      "initial": {
+        "$object_count": 6,
+        "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 7,
+        "P": { "type": "point", "defined": true, "x": 3.448683298050514, "y": 1.816227766016838, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 7,
+          "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_free_then_retype",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "SetValue(A, (1.3, 0.4))" },
+        { "t": 100, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 200, "type": "command", "input": "L = Locus(Y, P)" }
+      ],
+      "initial": {
+        "$object_count": 6,
+        "P": { "type": "point", "defined": true, "x": 1.4904564182184559, "y": -0.35677946946384953, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.490456418218456, "y": -0.35677946946384953, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        },
+        {
+          "t": 200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 3
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 7,
+        "P": { "type": "point", "defined": true, "x": 2.0469471047242846, "y": -0.8127427365692501, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 3.0469471047242846, "y": -0.8127427365692488, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 7,
+          "P": { "type": "point", "defined": true, "x": 2.046947104724284, "y": -0.8127427365692523, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 3.046947104724284, "y": -0.8127427365692523, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 2.0469471047242846, "y": -0.8127427365692488, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 3.0469471047242846, "y": -0.8127427365692488, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 1.4904564182184559, "y": -0.3567794694638502, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.490456418218456, "y": -0.3567794694638502, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_then_move",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 100, "type": "command", "input": "SetValue(A, (1.5, 1.25))" }
+      ],
+      "initial": {
+        "$object_count": 6,
+        "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 7,
+        "P": { "type": "point", "defined": true, "x": 5.990517225009157E270, "y": -2.5776249618512435E270, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 5.990517225009157E270, "y": -2.5776249618512435E270, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 7,
+          "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_hyperbola_free_then_move",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "f = Hyperbola(A, B, 1)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "SetValue(A, (1.3, 0.4))" },
+        { "t": 100, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 200, "type": "command", "input": "SetValue(A, (1.5, 1.25))" }
+      ],
+      "initial": {
+        "$object_count": 6,
+        "P": { "type": "point", "defined": true, "x": 1.4904564182184559, "y": -0.35677946946384953, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.490456418218456, "y": -0.35677946946384953, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        },
+        {
+          "t": 200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 3
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 7,
+        "P": { "type": "point", "defined": true, "x": 1.5539910096106386, "y": 0.23527858561783876, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.5539910096106384, "y": 0.23527858561783876, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 7,
+          "P": { "type": "point", "defined": true, "x": 2.046947104724284, "y": -0.8127427365692523, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 3.046947104724284, "y": -0.8127427365692523, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 2.0469471047242846, "y": -0.8127427365692488, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 3.0469471047242846, "y": -0.8127427365692488, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 6,
+          "P": { "type": "point", "defined": true, "x": 1.4904564182184559, "y": -0.3567794694638502, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.490456418218456, "y": -0.3567794694638502, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_locus_made",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "L = Locus(X, P)" }
+      ],
+      "initial": {
+        "$object_count": 9,
+        "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 10,
+        "P": { "type": "point", "defined": true, "x": 1.7615513497159565, "y": 0.8261023177463985, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_locus_free_made",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "SetValue(A, (1.3, 0.4))" },
+        { "t": 100, "type": "command", "input": "L = Locus(X, P)" }
+      ],
+      "initial": {
+        "$object_count": 9,
+        "P": { "type": "point", "defined": true, "x": 1.6350133433110976, "y": 0.998205137780233, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.6350133433110976, "y": 0.998205137780233, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 10,
+        "P": { "type": "point", "defined": true, "x": 1.7850133433110975, "y": 0.698205137780233, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.7850133433110975, "y": 0.698205137780233, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.7850133433110975, "y": 0.698205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.7850133433110975, "y": 0.698205137780233, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.6350133433110976, "y": 0.998205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.6350133433110976, "y": 0.998205137780233, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_locus_then_step",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 100, "type": "command", "input": "Z = (5, 5)" }
+      ],
+      "initial": {
+        "$object_count": 9,
+        "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 11,
+        "P": { "type": "point", "defined": true, "x": 1.7615513497159565, "y": 0.8261023177463985, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 10,
+          "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_locus_free_then_step",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "SetValue(A, (1.3, 0.4))" },
+        { "t": 100, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 200, "type": "command", "input": "Z = (5, 5)" }
+      ],
+      "initial": {
+        "$object_count": 9,
+        "P": { "type": "point", "defined": true, "x": 1.6350133433110976, "y": 0.998205137780233, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.6350133433110976, "y": 0.998205137780233, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        },
+        {
+          "t": 200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 3
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 11,
+        "P": { "type": "point", "defined": true, "x": 1.7850133433110975, "y": 0.698205137780233, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.7850133433110975, "y": 0.698205137780233, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 10,
+          "P": { "type": "point", "defined": true, "x": 1.7850133433110975, "y": 0.698205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.7850133433110975, "y": 0.698205137780233, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.7850133433110975, "y": 0.698205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.7850133433110975, "y": 0.698205137780233, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.6350133433110976, "y": 0.998205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.6350133433110976, "y": 0.998205137780233, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_locus_then_delete",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 100, "type": "command", "input": "Delete(L)" }
+      ],
+      "initial": {
+        "$object_count": 9,
+        "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 9,
+        "P": { "type": "point", "defined": true, "x": 1.7615513497159565, "y": 0.8261023177463985, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 10,
+          "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_locus_free_then_delete",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "SetValue(A, (1.3, 0.4))" },
+        { "t": 100, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 200, "type": "command", "input": "Delete(L)" }
+      ],
+      "initial": {
+        "$object_count": 9,
+        "P": { "type": "point", "defined": true, "x": 1.6350133433110976, "y": 0.998205137780233, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.6350133433110976, "y": 0.998205137780233, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        },
+        {
+          "t": 200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 3
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 9,
+        "P": { "type": "point", "defined": true, "x": 1.7850133433110975, "y": 0.698205137780233, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.7850133433110975, "y": 0.698205137780233, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 10,
+          "P": { "type": "point", "defined": true, "x": 1.7850133433110975, "y": 0.698205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.7850133433110975, "y": 0.698205137780233, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.7850133433110975, "y": 0.698205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.7850133433110975, "y": 0.698205137780233, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.6350133433110976, "y": 0.998205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.6350133433110976, "y": 0.998205137780233, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_locus_then_retype",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 100, "type": "command", "input": "L = Locus(Y, P)" }
+      ],
+      "initial": {
+        "$object_count": 9,
+        "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 10,
+        "P": { "type": "point", "defined": true, "x": 1.761551349715957, "y": 0.826102317746398, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 10,
+          "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_locus_free_then_retype",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "SetValue(A, (1.3, 0.4))" },
+        { "t": 100, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 200, "type": "command", "input": "L = Locus(Y, P)" }
+      ],
+      "initial": {
+        "$object_count": 9,
+        "P": { "type": "point", "defined": true, "x": 1.6350133433110976, "y": 0.998205137780233, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.6350133433110976, "y": 0.998205137780233, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        },
+        {
+          "t": 200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 3
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 10,
+        "P": { "type": "point", "defined": true, "x": 1.7850133433110975, "y": 0.698205137780233, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.7850133433110975, "y": 0.698205137780233, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 10,
+          "P": { "type": "point", "defined": true, "x": 1.7850133433110975, "y": 0.698205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.7850133433110975, "y": 0.698205137780233, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.7850133433110975, "y": 0.698205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.7850133433110975, "y": 0.698205137780233, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.6350133433110976, "y": 0.998205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.6350133433110976, "y": 0.998205137780233, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_locus_then_move",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 100, "type": "command", "input": "SetValue(A, (1.5, 1.25))" }
+      ],
+      "initial": {
+        "$object_count": 9,
+        "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 10,
+        "P": { "type": "point", "defined": true, "x": 2.024265210096917, "y": 0.9628652094609169, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 3.024265210096917, "y": 0.9628652094609169, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 10,
+          "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.774265210096917, "y": 0.8378652094609169, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.774265210096917, "y": 0.8378652094609169, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_locus_free_then_move",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 2)",
+        "c = Circle(A, 2)",
+        "E = Point(c)",
+        "F = Midpoint(E, B)",
+        "f = Locus(F, E)",
+        "P = Point(f)",
+        "X = (x(P) + 1, y(P))",
+        "Y = (x(P) + 2, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "SetValue(A, (1.3, 0.4))" },
+        { "t": 100, "type": "command", "input": "L = Locus(X, P)" },
+        { "t": 200, "type": "command", "input": "SetValue(A, (1.5, 1.25))" }
+      ],
+      "initial": {
+        "$object_count": 9,
+        "P": { "type": "point", "defined": true, "x": 1.6350133433110976, "y": 0.998205137780233, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.6350133433110976, "y": 0.998205137780233, "on_path": false, "in_region": false }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2
+        },
+        {
+          "t": 200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 3
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 10,
+        "P": { "type": "point", "defined": true, "x": 1.8850133433110976, "y": 1.123205137780233, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 2.8850133433110976, "y": 1.123205137780233, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 10,
+          "P": { "type": "point", "defined": true, "x": 1.7850133433110975, "y": 0.698205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.7850133433110975, "y": 0.698205137780233, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.7850133433110975, "y": 0.698205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.7850133433110975, "y": 0.698205137780233, "on_path": false, "in_region": false }
+        },
+        {
+          "$object_count": 9,
+          "P": { "type": "point", "defined": true, "x": 1.6350133433110976, "y": 0.998205137780233, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 2.6350133433110976, "y": 0.998205137780233, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "locus_driver_segment_dragged",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "Q = (-3, -2)",
+        "R = (-3, -4)",
+        "s = Segment(Q, R)",
+        "B = (4, 2)",
+        "r = floor(x(Q)) + 4",
+        "f = Hyperbola(A, B, r)",
+        "P = Point(f, 0.0004)",
+        "X = (x(P) + 1, y(P))"
+      ],
+      "events": [
+        { "t": 0, "type": "command", "input": "L = Locus(X, P)" },
+        {
+          "t": 100,
+          "type": "mouse_down",
+          "pos": [
+            -3,
+            -2.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_move",
+          "pos": [-2.5, -2.99]
+        },
+        {
+          "t": 300,
+          "type": "mouse_up",
+          "pos": [-2.5, -2.99]
+        }
+      ],
+      "initial": {
+        "$object_count": 9,
+        "Q": { "type": "point", "defined": true, "x": -3.0, "y": -2.0, "on_path": false, "in_region": false },
+        "r": { "type": "number", "defined": true, "value": 1.0 },
+        "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+      },
+      "frames": [
+        {
+          "t": 300,
+          "objects": {
+            "$object_count": 10,
+            "Q": { "type": "point", "defined": true, "x": -2.5, "y": -1.99, "on_path": false, "in_region": false },
+            "r": { "type": "number", "defined": true, "value": 1.0 },
+            "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+            "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "s"
+          ],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "s"
+          ],
+          "undo_steps_added": 1
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "s"
+          ],
+          "undo_steps_added": 1
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "$object_count": 10,
+        "Q": { "type": "point", "defined": true, "x": -2.5, "y": -1.99, "on_path": false, "in_region": false },
+        "r": { "type": "number", "defined": true, "value": 1.0 },
+        "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+        "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "$object_count": 9,
+          "Q": { "type": "point", "defined": true, "x": -3.0, "y": -2.0, "on_path": false, "in_region": false },
+          "r": { "type": "number", "defined": true, "value": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": true, "in_region": false },
+          "X": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270, "on_path": false, "in_region": false }
+        }
+      ]
     }
   ]
 }

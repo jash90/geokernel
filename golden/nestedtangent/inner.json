@@ -1,0 +1,1111 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "nestedtangent-inner-001",
+      "group": "nestedtangent",
+      "script": [
+        "Y = (6, 6)",
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "Q = (2, 1)",
+        "d = Circle((0, 0), 0.5)",
+        "S = Reflect(Q, Tangent(Reflect(Q, Tangent(P, c)), d))",
+        "Z = (5, 5)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": -2.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 0.0 },
+        { "action": "set_number", "label": "a", "value": -4.0 },
+        { "action": "delete", "label": "Z" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": -3.0 }
+      ],
+      "snapshots": [
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.5195504108087758, "y": -0.8712300049382077 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.5195504108087758, "y": -0.8712300049382077 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 0.7237930672983306, "y": 2.545700757099042 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 0.7237930672983306, "y": 2.545700757099042 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.3508265549791285, "y": 1.5290026181636038 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.3508265549791285, "y": 1.5290026181636038 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.3508265549791285, "y": 1.5290026181636038 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.3508265549791285, "y": 1.5290026181636038 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -1.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 0.4586558251732227, "y": -3.015020327800208 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "nestedtangent-inner-002",
+      "group": "nestedtangent",
+      "script": [
+        "Y = (6, 6)",
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "Q = (2, 1)",
+        "d = Circle((0, 0), 0.5)",
+        "S = Reflect(Q, Tangent(Reflect(Q, Tangent(P, c)), d))",
+        "Z = (5, 5)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": -2.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 0.0 },
+        { "action": "set_number", "label": "a", "value": -4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.5195504108087758, "y": -0.8712300049382077 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.5195504108087758, "y": -0.8712300049382077 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 0.7237930672983306, "y": 2.545700757099042 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.3508265549791285, "y": 1.5290026181636038 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.9051393825948062, "y": -0.28546073352676005 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.3508265549791285, "y": 1.5290026181636038 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.9051393825948062, "y": -0.28546073352676005 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "nestedtangent-inner-003",
+      "group": "nestedtangent",
+      "script": [
+        "Y = (6, 6)",
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "Q = (2, 1)",
+        "d = Circle((4, 3), 0.5)",
+        "S = Reflect(Q, Tangent(Reflect(Q, Tangent(P, c)), d))",
+        "Z = (5, 5)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": -2.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 0.0 },
+        { "action": "set_number", "label": "a", "value": -4.0 },
+        { "action": "delete", "label": "Z" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": -3.0 }
+      ],
+      "snapshots": [
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.685707737601641, "y": 0.3080067413639611 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.685707737601641, "y": 0.3080067413639611 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.5964724078907337, "y": 3.160065388300964 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.5964724078907337, "y": 3.160065388300964 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.5596707604961795, "y": 0.4031437511578584 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.5596707604961795, "y": 0.4031437511578584 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.5596707604961795, "y": 0.4031437511578584 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.5596707604961795, "y": 0.4031437511578584 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -1.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.5969635494772525, "y": 3.161943344730151 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "nestedtangent-inner-004",
+      "group": "nestedtangent",
+      "script": [
+        "Y = (6, 6)",
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "Q = (2, 1)",
+        "d = Circle((4, 3), 0.5)",
+        "S = Reflect(Q, Tangent(Reflect(Q, Tangent(P, c)), d))",
+        "Z = (5, 5)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": -2.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 0.0 },
+        { "action": "set_number", "label": "a", "value": -4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.685707737601641, "y": 0.3080067413639611 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.685707737601641, "y": 0.3080067413639611 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.5964724078907337, "y": 3.160065388300964 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.5596707604961795, "y": 0.4031437511578584 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.5351158195356636, "y": 0.42297116286146563 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.5596707604961795, "y": 0.4031437511578584 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 4.0, "cy": 3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.5351158195356636, "y": 0.42297116286146563 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "nestedtangent-inner-005",
+      "group": "nestedtangent",
+      "script": [
+        "Y = (6, 6)",
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "Q = (2, 1)",
+        "d = Circle((-2, 1), 0.5)",
+        "S = Reflect(Q, Tangent(Reflect(Q, Tangent(P, c)), d))",
+        "Z = (5, 5)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": -2.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 0.0 },
+        { "action": "set_number", "label": "a", "value": -4.0 },
+        { "action": "delete", "label": "Z" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": -3.0 }
+      ],
+      "snapshots": [
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.2992687354370343, "y": -0.7874393489926719 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.2992687354370343, "y": -0.7874393489926719 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.6742029975532364, "y": 3.1657132758963704 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.6742029975532364, "y": 3.1657132758963704 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": -4.807886439938927, "y": 2.1040579293610358 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": -4.807886439938927, "y": 2.1040579293610358 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": -4.807886439938927, "y": 2.1040579293610358 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": -4.807886439938927, "y": 2.1040579293610358 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -1.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.2500000000000009, "y": -1.9047375096555617 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "nestedtangent-inner-006",
+      "group": "nestedtangent",
+      "script": [
+        "Y = (6, 6)",
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "Q = (2, 1)",
+        "d = Circle((-2, 1), 0.5)",
+        "S = Reflect(Q, Tangent(Reflect(Q, Tangent(P, c)), d))",
+        "Z = (5, 5)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": -2.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 0.0 },
+        { "action": "set_number", "label": "a", "value": -4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.2992687354370343, "y": -0.7874393489926719 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.2992687354370343, "y": -0.7874393489926719 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.6742029975532364, "y": 3.1657132758963704 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": -4.807886439938927, "y": 2.1040579293610358 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.6326795542559585, "y": -0.2320650614935318 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": -4.807886439938927, "y": 2.1040579293610358 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -2.0, "cy": 1.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 1.6326795542559585, "y": -0.2320650614935318 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "nestedtangent-inner-007",
+      "group": "nestedtangent",
+      "script": [
+        "Y = (6, 6)",
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "Q = (2, 1)",
+        "d = Circle((1, -3), 0.5)",
+        "S = Reflect(Q, Tangent(Reflect(Q, Tangent(P, c)), d))",
+        "Z = (5, 5)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": -2.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 0.0 },
+        { "action": "set_number", "label": "a", "value": -4.0 },
+        { "action": "delete", "label": "Z" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": -3.0 }
+      ],
+      "snapshots": [
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.2440237808285035, "y": 0.8971248957713678 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.2440237808285035, "y": 0.8971248957713678 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 0.9738551390273542, "y": 1.2491499429832404 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 0.9738551390273542, "y": 1.2491499429832404 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.068770238881584, "y": -7.984193726447232 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.068770238881584, "y": -7.984193726447232 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.068770238881584, "y": -7.984193726447232 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.068770238881584, "y": -7.984193726447232 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -1.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": -3.6103851518003767, "y": -4.987336659155085 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "nestedtangent-inner-008",
+      "group": "nestedtangent",
+      "script": [
+        "Y = (6, 6)",
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "Q = (2, 1)",
+        "d = Circle((1, -3), 0.5)",
+        "S = Reflect(Q, Tangent(Reflect(Q, Tangent(P, c)), d))",
+        "Z = (5, 5)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": -2.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 0.0 },
+        { "action": "set_number", "label": "a", "value": -4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.2440237808285035, "y": 0.8971248957713678 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": false },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.2440237808285035, "y": 0.8971248957713678 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 0.9738551390273542, "y": 1.2491499429832404 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.068770238881584, "y": -7.984193726447232 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.275408560902317, "y": 0.8825136214314498 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.068770238881584, "y": -7.984193726447232 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "Y": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": -3.0, "r": 0.5 },
+          "S": { "type": "point", "defined": true, "x": 2.275408560902317, "y": 0.8825136214314498 },
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        }
+      ]
+    }
+  ]
+}

@@ -92,6 +92,8 @@ struct ToolUse {
 struct UndoState {
     log: Log,
     conic_order: ConicOrders,
+    /// Free points whose saved coordinates are read against a moving circle.
+    locus_points: Vec<geo_kernel::kernel::LocusReader>,
     /// Where the animations stopped, which the journal does not have.
     stopped: geo_kernel::kernel::animation::StoppedValues,
     file_object_styles: FileObjectStyles,
@@ -191,6 +193,9 @@ pub struct Workbench {
     picture_requests: Vec<script::PictureRequest>,
     pub history: History,
     undo: Undo<UndoState>,
+    /// A step reached again by undo or redo reads the same coordinates
+    /// each time, even if the file read itself moved a point.
+    restored_locus_points: Option<(u64, Vec<geo_kernel::kernel::LocusReader>)>,
     gesture: Option<Gesture>,
     style_before: Option<UndoState>,
     show_hide: Option<show_hide::ShowHideUse>,
@@ -318,11 +323,14 @@ impl Workbench {
             view.xscale(),
             view.yscale(),
         );
-        if changed
-            && self
-                .log
-                .grow_after_sampling_view(&mut self.construction, &mut self.boundary_outputs)
-        {
+        if changed {
+            self.grow_after_sampling_view();
+        }
+    }
+
+    fn grow_after_sampling_view(&mut self) {
+        let log = &mut self.log;
+        if log.grow_after_sampling_view(&mut self.construction, &mut self.boundary_outputs) {
             self.objects_changed();
             self.version += 1;
         }
@@ -402,6 +410,14 @@ impl Workbench {
         UndoState {
             log,
             conic_order,
+            locus_points: self
+                .restored_locus_points
+                .as_ref()
+                .filter(|(position, _)| *position == self.undo.position())
+                .map_or_else(
+                    || self.construction.locus_reader_positions(|_| None),
+                    |(_, points)| points.clone(),
+                ),
             stopped: self.construction.stopped_values(),
             file_object_styles: self.file_object_styles.clone(),
             label_presentation: self.label_presentation.clone(),
@@ -1150,8 +1166,8 @@ impl Workbench {
             let rebuilds = self.replaced_with_dependents(&line);
             let tangents = target
                 .filter(|_| !in_tool)
-                .filter(|&id| {
-                    self.construction.has_locus_copies() || self.construction.moves_tangents(id)
+                .filter(|_| {
+                    self.construction.has_locus_copies() || self.construction.has_tangents()
                 })
                 .filter(|&id| !self.keeps_algorithm(id, &line))
                 .and_then(|id| self.construction.tangents_before(id));
@@ -1279,6 +1295,7 @@ impl Workbench {
         match failure {
             Some(e) => {
                 if changed {
+                    self.construction.take_back_locus_drivers(n0);
                     match self.restore_presentation(
                         snapshot,
                         false,
@@ -1357,7 +1374,7 @@ impl Workbench {
         snapshot: bool,
         file_object_styles: Option<FileObjectStyles>,
     ) -> Result<(), String> {
-        self.restore_renamed(log, snapshot, file_object_styles, None)
+        self.restore_renamed(log, snapshot, file_object_styles, &[], None)
     }
 
     fn restore_presentation(
@@ -1372,16 +1389,18 @@ impl Workbench {
             .inspect_err(|_| self.label_presentation = current)
     }
 
-    /// `restore_state` where an object has another label in `log`: the old
-    /// and the new one.
+    /// `restore_state` where objects have other labels in `log`: `pairs` holds
+    /// the old and the new ones, with no old one for an object that the edit
+    /// changed, and `renamed` those of a turtle or a chart that goes on.
     fn restore_renamed(
         &mut self,
         log: Log,
         snapshot: bool,
-        file_object_styles: Option<FileObjectStyles>,
+        styles: Option<FileObjectStyles>,
+        pairs: &[(String, String)],
         renamed: Option<(&str, &str)>,
     ) -> Result<(), String> {
-        self.restore_accepted(log, snapshot, file_object_styles, renamed, |_, _, _| Ok(()))
+        self.restore_accepted(log, snapshot, styles, pairs, renamed, |_, _, _| Ok(()))
     }
 
     /// `restore_renamed` when `accept` takes the replayed construction and its
@@ -1391,6 +1410,7 @@ impl Workbench {
         log: Log,
         snapshot: bool,
         file_object_styles: Option<FileObjectStyles>,
+        pairs: &[(String, String)],
         renamed: Option<(&str, &str)>,
         accept: impl FnOnce(&mut Self, &mut Construction, &mut Log) -> Result<(), String>,
     ) -> Result<(), String> {
@@ -1401,7 +1421,7 @@ impl Workbench {
         }
         let replayed = self.replay(&log).and_then(|(mut c, mut kept)| {
             if !snapshot {
-                c.carry_tangents_from(&self.construction);
+                c.carry_tangents_from(&self.construction, pairs);
             }
             accept(self, &mut c, &mut kept).map(|()| (c, kept))
         });
@@ -1505,6 +1525,10 @@ impl Workbench {
         self.version += 1;
         self.rebuilds += 1;
         self.release_outputs();
+        // The next frame finds no change in a view that the replay took over.
+        if self.construction.first_locus_view().is_some() {
+            self.grow_after_sampling_view();
+        }
     }
 
     /// Gives `c`, which a replay made in the default view, the live one.
@@ -1783,7 +1807,7 @@ impl Workbench {
         let next = seen.filter(|_| is_read).unwrap_or(next);
         let group = self.begin_event_group();
         let before = self.state(snapshot);
-        let restored = self.restore_accepted(next, false, None, None, |wb, c, log| {
+        let restored = self.restore_accepted(next, false, None, &[], None, |wb, c, log| {
             wb.check_released_labels(c, log)?;
             if let Some(old) = wb.construction.tangents_before(target) {
                 c.read_tangents_from(&old, false);
@@ -1968,6 +1992,11 @@ impl Workbench {
             }
         }
         self.restart_locus_copies();
+        if !same_objects {
+            self.construction
+                .read_locus_reader_positions(&next.locus_points);
+            self.restored_locus_points = Some((self.undo.position(), next.locus_points));
+        }
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.step_decor = Some(self.decors_now());
         Ok(())
@@ -3151,9 +3180,11 @@ impl Workbench {
     }
 
     pub fn set_boolean(&mut self, id: Id, value: bool) -> bool {
-        if id.index() >= self.construction.len()
-            || self.construction.value(id) == Value::Bool(value)
-        {
+        if id.index() >= self.construction.len() {
+            return false;
+        }
+        if self.construction.value(id) == Value::Bool(value) {
+            self.construction.update_again(&[id]);
             return false;
         }
         if self.tool_use_pending() {
@@ -3239,6 +3270,8 @@ mod late_reader_tests;
 mod late_tests;
 #[cfg(test)]
 mod locus_copy_tests;
+#[cfg(test)]
+mod locus_driver_tests;
 #[cfg(test)]
 mod locus_tests;
 #[cfg(test)]
