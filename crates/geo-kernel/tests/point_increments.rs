@@ -1034,3 +1034,121 @@ fn nested_geometry_in_a_step_is_read_only_and_shares_one_budget() {
     assert_eq!(c.len(), before);
     assert_eq!(c.value(c.id("n").unwrap()), geo_kernel::Value::Number(2.0));
 }
+
+#[test]
+fn point_list_statistics_match_the_vertical_step_reader() {
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // These are the three live samples, before the next XML read.
+    let mut c =
+        load("n = 2\nS = {(1,2),(2,n),(5,7)}\nL = {1,n,4}\nA = (0,0)\nF = FitLine(S)").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        (
+            "MeanX(S)",
+            [2.6666666666666665, 2.6666666666666665, 2.6666666666666665],
+        ),
+        ("MeanY(S)", [3.6666666666666665, 3.3333333333333335, 4.0]),
+        (
+            "x(Sum(S)) / Length(S)",
+            [2.6666666666666665, 2.6666666666666665, 2.6666666666666665],
+        ),
+        (
+            "y(Sum(S)) / Length(S)",
+            [3.6666666666666665, 3.3333333333333335, 4.0],
+        ),
+        ("Sum(L)", [7.0, 6.0, 8.0]),
+        ("Sum(L, n)", [3.0, 1.0, 8.0]),
+        ("SigmaXX(S)", [30.0, 30.0, 30.0]),
+        ("SigmaXX(L)", [21.0, 18.0, 26.0]),
+        (
+            "Covariance(S)",
+            [3.8888888888888893, 4.111111111111111, 3.666666666666668],
+        ),
+        (
+            "Slope(FitLine(S))",
+            [1.346153846153846, 1.4230769230769227, 1.2692307692307692],
+        ),
+        (
+            "Slope(F)",
+            [1.346153846153846, 1.4230769230769227, 1.2692307692307692],
+        ),
+        (
+            "Covariance(S) / (SigmaXX(S)/Length(S) - MeanX(S)^2)",
+            [1.346153846153846, 1.4230769230769227, 1.2692307692307694],
+        ),
+        (
+            "y(Intersect(FitLine(S), x=n))",
+            [2.769230769230769, 0.9615384615384621, 4.423076923076923],
+        ),
+        (
+            "RootMeanSquare(L)",
+            [2.6457513110645907, 2.449489742783178, 2.943920288775949],
+        ),
+        (
+            "RootMeanSquare(L)^2 - (Sum(L)/Length(L))^2",
+            [1.5555555555555554, 1.9999999999999991, 1.5555555555555554],
+        ),
+        ("y(Element(Sort({(5,7),(2,n),(1,2)}), n))", [2.0, 2.0, 7.0]),
+        ("x(Element(Sort(S),n))", [2.0, 1.0, 5.0]),
+        ("SigmaXY(S)", [41.0, 39.0, 43.0]),
+        ("SigmaYY(S)", [57.0, 54.0, 62.0]),
+        (
+            "Sxx(S)",
+            [8.666666666666668, 8.666666666666668, 8.666666666666668],
+        ),
+        ("Sxy(S)", [11.666666666666668, 12.333333333333332, 11.0]),
+        ("Syy(S)", [16.666666666666664, 20.666666666666664, 14.0]),
+        (
+            "CorrelationCoefficient(S)",
+            [0.970725343394151, 0.921550640565428, 0.9986254289035241],
+        ),
+        (
+            "PMCC(S)",
+            [0.970725343394151, 0.921550640565428, 0.9986254289035241],
+        ),
+        (
+            "SDX(S)",
+            [1.699673171197595, 1.699673171197595, 1.699673171197595],
+        ),
+        (
+            "SDY(S)",
+            [2.357022603955158, 2.6246692913372702, 2.160246899469287],
+        ),
+        (
+            "SampleSDX(S)",
+            [2.081665999466133, 2.081665999466133, 2.081665999466133],
+        ),
+        (
+            "SampleSDY(S)",
+            [2.8867513459481287, 3.214550253664318, 2.6457513110645907],
+        ),
+        (
+            "Mean(x(S))",
+            [2.6666666666666665, 2.6666666666666665, 2.6666666666666665],
+        ),
+        ("Mean(y(S))", [3.6666666666666665, 3.3333333333333335, 4.0]),
+        ("Sum(x(S))", [8.0, 8.0, 8.0]),
+        ("Sum(y(S))", [11.0, 10.0, 12.0]),
+        (
+            "MeanX(Reverse(S))",
+            [2.6666666666666665, 2.6666666666666665, 2.6666666666666665],
+        ),
+        ("MeanY(Take(S,1,n))", [2.0, 2.0, 4.0]),
+    ];
+    let mut failures = Vec::new();
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for &(src, expected) in cases {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !accepted
+                || !value.is_some_and(|v| (v - want).abs() <= 1e-9 || (v.is_nan() && want.is_nan()))
+            {
+                failures.push(format!(
+                    "n={n} {src}: expected {want}, got {value:?}, accepted {accepted}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

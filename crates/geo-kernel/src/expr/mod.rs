@@ -639,6 +639,12 @@ pub(crate) enum ListOp {
     Sxy,
     SigmaXy,
     Spearman,
+    MeanX,
+    MeanY,
+    SdX,
+    SdY,
+    SampleSdX,
+    SampleSdY,
     Syy,
     SigmaYy,
     /// `points` and `angle` tell the dispatch on the first element as the
@@ -5237,8 +5243,18 @@ fn argument_is_vector_at(c: &Construction, nodes: &[Node], types: &[Ty], root: u
                     | ListOp::SelectedElement(Kind::Vector),
                     ..,
                 ) => true,
-                Node::Bin(Bin::Add, a, b) if types[a as usize] == Ty::Vec => read(a) && read(b),
-                Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div, a, b) => read(a) || read(b),
+                // ExpressionNode.shouldEvaluateToGeoVector starts with
+                // the left operand, then lets the right operand veto it.
+                // A named point vetoes a vector, whereas a literal pair
+                // inherits the left side's choice: v-A is a point, but
+                // v-(1,2) and 2*(1,2) are vectors.
+                Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div, a, b) => {
+                    let numeric = |i: u32| matches!(types[i as usize], Ty::Num(_));
+                    (read(a) || numeric(a))
+                        && (read(b)
+                            || numeric(b)
+                            || matches!(nodes[b as usize], Node::Tuple(..) | Node::Polar(..)))
+                }
                 Node::If(_, _, value, _) => read(value),
                 _ => false,
             };

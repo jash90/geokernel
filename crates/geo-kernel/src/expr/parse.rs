@@ -1834,17 +1834,6 @@ impl Parser<'_> {
             }
         }
         if call {
-            if self.point_increment && matches!(text, "MeanX" | "MeanY") {
-                let [points] = self.arguments()?[..] else {
-                    return Err(format!("{text} expects a list of points"));
-                };
-                if self.list_element_type(points) != Some(Elem::Vec) {
-                    return Err(format!("{text} expects a list of points"));
-                }
-                let op = if text == "MeanX" { Un::X } else { Un::Y };
-                let coords = self.push(Node::Un(op, points));
-                return Ok(self.push(Node::ListOp(ListOp::Mean, coords, NONE)));
-            }
             if let Some(node) = self.spreadsheet_command(text)? {
                 return Ok(node);
             }
@@ -2395,10 +2384,10 @@ impl Parser<'_> {
                         return (root, None, false);
                     };
                     let ty = tys[local_root as usize];
-                    // The final type check rejects deep trees; don't recurse before it does.
+                    // Use the same rule as the XML reader of an anonymous argument.
                     let vector = ty == Ty::Vec
                         && depth[local_root as usize] <= MAX_DEPTH
-                        && super::types::vec_kind(p.c, &nodes, &tys, local_root) == Kind::Vector;
+                        && super::argument_is_vector_at(p.c, &nodes, &tys, local_root);
                     (root, Some(ty), vector)
                 })
             },

@@ -102,8 +102,7 @@ pub fn rename_line(line: &str, name: &NewName, text: bool) -> String {
 /// In saved expressions the brackets on a command are significant.
 /// e.g. after renaming Sum to a, Sum[L] + Sum becomes Sum[L] + a.
 pub fn square_command(word: &str, rest: &str) -> bool {
-    rest.starts_with('[')
-        && (crate::expr::is_expression_command(word) || matches!(word, "MeanX" | "MeanY"))
+    rest.starts_with('[') && crate::expr::is_expression_command(word)
 }
 
 /// `text` with the new names of objects in the place of whole words, outside

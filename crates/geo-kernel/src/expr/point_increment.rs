@@ -220,6 +220,12 @@ pub(super) fn point_list_increment(
                 | ListOp::SigmaXy
                 | ListOp::Spearman
                 | ListOp::Syy
+                | ListOp::MeanX
+                | ListOp::MeanY
+                | ListOp::SdX
+                | ListOp::SdY
+                | ListOp::SampleSdX
+                | ListOp::SampleSdY
                 | ListOp::SigmaYy
                 | ListOp::Sxx { .. }
                 | ListOp::SigmaXX { points: true, .. }

@@ -1,0 +1,673 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "coordstats-precision-001",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = MeanX({(100000000,n), (100000001,n), (100000002,n)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 1.00000001E8 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 1.00000001E8 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 1.00000001E8 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 1.00000001E8 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 1.00000001E8 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-002",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = MeanX({(n, 100000000), (n, 100000001), (n, 100000002)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": -2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-003",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = MeanX({(-n,1/3), (2n,0.2), (n/3,1/7)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.8888888888888888 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 1.3333333333333333 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 1.3333333333333333 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": -0.8888888888888888 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": -0.8888888888888888 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-004",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = MeanY({(100000000,n), (100000001,n), (100000002,n)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": -2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-005",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = MeanY({(n, 100000000), (n, 100000001), (n, 100000002)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 1.00000001E8 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 1.00000001E8 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 1.00000001E8 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 1.00000001E8 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 1.00000001E8 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-006",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = MeanY({(-n,1/3), (2n,0.2), (n/3,1/7)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.2253968253968254 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.2253968253968254 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.2253968253968254 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.2253968253968254 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.2253968253968254 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-007",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = SDX({(100000000,n), (100000001,n), (100000002,n)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-008",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = SDX({(n, 100000000), (n, 100000001), (n, 100000002)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-009",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = SDX({(-n,1/3), (2n,0.2), (n/3,1/7)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 2.454524670486058 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 3.681787005729087 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 3.681787005729087 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 2.454524670486058 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 2.454524670486058 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-010",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = SDY({(100000000,n), (100000001,n), (100000002,n)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-011",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = SDY({(n, 100000000), (n, 100000001), (n, 100000002)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-012",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = SDY({(-n,1/3), (2n,0.2), (n/3,1/7)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.07980828628556529 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.07980828628556529 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.07980828628556529 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.07980828628556529 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.07980828628556529 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-013",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = SampleSDX({(100000000,n), (100000001,n), (100000002,n)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-014",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = SampleSDX({(n, 100000000), (n, 100000001), (n, 100000002)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-015",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = SampleSDX({(-n,1/3), (2n,0.2), (n/3,1/7)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0061665018819292 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 4.509249752822894 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 4.509249752822894 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0061665018819292 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0061665018819292 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-016",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = SampleSDY({(100000000,n), (100000001,n), (100000002,n)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-017",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = SampleSDY({(n, 100000000), (n, 100000001), (n, 100000002)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "coordstats-precision-018",
+      "group": "coordstats",
+      "script": [
+        "n = 2",
+        "q = SampleSDY({(-n,1/3), (2n,0.2), (n/3,1/7)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.09774478932279777 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.09774478932279777 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 0.09774478932279777 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.09774478932279777 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "q": { "type": "number", "defined": true, "value": 0.09774478932279777 }
+        }
+      ]
+    }
+  ]
+}
