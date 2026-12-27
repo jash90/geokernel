@@ -1183,7 +1183,7 @@ fn definite_integral(c: &Construction, d: &CalculusDef) -> Option<Value> {
     };
     let (function, a_id, b_id) = (gid(function), gid(a_id), gid(b_id));
     let evaluate = evaluate.map(gid);
-    if !(c.value(function).is_defined() && c.value(a_id).is_defined() && c.value(b_id).is_defined())
+    if !(integrand_defined(c, function) && c.value(a_id).is_defined() && c.value(b_id).is_defined())
     {
         return None;
     }
@@ -1284,6 +1284,21 @@ fn definite_integral(c: &Construction, d: &CalculusDef) -> Option<Value> {
     adaptive()
 }
 
+/// GeoLine.getFunction returns a function even when the line has
+/// become undefined. Its samples are NaN but an integral over a single
+/// endpoint is still zero. Explicitly undefined functions stay undefined.
+fn integrand_defined(c: &Construction, id: Id) -> bool {
+    if c.value(id).is_defined() {
+        return true;
+    }
+    c.label(id).starts_with('\0')
+        && expr::function_object_entry(c, id).is_some_and(|e| {
+            matches!(e.nodes[e.root as usize], expr::Node::Apply(line, arg)
+            if matches!(c.kind(line), Kind::Line | Kind::Ray | Kind::Segment)
+                && matches!(e.nodes[arg as usize], expr::Node::Var))
+        })
+}
+
 /// `AlgoIntegralFunctions.compute`: the difference of two definite
 /// integrals, each with its own polynomial or numeric path.
 fn integral_functions(c: &Construction, d: &CalculusDef) -> Option<Value> {
@@ -1299,8 +1314,8 @@ fn integral_functions(c: &Construction, d: &CalculusDef) -> Option<Value> {
     };
     let (f_id, g_id, a_id, b_id) = (gid(f_id), gid(g_id), gid(a_id), gid(b_id));
     let evaluate = evaluate.map(gid);
-    if !(c.value(f_id).is_defined()
-        && c.value(g_id).is_defined()
+    if !(integrand_defined(c, f_id)
+        && integrand_defined(c, g_id)
         && c.value(a_id).is_defined()
         && c.value(b_id).is_defined())
     {
@@ -3035,8 +3050,13 @@ fn differentiate_node(c: &Construction, b: &mut Builder, i: u32, depth: u32) -> 
             // GeoGebra materialises the derivative as its own function
             // object; here its tree is cloned into this one, with the
             // argument in place of the function variable.
-            let Some(entry) = source_entry(c, f) else {
-                return b.push(Node::Num(f64::NAN));
+            let entry = source_entry(c, f).or_else(|| expr::evaluatable::typed_body(c, f));
+            let Some(entry) = entry else {
+                if !expr::evaluatable::is_evaluatable(c.kind(f)) || stop_derivative(b, depth) {
+                    return b.push(Node::Num(f64::NAN));
+                }
+                let body = expr::evaluatable::tree(c, f, arg, |node| b.push(node));
+                return differentiate_node(c, b, body, depth + 1);
             };
             expr::charge(entry.nodes.len() as u64);
             if entry.nodes.len() > MAX_RULE_NODES || stop_derivative(b, depth) {
@@ -4565,7 +4585,7 @@ pub(crate) fn exec(
         // forms (`CmdIntegral.process` checks none): `IntegralBetween(f)`
         // is the antiderivative too
         ("Integral", [f]) | ("NIntegral", [f]) | ("IntegralBetween", [f]) => {
-            let function = function_argument(c, f)?;
+            let function = integrand_argument(c, f)?;
             add(
                 c,
                 CalculusDef::IndefiniteIntegral {
@@ -4575,7 +4595,7 @@ pub(crate) fn exec(
             )
         }
         ("Integral", [f, x]) | ("NIntegral", [f, x]) | ("IntegralBetween", [f, x]) => {
-            let function = function_argument(c, f)?;
+            let function = integrand_argument(c, f)?;
             // AlgoIntegral of a one-variable function integrates its own
             // variable after the command has resolved the local argument.
             if !local_variable_name(c, x) {
@@ -4591,7 +4611,7 @@ pub(crate) fn exec(
         }
         ("Integral", [f, a, b]) | ("NIntegral", [f, a, b]) | ("IntegralBetween", [f, a, b]) => {
             let (function, a, b) = (
-                function_argument(c, f)?,
+                integrand_argument(c, f)?,
                 number_argument(c, a)?,
                 number_argument(c, b)?,
             );
@@ -4609,7 +4629,7 @@ pub(crate) fn exec(
         ("Integral", [f, x, a, b])
         | ("NIntegral", [f, x, a, b])
         | ("IntegralBetween", [f, x, a, b]) => {
-            let f_id = function_argument(c, f)?;
+            let f_id = integrand_argument(c, f)?;
             // a boolean fourth argument is the `evaluate` flag, checked
             // before the number forms (CmdIntegral's second branch)
             if let Some(evaluate) = boolean_argument(c, b) {
@@ -4918,10 +4938,12 @@ fn function_argument(c: &mut Construction, arg: &str) -> Option<u32> {
     expr::argument_function(c, arg, &label).map(|id| id.0 as u32)
 }
 
-/// A number as the constant function it counts as where GeoGebra accepts
-/// one (`isRealValuedFunction` of a `GeoNumeric`): the second curve of
-/// `Integral` and `IntegralBetween` (`CmdIntegral`'s first four-argument
-/// branch).
+/// CmdIntegral accepts a number as a constant integrand, including a
+/// slider or a number expression in the first position.
+fn integrand_argument(c: &mut Construction, arg: &str) -> Option<u32> {
+    function_argument(c, arg).or_else(|| constant_function(c, arg))
+}
+
 fn constant_function(c: &mut Construction, arg: &str) -> Option<u32> {
     let label = format!("\0arg{}", c.len());
     expr::constant_function(c, arg, &label).map(|id| id.0 as u32)
@@ -4990,9 +5012,7 @@ fn integral_between(
     b: &str,
     evaluate: Option<u32>,
 ) -> Result<Option<Id>, String> {
-    let first = function_argument(c, f)
-        .or_else(|| constant_function(c, f))
-        .ok_or("the first argument must be a function")?;
+    let first = integrand_argument(c, f).ok_or("the first argument must be a function")?;
     let second = match function_argument(c, g) {
         Some(g) => g,
         None => constant_function(c, g)

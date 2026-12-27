@@ -242,4 +242,87 @@ for command in [
 ]:
     sum_read(["g(x) = x^3", "h(v) = v^4"], command, "sumscopes")
 
+# More than one unbound variable creates a function of several
+# arguments. Test both their order and the actual accepted arity.
+for lhs in ["f(u)", "f(t)", "f(x)", "f"]:
+    for body in ["k u + x + t", "k u + t + x", "k x + t", "k t + x",
+                 "k t + n x", "k x + n t"]:
+        cases.case("sumarguments", ["n = 3"],
+                   [{"action": "run", "line": line} for line in
+                    [f"{lhs} = Sum({body},k,1,3)", 's1 = "" + f',
+                     "a1 = f(3)", "a2 = f(3,5)", "a3 = f(3,5,7)"]] +
+                   [setn("n", 4), reload, reload, *history])
+        cases.cases[-1]["track_live_labels"] = True
+
+# The number of arguments is fixed by the resulting function.
+# Exercise explicit declarations next to sums of functions.
+for names in ["a,b,c", "t,u,x", "x,y,z,t", "a,b,c,d,e", "a,b,c,d,e,f,g,h,i,j,k,l,m,o,p,q,r"]:
+    variables = names.split(",")
+    formula = " + ".join(f"{i + 1} {x}" for i, x in enumerate(variables))
+    args = [str(2 * i + 1) for i in range(len(variables))]
+    for call in [", ".join(args), ", ".join(args[:-1]), ", ".join(args + ["1"]), "3, 5"]:
+        cases.case("callarguments", ["n = 2"],
+                   [dict(action="run", line=f"F({names}) = n + {formula}"),
+                    dict(action="run", line=f"r = F({call})"),
+                    setn("n", 4), reload, *history])
+        cases.cases[-1]["track_live_labels"] = True
+
+# Desktop's two-coordinate evaluator preserves the remaining arguments
+# of the last full evaluation. The full values and the projections are
+# both observable when there is more than one call.
+for named in [False, True]:
+    for formula in ["a + 2 b + 3 c", "a + 2 b + 3 c + n", "n c + a b"]:
+        for calls in [["p = F(0,1,n)"], ["p = F(0,1,n)", "q = F(2,3,7)"],
+                      ["p = F(2,3,7)", "q = F(0,1,n)"],
+                      ["p = F(1,2,n) + F(2,1,7)"]]:
+            definition = "F(a,b,c) = " + formula
+            start = ["n = 2"] + ([definition] if named else [])
+            lines = ( [] if named else [definition]) + calls
+            cases.case("callorder", start,
+                       [dict(action="run", line=line) for line in lines] +
+                       [setn("n", 4), reload, setn("n", 3), *history])
+            cases.cases[-1]["track_live_labels"] = True
+
+# The same label can be a function operand, a command argument,
+# and a member of a literal list within one expression.
+for body in [
+    "g + Derivative((g))", "g + Derivative(g)", "g + Element({g, h}, 1)",
+    "g + Element({h, g}, 1)", "g + If(n > 2,g,h)", "g + If(n > 4,g,h)",
+    "Derivative(g) + x^2", "Derivative((g)) + x^2",
+    "Integral(g) + x^2", "g + Integral(g)",
+    "g + (g)", "g(x) + (g)", "g + g(x)", "sin(g) + g",
+]:
+    cases.case("parameterreads", ["g(x) = x^3", "h(x) = x^4", "n = 3"],
+             [dict(action="run", line=line) for line in
+              ["f(x) = " + body, 's1 = "" + f', "a1 = f(3)"]] +
+             [dict(action="redefine",line="g(u) = u^2"), reload, reload,
+              setn("n", 1), *history])
+    cases.cases[-1]["track_live_labels"] = True
+
+# Commands as literal coefficients in all three classes of equations.
+# Exercise the original spelling, numeric values and the saved equation.
+for coefficient in ["Length(l)", "Element(l, 1)", "Max(l)", "Sum(l)"]:
+    for body in ["x + {} y = 9", "x^2 + {} y^2 = 9", "x^3 + {} y^3 = 9"]:
+        for readers in [[], ["v = Text(d)", "w = Text(d, false)",
+                             "p = FormulaText(d)", "r = FormulaText(d, false)"]]:
+            cases.case("coefficientedits",
+                       ["l = {2, 1, 4}", "d: " + body.format(coefficient)] + readers,
+                       [change, reload, dict(action="redefine", line="l = {1}"),
+                        *history, dict(action="redefine", line="l = {0, 0}"), reload])
+            cases.cases[-1]["track_live_labels"] = True
+
+# What remains of an earlier call when a reader stops calling, is
+# deleted, or invokes a second N-var function through the first?
+for direct in [[], ["q = F(0,0,6)"]]:
+    for rhs in ["If(n > 2, F(0,1,4), 0)", "If(n > 2, F(0,1,n), F(0,1,7))",
+                "If(n > 2, F(0,1,n), G(0,1,n))", "G(0,0,6) + F(1,2,3)",
+                "F(1,2,3) + G(0,0,6)", "F(1,2,n)", "G(1,2,n)"]:
+        for f in ["a + 2 b + 3 c", "G(a,b,c)"]:
+            lines = ["G(a,b,c) = a + b + c", "F(a,b,c) = " + f] + direct + ["p = " + rhs]
+            cases.case("callchanges", ["n = 3"],
+                       [dict(action="run", line=line) for line in lines] +
+                       [setn("n", 1), *history, setn("n", 5),
+                        dict(action="delete", label="p"), *history])
+            cases.cases[-1]["track_live_labels"] = True
+
 cases.write()

@@ -440,7 +440,7 @@ fn type_node(
             let mut cost = 2u64;
             for (k, arg) in args.into_iter().enumerate() {
                 let index = arg as usize;
-                let number = match state.tys[index] {
+                let number = match operand_type(c, nodes, index, state.tys[index]) {
                     Ty::Num(_) => true,
                     Ty::Bool => k < 2,
                     _ => false,
@@ -457,7 +457,15 @@ fn type_node(
             (Ty::List(Elem::Num), depth + 1, cost, 0)
         }
         Node::Random(op, args) => {
-            let tys = args.map(|arg| state.tys.get(arg as usize).copied());
+            let tys = args.map(|arg| {
+                let index = arg as usize;
+                let ty = *state.tys.get(index)?;
+                Some(if op == commands::random::RandomOp::Between {
+                    operand_type(c, nodes, index, ty)
+                } else {
+                    ty
+                })
+            });
             let ty = commands::random::value_type(op, tys)?;
             let mut depth = 0;
             let mut cost = 2u64;
@@ -515,6 +523,25 @@ fn type_node(
                     .saturating_add(state.vars[b])
                     .saturating_add(state.vars[x]),
             )
+        }
+        Node::ApplyN(f, first, n) => {
+            if !(3..=17).contains(&n) || n as usize != super::system_arity(c, f) {
+                return Err("wrong number of function arguments".into());
+            }
+            let mut depth = 0;
+            let (mut cost, mut vars) = (1u64, 0u64);
+            for j in first..first + n {
+                let j = j as usize;
+                if !matches!(state.tys[j], Ty::Num(_)) {
+                    return Err("function coordinates must be numbers".into());
+                }
+                depth = depth.max(state.depth[j]);
+                cost = cost.saturating_add(state.cost[j]);
+                vars = vars.saturating_add(state.vars[j]);
+            }
+            let result =
+                super::function_object_entry(c, f).map_or(Ty::Num(0), |e| e.tys[e.root as usize]);
+            (result, depth + 1, cost, vars)
         }
         Node::Apply2(f, a, b) => {
             let (a, b) = (a as usize, b as usize);
@@ -947,13 +974,14 @@ fn type_node(
                 if !matches!(argument, Ty::Num(_) | Ty::Bool | Ty::Vec) {
                     return Err("a function takes a number".into());
                 }
-                // A direct line call samples its cached coefficients once.
+                // A direct call of a line or a conic samples its coefficients once.
                 // In a function body it can substitute the argument repeatedly.
-                let (fd, fc, fv) = if !state.expand_line_calls && c.kind(f) == Kind::Line {
-                    (1, 1, 1)
-                } else {
-                    super::function_metrics(c, f)
-                };
+                let (fd, fc, fv) =
+                    if !state.expand_line_calls && super::evaluatable::is_evaluatable(c.kind(f)) {
+                        (1, 1, 1)
+                    } else {
+                        super::function_metrics(c, f)
+                    };
                 let ty = if super::function_signature(c, f).is_some_and(|f| f.boolean) {
                     Ty::Bool
                 } else {
@@ -1263,7 +1291,12 @@ fn type_node(
                     continue;
                 }
                 let a = a as usize;
-                if j < 3 && !matches!(state.tys[a], Ty::Num(_) | Ty::Bool) {
+                if j < 3
+                    && !matches!(
+                        operand_type(c, nodes, a, state.tys[a]),
+                        Ty::Num(_) | Ty::Bool
+                    )
+                {
                     return Err("the bounds of `Sequence` must be numbers".into());
                 }
                 d = d.max(state.depth[a]);

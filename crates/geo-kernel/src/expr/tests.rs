@@ -9,6 +9,75 @@ pub(super) fn num(c: &Construction, label: &str) -> f64 {
 }
 
 #[test]
+fn a_saved_function_binds_operands_and_preserves_command_arguments() {
+    for (body, expected) in [
+        ("g + (g)", "g(x) + (g(x))"),
+        ("g + Derivative((g))", "g(x) + Derivative((g))"),
+        ("g + Element({g, h}, 1)", "g(x) + Element({g, h}, 1)"),
+        ("sin(g) + g", "sin(g(x)) + g(x)"),
+    ] {
+        let c = load(&format!("g(x) = x^3\nh(x) = x^4\nf(x) = {body}")).unwrap();
+        let id = c.id("f").unwrap();
+        let line = super::saved_function_expression(&c, id, "f(x)", body);
+        assert_eq!(line, Some(format!("f(x) = {expected}")));
+    }
+}
+
+#[test]
+fn full_arguments_and_two_coordinate_calls_use_different_slices() {
+    let mut c = load("n = 2\nF(a,b,c) = a + 2 b + 3 c\np = F(0,1,n)\nq = F(2,3,7)").unwrap();
+    let f = c.id("F").unwrap();
+    assert_eq!(num(&c, "p"), 8.0);
+    assert_eq!(num(&c, "q"), 29.0);
+    assert_eq!(c.function_value_xy(f, 3., 5.), Some(13.));
+    assert_eq!(c.function_slice_value_xy(f, 3., 5.), Some(34.));
+    assert!(exec(&mut c, "r = F(1,2)").is_err());
+    assert!(exec(&mut c, "r = F(1,2,3,4)").is_err());
+    assert_eq!(c.function_slice_value_xy(f, 3., 5.), Some(34.));
+    c.set_number(c.id("n").unwrap(), 4.).unwrap();
+    assert_eq!(num(&c, "p"), 14.0);
+    assert_eq!(c.function_value_xy(f, 3., 5.), Some(13.));
+    assert_eq!(c.function_slice_value_xy(f, 3., 5.), Some(25.));
+    assert!(c.function_calls_out_of_order());
+    assert!(c.reset_command_variables().unwrap());
+    assert_eq!(c.function_slice_value_xy(f, 3., 5.), Some(34.));
+    assert!(!c.function_calls_out_of_order());
+    assert!(!c.reset_command_variables().unwrap());
+    c.set_number(c.id("n").unwrap(), 3.).unwrap();
+    assert_eq!(c.function_slice_value_xy(f, 3., 5.), Some(22.));
+}
+
+#[test]
+fn the_unselected_if_argument_still_keeps_its_last_call() {
+    let mut c = load("n = 3\nF(a,b,c) = a + 2 b + 3 c\np = If(n > 2, F(0,1,4), 0)").unwrap();
+    let f = c.id("F").unwrap();
+    assert_eq!(c.function_slice_value_xy(f, 3., 5.), Some(25.));
+    c.set_number(c.id("n").unwrap(), 1.).unwrap();
+    assert_eq!(num(&c, "p"), 0.0);
+    assert_eq!(c.function_slice_value_xy(f, 3., 5.), Some(25.));
+}
+
+#[test]
+fn independent_functions_do_not_need_replay() {
+    let mut c =
+        load("n = 2\nF(a,b,c) = a + b + c\nG(a,b,c) = a + b + c\np = F(0,0,n)\nq = G(0,0,7)")
+            .unwrap();
+    c.set_number(c.id("n").unwrap(), 4.).unwrap();
+    assert!(!c.function_calls_out_of_order());
+    assert!(!c.reset_command_variables().unwrap());
+}
+
+#[test]
+fn an_expanded_function_does_not_replace_the_direct_call() {
+    let c = load("G(a,b,c) = a + b + c\nF(a,b,c) = G(a,b,c)\np = G(0,0,6) + F(1,2,3)").unwrap();
+    assert_eq!(num(&c, "p"), 12.0);
+    assert_eq!(
+        c.function_slice_value_xy(c.id("G").unwrap(), 3., 5.),
+        Some(14.)
+    );
+}
+
+#[test]
 fn precedence_follows_the_grammar() {
     let c = load(
         "a = 3\n\

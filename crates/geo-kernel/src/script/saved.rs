@@ -68,6 +68,11 @@ pub enum Property {
         label: String,
         presentation: SliderLabel,
     },
+    /// The first class remembered by a list when it becomes empty.
+    ListType {
+        label: String,
+        kind: Kind,
+    },
     ClosestCircleAngle {
         label: String,
         angle: f64,
@@ -77,6 +82,11 @@ pub enum Property {
     FirstTangent {
         label: String,
         line: [f64; 3],
+    },
+    /// The four lines of a common tangent command, in output order.
+    CommonTangents {
+        label: String,
+        lines: Box<[[f64; 3]; 4]>,
     },
     /// A free number that is the arbitrary constant of a CAS answer, for
     /// the next command to take (`arbitraryConstant` of `<slider>`).
@@ -202,7 +212,9 @@ impl Property {
             | Self::TextRounding { label, .. }
             | Self::ClosestCircleAngle { label, .. }
             | Self::EquationType { label, .. }
+            | Self::ListType { label, .. }
             | Self::FirstTangent { label, .. }
+            | Self::CommonTangents { label, .. }
             | Self::OutlyingIntersections { label, .. }
             | Self::ArbitraryConstant { label }
             | Self::RegularVertex { label, .. }
@@ -340,6 +352,18 @@ impl Property {
                 } else {
                     Err("the saved type does not match the equation".to_owned())
                 }
+            }
+            Self::ListType { label, kind } => {
+                let id = object(c, label)?;
+                if c.kind(id) != Kind::List {
+                    return Err("a list type requires a list".into());
+                }
+                c.read_list_type(id, *kind);
+                Ok(())
+            }
+            Self::CommonTangents { label, lines } => {
+                c.read_common_tangents(object(c, label)?, **lines);
+                Ok(())
             }
             Self::FirstTangent { label, line } => {
                 c.read_tangent_order(object(c, label)?, *line);
@@ -649,8 +673,19 @@ impl fmt::Display for Property {
                 presentation.mode,
                 encode_text(&presentation.caption),
             ),
+            Self::ListType { label, kind } => {
+                let name = kind.list_type_name().ok_or(fmt::Error)?;
+                write!(f, "$listType({}, {name})", encode_text(label))
+            }
             Self::ClosestCircleAngle { label, angle } => {
                 write!(f, "$closestCircleAngle({}, {angle:?})", encode_text(label))
+            }
+            Self::CommonTangents { label, lines } => {
+                write!(f, "$commonTangents({}", encode_text(label))?;
+                for [a, b, c] in lines.iter() {
+                    write!(f, ", {a:?}, {b:?}, {c:?}")?;
+                }
+                write!(f, ")")
             }
             Self::FirstTangent { label, line } => {
                 let [x, y, z] = line;
@@ -911,7 +946,9 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$equationForm(")
         && !line.starts_with("$cellInput(")
         && !line.starts_with("$closestCircleAngle(")
+        && !line.starts_with("$listType(")
         && !line.starts_with("$firstTangent(")
+        && !line.starts_with("$commonTangents(")
         && !line.starts_with("$outlyingIntersections(")
         && !line.starts_with("$arbitraryConstant(")
         && !line.starts_with("$deletedArbitraryConstant(")
@@ -1037,6 +1074,20 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                 label: decode_text(label)?,
                 angle: angle.parse().map_err(|_| "invalid closest-circle angle")?,
             }),
+            ("$listType", [label, name]) => Ok(Property::ListType {
+                label: decode_text(label)?,
+                kind: Kind::from_list_type(name).ok_or("invalid list type")?,
+            }),
+            ("$commonTangents", [label, values @ ..]) if values.len() == 12 => {
+                let mut lines = Box::new([[0.0; 3]; 4]);
+                for (value, part) in lines.iter_mut().flatten().zip(values) {
+                    *value = part.parse().map_err(|_| "invalid common tangent")?;
+                }
+                Ok(Property::CommonTangents {
+                    label: decode_text(label)?,
+                    lines,
+                })
+            }
             ("$firstTangent", [label, x, y, z]) => {
                 let number = |part: &str| part.parse().map_err(|_| "invalid tangent".to_owned());
                 Ok(Property::FirstTangent {

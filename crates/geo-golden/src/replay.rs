@@ -216,9 +216,7 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
         let result = match step {
             Step::Initial => Ok(()),
             Step::ReloadGgb => document
-                .export_ggb(None)
-                .map_err(|error| error.to_string())
-                .and_then(|bytes| document.load_for_export(&bytes, "roundtrip.ggb"))
+                .reload_saved_construction()
                 .map(|()| document.set_scripts_allowed(true)),
             Step::SliderAnimation { label, options } => {
                 check_slider_animation(&document, label, options)

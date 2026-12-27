@@ -1854,7 +1854,10 @@ impl Workbench {
         }
         let before = self.state(snapshot);
         let gesture = self.gesture.take();
-        let restored = self.restore(next);
+        let restored = self.restore_accepted(next, false, None, &[], None, |old, c, _| {
+            c.keep_function_calls_on_delete(&old.construction);
+            Ok(())
+        });
         self.gesture = gesture;
         if restored.is_err() {
             return false;
@@ -1986,8 +1989,15 @@ impl Workbench {
         self.restore_options(next.options);
         if !same_objects {
             if let Some(order) = next.conic_order {
-                self.construction
+                let changed = self
+                    .construction
                     .restore_conic_intersection_order(&order, true);
+                // Rereading a group of common tangents can give its
+                // repeated inner line a first label after the initial replay.
+                self.settle_output_labels();
+                for property in changed {
+                    self.log.record_saved_property(property);
+                }
             }
         }
         self.restart_locus_copies();

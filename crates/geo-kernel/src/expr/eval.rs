@@ -297,6 +297,7 @@ const MAX_OBJECTS: usize = 32;
 /// The scratch buffer of the lists of one evaluation (see the module
 /// documentation), the elements built so far, and where its work ends.
 pub(super) struct Lists {
+    pub(super) calls: RefCell<Option<Box<super::FunctionCalls>>>,
     arena: RefCell<Vec<Slot>>,
     /// The list objects read in place (`AlgoDependentList` and the commands
     /// read a list object without copying it): the elements of the `k`th
@@ -324,6 +325,7 @@ impl Lists {
         arena.clear();
         Lists {
             arena: RefCell::new(arena),
+            calls: RefCell::new(None),
             objects: RefCell::new(([Id(0); MAX_OBJECTS], 0)),
             built: Cell::new(0),
             nested_transforms: RefCell::new(super::NestedTransforms::new()),
@@ -1233,6 +1235,21 @@ pub(super) fn root_element_kind(c: &Construction, e: &Entry) -> Result<Option<Ki
         }
         let offset = if index < len { index } else { 0 };
         let slot = lists.read(c, start + offset);
+        // AlgoListElement.getGenericElement promotes a literal scalar
+        // in {2, x} to a constant function. A value that reads an object
+        // in {a, x} or {a + 1, x} keeps its numeric class.
+        if !nested && slot.kind == Kind::Number && matches!(ctx.e.tys[list as usize], Ty::List(Elem::Any)) {
+            if let Some(RowOrigin::Literal(source, node, None)) = row_origin(ctx, list, false) {
+                if let Node::List(first, width) = source.node(node) {
+                    if offset < width
+                        && matches!(source.node(first + offset), Node::Item(item) if !source.dependent_list_item(item))
+                        && lists.charge(u64::from(len))
+                        && (start..start + len).any(|i| lists.read(c, i).kind == Kind::Function) {
+                        return Some(Kind::Function);
+                    }
+                }
+            }
+        }
         // Only an independent numeric template in a literal or rebuilt row may promote.
         if slot.kind == Kind::Number
             && origin.is_some_and(independent_number)
@@ -1649,6 +1666,7 @@ impl<const M: bool> Ctx<'_, M> {
                 };
                 Ex::plain(Val::N(value))
             }
+            Node::ApplyN(f, first, n) => Ex::plain(self.call_system(f, first, n)),
             Node::Apply2(f, a, b) => {
                 let (x, y) = match (self.node(a), self.node(b)) {
                     (Node::Un(Un::X, p), Node::Un(Un::Y, q)) if p == q => match self.full(p).val {
@@ -2200,15 +2218,15 @@ impl<const M: bool> Ctx<'_, M> {
     }
 
     pub(super) fn application_entry(&self, f: Id) -> Option<&Entry> {
-        if self.e.function && matches!(self.c.value(f), Value::Line { .. }) {
-            return super::equation::line_function_entry(self.c, f);
+        if super::evaluatable::is_evaluatable(self.c.kind(f)) {
+            return super::evaluatable::typed_body(self.c, f).filter(|_| self.e.function);
         }
         function_entry(self.c, f)
     }
 
     fn sample_application(&self, source: Id, argument: impl FnOnce() -> f64) -> Option<f64> {
-        if self.c.kind(source) == Kind::Line {
-            let (a, b, c) = self.c.raw_line(source)?;
+        if matches!(self.c.kind(source), Kind::Line | Kind::Ray | Kind::Segment) {
+            let (a, b, c) = self.c.raw_carrier(source)?;
             if self.stop(1) {
                 return None;
             }
@@ -2225,10 +2243,43 @@ impl<const M: bool> Ctx<'_, M> {
             }
             return (b.abs() >= STANDARD_PRECISION).then(|| (-a * argument() - c) / b);
         }
+        if self.c.kind(source) == Kind::Conic && !self.stop(1) {
+            let [constant, slope, square] = super::evaluatable::coefficients(self.c, source)?;
+            let x = argument();
+            return Some(square * (x * x) + slope * x + constant);
+        }
         if super::is_sampled_function(self.c, source) && !self.stop(32) {
             return super::function_value(self.c, source, argument());
         }
         None
+    }
+
+    #[inline(never)]
+    fn call_system(&self, id: Id, first: u32, n: u32) -> Val {
+        let Some(meter) = self.meter else {
+            return Val::N(f64::NAN);
+        };
+        if !(3..=17).contains(&n) || n as usize != super::system_arity(self.c, id) {
+            return Val::N(f64::NAN);
+        }
+        let mut args = [0.; 17];
+        for j in 0..n {
+            args[j as usize] = self.full_number(first + j);
+        }
+        let tail = &args[2..n as usize];
+        let value = super::system_value(self.c, id, args[0], &args[1..n as usize], meter);
+        // The body of a system function is expanded by Desktop, so a
+        // nested call does not set the inner function's variables.
+        if !matches!(self.env, Env::Pair(..)) && meter.charge(u64::from(n)) {
+            let mut calls = meter.calls.borrow_mut();
+            let slot = calls
+                .get_or_insert_with(Default::default)
+                .tails
+                .entry(id)
+                .or_insert_with(|| tail.into());
+            slot.copy_from_slice(tail);
+        }
+        value
     }
 
     pub(super) fn full_number(&self, i: u32) -> f64 {
@@ -3127,6 +3178,7 @@ impl<const M: bool> Ctx<'_, M> {
                 Node::Obj(_)
                 | Node::Apply(..)
                 | Node::Apply2(..)
+                | Node::ApplyN(..)
                 | Node::Local(..)
                 | Node::Cmd(..) => true,
                 Node::Bin(op, ..) if op.is_command() => true,

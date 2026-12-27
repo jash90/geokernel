@@ -138,6 +138,7 @@ mod element_of;
 /// Equations in `x` and `y` as lines and conics (see the module docs).
 pub(crate) mod equation;
 mod eval;
+pub(crate) mod evaluatable;
 mod exact_count;
 pub(crate) mod fraction;
 pub(crate) mod inequality;
@@ -286,7 +287,11 @@ pub use list::{
 };
 pub(crate) mod math;
 pub(crate) mod names;
+mod parameters;
 pub(crate) mod parse;
+use parameters::function_with_variable;
+pub(crate) use parameters::{rebinds_on_read, reset_command_variable, saved_command_function};
+pub use parameters::{saved_function_expression, saved_function_replay};
 pub(crate) mod special;
 pub(crate) mod symbolic;
 mod zeta;
@@ -410,6 +415,9 @@ pub(crate) enum Node {
     /// A function object applied to an argument.
     Apply(Id, u32),
     Apply2(Id, u32, u32),
+    /// A named function with three or more arguments. As with Call,
+    /// its argument roots are a contiguous run of Item nodes.
+    ApplyN(Id, u32, u32),
     Side(Id, bool),
     /// The symbolic inverse of a function expression in `x`.
     Inverse(u32),
@@ -1122,6 +1130,16 @@ enum Variable {
     Read,
 }
 
+/// A full call sets all FunctionVariables. Desktop's two-coordinate
+/// evaluate(x, y) sets only the first two. Remember the remaining values
+/// on the reader so temporary evaluations and rollback cannot mutate an
+/// unrelated function.
+#[derive(Default)]
+struct FunctionCalls {
+    revision: u64,
+    tails: std::collections::BTreeMap<Id, Box<[f64]>>,
+}
+
 #[derive(Clone)]
 pub(crate) struct Entry {
     pub(crate) nodes: Vec<Node>,
@@ -1172,6 +1190,8 @@ pub(crate) struct Entry {
     items: Vec<Slot>,
     list_canvas_drawable: bool,
     list_value_revision: u64,
+    calls: Option<std::sync::Arc<FunctionCalls>>,
+    list_type: Option<Kind>,
     /// Source of a literal list whose items a spreadsheet fill can copy.
     literal_list_source: Option<Box<str>>,
     root_transform: Option<TransformActive>,
@@ -1387,13 +1407,13 @@ impl Entry {
             }
         });
         let inverts = p.nodes.iter().any(|node| match *node {
-            Node::Inverse(_) | Node::Cas(..) | Node::Apply2(..) => true,
+            Node::Inverse(_) | Node::Cas(..) | Node::Apply2(..) | Node::ApplyN(..) => true,
             Node::Apply(f, _) => {
-                // A redefined line can acquire a different equation body,
+                // A redefined line or conic can acquire a different equation body,
                 // and the record of a calculus function changes with its
                 // source. Meter their expansion even if the parsed tree
                 // was small.
-                function && c.kind(f) == Kind::Line
+                function && evaluatable::is_evaluatable(c.kind(f))
                     || function_tree_grows(c, f)
                     || matches!(c.def(f), Def::Expr(d) if entry(c, d).inverts)
             }
@@ -1452,6 +1472,8 @@ impl Entry {
             items: Vec::new(),
             list_canvas_drawable: true,
             list_value_revision: 0,
+            calls: None,
+            list_type: None,
             literal_list_source: None,
             root_transform: None,
             nested_transforms: NestedTransforms::new(),
@@ -1575,6 +1597,13 @@ impl Entry {
 #[derive(Default)]
 pub(crate) struct Table {
     entries: Vec<Entry>,
+    /// After an XML read all full calls have just run in construction
+    /// order. Later live updates take precedence over that order.
+    calls_at_read: u64,
+    has_full_calls: bool,
+    /// Removing a caller does not invoke the functions it used. Retain
+    /// the last actual arguments until the next call or XML read.
+    deleted_calls: Option<Box<FunctionCalls>>,
     /// The tree being added, the only one a new [`ExprDef`] may name.
     pending: Option<u32>,
     /// The exact decimals of free numbers that a decimal literal or a
@@ -1717,6 +1746,7 @@ pub(crate) fn children(node: &Node) -> impl Iterator<Item = u32> {
         Node::List(first, len)
         | Node::CellRange(first, len, _)
         | Node::TextCmd(_, first, len)
+        | Node::ApplyN(_, first, len)
         | Node::Call(_, first, len) => run = first..first.saturating_add(len),
         _ => {}
     }
@@ -1806,6 +1836,7 @@ fn map_children(node: &mut Node, map: impl Fn(u32) -> u32) {
         Node::List(first, _)
         | Node::CellRange(first, ..)
         | Node::TextCmd(_, first, _)
+        | Node::ApplyN(_, first, _)
         | Node::Call(_, first, _) => shift(first),
         Node::Financial(_, args) => args.iter_mut().for_each(shift),
         Node::Probability(_, args) => args.iter_mut().for_each(shift),
@@ -1840,6 +1871,7 @@ fn is_list_node(node: &Node) -> bool {
             | Node::Iteration { .. }
             | Node::Base { .. }
             | Node::Apply2(..)
+            | Node::ApplyN(..)
     )
 }
 
@@ -1871,13 +1903,13 @@ pub(crate) fn body_reads_list(c: &Construction, id: Id) -> bool {
     c.kind(id) == Kind::FunctionNVar && !reads_no_list(&e.nodes, &e.tys, true)
 }
 
-/// [`only_set_tests`]; `calls` also accepts calls of functions of two
+/// [`only_set_tests`]; `calls` also accepts calls of functions of several
 /// variables, which the body of such a function evaluates.
 fn reads_no_list(nodes: &[Node], tys: &[Ty], calls: bool) -> bool {
     let is_list = |i: u32| matches!(tys[i as usize], Ty::List(_));
     nodes.iter().enumerate().all(|(i, node)| match node {
         Node::Bin(op, ..) if op.is_set_test() => true,
-        Node::Apply2(..) if calls => children(node).all(|child| !is_list(child)),
+        Node::Apply2(..) | Node::ApplyN(..) if calls => children(node).all(|child| !is_list(child)),
         Node::Obj(_) => true,
         Node::List(..) | Node::Item(_) => children(node).all(|child| !is_list(child)),
         Node::ListOp(ListOp::Sum, list, _) if tys[*list as usize] == Ty::List(Elem::Function) => {
@@ -1942,6 +1974,7 @@ fn flexible_cell_read(e: &Entry, parent: Id, range: bool, late: bool) -> bool {
             | Node::FunctionObject(id)
             | Node::Apply(id, _)
             | Node::Apply2(id, ..)
+            | Node::ApplyN(id, ..)
             | Node::Side(id, _)
             | Node::ObjectDefined(id)
             | Node::IntervalBound(_, id)
@@ -2297,7 +2330,9 @@ fn reparse(
                 read(id, true);
             }
             Node::ItemObject(id) => {
-                (id.0 < c.len() && list::object_kind(c.kind(id))).then_some(())?;
+                (id.0 < c.len()
+                    && (list::object_kind(c.kind(id)) || c.kind(id) == Kind::FunctionNVar))
+                    .then_some(())?;
                 read(id, true);
                 for p in list::object_parents(c, id) {
                     read(p, false);
@@ -2329,12 +2364,14 @@ fn reparse(
                     read(id, true);
                 }
             }
-            Node::Apply2(f, ..) => {
+            Node::Apply2(f, ..) | Node::ApplyN(f, ..) => {
                 (f.0 < c.len() && c.kind(f) == Kind::FunctionNVar).then_some(())?;
                 read(f, true);
             }
             Node::Apply(f, _) => {
-                (f.0 < c.len() && matches!(c.kind(f), Kind::Function | Kind::Line)).then_some(())?;
+                (f.0 < c.len()
+                    && (c.kind(f) == Kind::Function || evaluatable::is_evaluatable(c.kind(f))))
+                .then_some(())?;
                 read(f, true);
             }
             Node::Cmd(def, _) => {
@@ -2385,9 +2422,8 @@ fn reparse(
 /// changes whenever its source does; a dependent parsed now is bounded
 /// again at run time (see `eval::Ctx::budget`).
 pub(crate) fn function_metrics(c: &Construction, f: Id) -> (u32, u64, u64) {
-    if c.kind(f) == Kind::Line {
-        return equation::line_function_entry(c, f)
-            .map_or((1, 1, 1), |e| (e.depth, e.cost, e.vars));
+    if evaluatable::is_evaluatable(c.kind(f)) {
+        return evaluatable::typed_body(c, f).map_or((1, 1, 1), |e| (e.depth, e.cost, e.vars));
     }
     match c.def(f) {
         Def::Expr(d) if entry(c, d).copies_element() => copied_function_metrics(c, f),
@@ -2725,6 +2761,8 @@ pub(crate) struct SavedResult {
     items: Vec<Slot>,
     list_canvas_drawable: bool,
     list_value_revision: u64,
+    calls: Option<std::sync::Arc<FunctionCalls>>,
+    list_type: Option<Kind>,
     coordinate_layout: Option<list::CoordinateLayout>,
     stuck: Vec<u32>,
     distributions: distributions::Records,
@@ -2766,6 +2804,8 @@ impl SavedResult {
             items: e.items.clone(),
             list_canvas_drawable: e.list_canvas_drawable,
             list_value_revision: e.list_value_revision,
+            calls: e.calls.clone(),
+            list_type: e.list_type,
             coordinate_layout: e.coordinate_layout,
             stuck: stuck.clone(),
             distributions: e.distributions.snapshot(),
@@ -2785,6 +2825,8 @@ impl SavedResult {
         e.items = self.items;
         e.list_canvas_drawable = self.list_canvas_drawable;
         e.list_value_revision = self.list_value_revision;
+        e.calls = self.calls;
+        e.list_type = self.list_type;
         e.root_transform = self.root_transform;
         e.nested_transforms = self.nested_transforms;
         e.coordinate_layout = self.coordinate_layout;
@@ -3115,8 +3157,14 @@ fn update_lists(c: &mut Construction, id: Id, d: ExprDef) -> ((Value, bool), boo
     let invalid_transform_list = lists.invalid_transform_list.get();
     let transforms = lists.take_nested_transforms();
     let root_transform = lists.root_transform.take();
+    let calls = lists.calls.take();
+    c.exprs.has_full_calls |= calls.is_some();
     c.exprs.arena = lists.into_arena();
     let e = &mut c.exprs.entries[d.index as usize];
+    e.calls = calls.map(|mut calls| {
+        calls.revision = new_list_value_revision();
+        std::sync::Arc::from(calls)
+    });
     e.root_transform = root_transform;
     e.nested_transforms.extend(transforms);
     let items_changed = !list::same_slots(&e.items, &items);
@@ -3124,6 +3172,11 @@ fn update_lists(c: &mut Construction, id: Id, d: ExprDef) -> ((Value, bool), boo
         // The compact list is already bounded by the list evaluator.
         e.list_canvas_drawable = list::canvas_drawable_slots(&items);
         e.list_value_revision = new_list_value_revision();
+        // GeoList.add remembers the class of the first element. Clearing
+        // the list retains that class for AlgoListElement and for XML.
+        if matches!(out.raw, Raw::List(1..)) {
+            e.list_type = items.first().map(|slot| slot.kind);
+        }
         e.items.clear();
         e.items.extend_from_slice(&items);
     }
@@ -3179,6 +3232,7 @@ fn inputs_defined(c: &Construction, e: &Entry) -> bool {
     e.inputs.iter().all(|&id| function_input_defined(c, id))
         && e.nodes.iter().all(|n| match *n {
             Node::Cmd(def, hint) => command_defined(c, def, hint),
+            Node::Apply(id, _) => !evaluatable::is_no_graph(c, id),
             _ => true,
         })
 }
@@ -3352,6 +3406,121 @@ pub(crate) fn copied_object(c: &Construction, id: Id) -> Option<Id> {
     element_slot(c, id)?.object_id()
 }
 
+fn call_order(c: &Construction, calls: &FunctionCalls, rank: usize) -> (u64, usize) {
+    (calls.revision.saturating_sub(c.exprs.calls_at_read), rank)
+}
+
+/// A snapshot can change which call last supplied the extra coordinates.
+/// Skip the scan in constructions with no calls of three or more arguments.
+pub(crate) fn calls_out_of_order(c: &Construction) -> bool {
+    if c.exprs.deleted_calls.is_some() {
+        return true;
+    }
+    if !c.exprs.has_full_calls {
+        return false;
+    }
+    let mut previous = std::collections::BTreeMap::new();
+    for rank in 0..c.len() {
+        let Def::Expr(d) = c.def(Id(c.evaluation_id(rank))) else {
+            continue;
+        };
+        let Some(calls) = entry(c, d).calls.as_ref() else {
+            continue;
+        };
+        let order = call_order(c, calls, rank);
+        for &function in calls.tails.keys() {
+            if previous
+                .insert(function, order)
+                .is_some_and(|earlier| earlier > order)
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+pub(crate) fn reset_call_order(c: &mut Construction) -> bool {
+    if !calls_out_of_order(c) {
+        return false;
+    }
+    c.exprs.deleted_calls = None;
+    c.exprs.calls_at_read = new_list_value_revision();
+    true
+}
+
+/// The most recent full call made in the current construction.
+pub(crate) fn last_function_arguments<'a>(
+    c: &'a Construction,
+    id: Id,
+    work: &IntersectionWork,
+) -> Option<&'a [f64]> {
+    let deleted = c.exprs.deleted_calls.as_ref();
+    let mut last = deleted.and_then(|calls| calls.tails.get(&id).map(AsRef::as_ref));
+    let mut latest = deleted
+        .filter(|_| last.is_some())
+        .map(|calls| call_order(c, calls, 0));
+    for child in c.children(id) {
+        if !work.charge(1) {
+            return None;
+        }
+        let Def::Expr(d) = c.def(child) else { continue };
+        let Some(calls) = entry(c, d).calls.as_ref() else {
+            continue;
+        };
+        let Some(args) = calls.tails.get(&id) else {
+            continue;
+        };
+        let order = call_order(c, calls, c.evaluation_rank(child));
+        if latest.is_none_or(|old| order > old) {
+            latest = Some(order);
+            last = Some(args.as_ref());
+        }
+    }
+    last
+}
+
+pub(crate) fn keep_function_calls_on_delete(c: &mut Construction, old: &Construction) {
+    if !old.exprs.has_full_calls && old.exprs.deleted_calls.is_none() {
+        return;
+    }
+    let work = IntersectionWork::new();
+    let mut kept = FunctionCalls::default();
+    for id in c.ids().filter(|&id| c.kind(id) == Kind::FunctionNVar) {
+        let Some(source) = old.id(c.label(id)) else {
+            continue;
+        };
+        if c.label(id).starts_with('\0') || c.kind(id) != old.kind(source) {
+            continue;
+        }
+        if let Some(args) = last_function_arguments(old, source, &work) {
+            if args.len() + 2 == system_arity(c, id)
+                && Some(args) != last_function_arguments(c, id, &work)
+            {
+                kept.tails.insert(id, args.into());
+            }
+        }
+        if work.exhausted() {
+            return;
+        }
+    }
+    if !kept.tails.is_empty() {
+        kept.revision = new_list_value_revision();
+        c.exprs.deleted_calls = Some(Box::new(kept));
+    }
+}
+
+/// An explicit declaration carries its arity in the system function.
+/// Other multivariate objects (e.g. implicit coordinates) take x and y.
+pub(crate) fn system_arity(c: &Construction, id: Id) -> usize {
+    if let Some(e) = function_object_entry(c, id) {
+        if let Node::SystemFunction(n, _) = e.nodes[e.root as usize] {
+            return n as usize;
+        }
+    }
+    2
+}
+
 /// The expression entry a defined function object reads: its own, that of
 /// the function it copies from a list, or the tree a calculus command
 /// keeps in its record (`Construction::calculus_record`). `None` for a
@@ -3490,6 +3659,46 @@ fn defined_slot(c: &Construction, id: Id) -> Option<&Slot> {
     };
     let e = entry(c, d);
     e.copies_element().then(|| e.items.first()).flatten()
+}
+
+impl Construction {
+    /// GeoList.getTypeStringForXML, also retained by a cleared list.
+    pub fn list_type(&self, id: Id) -> Option<Kind> {
+        if self.kind(id) != Kind::List {
+            return None;
+        }
+        match self.def(id) {
+            Def::Expr(d) => {
+                let e = entry(self, d);
+                // AlgoSequence sets a class from its expression even if
+                // the initial bounds don't produce a single element.
+                e.list_type.or_else(|| match e.nodes[e.root as usize] {
+                    Node::Range(..) => Some(Kind::Number),
+                    Node::Seq(item, ..) => Some(match e.tys[item as usize] {
+                        Ty::Num(1) => Kind::Angle,
+                        Ty::Num(_) => Kind::Number,
+                        Ty::Bool => Kind::Boolean,
+                        Ty::Text => Kind::Text,
+                        Ty::Vec | Ty::Complex => types::vec_kind(self, &e.nodes, &e.tys, item),
+                        Ty::Function => Kind::Function,
+                        Ty::List(_) => Kind::List,
+                        Ty::Object => return None,
+                    }),
+                    _ => None,
+                })
+            }
+            _ => list_slots(self, id)?.first().map(|slot| slot.kind),
+        }
+    }
+
+    /// The first actual element takes precedence over a stale saved type.
+    pub(crate) fn read_list_type(&mut self, id: Id, kind: Kind) {
+        if let Def::Expr(d) = self.def(id) {
+            if d.kind == Kind::List && !matches!(self.value(id), Value::List { len: 1.. }) {
+                self.exprs.entries[d.index as usize].list_type = Some(kind);
+            }
+        }
+    }
 }
 
 /// The elements of the list object `id`, when it is a defined list.
@@ -3854,9 +4063,9 @@ pub(crate) fn replaces_function_value(c: &Construction, def: Def) -> bool {
         Def::Expr(d) if d.kind == Kind::Function => {
             let e = entry(c, d);
             e.copies_element()
-                || e.nodes
-                    .iter()
-                    .any(|node| matches!(node, Node::Apply(..) | Node::Apply2(..)))
+                || e.nodes.iter().any(|node| {
+                    matches!(node, Node::Apply(..) | Node::Apply2(..) | Node::ApplyN(..))
+                })
         }
         _ => true,
     }
@@ -4166,6 +4375,19 @@ pub(crate) fn is_point_argument(c: &Construction, text: &str) -> bool {
         parsed.tys[parsed.root as usize] == Ty::Vec
             && !parsed.uses_var
             && !argument_is_vector(c, &parsed)
+    })
+}
+
+/// Whether the argument supplies an evaluate flag, including comparisons.
+pub(crate) fn is_boolean_argument(c: &Construction, text: &str) -> bool {
+    parse::parse_argument(c, text)
+        .is_ok_and(|parsed| parsed.tys[parsed.root as usize] == Ty::Bool && !parsed.uses_var)
+}
+
+/// Whether `text` is a number typed in place, such as `n + 1`.
+pub(crate) fn is_number_argument(c: &Construction, text: &str) -> bool {
+    parse::parse_argument(c, text).is_ok_and(|parsed| {
+        matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) && !parsed.uses_var
     })
 }
 
@@ -4737,6 +4959,23 @@ fn define_object(
             _ => return Err(error),
         },
     };
+    if matches!(
+        parsed.nodes[parsed.root as usize],
+        Node::If(IfMode::Algo, ..)
+    ) && !parsed.uses_var
+        && !parsed.uses_y
+        && parsed
+            .nodes
+            .iter()
+            .any(|node| matches!(node, Node::ApplyN(..)))
+    {
+        if let Some(result) = parameters::define_call_choices(c, name, rhs, vector_label) {
+            if result.is_err() {
+                c.discard_since(start);
+            }
+            return result;
+        }
+    }
     if commands::text::simplify_argument(&parsed.nodes, parsed.root).is_some() {
         let entry = Entry::new(c, parsed, false);
         if eval::text_root(c, &entry, None, false, None).2 {
@@ -4780,6 +5019,11 @@ fn define_object(
     // (`AlgoFoldExpression`): the result has the class of the expression,
     // whatever the label is.
     let vector_label = match parsed.nodes[parsed.root as usize] {
+        // AlgoListElement copies the selected class even when the label
+        // is lower case for a point or upper case for a vector.
+        Node::ListOp(ListOp::Element(Some(k @ (Kind::Point | Kind::Vector))), ..) => {
+            Some(k == Kind::Vector)
+        }
         Node::ListOp(ListOp::ApplyMatrixCoordinates { vector }, ..) => Some(vector),
         // a complex number folds to a point (`setForcePoint`)
         Node::Call(CallOp::Fold | CallOp::SumFold, first, _) => {
@@ -4787,10 +5031,11 @@ fn define_object(
         }
         _ => vector_label,
     };
-    // A direct conic reference is a dependent copy (AlgoDependentGeoCopy).
-    if let Node::Obj(id) = parsed.nodes[parsed.root as usize] {
+    // A direct reference is a dependent copy (AlgoDependentGeoCopy).
+    // For a function of one variable the argument is supplied below.
+    if let Node::Obj(id) | Node::FunctionObject(id) = parsed.nodes[parsed.root as usize] {
         let kind = c.kind(id);
-        if matches!(kind, Kind::Circle | Kind::Conic) {
+        if list::is_element_object(kind) && kind != Kind::Function && !c.awaits_first_label(id) {
             parsed.nodes[parsed.root as usize] = Node::ItemObject(id);
             return add(c, name, parsed, kind);
         }
@@ -4866,6 +5111,19 @@ fn define_object(
         }
     }
     Ok(id)
+}
+
+/// An anonymous function in a list literal is an independent item
+/// exactly when its formula has no reference to a construction object.
+pub(crate) fn independent_list(c: &Construction, id: Id) -> bool {
+    let Def::Expr(d) = c.def(id) else {
+        return false;
+    };
+    let e = entry(c, d);
+    matches!(e.nodes[e.root as usize], Node::List(..))
+        && c.reads(id)
+            .iter()
+            .all(|&item| c.label(item).starts_with("\0function") && c.reads(item).is_empty())
 }
 
 pub(crate) fn literal_list_source(c: &Construction, id: Id) -> Option<&str> {
@@ -5066,7 +5324,7 @@ pub(crate) fn define_function(
 ) -> Result<Id, String> {
     match variable {
         "x" => {
-            let parsed = parse::parse_function(c, rhs)?;
+            let parsed = parse::named_body(c, rhs, variable)?;
             if let Some(result) = function_element(c, name, &parsed) {
                 return result;
             }
@@ -5077,7 +5335,7 @@ pub(crate) fn define_function(
             function(c, name, parsed, true)
         }
         _ => {
-            let parsed = parse::parse_variable(c, rhs, variable)?;
+            let parsed = parse::named_body(c, rhs, variable)?;
             function_with_variable(c, name, parsed, variable)
         }
     }
@@ -5231,6 +5489,7 @@ fn function_list(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<I
     }
     enum Item {
         Object(Id),
+        Scalar(parse::Parsed),
         Expression(parse::Parsed),
         /// An expression in `x` and `y`: a function of both
         /// (`processFunctionNVar`).
@@ -5247,17 +5506,35 @@ fn function_list(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<I
             Node::FunctionObject(id) if c.kind(id) == Kind::FunctionNVar => Item::Object(id),
             _ if parsed.uses_var && parsed.uses_y && number => Item::TwoVariables(parsed),
             _ if parsed.uses_var && number => Item::Expression(parsed),
+            _ if number && !parsed.uses_y => Item::Scalar(parsed),
             _ => return None,
         });
     }
-    if items.iter().all(|item| matches!(item, Item::Object(_))) {
+    if !items
+        .iter()
+        .any(|item| matches!(item, Item::Expression(_) | Item::TwoVariables(_)))
+    {
         return None;
     }
     let start = c.checkpoint();
     let result = (|| {
-        let mut ids = Vec::with_capacity(items.len());
+        let mut roots = Vec::with_capacity(items.len());
+        let mut nodes = Vec::new();
+        let mut lits = Vec::new();
         for item in items {
-            ids.push(match item {
+            let id = match item {
+                Item::Scalar(parsed) => {
+                    // A mixed list keeps scalar members as scalars. In
+                    // particular, {x, 2} has no constant function at 2.
+                    let offset = nodes.len() as u32;
+                    roots.push(offset + parsed.root);
+                    for mut node in parsed.nodes {
+                        map_children(&mut node, |k| offset + k);
+                        nodes.push(node);
+                    }
+                    lits.extend(parsed.lits);
+                    continue;
+                }
                 Item::Object(id) => id,
                 Item::Expression(parsed) => {
                     let label = format!("\0function{}", c.len());
@@ -5267,9 +5544,12 @@ fn function_list(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<I
                     let label = format!("\0function{}", c.len());
                     two_variable_function(c, &label, parsed)?
                 }
-            });
+            };
+            roots.push(nodes.len() as u32);
+            nodes.push(Node::FunctionObject(id));
+            lits.push(Lit::default());
         }
-        list_of_functions(c, name, ids)
+        finish_function_list(c, name, nodes, lits, roots)
     })();
     if result.is_err() {
         c.discard_since(start);
@@ -5278,14 +5558,29 @@ fn function_list(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<I
 }
 
 fn list_of_functions(c: &mut Construction, name: &str, ids: Vec<Id>) -> Result<Id, String> {
-    let len = ids.len();
-    let mut nodes = Vec::with_capacity(2 * len + 1);
-    nodes.extend(ids.into_iter().map(Node::FunctionObject));
-    for k in 0..len {
-        nodes.push(Node::Item(k as u32));
-    }
-    nodes.push(Node::List(len as u32, len as u32));
-    let lits = vec![Lit::default(); nodes.len()];
+    let count = ids.len();
+    let nodes = ids.into_iter().map(Node::FunctionObject).collect();
+    finish_function_list(
+        c,
+        name,
+        nodes,
+        vec![Lit::default(); count],
+        (0..count as u32).collect(),
+    )
+}
+
+fn finish_function_list(
+    c: &mut Construction,
+    name: &str,
+    mut nodes: Vec<Node>,
+    mut lits: Vec<Lit>,
+    roots: Vec<u32>,
+) -> Result<Id, String> {
+    let count = roots.len() as u32;
+    let start = nodes.len() as u32;
+    nodes.extend(roots.into_iter().map(Node::Item));
+    nodes.push(Node::List(start, count));
+    lits.resize(nodes.len(), Lit::default());
     let root = nodes.len() as u32 - 1;
     let parsed = reparse(c, Kind::List, &nodes, &lits, root).ok_or("cannot list the functions")?;
     add(c, name, parsed, Kind::List)
@@ -5441,530 +5736,6 @@ fn read_function(nodes: &[Node]) -> Option<Id> {
         Node::FunctionObject(f) => Some(f),
         _ => None,
     })
-}
-
-/// GeoFunction.applyNumberSymb takes its variable from the function
-/// operand. A bare parameter replaces that variable. In a compound numeric
-/// expression only matching names are replaced, so a different free
-/// parameter makes GeoFunction.validate fail. Resolve this at creation:
-/// a later change of the source's variable leaves this binding intact.
-fn function_with_variable(
-    c: &mut Construction,
-    name: &str,
-    parsed: parse::Parsed,
-    heading: &str,
-) -> Result<Id, String> {
-    let mut entry = function_entry(c, function_tree(c, parsed, false)?);
-    entry.variable = operand_variable(c, &entry, heading, false)?;
-    bind_function_sums(c, &mut entry, heading, false)?;
-    add_entry(c, name, entry, Kind::Function, AngleStyle::Unbounded, false)
-        .map_err(|e| e.to_string())
-}
-
-/// FunctionFold gives the sum its own x. A bare function such as h
-/// in h + Sum(k t, k, 1, 3) can supply a different variable. In that
-/// case the sum's x prints as x but receives no argument.
-fn bind_function_sums(
-    c: &Construction,
-    e: &mut Entry,
-    heading: &str,
-    saved: bool,
-) -> Result<bool, String> {
-    let len = e.nodes.len();
-    let mut inside = Vec::new();
-    for node in &e.nodes {
-        if let Node::Call(CallOp::SumFold, first, 4) = *node {
-            if inside.is_empty() {
-                inside.resize(len, false);
-            }
-            inside[first as usize] = true;
-        }
-    }
-    if inside.is_empty() {
-        if e.lits
-            .iter()
-            .any(|lit| matches!(lit, Lit::FoldParameter(_)))
-        {
-            return Err("unbound variable in a list expression".into());
-        }
-        return Ok(false);
-    }
-    let mut implicit = vec![false; len];
-    let mut operand = None;
-    for (i, node) in e.nodes.iter().enumerate().rev() {
-        if inside[i] {
-            for j in children(node) {
-                inside[j as usize] = true;
-            }
-        } else if let Node::Apply(id, arg) = *node {
-            if matches!(e.lits[i], Lit::FunctionOperand) || is_command_operand(c, id) {
-                implicit[arg as usize] = true;
-                operand = c.function_variable(id);
-            }
-        }
-    }
-    let (mut local, mut outer, mut extra) = (false, false, None);
-    for (i, n) in e.nodes.iter().enumerate() {
-        if !matches!(n, Node::Var) || implicit[i] {
-            continue;
-        }
-        if let Lit::FoldParameter(name) = e.lits[i] {
-            if !inside[i] {
-                return Err("unbound variable outside a sum".into());
-            }
-            extra = Some(name);
-        } else if inside[i] {
-            local = true;
-        } else {
-            outer = true;
-        }
-    }
-    if !local && extra.is_none() {
-        return Ok(false);
-    }
-    let bare = matches!(e.nodes[e.root as usize],Node::Bin(_,a,b) if matches!(e.nodes[a as usize],Node::Var) || matches!(e.nodes[b as usize],Node::Var));
-    let multiple = extra.is_some() && local;
-    let active = if multiple {
-        // FunctionVarCollector visits distinct unregistered names in
-        // sorted order when the local and the heading coincide.
-        heading.min(extra.unwrap_or(heading))
-    } else if let Some(name) = operand {
-        if outer && bare && name == "x" {
-            heading
-        } else if outer && heading != "x" && name != heading {
-            return Err("invalid parameter beside a sum of functions".into());
-        } else {
-            name
-        }
-    } else if outer && bare {
-        heading
-    } else if outer && heading != "x" && !saved {
-        return Err("invalid function: enter an explicit function in x".into());
-    } else {
-        "x"
-    };
-    for (i, (node, lit)) in e.nodes.iter_mut().zip(&mut e.lits).enumerate() {
-        if !matches!(node, Node::Var) || implicit[i] {
-            continue;
-        }
-        let symbol = if multiple {
-            if let Lit::FoldParameter(s) = *lit {
-                s
-            } else {
-                heading
-            }
-        } else if inside[i] {
-            if bare && outer && active == heading {
-                heading
-            } else {
-                "x"
-            }
-        } else {
-            heading
-        };
-        if symbol != active {
-            *node = Node::Num(0.0);
-            *lit = Lit::DetachedParameter(symbol.into());
-        } else if matches!(lit, Lit::FoldParameter(_)) {
-            *lit = Lit::default();
-        }
-    }
-    if e.variable(c) != active {
-        e.variable = (active != "x").then(|| Variable::Named(active.into()));
-    }
-    Ok(true)
-}
-
-/// Only the file reader accepts an old FunctionVariable alongside the
-/// variable of a nested command. The input bar validates the two names.
-pub(crate) fn saved_command_function(
-    c: &mut Construction,
-    label: &str,
-    text: &str,
-    heading: &str,
-) -> Result<Id, String> {
-    let parsed = if heading == "x" {
-        parse::parse_function(c, text)?
-    } else {
-        parse::parse_variable(c, text, heading)?
-    };
-    let mut entry = function_entry(c, function_tree(c, parsed, false)?);
-    let variable = operand_variable(c, &entry, heading, true)?;
-    entry.variable = variable.clone();
-    if bind_function_sums(c, &mut entry, heading, true)? {
-        return add_entry(
-            c,
-            label,
-            entry,
-            Kind::Function,
-            AngleStyle::Unbounded,
-            false,
-        )
-        .map_err(|e| e.to_string());
-    }
-    let Some(Variable::Command { node, ref name }) = variable else {
-        return Err("no command provides the saved parameter".into());
-    };
-    if heading == name.as_ref() || !detach_parameter(&mut entry, node, heading) {
-        return Err("no separate function parameter".into());
-    }
-    entry.variable = variable;
-    add_entry(
-        c,
-        label,
-        entry,
-        Kind::Function,
-        AngleStyle::Unbounded,
-        false,
-    )
-    .map_err(|e| e.to_string())
-}
-
-fn operand_variable(
-    c: &Construction,
-    parsed: &Entry,
-    heading: &str,
-    saved: bool,
-) -> Result<Option<Variable>, String> {
-    #[derive(Default, Clone, Copy)]
-    struct Symbols {
-        source: Option<(Id, Option<u32>)>,
-        formal: bool,
-        adopted: bool,
-    }
-
-    impl Symbols {
-        fn merge(&mut self, child: Self) {
-            self.source = self.source.or(child.source);
-            self.formal |= child.formal;
-            self.adopted |= child.adopted;
-        }
-    }
-
-    let named = |name: &str| (name != "x").then(|| Variable::Named(name.into()));
-    if !parsed
-        .nodes
-        .iter()
-        .any(|node| matches!(node, Node::Apply(..) | Node::FunctionObject(_)))
-    {
-        return Ok(named(heading));
-    }
-    let mut symbols: Vec<Symbols> = Vec::with_capacity(parsed.nodes.len());
-    for (i, &node) in parsed.nodes.iter().enumerate() {
-        let mut current = Symbols::default();
-        match node {
-            Node::Apply(id, arg)
-                if matches!(parsed.nodes[arg as usize], Node::Var)
-                    && (matches!(parsed.lits[i], Lit::FunctionOperand)
-                        || is_command_operand(c, id)) =>
-            {
-                current.source = Some((id, is_command_operand(c, id).then_some(i as u32)));
-            }
-            Node::If(IfMode::Algo, ..) => {
-                if let Some(id) = command_variable_source(c, parsed, i as u32) {
-                    current.source = Some((id, Some(i as u32)));
-                } else {
-                    for child in children(&node) {
-                        current.merge(symbols[child as usize]);
-                    }
-                }
-            }
-            Node::Var => current.formal = true,
-            // A fold creates its own function, evaluated at the outer variable.
-            Node::Call(CallOp::SumFold | CallOp::Fold, ..) => (),
-            _ => {
-                for child in children(&node) {
-                    current.merge(symbols[child as usize]);
-                }
-                if let Node::Bin(_, a, b) = node {
-                    current.adopted |= current.source.is_some()
-                        && (matches!(parsed.nodes[a as usize], Node::Var)
-                            || matches!(parsed.nodes[b as usize], Node::Var));
-                }
-            }
-        }
-        symbols.push(current);
-    }
-    let root = symbols[parsed.root as usize];
-    let Some((source, command)) = root.source.filter(|_| !root.adopted) else {
-        return Ok(named(heading));
-    };
-    let variable = c.function_variable(source).unwrap_or("x");
-    if root.formal && variable != heading && !(saved && command.is_some()) {
-        return Err(format!(
-            "invalid function: enter an explicit function in {variable}"
-        ));
-    }
-    Ok(match command {
-        Some(node) => Some(Variable::Command {
-            node,
-            name: variable.into(),
-        }),
-        None => named(variable),
-    })
-}
-
-fn is_command_operand(c: &Construction, id: Id) -> bool {
-    // CmdDataFunction.simplify explicitly applies a data function to
-    // the enclosing variable. It does not choose the variable itself.
-    use crate::algo::calculus::CalculusDef;
-    c.label(id).starts_with('\0')
-        && !matches!(
-            c.def(id),
-            Def::Calculus(CalculusDef::Data { .. } | CalculusDef::EmptyData)
-        )
-}
-
-fn command_variable_source(c: &Construction, entry: &Entry, node: u32) -> Option<Id> {
-    match *entry.nodes.get(node as usize)? {
-        Node::Apply(id, _) => Some(id),
-        Node::If(IfMode::Algo, ..) => {
-            let meter = eval::Lists::new(Vec::new());
-            let ctx = eval::Ctx::<true> {
-                meter: Some(&meter),
-                ..eval::Ctx::new(c, entry, &eval::Env::None)
-            };
-            let mut selected = node;
-            for _ in 0..parse::MAX_DEPTH {
-                match entry.nodes[selected as usize] {
-                    Node::If(IfMode::Algo, _, first, _) => {
-                        // An undefined If still takes its type and parameter
-                        // from the first alternative.
-                        selected = ctx.if_alternative(selected).unwrap_or(first);
-                        if meter.over() {
-                            return None;
-                        }
-                    }
-                    Node::FunctionObject(id) if c.kind(id) == Kind::Function => return Some(id),
-                    Node::Apply(id, arg) if matches!(entry.nodes[arg as usize], Node::Var) => {
-                        return Some(id)
-                    }
-                    _ => return None,
-                }
-            }
-            None
-        }
-        _ => None,
-    }
-}
-
-/// A command reopens on its own variable. The explicit variable in
-/// the other operand is then a separate FunctionVariable, which still
-/// prints its old name but no longer receives the argument.
-fn detach_parameter(entry: &mut Entry, command: u32, formal: &str) -> bool {
-    let mut bound = vec![false; entry.nodes.len()];
-    bound[command as usize] = true;
-    for (i, node) in entry.nodes.iter().enumerate().rev() {
-        if bound[i] {
-            for child in children(node) {
-                bound[child as usize] = true;
-            }
-        }
-    }
-    let symbol: std::sync::Arc<str> = formal.into();
-    let mut changed = false;
-    for (i, node) in entry.nodes.iter_mut().enumerate() {
-        if !bound[i] && matches!(node, Node::Var) {
-            *node = Node::Num(0.0);
-            entry.lits[i] = Lit::DetachedParameter(symbol.clone());
-            changed = true;
-        }
-    }
-    changed
-}
-
-/// A bare function becomes an explicit call on save. In g + Derivative(g),
-/// g chooses the variable initially, then the command chooses it when
-/// the saved expression g(x) + Derivative(g) is parsed.
-pub(crate) fn rebinds_on_read(c: &Construction, d: ExprDef) -> bool {
-    if changed_command_variable(c, d).is_some() {
-        return true;
-    }
-    let e = entry(c, d);
-    if saved_sum(e) {
-        return true;
-    }
-    e.lits.iter().any(|lit| matches!(lit, Lit::FunctionOperand))
-        && e.nodes.iter().any(|node| match *node {
-            Node::Apply(id, _) => is_command_operand(c, id),
-            Node::If(IfMode::Algo, ..) => true,
-            _ => false,
-        })
-}
-
-fn changed_command_variable(c: &Construction, d: ExprDef) -> Option<&str> {
-    let e = entry(c, d);
-    let Some(Variable::Command { node, name }) = &e.variable else {
-        return None;
-    };
-    let variable = command_variable_source(c, e, *node).and_then(|id| c.function_variable(id))?;
-    (variable != name.as_ref()).then_some(variable)
-}
-
-pub(crate) fn reset_command_variable(c: &mut Construction, d: ExprDef) -> bool {
-    let Some(variable) = changed_command_variable(c, d) else {
-        return false;
-    };
-    let Some(Variable::Command { node, name }) = &entry(c, d).variable else {
-        return false;
-    };
-    let (node, old, name) = (*node, name.clone(), Box::<str>::from(variable));
-    let entry = &mut c.exprs.entries[d.index as usize];
-    detach_parameter(entry, node, &old);
-    // If the original spelling is in use again, its explicit variables
-    // receive the argument again on this read.
-    for (node, lit) in entry.nodes.iter_mut().zip(&mut entry.lits) {
-        if matches!(lit, Lit::DetachedParameter(previous) if previous.as_ref() == name.as_ref()) {
-            *node = Node::Var;
-            *lit = Lit::default();
-        }
-    }
-    entry.variable = Some(Variable::Command { node, name });
-    true
-}
-
-/// Desktop saves the resolved heading and the application introduced
-/// by function arithmetic. A command in the same expression (notably
-/// Derivative) stays a command and binds again at load time.
-fn saved_sum(e: &Entry) -> bool {
-    e.nodes
-        .iter()
-        .any(|node| matches!(node, Node::Call(CallOp::SumFold, ..)))
-        && e.lits
-            .iter()
-            .any(|lit| matches!(lit, Lit::DetachedParameter(_)))
-}
-
-/// A journal read resolves function sums in the same context as XML.
-pub fn saved_function_replay(
-    c: &Construction,
-    id: Id,
-    heading: &str,
-    body: &str,
-) -> Option<String> {
-    let line = saved_function_expression(c, id, heading, body)?;
-    let Def::Expr(d) = c.def(id) else {
-        return Some(line);
-    };
-    if saved_sum(entry(c, d)) && line.contains("Sum(") {
-        let (head, body) = line.split_once('=')?;
-        return Some(format!(
-            "{} = $commandParameter({})",
-            head.trim_end(),
-            body.trim_start()
-        ));
-    }
-    Some(line)
-}
-
-/// The expression that will supply a function's variables on reopening.
-pub fn saved_function_expression(
-    c: &Construction,
-    id: Id,
-    heading: &str,
-    body: &str,
-) -> Option<String> {
-    use lex::{tokens, Tok};
-    let Def::Expr(d) = c.def(id) else { return None };
-    if c.kind(id) != Kind::Function {
-        return None;
-    }
-    let e = entry(c, d);
-    let variable = e.variable(c);
-    // On the next read, an explicit argument left over from the old
-    // heading of a function sum is unbound. The file restores f(x) = ?.
-    if saved_sum(e)
-        && e.nodes.iter().any(|node| {
-            matches!(node,Node::Apply(_,arg)
-        if matches!(&e.lits[*arg as usize], Lit::DetachedParameter(old) if c.id(old).is_none()))
-        })
-    {
-        return Some(format!("{}(x) = ?", c.label(id)));
-    }
-    let (label, formal) = if heading == c.label(id) {
-        (heading, variable)
-    } else {
-        heading.strip_suffix(')')?.split_once('(')?
-    };
-    let formal = formal.trim();
-    if label.trim_end() != c.label(id) || !crate::script::is_variable(formal) {
-        return None;
-    }
-    let fold = e
-        .nodes
-        .iter()
-        .any(|n| matches!(n, Node::Call(CallOp::SumFold, ..)));
-    let mut implicit = std::collections::BTreeSet::new();
-    let mut command = matches!(e.variable, Some(Variable::Command { .. }));
-    for (node, literal) in e.nodes.iter().zip(&e.lits) {
-        if let Node::Apply(source, arg) = *node {
-            if matches!(literal, Lit::FunctionOperand) {
-                implicit.insert(source);
-            } else if is_command_operand(c, source) && matches!(e.nodes[arg as usize], Node::Var) {
-                command = true;
-            }
-        }
-    }
-    if implicit.is_empty() && ((!command && !fold) || formal == variable) {
-        return None;
-    }
-    if body.starts_with("$commandParameter(") {
-        return None;
-    }
-    let detached = e
-        .lits
-        .iter()
-        .any(|lit| matches!(lit,Lit::DetachedParameter(name) if name.as_ref()==formal));
-    let scope = crate::bound::Bound::of_saved_text(body, false);
-    let tokens = tokens(body).ok()?;
-    let mut result = format!("{}({variable}) = ", c.label(id));
-    let mut end = 0;
-    for (at, token) in tokens.iter().enumerate() {
-        let Tok::Name { text, call: false } = &token.tok else {
-            continue;
-        };
-        if scope.binds(text, token.start) {
-            continue;
-        }
-        let parameter = text == formal
-            && formal != variable
-            && !detached
-            && !(fold && scope.scoped(token.start));
-        if !parameter {
-            let Some(source) = c.id(text) else { continue };
-            if !implicit.contains(&source) {
-                continue;
-            }
-            // A whole argument such as g in Derivative(g) is an object.
-            if at > 0
-                && !parse::wrapped_operand(&tokens, at)
-                && matches!(tokens[at - 1].tok, Tok::Comma | Tok::LParen)
-                && tokens
-                    .get(at + 1)
-                    .is_some_and(|t| matches!(t.tok, Tok::RParen | Tok::Comma))
-            {
-                continue;
-            }
-        }
-        result.push_str(&body[end..token.start]);
-        if parameter {
-            result.push_str(variable);
-        } else {
-            result.push_str(text);
-            result.push('(');
-            result.push_str(variable);
-            result.push(')');
-        }
-        end = token.end;
-        if result.len() > crate::spreadsheet::MAX_INPUT_BYTES {
-            return None;
-        }
-    }
-    if end == 0 && formal == variable {
-        return None;
-    }
-    result.push_str(&body[end..]);
-    (result.len() <= crate::spreadsheet::MAX_INPUT_BYTES).then_some(result)
 }
 
 /// Names the variable of the function `id`.
@@ -6290,6 +6061,7 @@ pub(crate) fn frozen_function(c: &Construction, e: &Entry, fixed: &[Id]) -> Opti
             | Node::FunctionObject(id)
             | Node::Apply(id, _)
             | Node::Apply2(id, ..)
+            | Node::ApplyN(id, ..)
             | Node::Side(id, _)
             | Node::ObjectDefined(id)
             | Node::IntervalBound(_, id)
@@ -6336,10 +6108,8 @@ pub(crate) fn argument_function(c: &mut Construction, text: &str, label: &str) -
     }
 }
 
-/// A number as the constant function it counts as where GeoGebra accepts
-/// one (`isRealValuedFunction` of a `GeoNumeric`): the second curve of
-/// `Integral` and `IntegralBetween` (`CmdIntegral`'s first four-argument
-/// branch).
+/// Treat a numeric argument to CmdIntegral as a constant function,
+/// keeping its dependencies on existing objects.
 pub(crate) fn constant_function(c: &mut Construction, text: &str, label: &str) -> Option<Id> {
     let parsed = parse::parse(c, text).ok()?;
     match parsed.tys[parsed.root as usize] {

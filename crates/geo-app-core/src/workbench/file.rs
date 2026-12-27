@@ -48,6 +48,17 @@ impl Workbench {
         self.load_document(bytes, name, true)
     }
 
+    /// Reprocess this construction while keeping its undo manager, as
+    /// processXMLString on the current document does. Opening another
+    /// document through load_bytes or load_for_export still clears it.
+    pub fn reload_saved_construction(&mut self) -> Result<(), String> {
+        let bytes = self.export_ggb(None).map_err(|error| error.to_string())?;
+        let undo = std::mem::take(&mut self.undo);
+        let result = self.load_for_export(&bytes, "roundtrip.ggb");
+        self.undo = undo;
+        result
+    }
+
     fn load_document(&mut self, bytes: &[u8], name: &str, complete: bool) -> Result<(), String> {
         if geo_import::looks_like_construction(bytes) {
             let protocol_colors = self.protocol_uses_colors();

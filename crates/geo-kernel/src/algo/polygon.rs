@@ -1886,7 +1886,12 @@ pub(crate) fn exec(
             if n >= 2 =>
         {
             let src = c.id(args[0])?;
-            if !POLY.contains(&c.kind(src)) || !has_fixed_vertices(c, src) {
+            // GeoSegment.createTransformedObject exposes both endpoint
+            // images only when the original endpoints both have labels.
+            let ends = func == "Translate"
+                && c.side_endpoints(src)
+                    .is_some_and(|(a, b)| [a, b].iter().all(|&id| !c.label(id).starts_with('\0')));
+            if !ends && (!POLY.contains(&c.kind(src)) || !has_fixed_vertices(c, src)) {
                 return None;
             }
             transform_line(c, name, func, &args, src)
@@ -1934,10 +1939,15 @@ pub(crate) fn exec_labelled(
     };
     let result = match result {
         Ok(Some(first)) => {
-            let made: Vec<Id> = c
+            let mut made: Vec<Id> = c
                 .ids_from(before)
                 .filter(|&id| irregular || !c.label(id).starts_with('\0'))
                 .collect();
+            // The translated segment follows its images in construction
+            // order but precedes them in GeoSegment.createTransformedObject.
+            if made.len() == 3 && made.last() == Some(&first) && c.kind(first) == Kind::Segment {
+                made.rotate_right(1);
+            }
             let mut labels = std::collections::HashSet::new();
             let valid = |label: &&str| crate::script::is_free_output_label(label);
             if made.len() != slots.len() {
@@ -2078,15 +2088,62 @@ fn transform_line(
                 args.len()
             ));
         }
-        Def::Vector(VectorDef::Translate {
-            kind,
-            src,
-            by: object(c, args[1])?,
-        })
+        let by = object(c, args[1])?;
+        if let Some((a, b)) = c.side_endpoints(src) {
+            return translate_segment(c, name, a, b, by);
+        }
+        Def::Vector(VectorDef::Translate { kind, src, by })
     } else {
         Def::Transform(parse_transform_for(c, func, args, POLY)?)
     };
     add_transform(c, name, src, def)
+}
+
+fn image_label(
+    c: &Construction,
+    taken: &Taken,
+    source: Id,
+    work: &IntersectionWork,
+) -> Result<String, String> {
+    let label = c.label(source);
+    let label = if label.contains('_') || label.ends_with("'''") {
+        next_indexed_label(c, taken, POINT_LABELS)
+    } else {
+        let prime = format!("{label}'");
+        if is_free(c, taken, &prime) {
+            prime
+        } else {
+            IndexedLabels::new(c, &prime).next(c, taken, work)?
+        }
+    };
+    Ok(label)
+}
+
+// GeoSegment.createTransformedObject constructs the endpoint images
+// independently. Deleting the original segment keeps all three images,
+// deleting one of its endpoints keeps the other image.
+fn translate_segment(c: &mut Construction, name: &str, a: Id, b: Id, by: Id) -> Result<Id, String> {
+    let plan = Plan::new(c, name)?;
+    let checkpoint = c.checkpoint();
+    let work = IntersectionWork::new();
+    let result = (|| {
+        let mut translate = |src| {
+            let label = image_label(c, &plan.taken, src, &work)?;
+            let def = Def::Vector(VectorDef::Translate {
+                kind: Kind::Point,
+                src,
+                by,
+            });
+            c.add(&label, def).map_err(|e| e.to_string())
+        };
+        let (start, end) = (translate(a)?, translate(b)?);
+        c.add(name, Def::Segment(start, end))
+            .map_err(|e| e.to_string())
+    })();
+    if result.is_err() {
+        c.discard_since(checkpoint);
+    }
+    result
 }
 
 pub(super) fn add_transform(
@@ -2113,17 +2170,7 @@ pub(super) fn add_transform(
         let mut image = Vec::with_capacity(source.len());
         let label_work = IntersectionWork::new();
         for &source in &source {
-            let label = c.label(source);
-            let label = if label.contains('_') || label.ends_with("'''") {
-                next_indexed_label(c, &plan.taken, POINT_LABELS)
-            } else {
-                let prime = format!("{label}'");
-                if is_free(c, &plan.taken, &prime) {
-                    prime
-                } else {
-                    IndexedLabels::new(c, &prime).next(c, &plan.taken, &label_work)?
-                }
-            };
+            let label = image_label(c, &plan.taken, source, &label_work)?;
             let vertex = Def::Polygon(PolygonDef::ImageVertex { poly, source });
             image.push(c.add(&label, vertex).map_err(|e| e.to_string())?);
         }
@@ -2270,7 +2317,9 @@ fn fixed_segment_line(c: &mut Construction, name: &str, a: &str, n: &str) -> Res
     let plan = Plan::new(c, name)?;
     let end = next_indexed_label(c, &plan.taken, POINT_LABELS);
     let length = count_arg(c, n)?;
-    fixed_segment(c, name, &end, a, length).map(|(_, endpoint)| endpoint)
+    // CmdSegment returns the segment first even though the point is
+    // required to construct it, as for the explicitly labelled pair.
+    fixed_segment(c, name, &end, a, length).map(|(segment, _)| segment)
 }
 
 pub(crate) fn is_fixed_segment_length(c: &Construction, n: &str) -> bool {

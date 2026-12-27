@@ -412,6 +412,14 @@ pub(crate) fn convert_tool(
         // Labels and thickness can be edited on the canvas. The other
         // saved properties still retain their original export representation.
         let mut saved_style = el.object_style.clone();
+        if el.kind == "list"
+            && c.kernel
+                .list_type(id)
+                .and_then(Kind::list_type_name)
+                .is_some()
+        {
+            saved_style.remove_live_list_type();
+        }
         if c.kernel.kind(id) == Kind::PolyLine && saved_style.views.unwrap_or_default() & 12 == 0 {
             // ConsElementXMLHandler initializes polylines as hidden in 3D.
             saved_style.views = Some(saved_style.views.unwrap_or_default() | 8);
@@ -884,6 +892,10 @@ pub(crate) fn convert_tool(
                 .is_none_or(|id| !verified.contains(&id) || suspects.binary_search(&id).is_err())
         });
     }
+    // XML restores the common tangent order after the last label in
+    // the file is known. A newly visible slot must not take the name
+    // of an object that follows the Tangent command.
+    c.out.script.extend(c.contact_orders);
     let mut out = c.out;
     out.settings = doc.settings;
     out.cas_rows = doc.cas_rows;
@@ -1180,6 +1192,7 @@ struct SavedCheck<'a> {
 #[derive(Default)]
 struct Converter {
     out: Imported,
+    contact_orders: Vec<String>,
     /// The scratch construction every accepted line was run on.
     kernel: Construction,
     /// The inputs when the construction is that of a custom tool.
@@ -1474,7 +1487,75 @@ impl Converter {
                         continue;
                     }
                     match self.run(&step.line, &step.labels)? {
-                        Ok(()) => self.out.script.push(step.line),
+                        Ok(()) => {
+                            self.out.script.push(step.line);
+                            // A short output list assigns the defined lines by
+                            // position. Only a full list carries the slot order.
+                            if name == "Tangent" && outputs.len() == 4 {
+                                let saved = |label: &str| {
+                                    outputs.iter().find(|&output| output == label)?;
+                                    raw_coords3(elements.get(label)?)
+                                };
+                                for label in outputs.iter().filter(|label| !label.is_empty()) {
+                                    let Some(slot) = self.kernel.id(label) else {
+                                        continue;
+                                    };
+                                    // Older writers omitted the coordinates of an
+                                    // undefined line. Only allow this if there is
+                                    // an element and the slot really is undefined.
+                                    if saved(label).is_none()
+                                        && elements.get(label.as_str()).is_none_or(|el| {
+                                            el.coords.is_some()
+                                                || self.kernel.value(slot).is_defined()
+                                        })
+                                    {
+                                        self.out.mismatched.push(Mismatch {
+                                            label: label.clone(),
+                                            saved: "missing tangent coordinates".into(),
+                                            computed: format!("{:?}", self.kernel.value(slot)),
+                                        });
+                                    }
+                                }
+                                let order = step
+                                    .labels
+                                    .first()
+                                    .and_then(|label| self.kernel.id(label))
+                                    .and_then(|id| {
+                                        Some((id, self.kernel.common_tangent_order(id, saved)?))
+                                    });
+                                if let Some((id, property)) = order {
+                                    // Reading a limited conic can move contacts off
+                                    // the arc. Check the original group and its
+                                    // dependents before replaying the read order.
+                                    let matches_file = self.kernel.check_common_tangent_places(
+                                        id,
+                                        |label, value| {
+                                            let Some(line) = saved(label) else {
+                                                // A slot omitted from the saved group
+                                                // cannot absorb another slot's contact.
+                                                return matches!(value, Value::Undefined);
+                                            };
+                                            match value {
+                                                Value::Line { a, b, c } => {
+                                                    geo_kernel::algo::line_is_defined(line)
+                                                        && same_line([a, b, c], line)
+                                                }
+                                                Value::Undefined => {
+                                                    !geo_kernel::algo::line_is_defined(line)
+                                                }
+                                                _ => false,
+                                            }
+                                        },
+                                    );
+                                    if !matches_file {
+                                        property
+                                            .apply(&mut self.kernel)
+                                            .map_err(ImportError::Internal)?;
+                                    }
+                                    self.contact_orders.push(property.to_string());
+                                }
+                            }
+                        }
                         Err(reason) => {
                             for label in &step.labels {
                                 self.skip(label, name, reason.clone());
@@ -2272,6 +2353,10 @@ impl Converter {
         let count = inputs.len();
         match name {
             "TriangleCurve" => index == 3,
+            // A free t in Slope(2 t) gets its local meaning only in Slope.
+            "Slope" if count == 1 => {
+                self.kernel.id("t").is_none() && expression_names(arg).contains(&"t")
+            }
             "BarChart" if count >= 6 => {
                 index == 3 || index == 2 && expression_names(arg).contains(&inputs[3].trim())
             }
@@ -2564,6 +2649,21 @@ impl Converter {
         self.apply_text_style(el, font_size);
         self.apply_text_rounding(el);
         self.apply_coefficient_simplification(el)?;
+        if el.kind == "list" {
+            let saved = el
+                .object_style
+                .preserved_attribute("list", "listType", "val");
+            if let Some(kind) = saved.and_then(Kind::from_list_type) {
+                let property = Property::ListType {
+                    label: el.label.clone(),
+                    kind,
+                };
+                property
+                    .apply(&mut self.kernel)
+                    .map_err(ImportError::Internal)?;
+                self.out.script.push(property.to_string());
+            }
+        }
         self.record_element(el, expression.as_deref());
         if let Some(checks) = deferred_checks {
             checks.push(SavedCheck {
@@ -2876,6 +2976,26 @@ impl Converter {
             && el.coords.as_ref().is_none_or(|c| has_nan(c));
         if let Some(exp) = expression.filter(|exp| !typed_undefined && !has_saved_literal(el, exp))
         {
+            // A direct copy has the source's type, even for a conic part
+            // (arc or sector) or a function saved without a new signature.
+            if let Some(source) = self.kernel.id(exp.trim()) {
+                let kind = self.kernel.kind(source);
+                if matches!(
+                    kind,
+                    Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector | Kind::FunctionNVar
+                ) && kind_agrees(&el.kind, kind)
+                    && is_label(exp.trim())
+                    && is_label(&el.label)
+                {
+                    let line = format!("{} = {}", el.label, exp.trim());
+                    return self.accept_expression(
+                        &el.label,
+                        &el.kind,
+                        Ok((line, Some(kind))),
+                        Some((el, exp)),
+                    );
+                }
+            }
             let result = expression_kind(&el.kind).and_then(|kind| {
                 let line = match self.typed_function_line(&el.label, kind, exp) {
                     Some(line) => line,
@@ -3630,38 +3750,16 @@ impl Converter {
                     return Err(format!("depends on the skipped object `{}`", quote(name)));
                 }
             }
-            let mut line = line;
-            let mut result = exec(&mut self.kernel, &line);
-            // The input bar disallows mismatched variables. XML can contain
-            // an older explicit variable after the command source was edited.
-            if result.is_err() && self.kernel.len() == before && saved_type == "function" {
-                if let Some((head, body)) = line.split_once('=') {
-                    if head.trim_end().ends_with(')')
-                        && (body.contains("Derivative(")
-                            || body.contains("If(")
-                            || body.contains("Sum("))
+            let (line, result) = match exec(&mut self.kernel, &line) {
+                Err(error) if self.kernel.len() == before && saved_type == "function" => {
+                    match geo_kernel::script::read_command_parameter(&mut self.kernel, label, &line)
                     {
-                        let mut parameters = vec![head.trim_end().to_owned()];
-                        if self.kernel.id("x").is_none()
-                            && !head.trim_end().ends_with("(x)")
-                            && geo_kernel::expr::expression_names(body).contains(&"x")
-                        {
-                            parameters.push(format!("{label}(x)"));
-                        }
-                        for parameter in parameters {
-                            let saved = format!("{parameter} = $commandParameter({})", body.trim());
-                            if let Ok(id) = exec(&mut self.kernel, &saved) {
-                                result = Ok(id);
-                                line = saved;
-                                break;
-                            }
-                            if self.kernel.len() != before {
-                                break;
-                            }
-                        }
+                        Some((id, saved)) => (saved, Ok(Some(id))),
+                        None => (line, Err(error)),
                     }
                 }
-            }
+                result => (line, result),
+            };
             let id = result.map_err(|error| {
                 for prefix in ["unknown object `", "unknown command `"] {
                     if let Some(name) = error.strip_prefix(prefix).and_then(|e| e.strip_suffix('`'))
@@ -4781,6 +4879,13 @@ fn cross_check(
                 }
                 _ => {}
             }
+        }
+    }
+    if let Value::Ray { a, b, c, .. } = value {
+        // Coincident endpoints leave a zero carrier, also in the file.
+        // This is an undefined ray even though its raw start is available.
+        if [a, b, c] == [0.0; 3] && el.coords.is_some() {
+            return (coords3(el) != Some([0.0; 3])).then(report).flatten();
         }
     }
     // A finite circle far out on a hyperbola can overflow just the

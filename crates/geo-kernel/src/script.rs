@@ -135,6 +135,7 @@ pub(crate) use analysis::is_analysis as is_function_analysis_command;
 pub mod equation;
 mod free_variables;
 pub mod image;
+mod named_operands;
 mod parametric;
 mod same_line;
 pub mod saved;
@@ -163,7 +164,8 @@ impl Drop for FileLabels {
 
 /// Runs one line. An assignment returns its first output and a bare label
 /// returns the existing object. Directives with no output return `Ok(None)`.
-/// Internal objects for inline arguments precede the outputs.
+/// Internal arguments and dependent endpoints can precede the first
+/// command output in construction order.
 pub fn exec(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
     // A standalone script can replace an object too. A redefinition with
     // readers rebuilds the document even when the pair is unrelated.
@@ -195,6 +197,44 @@ pub fn exec_in_journal(c: &mut Construction, raw: &str) -> Result<Option<Id>, St
     Ok(id)
 }
 
+/// The geometry reader already stops after 32 nested command inputs, and
+/// expression trees at MAX_DEPTH. Reject deeper command chains in one pass
+/// before trying to parse each of their suffixes as a separate argument.
+fn check_command_depth(line: &str) -> Result<(), String> {
+    let limit = crate::expr::parse::MAX_DEPTH as usize;
+    if line.len() < 3 * limit
+        || line.bytes().filter(|&b| b == b'(').take(limit + 1).count() <= limit
+    {
+        return Ok(());
+    }
+    let mut stack = Vec::new();
+    let mut calls = 0;
+    let mut start = None;
+    for (at, ch) in unquoted(line) {
+        if ch.is_ascii_alphabetic() {
+            start.get_or_insert(at);
+            continue;
+        }
+        let name = start.take().map(|from| &line[from..at]);
+        match ch {
+            '(' => {
+                let command = name.is_some_and(|s| {
+                    s.starts_with(|c: char| c.is_ascii_uppercase())
+                        && !crate::expr::names::is_builtin(s)
+                });
+                stack.push(command);
+                calls += usize::from(command);
+                if calls > limit {
+                    return Err("nested command inputs are too deep".into());
+                }
+            }
+            ')' => calls -= usize::from(stack.pop().unwrap_or(false)),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 fn exec_inner(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
     let _file_labels = FileLabels(FILE_LABELS.replace(c.file_labels() || FILE_LABELS.get()));
     if let Some(asset) = saved::load_image_asset(c, raw) {
@@ -210,6 +250,7 @@ fn exec_inner(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
     if line.is_empty() {
         return Ok(None);
     }
+    check_command_depth(line)?;
     let normalized = normalize_calls(c, line);
     let line = normalized.as_deref().unwrap_or(line);
     if let Some(id) = c.id(line) {
@@ -564,6 +605,43 @@ fn function_head(name: &str) -> Option<(&str, &str)> {
     is_variable(variable).then_some((f.trim_end(), variable))
 }
 
+/// Retry an XML function whose heading no longer agrees with a command
+/// in its body. The command must supply a variable or a function sum.
+/// Keep the journal form to give later rebuilds the same binding context.
+pub fn read_command_parameter(
+    c: &mut Construction,
+    label: &str,
+    line: &str,
+) -> Option<(Id, String)> {
+    use crate::expr::lex::{tokens, Tok};
+    let (head, body) = line.split_once('=')?;
+    let (name, variable) = function_head(head.trim())?;
+    if name != label || c.id(label).is_some() {
+        return None;
+    }
+    let tokens = tokens(body).ok()?;
+    if !tokens.iter().any(|token| {
+        matches!(&token.tok,Tok::Name{text,call:true}
+        if text.starts_with(|ch:char|ch.is_ascii_uppercase()) && c.id(text).is_none())
+    }) {
+        return None;
+    }
+    let extra_x = variable != "x"
+        && c.id("x").is_none()
+        && tokens
+            .iter()
+            .any(|token| matches!(&token.tok,Tok::Name{text,call:false} if text=="x"));
+    for formal in std::iter::once(variable).chain(extra_x.then_some("x")) {
+        let start = c.checkpoint();
+        let saved = format!("{label}({formal}) = $commandParameter({})", body.trim());
+        if let Ok(Some(id)) = exec(c, &saved) {
+            return Some((id, saved));
+        }
+        c.discard_since(start);
+    }
+    None
+}
+
 /// Whether the parser reads `name` as a label where a function definition
 /// names its variable (`Parser.functionExpressionnode`): not the spelling of
 /// a constant.
@@ -673,30 +751,8 @@ fn define_assignment_after_derivatives(
         if !of_y && (tools::is_call(c, rhs) || single_image::names_image(c, rhs)) {
             return define_after_label(c, f, rhs);
         }
-        // A function assigned from a calculus command that makes a function
-        // object is that object: `G(x) = NIntegral(...)`
-        // (`AlgebraProcessor.initType` wraps the command's result and
-        // `processFunction` copies it).
-        if !of_y
-            && split_call(rhs).is_some_and(|(command, _)| {
-                matches!(
-                    command,
-                    "NIntegral"
-                        | "Integral"
-                        | "Derivative"
-                        | "NDerivative"
-                        | "ParametricDerivative"
-                        | "Function"
-                )
-            })
-        {
-            let start = c.checkpoint();
-            match define_after_label(c, f, rhs) {
-                Ok(Some(id)) if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) => {
-                    return Ok(Some(id));
-                }
-                _ => c.discard_since(start),
-            }
+        if let Some(id) = function_command(c, f, rhs, &[variable]) {
+            return Ok(Some(id));
         }
         if let Some(result) = tools::define(c, f, rhs, |c, rhs| {
             define_assignment(c, name, rhs, colon, target)
@@ -740,6 +796,9 @@ fn define_assignment_after_derivatives(
             if distinct.len() != arguments.len() {
                 return Err("duplicate function parameter".into());
             }
+            if let Some(id) = function_command(c, label, rhs, &arguments) {
+                return Ok(Some(id));
+            }
             return define_body(c, rhs.trim(), &arguments, |c, rhs| {
                 crate::expr::define_system_function(c, label, rhs, &arguments)
             });
@@ -750,6 +809,112 @@ fn define_assignment_after_derivatives(
     }
     check_label(name)?;
     define_after_label(c, name, rhs.trim())
+}
+
+/// A complete command in a function definition keeps its own result
+/// class (`AlgebraProcessor.initType`). For example `f(x) = Length(l)`
+/// is a number but `f(x) = 1 + Length(l)` is a function. A call of a
+/// user function or a built-in remains an expression in the parameters.
+fn function_command(
+    c: &mut Construction,
+    label: &str,
+    rhs: &str,
+    variables: &[&str],
+) -> Option<Id> {
+    let rhs = rhs.trim();
+    let (command, args) = split_call(rhs)?;
+    let numeric_command = is_command_name(command);
+    if !numeric_command
+        && (!command.starts_with(|ch: char| ch.is_ascii_uppercase())
+            || crate::expr::names::is_builtin(command))
+    {
+        return None;
+    }
+    if c.id(command).is_some() || variables.contains(&command) {
+        return None;
+    }
+    if command == "Sum" {
+        if let Some(id) = free_variables::function_sum(c, label, rhs, variables) {
+            return Some(id);
+        }
+    }
+    // Resolve named objects before considering free parameters of a
+    // whole command. With a slider t, f(t) = Element(l, t) reads it.
+    let reads_formal = if matches!(command, "Sum" | "Product") {
+        crate::bound::Bound::of_saved_text(rhs, false)
+            .free_tokens()
+            .any(|name| variables.contains(&name) && c.id(name).is_none())
+    } else {
+        crate::expr::expression_names(rhs)
+            .into_iter()
+            .any(|name| variables.contains(&name) && c.id(name).is_none())
+    };
+    if reads_formal && numeric_command {
+        return None;
+    }
+    // A calculus command binds its integrands, not its bounds.
+    // Sequence likewise returns the list even when the loop variable
+    // has the spelling of a formal parameter.
+    let definite = is_integral(command) && args.len() >= 3;
+    let start = c.checkpoint();
+    let run = |c: &mut Construction| {
+        let bound = match variables {
+            [variable]
+                if reads_formal
+                    && *variable != "x"
+                    && (is_integral(command)
+                        || matches!(command, "Derivative" | "NDerivative")) =>
+            {
+                Some(calculus_operands(c, command, &args, variable)?)
+            }
+            _ => None,
+        };
+        let call = bound.as_ref().map_or(rhs, |(call, _)| call);
+        let id = define_after_label(c, label, call).ok()??;
+        let function = matches!(c.kind(id), Kind::Function | Kind::FunctionNVar);
+        if reads_formal && !definite && command != "Sequence" && !function {
+            return None;
+        }
+        if let Some((_, saved)) = bound {
+            c.remember_construction_source(id, if function { rhs } else { &saved });
+        }
+        Some(id)
+    };
+    let id = run(c);
+    if id.is_none() {
+        c.discard_since(start);
+    }
+    id
+}
+
+/// In `f(t) = Integral(t², 0, 1)` the anonymous function of t belongs
+/// to the integral. The numeric result loses its head when saved, so
+/// spell its free variable x in the command used to reopen the file.
+fn calculus_operands(
+    c: &mut Construction,
+    command: &str,
+    args: &[&str],
+    variable: &str,
+) -> Option<(String, String)> {
+    let count = if is_integral(command) && args.len() >= 4 {
+        2
+    } else {
+        1
+    };
+    let mut operands: Vec<_> = args.iter().map(|arg| arg.to_string()).collect();
+    let mut saved = operands.clone();
+    for (index, &arg) in args.iter().take(count).enumerate() {
+        if crate::expr::expression_names(arg).contains(&variable) {
+            let hidden = format!("\0arg{}", c.len());
+            crate::expr::define_function(c, &hidden, arg, variable).ok()?;
+            operands[index] = hidden;
+            saved[index] = rename_names(arg, &[variable], &["x".into()]).ok()?;
+        }
+    }
+    Some((
+        format!("{command}({})", operands.join(", ")),
+        format!("{command}({})", saved.join(", ")),
+    ))
 }
 
 /// A function of `variables`, or an equation without them. When the evaluator
@@ -798,6 +963,9 @@ fn free_t_function(c: &mut Construction, name: &str, rhs: &str) -> Option<Id> {
         return None;
     }
     let start = c.checkpoint();
+    if let Some(id) = free_variables::function_sum(c, name, rhs, &[]) {
+        return Some(id);
+    }
     match crate::expr::define_function(c, name, rhs, "t") {
         Ok(id) => Some(id),
         Err(_) => {
@@ -994,6 +1162,11 @@ pub(crate) fn define_after_label(
     let inline = inline_arguments(c, rhs);
     let rhs = inline.as_deref().unwrap_or(rhs);
     if let Some(result) = with_saved_arguments(c, rhs, |c, call| define_after_label(c, name, call))
+    {
+        return result;
+    }
+    if let Some(result) =
+        named_operands::define(c, rhs, |c, call| define_after_label(c, name, call))
     {
         return result;
     }
@@ -1722,8 +1895,8 @@ fn lower_calls(
     // A command has a function in the place of `x` (`Derivative(x^3) + 1`);
     // another variable has no meaning in it.
     let names_variable = |call: &str| {
-        crate::expr::expression_names(call)
-            .into_iter()
+        crate::bound::Bound::of_saved_text(call, false)
+            .free_tokens()
             .any(|name| !matches!(name, "x" | "y") && variables.contains(&name))
     };
     let in_text = joins_text(&tokens);
@@ -2247,11 +2420,68 @@ fn nested_error<T>(c: &mut Construction, failed: Result<T, String>, rhs: &str) -
 
 /// Keeps `rhs` as the source of every labelled object made since `from`.
 fn remember_outputs(c: &mut Construction, from: usize, rhs: &str) {
+    // Anonymous operands normally belong to a single saved command. A
+    // translated segment instead saves the two endpoint translations and
+    // a new segment, exactly as with a named offset.
+    if rhs.starts_with("Translate") {
+        let last = c.ids_from(from).last();
+        if let Some(images) = last.and_then(|id| translated_segment_sources(c, from, id, rhs)) {
+            for (id, source) in images {
+                c.remember_construction_source(id, &source);
+            }
+            return;
+        }
+    }
     for created in c.ids_from(from) {
         if !c.label(created).starts_with('\0') {
             c.remember_construction_source(created, rhs);
         }
     }
+}
+
+/// The three XML definitions of a translated segment. All three are
+/// independently deletable. A literal offset appears in both translations
+/// even when it contains a random draw (Desktop saves a second copy).
+pub fn translated_segment_sources(
+    c: &Construction,
+    from: usize,
+    segment: Id,
+    rhs: &str,
+) -> Option<[(Id, String); 3]> {
+    use crate::algo::vector::VectorDef;
+    let (a, b) = c.segment_endpoints(segment)?;
+    if a.index() < from
+        || b.index() < from
+        || [a, b].iter().any(|&id| c.label(id).starts_with('\0'))
+    {
+        return None;
+    }
+    let translation = |id| match c.def(id) {
+        Def::Vector(VectorDef::Translate {
+            kind: Kind::Point,
+            src,
+            by,
+        }) => Some((src, by)),
+        _ => None,
+    };
+    let (p, by) = translation(a)?;
+    let (q, other) = translation(b)?;
+    if by != other {
+        return None;
+    }
+    let offset = if c.label(by).starts_with('\0') {
+        let ("Translate", args) = split_call(rhs)? else {
+            return None;
+        };
+        *args.get(1)?
+    } else {
+        c.label(by)
+    };
+    Some([
+        (a, format!("Translate({}, {offset})", c.label(p))),
+        (b, format!("Translate({}, {offset})", c.label(q))),
+        (segment, format!("Segment({}, {})", c.label(a), c.label(b))),
+    ])
 }
 
 /// Runs the second chance of a definition that started when
@@ -4018,7 +4248,11 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
         for index in 0..if two { 2 } else { 1 } {
             if c.id(args[index]).is_none() {
                 let label = format!("\0arg{}", c.len());
-                if crate::expr::argument_function(c, args[index], &label).is_some() {
+                if crate::expr::argument_function(c, args[index], &label).is_some()
+                    || index == 0
+                        && is_integral(func)
+                        && crate::expr::constant_function(c, args[index], &label).is_some()
+                {
                     hoisted.push((index, label));
                 }
             }
@@ -4038,6 +4272,7 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
         ("Length", [f, _, _]) if is_kind(f, Kind::Function) || is_kind(f, Kind::Curve) => {
             &[(1, Kind::Number), (2, Kind::Number)]
         }
+        ("Vertex" | "Corner", [n]) if crate::expr::is_number_argument(c, n) => &[(0, Kind::Number)],
         ("Vertex" | "Corner", [s, _]) if is_kind(s, Kind::Segment) => &[(1, Kind::Number)],
         ("Vertex" | "Corner", [source, _])
             if [Kind::Image, Kind::Text, Kind::Boolean]
@@ -5112,6 +5347,19 @@ fn define_labelled(c: &mut Construction, slots: &[&str], rhs: &str) -> Result<Op
     let inline = inline_arguments(c, rhs);
     let rhs = inline.as_deref().unwrap_or(rhs);
     with_saved_arguments(c, rhs, |c, call| define_outputs(c, slots, call))
+        .or_else(|| {
+            named_operands::define(c, rhs, |c, call| {
+                let start = c.checkpoint();
+                match (define_outputs(c, slots, call), slots) {
+                    // a file lists the only output of a command too
+                    (Err(_), [name]) => {
+                        c.discard_since(start);
+                        define_after_label(c, name, call)
+                    }
+                    (result, _) => result,
+                }
+            })
+        })
         .unwrap_or_else(|| define_outputs(c, slots, rhs))
 }
 

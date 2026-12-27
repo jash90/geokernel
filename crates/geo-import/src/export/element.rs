@@ -824,6 +824,11 @@ impl<'a> Writer<'a> {
         }
         // `GeoList.getStyleXML` ends with it
         if object_kind == Kind::List {
+            if !matches!(c.value(id), Value::List { len: 1.. }) {
+                if let Some(name) = c.list_type(id).and_then(Kind::list_type_name) {
+                    self.xml.tag("listType", &[("val", name)])?;
+                }
+            }
             self.symbolic_mode(id)?;
         }
         // `GeoFunction.getStyleXML` always writes the flag, and the reader
@@ -867,6 +872,8 @@ impl<'a> Writer<'a> {
                 && (tag.name == "eigenvectors") == before_matrix
                 // the coordinate style of the construction is written by `coordinate_style`
                 && tag.name != "coordStyle"
+                // The live first element supersedes its saved class.
+                && (tag.name != "listType" || self.c.list_type(id).is_none())
                 // and the symbolic mode of a number, a list or an input box by `symbolic_mode`
                 && (tag.name != "symbolic"
                     || !matches!(class, "numeric" | "angle" | "list" | "textfield"))
@@ -1300,6 +1307,16 @@ impl<'a> Writer<'a> {
             | Value::UndefinedLine { a, b, c }
             | Value::Ray { a, b, c, .. } => {
                 self.xml.coords("coords", [a, b, c])?;
+            }
+            // An undefined labelled tangent resets its contact when read.
+            // A missing XML element, in contrast, leaves the initial line.
+            Value::Undefined
+                if matches!(
+                    c.def(id),
+                    Def::Lines(geo_kernel::algo::lines::LineDef::CommonTangent(_))
+                ) =>
+            {
+                self.xml.coords("coords", [f64::NAN; 3])?;
             }
             Value::Segment { x1, y1, x2, y2 } => {
                 self.xml

@@ -81,7 +81,7 @@ impl Format {
             | Node::If(..)
             | Node::List(..)
             | Node::Un(..)
-            | Node::Apply2(..)
+            | Node::Apply2(..) | Node::ApplyN(..)
             // an inverted function prints its value, never a lone `?`
             | Node::Inverse(_) => {
                 return Some(Printed::Other);
@@ -137,6 +137,9 @@ impl Format {
             Node::Num(value) => value,
             Node::MinusOne => -1.0,
             Node::Local(depth, _) if self.local.is_some_and(|(local, _)| local == depth) => {
+                if matches!(ctx.e.nodes[ctx.e.root as usize], Node::SystemFunction(..)) {
+                    return Some(None);
+                }
                 self.local?.1
             }
             Node::Obj(id) => match ctx.c.value(id) {
@@ -318,6 +321,12 @@ impl Format {
             {
                 self.value(ctx, i)?
             }
+            Node::Bin(Bin::Mul | Bin::Pow, a, b)
+                if matches!(ctx.node(b), Node::Bin(Bin::FoldCount, ..))
+                    && reads_function_variable(ctx, a)? =>
+            {
+                return self.function_fold(ctx, i, substitute, outer);
+            }
             Node::Bin(op, a, b) => return self.binary(ctx, op, a, b, substitute, outer),
             // `BETA_INCOMPLETE` and `BETA_INCOMPLETE_REGULARIZED`
             Node::BetaIncomplete {
@@ -376,10 +385,19 @@ impl Format {
             Node::Apply(id, a) => {
                 self.function(&Self::label(ctx.c.label(id), self.latex), &[term(a, 0)?])
             }
+            Node::ApplyN(id, first, n) => {
+                let arguments = (first..first + n)
+                    .map(|j| term(j, 0))
+                    .collect::<Option<Vec<_>>>()?;
+                self.function(&Self::label(ctx.c.label(id), self.latex), &arguments)
+            }
             Node::Apply2(id, a, b) => {
                 if self.xml && substitute {
                     if let Some(expanded) = super::expand::expanded_at(ctx.c, ctx.e, i) {
-                        if !matches!(expanded.nodes[expanded.root as usize], Node::Apply2(..)) {
+                        if !matches!(
+                            expanded.nodes[expanded.root as usize],
+                            Node::Apply2(..) | Node::ApplyN(..)
+                        ) {
                             if ctx.stop(expanded.nodes.len() as u64) {
                                 return None;
                             }
@@ -438,11 +456,11 @@ impl Format {
             {
                 self.number(self.local?.1)
             }
-            Node::Call(expr::CallOp::SumFold, first, 4)
+            Node::Call(expr::CallOp::SumFold | expr::CallOp::Fold, first, 4)
                 if matches!(ctx.node(first + 1), Node::Local(..))
                     && reads_function_variable(ctx, first)? =>
             {
-                return self.function_sum(ctx, first, substitute, outer);
+                return self.function_fold(ctx, i, substitute, outer);
             }
             Node::Call(op @ (expr::CallOp::SumFold | expr::CallOp::Fold), first, 4)
                 if !substitute && matches!(ctx.e.lits[i as usize], Lit::Variables(_)) =>
@@ -1391,7 +1409,9 @@ impl Format {
             }
             Bin::Add | Bin::Sub => {
                 let zero = |i| match ctx.node(i) {
-                    Node::Num(x) => x == 0.0,
+                    Node::Num(x) => {
+                        x == 0.0 && !matches!(ctx.e.lits[i as usize], Lit::DetachedParameter(_))
+                    }
                     Node::Obj(id) => ctx.c.value(id) == crate::Value::Number(0.0),
                     _ => false,
                 };
@@ -1559,47 +1579,67 @@ impl Format {
         Some(text.unwrap_or_else(|| "0".into()))
     }
 
-    /// `Sum(f, k, a, b)` of a function: the expression at `k = a, a + 1,
-    /// ..., b` added left to right (`plusString`).
-    fn function_sum<const M: bool>(
+    /// FunctionFold joins a copy evaluated at each index, even when
+    /// the summand is independent of that index (Sum(x, x, 1, 3)).
+    fn function_fold<const M: bool>(
         self,
         ctx: &Ctx<'_, M>,
-        first: u32,
+        i: u32,
         substitute: bool,
         outer: u8,
     ) -> Option<String> {
-        let (Node::Item(body), Node::Local(depth, _)) = (ctx.node(first), ctx.node(first + 1))
-        else {
-            return None;
+        let (body, local, from, to, product) = match ctx.node(i) {
+            Node::Call(op, first, 4) => {
+                let (Node::Item(body), Node::Local(depth, _)) =
+                    (ctx.node(first), ctx.node(first + 1))
+                else {
+                    return None;
+                };
+                (
+                    body,
+                    Some(depth),
+                    first + 2,
+                    first + 3,
+                    op == expr::CallOp::Fold,
+                )
+            }
+            Node::Bin(op, body, count) => {
+                let Node::Bin(Bin::FoldCount, from, to) = ctx.node(count) else {
+                    return None;
+                };
+                (body, None, from, to, op == Bin::Pow)
+            }
+            _ => return None,
         };
-        let (from, to) = (ctx.full_number(first + 2), ctx.full_number(first + 3));
-        if !from.is_finite() || !to.is_finite() || to < from {
-            return None;
-        }
-        let mut sum: Option<String> = None;
-        let mut k = from;
-        while k <= to + crate::tol::STANDARD_PRECISION {
+        let (from, to) = (ctx.full_number(from), ctx.full_number(to));
+        let level = if product { 50 } else { 40 };
+        let mut result = String::new();
+        for index in expr::eval::fold_values(from, to)? {
             if ctx.stop(1) {
                 return None;
             }
             let format = Self {
-                local: Some((depth, k)),
+                local: local.map(|depth| (depth, index)).or(self.local),
                 ..self
             };
-            let term = format.expression(ctx, body, substitute, 40)?;
-            sum = Some(match sum {
-                None => term,
-                Some(sum) => match term.strip_prefix('-') {
-                    Some(rest) => format!("{sum} - {rest}"),
-                    None => format!("{sum} + {term}"),
-                },
-            });
-            if sum.as_ref().is_some_and(|s| s.len() > MAX_TEXT_BYTES) {
+            let term = format.expression(ctx, body, substitute, level)?;
+            let mut rest = term.as_str();
+            if !result.is_empty() {
+                if product {
+                    result.push_str(if self.latex { r" \; " } else { " " });
+                } else if let Some(positive) = term.strip_prefix('-') {
+                    result.push_str(" - ");
+                    rest = positive;
+                } else {
+                    result.push_str(" + ");
+                }
+            }
+            if rest.is_empty() || result.len().saturating_add(rest.len()) > MAX_TEXT_BYTES {
                 return None;
             }
-            k += 1.0;
+            result.push_str(rest);
         }
-        self.finish(sum?, 40, outer)
+        self.finish(result, level, outer)
     }
 
     /// `multiplyString` in the XML template: the product in brackets of its
@@ -1860,6 +1900,7 @@ fn reads_function_variable<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bo
         }
         match ctx.node(i) {
             Node::Var => return Some(true),
+            Node::Local(depth, _) if system_parameter(ctx, depth).is_some() => return Some(true),
             Node::Num(_) if matches!(ctx.e.lits[i as usize], Lit::DetachedParameter(_)) => {
                 return Some(true)
             }
@@ -2027,7 +2068,7 @@ fn product_separator<const M: bool>(
     }
     if format.input_box {
         let call = match right_kind {
-            Node::Apply(..) | Node::Apply2(..) => true,
+            Node::Apply(..) | Node::Apply2(..) | Node::ApplyN(..) => true,
             Node::Un(op, _) => !matches!(
                 op,
                 Un::Factorial
@@ -2072,7 +2113,7 @@ fn polynomial_expression<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool
         Node::Bin(Bin::Div | Bin::Pow, a, b) => {
             polynomial_expression(ctx, a)? && constant_expression(ctx, b)?
         }
-        Node::Apply(..) | Node::Apply2(..) => false,
+        Node::Apply(..) | Node::Apply2(..) | Node::ApplyN(..) => false,
         Node::Bin(..) | Node::Un(..) | Node::If(..) => constant_expression(ctx, i)?,
         _ => true,
     })
@@ -2182,7 +2223,11 @@ fn is_function_op(op: Bin) -> bool {
 fn is_leaf(node: Node) -> bool {
     match node {
         Node::Bin(op, ..) => op.is_command() && !is_function_op(op) || op == Bin::FoldCount,
-        Node::Un(..) | Node::Apply(..) | Node::Apply2(..) | Node::BetaIncomplete { .. } => false,
+        Node::Un(..)
+        | Node::Apply(..)
+        | Node::Apply2(..)
+        | Node::ApplyN(..)
+        | Node::BetaIncomplete { .. } => false,
         Node::If(mode, ..) => matches!(
             mode,
             crate::expr::IfMode::Algo | crate::expr::IfMode::AlgoNext
@@ -2199,7 +2244,11 @@ fn follows_power(node: Node) -> bool {
     match node {
         Node::Un(op, _) => op != Un::Not,
         Node::Bin(op, ..) => is_function_op(op) || op == Bin::RootPow,
-        Node::Apply(..) | Node::Apply2(..) | Node::If(..) | Node::BetaIncomplete { .. } => true,
+        Node::Apply(..)
+        | Node::Apply2(..)
+        | Node::ApplyN(..)
+        | Node::If(..)
+        | Node::BetaIncomplete { .. } => true,
         _ => false,
     }
 }

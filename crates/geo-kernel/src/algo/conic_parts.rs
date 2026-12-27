@@ -534,7 +534,7 @@ pub(super) fn polar_homogeneous(d: &ConicData, (px, py, pz): (f64, f64, f64)) ->
 /// `GeoConicND.polarPoint`: solve the conic matrix against the line's
 /// coefficients. As in `GgbMat.inverseImmediate`, use partial pivoting
 /// and treat a pivot below the standard precision as singular.
-fn pole(d: &ConicData, (a, b, c): (f64, f64, f64)) -> Option<Value> {
+pub(super) fn pole(d: &ConicData, (a, b, c): (f64, f64, f64)) -> Option<Value> {
     let [xx, yy, constant, xy, x, y] = d.matrix;
     let mut rows = [[xx, xy, x, a], [xy, yy, y, b], [x, y, constant, c]];
     for col in 0..3 {

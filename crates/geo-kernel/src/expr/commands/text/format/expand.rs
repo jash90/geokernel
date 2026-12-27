@@ -7,8 +7,10 @@
 //! builds one when a function is printed.
 
 use crate::algo::calculus::CalculusDef;
-use crate::expr::{children, map_children, types, Bin, Entry, Lit, Node, Parsed, MAX_DEPTH};
-use crate::kernel::{Construction, Def, Id, Kind, Value};
+use crate::expr::{
+    children, evaluatable, map_children, types, Bin, Entry, Lit, Node, Parsed, MAX_DEPTH,
+};
+use crate::kernel::{Construction, Def, Id, Kind};
 
 /// The largest expanded tree that is printed; a larger one shows the
 /// definition instead. Nested calls double the tree at every level.
@@ -53,7 +55,7 @@ pub(super) fn calls_functions(c: &Construction, e: &Entry) -> bool {
         Node::Apply2(f, ..) => crate::expr::function_object_entry(c, f).is_some(),
         Node::Apply(f, _) => {
             is_secret(c, f)
-                || c.kind(f) == Kind::Line
+                || evaluatable::is_evaluatable(c.kind(f))
                 || is_freehand(c, f)
                 || is_data(c, f)
                 || crate::expr::function_object_entry(c, f).is_some()
@@ -174,13 +176,15 @@ impl Copier<'_> {
             };
             return match callee {
                 Some(callee) => self.copy(callee, callee.root, inner, depth + 1),
-                None => match self.c.value(f) {
-                    Value::Line { a, b, c } if b != 0.0 => {
-                        if let Some(entry) = crate::expr::equation::line_function_entry(self.c, f) {
-                            self.copy(entry, entry.root, inner, depth + 1)
-                        } else {
-                            self.line(a, b, c, argument, depth != 0)
-                        }
+                None => match (evaluatable::typed_body(self.c, f), self.c.raw_carrier(f)) {
+                    (Some(body), _) => self.copy(body, body.root, inner, depth + 1),
+                    (None, Some((a, b, c))) if b != 0.0 => self.line(a, b, c, argument, depth != 0),
+                    (None, None) if self.c.kind(f) == Kind::Conic => {
+                        Some(evaluatable::tree(self.c, f, argument, |node| {
+                            self.nodes.push(node);
+                            self.lits.push(Lit::default());
+                            self.nodes.len() as u32 - 1
+                        }))
                     }
                     _ => self.push(Node::Apply(f, argument), lit()),
                 },
@@ -191,6 +195,7 @@ impl Copier<'_> {
             Node::List(first, len)
             | Node::CellRange(first, len, _)
             | Node::TextCmd(_, first, len)
+            | Node::ApplyN(_, first, len)
             | Node::Call(_, first, len) => Some((first, len)),
             _ => None,
         };
@@ -201,6 +206,7 @@ impl Copier<'_> {
                     Node::List(..) => Node::List(start, len),
                     Node::CellRange(_, _, template) => Node::CellRange(start, len, template),
                     Node::TextCmd(op, _, _) => Node::TextCmd(op, start, len),
+                    Node::ApplyN(id, _, _) => Node::ApplyN(id, start, len),
                     Node::Call(op, _, _) => Node::Call(op, start, len),
                     _ => unreachable!("matched above"),
                 },

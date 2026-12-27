@@ -169,7 +169,10 @@ mod tests {
             (r#"$cell("=A1 + 1")"#, "A1 + 1"),
             ("$checkBox(true)", "(1, 2)"),
             ("$clip(Union(a, b), 1, 8, 8)", "Union(a, b)"),
-            ("$commandParameter(g(x) + Derivative(g))", "g(x) + Derivative(g)"),
+            (
+                "$commandParameter(g(x) + Derivative(g))",
+                "g(x) + Derivative(g)",
+            ),
             ("$frozenArc(0)", "(1, 2)"),
             ("$frozenLocus(0)", "(1, 2)"),
             ("$functionInterval(f, 1, 2)", "Function(f, 1, 2)"),

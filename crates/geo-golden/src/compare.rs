@@ -442,8 +442,8 @@ pub fn compare_construction_object(
 /// Compares results whose data are held outside the fixed-size value.
 pub(crate) fn compare_extra(c: &Construction, id: Id, expected: &Expected) -> Result<Sign, String> {
     let kind = c.kind(id);
-    // the harness records a function of `x` and `y` that is not a named
-    // multivariate one as a function sampled at `y = 0`
+    // For functions outside the explicitly named multivariate set, the
+    // harness calls evaluate(x, 0), preserving later FunctionVariables.
     // (`Session.schemaType`, `Session.sampleFunction`)
     if kind == Kind::FunctionNVar && expected.kind == Kind::Function {
         let value = match c.value(id) {
@@ -455,7 +455,7 @@ pub(crate) fn compare_extra(c: &Construction, id: Id, expected: &Expected) -> Re
             Kind::Function,
             &value,
             &[],
-            Some(&|x| c.function_value_xy(id, x, 0.0)),
+            Some(&|x| c.function_slice_value_xy(id, x, 0.0)),
         );
     }
     if expected.kind != kind || expected.data.is_none() || !c.value(id).is_defined() {
