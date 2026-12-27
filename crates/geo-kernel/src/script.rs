@@ -329,11 +329,6 @@ fn exec_inner(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
             define_assignment(c, &name, rhs, true, Some(id))
         });
     }
-    if !colon && name == "X" && !FILE_LABELS.get() {
-        if let Some(result) = crate::expr::equation::parametric_line(c, None, rhs) {
-            return result.map(Some);
-        }
-    }
     if !colon && (is_constant_word(name) || crate::expr::equation::is_range_side(name)) {
         // Constant words and integer ranges are not labels: the line is an
         // equation, labelled `eq1`, `eq2`, ... (`LabelManager`)
@@ -675,6 +670,17 @@ fn define_assignment(
     colon: bool,
     target: Option<Id>,
 ) -> Result<Option<Id>, String> {
+    // ParametricProcessor treats a free X as equation notation. With
+    // an existing X the input bar replaces that object instead. Run
+    // inside redefine so self references and failed edits roll back.
+    // A file can contain a literal point X. Once its last definition
+    // has been read the journal retains the file's labels, but new
+    // assignments must use input-bar semantics again.
+    if !colon && name == "X" && !c.file_slots() {
+        if let Some(result) = crate::expr::equation::parametric_line(c, target.map(|_| name), rhs) {
+            return result.map(Some);
+        }
+    }
     let start = c.checkpoint();
     let made = crate::expr::derivative_helpers(c, rhs)?;
     let result = define_assignment_after_derivatives(c, name, rhs, colon, target);
