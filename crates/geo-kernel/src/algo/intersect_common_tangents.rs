@@ -194,6 +194,12 @@ impl SavedContact {
 }
 
 impl CommonTangentState {
+    pub(crate) fn same_history(&self, other: &Self) -> bool {
+        self.first == other.first
+            && self.visible == other.visible
+            && self.intersection.same_history(&other.intersection)
+    }
+
     pub(crate) fn save(&self, line: Value) -> SavedContact {
         SavedContact {
             line,

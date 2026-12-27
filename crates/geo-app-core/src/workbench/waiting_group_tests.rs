@@ -42,6 +42,45 @@ pub(super) fn assert_defined(wb: &Workbench, names: &[&str]) {
 }
 
 #[test]
+fn an_undo_keeps_the_same_inner_line_at_the_next_exact_tangency_on_replay() {
+    // At x = 8 all four lines are distinct. The next update exposes
+    // a difference in the helper's state even when all four agree.
+    for (r, s) in [(1.5, 2.0), (2.0, 1.5), (1.0, 2.0), (2.0, 1.0)] {
+        for (start, middle) in [(3, 2), (2, 1), (1, 2)] {
+            let script =
+                format!("A = (0, 0)\nB = ({start}, 0)\nc = Circle(A, {r})\nd = Circle(B, {s})");
+            for mut live in documents(&script) {
+                live.run_line("t = Tangent(c, d)").unwrap();
+                place(&mut live, "B", f64::from(middle), 0.0);
+                live.run_line("N = (1, 0)").unwrap();
+                assert!(live.undo());
+                place(&mut live, "B", 8.0, 0.0);
+                let journal = live.log.to_script();
+                let mut replayed = Workbench::from_script(&journal).unwrap();
+                let lines = |wb: &Workbench| {
+                    let c = wb.construction();
+                    c.ids()
+                        .filter(|&id| c.kind(id) == geo_kernel::Kind::Line)
+                        .map(|id| (c.label(id).to_owned(), c.value(id)))
+                        .collect::<std::collections::BTreeMap<_, _>>()
+                };
+                for x in [8.0, r + s, 6.0] {
+                    if x != 8.0 {
+                        place(&mut live, "B", x, 0.0);
+                        place(&mut replayed, "B", x, 0.0);
+                    }
+                    assert_eq!(
+                        lines(&live),
+                        lines(&replayed),
+                        "B = {x} after {start}, {middle}\n{journal}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn common_tangents_of_crossing_circles_are_saved_and_get_the_other_two_later() {
     for mut wb in documents(CROSSING) {
         assert_eq!(slots(&wb, "t_{1}"), ["t_{1}", "t_{2}", "", ""]);

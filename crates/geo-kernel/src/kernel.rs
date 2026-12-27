@@ -7092,9 +7092,9 @@ impl Construction {
             if let Def::Lines(LineDef::CommonTangent(d)) = self.def(output) {
                 let slot = self.common_tangent_slot(output.0).expect("common tangent");
                 let previous = &mut self.common_tangents[slot].1;
-                // The slot assignment can change while the sorted lines
-                // coincide. A later move must replay that change as well.
-                different_order |= previous.save(Value::Undefined) != state.save(Value::Undefined);
+                // A reload can reset the helper's solver history even
+                // while every visible line and slot remains unchanged.
+                different_order |= !previous.same_history(&state);
                 *previous = state.clone();
                 let value = values[usize::from(d.which)];
                 if !self.values[output.0].identical(&value) {

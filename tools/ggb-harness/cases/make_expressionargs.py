@@ -595,4 +595,16 @@ for shapes in (["O = (0, 0)", "A = (1, 0)", "B = (0, 1)", "k = CircularArc(O, A,
                    [{"action": "reload_ggb"}, {"action": "reload_ggb"}, mv("D", 5, -2)])
         cases.cases[-1]["track_live_labels"] = True
 
+# Reloading the contacts at undo can affect which of two inner
+# lines disappears at the next exact tangency. Exercise both orders.
+for radii in [("1.5", "2"), ("2", "1.5"), ("1", "2"), ("2", "1")]:
+    touch = float(radii[0]) + float(radii[1])
+    for start, middle in [(3, 2), (2, 1), (1, 2)]:
+        cases.case("contactundo", ["A = (0, 0)", f"B = ({start}, 0)", f"c = Circle(A, {radii[0]})",
+                                   f"d = Circle(B, {radii[1]})"],
+                   [{"action": "run", "line": "t = Tangent(c, d)"}, mv("B", middle, 0),
+                    {"action": "run", "line": "N = (1, 0)"}, {"action": "undo"},
+                    mv("B", 8, 0), mv("B", touch, 0), mv("B", 6, 0)])
+        cases.cases[-1]["track_live_labels"] = True
+
 cases.write()
