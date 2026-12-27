@@ -875,6 +875,10 @@ pub(crate) fn convert_tool(
                 .is_none_or(|id| !verified.contains(&id) || suspects.binary_search(&id).is_err())
         });
     }
+    // XML restores the common tangent order after the last label in
+    // the file is known. A newly visible slot must not take the name
+    // of an object that follows the Tangent command.
+    c.out.script.extend(c.contact_orders);
     let mut out = c.out;
     out.settings = doc.settings;
     out.cas_rows = doc.cas_rows;
@@ -1171,6 +1175,7 @@ struct SavedCheck<'a> {
 #[derive(Default)]
 struct Converter {
     out: Imported,
+    contact_orders: Vec<String>,
     /// The scratch construction every accepted line was run on.
     kernel: Construction,
     /// The inputs when the construction is that of a custom tool.
@@ -1466,7 +1471,75 @@ impl Converter {
                         continue;
                     }
                     match self.run(&step.line, &step.labels)? {
-                        Ok(()) => self.out.script.push(step.line),
+                        Ok(()) => {
+                            self.out.script.push(step.line);
+                            // A short output list assigns the defined lines by
+                            // position. Only a full list carries the slot order.
+                            if name == "Tangent" && outputs.len() == 4 {
+                                let saved = |label: &str| {
+                                    outputs.iter().find(|&output| output == label)?;
+                                    raw_coords3(elements.get(label)?)
+                                };
+                                for label in outputs.iter().filter(|label| !label.is_empty()) {
+                                    let Some(slot) = self.kernel.id(label) else {
+                                        continue;
+                                    };
+                                    // Older writers omitted the coordinates of an
+                                    // undefined line. Only allow this if there is
+                                    // an element and the slot really is undefined.
+                                    if saved(label).is_none()
+                                        && elements.get(label.as_str()).is_none_or(|el| {
+                                            el.coords.is_some()
+                                                || self.kernel.value(slot).is_defined()
+                                        })
+                                    {
+                                        self.out.mismatched.push(Mismatch {
+                                            label: label.clone(),
+                                            saved: "missing tangent coordinates".into(),
+                                            computed: format!("{:?}", self.kernel.value(slot)),
+                                        });
+                                    }
+                                }
+                                let order = step
+                                    .labels
+                                    .first()
+                                    .and_then(|label| self.kernel.id(label))
+                                    .and_then(|id| {
+                                        Some((id, self.kernel.common_tangent_order(id, saved)?))
+                                    });
+                                if let Some((id, property)) = order {
+                                    // Reading a limited conic can move contacts off
+                                    // the arc. Check the original group and its
+                                    // dependents before replaying the read order.
+                                    let matches_file = self.kernel.check_common_tangent_places(
+                                        id,
+                                        |label, value| {
+                                            let Some(line) = saved(label) else {
+                                                // A slot omitted from the saved group
+                                                // cannot absorb another slot's contact.
+                                                return matches!(value, Value::Undefined);
+                                            };
+                                            match value {
+                                                Value::Line { a, b, c } => {
+                                                    geo_kernel::algo::line_is_defined(line)
+                                                        && same_line([a, b, c], line)
+                                                }
+                                                Value::Undefined => {
+                                                    !geo_kernel::algo::line_is_defined(line)
+                                                }
+                                                _ => false,
+                                            }
+                                        },
+                                    );
+                                    if !matches_file {
+                                        property
+                                            .apply(&mut self.kernel)
+                                            .map_err(ImportError::Internal)?;
+                                    }
+                                    self.contact_orders.push(property.to_string());
+                                }
+                            }
+                        }
                         Err(reason) => {
                             for label in &step.labels {
                                 self.skip(label, name, reason.clone());

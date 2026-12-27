@@ -677,6 +677,10 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
             label: name(label),
             angle: *angle,
         },
+        Property::CommonTangents { label, lines } => Property::CommonTangents {
+            label: name(label),
+            lines: lines.clone(),
+        },
         Property::FirstTangent { label, line } => Property::FirstTangent {
             label: name(label),
             line: *line,
@@ -1264,6 +1268,9 @@ impl Log {
 
     pub(crate) fn record_saved_property(&mut self, property: Property) {
         let replace = match (&property, self.ops.last()) {
+            (Property::CommonTangents { label, .. }, Some(Op::SavedProperty(previous))) => {
+                matches!(previous.as_ref(), Property::CommonTangents { label: old, .. } if old == label)
+            }
             (Property::Appearance { label, .. }, Some(Op::SavedProperty(previous))) => {
                 matches!(previous.as_ref(), Property::Appearance { label: old, .. } if old == label)
             }
@@ -3909,7 +3916,8 @@ impl Log {
             }
             Directive::SavedProperty(property) => {
                 property.apply(c)?;
-                // The construction keeps the order of its tangents itself.
+                // A pair keeps its current order itself. For common tangents
+                // the saved lines can differ from the lines after the read.
                 if !matches!(property, Property::FirstTangent { .. }) {
                     self.record_saved_property(property);
                 }

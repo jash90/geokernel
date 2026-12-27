@@ -288,6 +288,7 @@ fn move_property(
         | Property::TextRounding { label, .. }
         | Property::ClosestCircleAngle { label, .. }
         | Property::FirstTangent { label, .. }
+        | Property::CommonTangents { label, .. }
         | Property::OutlyingIntersections { label, .. }
         | Property::ArbitraryConstant { label, .. }
         | Property::RegularVertex { label, .. }

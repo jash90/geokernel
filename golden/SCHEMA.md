@@ -7,8 +7,10 @@ sequence of moves. The Rust tests replay the same script and moves on
 Golden values come only from running GeoGebra through `tools/ggb-harness`.
 They are never written by hand and never produced by `geo-kernel` itself.
 GeoGebra runs with its *continuity* setting off, which is the default of a
-new construction: every snapshot depends only on the current positions, not
-on the path the points took to get there.
+new construction. Some algorithms still carry state between steps. For
+example, common tangents remember the order of the points of contact.
+On XML reload or undo a formerly hidden line can get the next free line
+name. Record the full sequence and all live labels for such cases.
 The file `crates/geo-golden/tests/fixtures/format-sample.json` is a
 hand-written sample of the format. It is not golden data.
 
