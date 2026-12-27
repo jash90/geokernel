@@ -1566,6 +1566,21 @@ case("chart-pixels", [
     part("stick", 2, bar_color=[0, 0, 255]), part("step", 2, bar_color=[0, 0, 255]),
 ])
 
+# DrawBarGraph draws the right endpoints last, including at a tie.
+# A graph with one row has no segment to make its drawable visible.
+case("chart-pixels", [
+    "left = StepGraph({-5, -3, -1}, {4, 4, 3}, false, -2)",
+    "right = StepGraph({1, 3, 5}, {4, 4, 3}, false, 2)",
+    "one = StepGraph({(-4, 1)}, false, -1)",
+    "joined = StepGraph({(-2, 1)}, true, -2)",
+    "solo = StickGraph({(2, 1)})",
+    "same = StepGraph({(0, -2), (2, -2), (2, -4)}, true, -2)",
+    "end = StepGraph({(-5, -4), (-3, -3), (-1, -2)}, true, 1)",
+], [
+    outline(label, line=[0, 14])
+    for label in ["left", "right", "one", "joined", "solo", "same", "end"]
+])
+
 # Apply Template: the first file has changed default styles, and every other
 # case applies it to objects, all of them or the selected ones.
 def default_style(kind, **style):

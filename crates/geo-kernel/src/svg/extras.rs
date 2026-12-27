@@ -132,6 +132,12 @@ pub(super) fn chart(
             }
         }
     } else {
+        let list_radius = c
+            .appearance(id)
+            .point_size
+            .unwrap_or_else(|| crate::kernel::appearance::default_point_size(c, id))
+            .clamp(1, 9);
+        let r = chart.point_radius(style.line_thickness, f64::from(list_radius));
         for mark in chart.render_marks(scale, scale) {
             match mark {
                 ChartMark::Bar {
@@ -166,12 +172,15 @@ pub(super) fn chart(
                 ChartMark::Segment([a, b]) => line(out, screen(a), screen(b)),
                 ChartMark::Point { at, open } => {
                     let (x, y) = screen(at);
-                    let fill = if open { "none" } else { "#2e7d32" };
-                    let r = chart.dot_stack.as_ref().map_or(4.0, |stack| stack.radius());
+                    let (fill, stroke, width) = if open {
+                        ("none", "#2e7d32", r * 0.5)
+                    } else {
+                        ("#2e7d32", "#000000", 1.0)
+                    };
                     if x.is_finite() && y.is_finite() {
                         let _ = writeln!(
                             out,
-                            r#"<circle cx="{x:.2}" cy="{y:.2}" r="{r}" fill="{fill}"/>"#
+                            r#"<circle cx="{x:.2}" cy="{y:.2}" r="{r}" fill="{fill}" stroke="{stroke}" stroke-width="{width}"/>"#
                         );
                     }
                 }

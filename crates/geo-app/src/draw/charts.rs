@@ -357,12 +357,7 @@ impl<'a> Frame<'a> {
         };
         let key = Key {
             pattern_origin,
-            point: match (&chart.dot_stack, chart.parts()) {
-                (Some(stack), _) => stack.radius() as f32,
-                (None, 0) => style.point,
-                // `DrawBarGraph.update`
-                _ => (2 + (line_thickness + 1) / 3) as f32,
-            },
+            point: chart.point_radius(line_thickness, f64::from(style.point)) as f32,
             revision: chart.revision(),
             scale: [self.view.xscale(), self.view.yscale()],
             color,
@@ -615,13 +610,9 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
             tess.tessellate_shape(shape, mesh);
         }
     };
-    // `DrawBarGraph.draw` paints the points when all paths are drawn.
-    let (points, paths): (Vec<_>, Vec<_>) = marks
-        .iter()
-        .enumerate()
-        .partition(|(_, mark)| matches!(mark, ChartMark::Point { .. }));
+    // ChartData puts endpoints after every path, including later rows.
     let mut dots = Mesh::default();
-    for (index, &mark) in paths.into_iter().chain(points) {
+    for (index, &mark) in marks.iter().enumerate() {
         let part = chart.part_of(index);
         let look = match mark {
             ChartMark::Point { .. } => None,

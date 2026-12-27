@@ -406,7 +406,7 @@ pub struct ChartData {
     pub(crate) dot_views: Option<[bool; 2]>,
     pub pie: Option<Pie>,
     parts: usize,
-    /// The marks each part of a bar, stick or step graph makes.
+    /// Path marks per row. Point marks follow all paths and have no part.
     part_marks: usize,
 }
 
@@ -489,6 +489,16 @@ impl ChartData {
         use std::sync::atomic::{AtomicU64, Ordering};
         static NEXT: AtomicU64 = AtomicU64::new(1);
         self.revision = NEXT.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// DrawBarGraph sizes stick and step endpoints from the line width.
+    /// The point size of other lists is independent of the outline.
+    pub fn point_radius(&self, line_thickness: i32, list_radius: f64) -> f64 {
+        match (&self.dot_stack, self.parts()) {
+            (Some(stack), _) => stack.radius(),
+            (None, 0) => list_radius,
+            _ => f64::from(2 + (line_thickness.saturating_add(1)) / 3),
+        }
     }
 
     pub fn render_marks(&self, xscale: f64, yscale: f64) -> impl Iterator<Item = ChartMark> + '_ {
@@ -856,41 +866,40 @@ impl Inputs<'_> {
         let mut marks = Vec::new();
         let part_marks;
         if command == Command::Stick {
-            part_marks = 2;
+            part_marks = 1;
             for &(x, y) in &rows {
                 marks.push(ChartMark::Segment([
                     if flag { (0.0, y) } else { (x, 0.0) },
                     (x, y),
                 ]));
-                marks.push(ChartMark::Point {
-                    at: (x, y),
-                    open: false,
-                });
             }
+            marks.extend(
+                rows.into_iter()
+                    .map(|at| ChartMark::Point { at, open: false }),
+            );
         } else {
             let style = style.get(1).and_then(|&id| self.number(id)).unwrap_or(0.0) as i32;
-            let right_points = matches!(style, -2 | 1 | 2);
-            part_marks = 1 + usize::from(flag) + usize::from(right_points);
+            part_marks = 1 + usize::from(flag);
             for window in rows.windows(2) {
                 let [(x, y), (next_x, next_y)] = [window[0], window[1]];
                 marks.push(ChartMark::Segment([(x, y), (next_x, y)]));
                 if flag {
                     marks.push(ChartMark::Segment([(next_x, y), (next_x, next_y)]));
                 }
-                if right_points {
-                    marks.push(ChartMark::Point {
-                        at: (next_x, y),
-                        open: style == -2,
-                    });
-                }
             }
-            if matches!(style, -2 | -1 | 2) {
-                for at in rows {
-                    marks.push(ChartMark::Point {
-                        at,
-                        open: style == 2,
-                    });
-                }
+            // DrawBarGraph.draw needs at least one path to be visible.
+            // At a tie the right endpoint is painted over the left one.
+            if rows.len() > 1 && matches!(style, -2 | -1 | 2) {
+                marks.extend(rows.iter().copied().map(|at| ChartMark::Point {
+                    at,
+                    open: style == 2,
+                }));
+            }
+            if matches!(style, -2 | 1 | 2) {
+                marks.extend(rows.windows(2).map(|w| ChartMark::Point {
+                    at: (w[1].0, w[0].1),
+                    open: style == -2,
+                }));
             }
         }
         let mut data = ChartData::number(if points { value } else { value.abs() }, marks)?;
