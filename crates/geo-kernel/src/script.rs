@@ -605,6 +605,43 @@ fn function_head(name: &str) -> Option<(&str, &str)> {
     is_variable(variable).then_some((f.trim_end(), variable))
 }
 
+/// Retry an XML function whose heading no longer agrees with a command
+/// in its body. The command must supply a variable or a function sum.
+/// Keep the journal form to give later rebuilds the same binding context.
+pub fn read_command_parameter(
+    c: &mut Construction,
+    label: &str,
+    line: &str,
+) -> Option<(Id, String)> {
+    use crate::expr::lex::{tokens, Tok};
+    let (head, body) = line.split_once('=')?;
+    let (name, variable) = function_head(head.trim())?;
+    if name != label || c.id(label).is_some() {
+        return None;
+    }
+    let tokens = tokens(body).ok()?;
+    if !tokens.iter().any(|token| {
+        matches!(&token.tok,Tok::Name{text,call:true}
+        if text.starts_with(|ch:char|ch.is_ascii_uppercase()) && c.id(text).is_none())
+    }) {
+        return None;
+    }
+    let extra_x = variable != "x"
+        && c.id("x").is_none()
+        && tokens
+            .iter()
+            .any(|token| matches!(&token.tok,Tok::Name{text,call:false} if text=="x"));
+    for formal in std::iter::once(variable).chain(extra_x.then_some("x")) {
+        let start = c.checkpoint();
+        let saved = format!("{label}({formal}) = $commandParameter({})", body.trim());
+        if let Ok(Some(id)) = exec(c, &saved) {
+            return Some((id, saved));
+        }
+        c.discard_since(start);
+    }
+    None
+}
+
 /// Whether the parser reads `name` as a label where a function definition
 /// names its variable (`Parser.functionExpressionnode`): not the spelling of
 /// a constant.
@@ -705,6 +742,18 @@ fn define_assignment_after_derivatives(
             return Err(format!("`{f}` is not a valid object name"));
         }
         check_label(f)?;
+        if let Some(("$commandParameter", args)) = split_call(rhs) {
+            let [body] = args.as_slice() else {
+                return Err("invalid saved function".into());
+            };
+            let id = define_body(c, body, &[variable], |c, lowered| {
+                crate::expr::saved_command_function(c, f, lowered, variable)
+            })?;
+            if let Some(id) = id {
+                c.remember_construction_source(id, body);
+            }
+            return Ok(id);
+        }
         if !of_y && (tools::is_call(c, rhs) || single_image::names_image(c, rhs)) {
             return define_after_label(c, f, rhs);
         }
@@ -790,11 +839,22 @@ fn function_command(
     if c.id(command).is_some() || variables.contains(&command) {
         return None;
     }
+    if command == "Sum" {
+        if let Some(id) = free_variables::function_sum(c, label, rhs, variables) {
+            return Some(id);
+        }
+    }
     // Resolve named objects before considering free parameters of a
     // whole command. With a slider t, f(t) = Element(l, t) reads it.
-    let reads_formal = crate::expr::expression_names(rhs)
-        .into_iter()
-        .any(|name| variables.contains(&name) && c.id(name).is_none());
+    let reads_formal = if matches!(command, "Sum" | "Product") {
+        crate::bound::Bound::of_saved_text(rhs, false)
+            .free_tokens()
+            .any(|name| variables.contains(&name) && c.id(name).is_none())
+    } else {
+        crate::expr::expression_names(rhs)
+            .into_iter()
+            .any(|name| variables.contains(&name) && c.id(name).is_none())
+    };
     if reads_formal && numeric_command {
         return None;
     }
@@ -916,6 +976,9 @@ fn free_t_function(c: &mut Construction, name: &str, rhs: &str) -> Option<Id> {
         return None;
     }
     let start = c.checkpoint();
+    if let Some(id) = free_variables::function_sum(c, name, rhs, &[]) {
+        return Some(id);
+    }
     match crate::expr::define_function(c, name, rhs, "t") {
         Ok(id) => Some(id),
         Err(_) => {
@@ -2006,8 +2069,8 @@ fn lower_calls(
     // A command has a function in the place of `x` (`Derivative(x^3) + 1`);
     // another variable has no meaning in it.
     let names_variable = |call: &str| {
-        crate::expr::expression_names(call)
-            .into_iter()
+        crate::bound::Bound::of_saved_text(call, false)
+            .free_tokens()
             .any(|name| !matches!(name, "x" | "y") && variables.contains(&name))
     };
     let in_text = joins_text(&tokens);

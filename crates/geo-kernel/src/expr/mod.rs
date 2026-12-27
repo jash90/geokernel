@@ -291,7 +291,11 @@ pub use list::{
 };
 pub(crate) mod math;
 pub(crate) mod names;
+mod parameters;
 pub(crate) mod parse;
+use parameters::function_with_variable;
+pub(crate) use parameters::{rebinds_on_read, reset_command_variable, saved_command_function};
+pub use parameters::{saved_function_expression, saved_function_replay};
 pub(crate) mod special;
 pub(crate) mod symbolic;
 mod zeta;
@@ -415,6 +419,9 @@ pub(crate) enum Node {
     /// A function object applied to an argument.
     Apply(Id, u32),
     Apply2(Id, u32, u32),
+    /// A named function with three or more arguments. As with Call,
+    /// its argument roots are a contiguous run of Item nodes.
+    ApplyN(Id, u32, u32),
     Side(Id, bool),
     /// The symbolic inverse of a function expression in `x`.
     Inverse(u32),
@@ -1017,6 +1024,14 @@ pub(crate) enum Lit {
     /// The names of the local variables of a command, on its node: they are
     /// printed, while the tree knows a variable by its place alone.
     Variables(std::sync::Arc<str>),
+    /// A named function used as an operand, as opposed to an explicit
+    /// application at the heading's variable.
+    FunctionOperand,
+    /// A free variable inside a sum, resolved after the call is typed.
+    FoldParameter(&'static str),
+    /// A FunctionVariable retained by the XML reader after a command
+    /// provided a different parameter. The old symbol has value zero.
+    DetachedParameter(std::sync::Arc<str>),
     /// The left factor of the linear expression built by GeoLine.
     LineSlope {
         keep_zero: bool,
@@ -1111,8 +1126,24 @@ type NestedTransforms = std::collections::BTreeMap<u32, TransformOutput>;
 #[derive(Clone, Debug, PartialEq)]
 enum Variable {
     Named(Box<str>),
+    /// A nested command supplies its current parameter at creation and again
+    /// on a file read. Updates in between preserve the original spelling.
+    Command {
+        node: u32,
+        name: Box<str>,
+    },
     /// The one of the first function the tree reads.
     Read,
+}
+
+/// A full call sets all FunctionVariables. Desktop's two-coordinate
+/// evaluate(x, y) sets only the first two. Remember the remaining values
+/// on the reader so temporary evaluations and rollback cannot mutate an
+/// unrelated function.
+#[derive(Default)]
+struct FunctionCalls {
+    revision: u64,
+    tails: std::collections::BTreeMap<Id, Box<[f64]>>,
 }
 
 #[derive(Clone)]
@@ -1137,6 +1168,7 @@ pub(crate) struct Entry {
     /// Whether a function's tree requires checking its branches or transforms
     /// to decide whether it is defined (see [`inputs_defined`]).
     checks_branches: bool,
+    expands_body: bool,
     /// Whether the expression contains a separate AlgoIf predecessor.
     pub(crate) has_if_algorithm: bool,
     /// Whether the tree has a scalar distribution command that keeps a
@@ -1159,6 +1191,9 @@ pub(crate) struct Entry {
     raw: Raw,
     extra: StoredExtra,
     graph_rewrites: cas::graph::Rewrites,
+    // Preserve the definition for file reads and initial argument tracking.
+    // Calculus and polynomial readers need the substituted value tree.
+    expanded_body: Option<std::sync::Arc<Entry>>,
     /// Whether the tree has a list in it, which its evaluation builds in a
     /// scratch buffer.
     lists: bool,
@@ -1166,6 +1201,7 @@ pub(crate) struct Entry {
     items: Vec<Slot>,
     list_canvas_drawable: bool,
     list_value_revision: u64,
+    calls: Option<std::sync::Arc<FunctionCalls>>,
     list_type: Option<Kind>,
     /// Source of a literal list whose items a spreadsheet fill can copy.
     literal_list_source: Option<Box<str>>,
@@ -1409,7 +1445,7 @@ impl Entry {
             }
         });
         let inverts = p.nodes.iter().any(|node| match *node {
-            Node::Inverse(_) | Node::Cas(..) | Node::Apply2(..) => true,
+            Node::Inverse(_) | Node::Cas(..) | Node::Apply2(..) | Node::ApplyN(..) => true,
             Node::Apply(f, _) => {
                 // A redefined line or conic can acquire a different equation body,
                 // and the record of a calculus function changes with its
@@ -1425,7 +1461,7 @@ impl Entry {
         // a set test scans its list at every sample
         let inverts = inverts || function && reads_list;
         // a function builds no list of its own: each set test has a scratch
-        let lists = reads_list && !(function && only_set_tests(&p.nodes, &p.tys));
+        let lists = reads_list && !(function && scalar_function_body(&p.nodes, &p.tys));
         let has_if_algorithm = !function
             && p.nodes
                 .iter()
@@ -1461,6 +1497,11 @@ impl Entry {
                     .any(|node| matches!(node, Node::Random(..) | Node::RandomList(..))),
             ),
             checks_branches,
+            expands_body: function
+                && p.nodes
+                    .iter()
+                    .any(|node| matches!(node, Node::Apply2(..) | Node::ApplyN(..))),
+            expanded_body: None,
             has_if_algorithm,
             has_cell_lookup,
             tool_cells: has_cell_lookup
@@ -1474,6 +1515,7 @@ impl Entry {
             items: Vec::new(),
             list_canvas_drawable: true,
             list_value_revision: 0,
+            calls: None,
             list_type: None,
             literal_list_source: None,
             root_transform: None,
@@ -1512,7 +1554,7 @@ impl Entry {
                 return name;
             }
             match &entry.variable {
-                Some(Variable::Named(name)) => return name,
+                Some(Variable::Named(name) | Variable::Command { name, .. }) => return name,
                 Some(Variable::Read) => {
                     match read_function(&entry.nodes).and_then(|f| function_object_entry(c, f)) {
                         Some(read) => entry = read,
@@ -1599,6 +1641,15 @@ impl Entry {
 #[derive(Default)]
 pub(crate) struct Table {
     entries: Vec<Entry>,
+    /// After an XML read all full calls have just run in construction
+    /// order. Later live updates take precedence over that order.
+    calls_at_read: u64,
+    has_full_calls: bool,
+    /// An edit may change arguments used once during creation of a body.
+    edited_body_calls: bool,
+    /// Removing a caller does not invoke the functions it used. Retain
+    /// the last actual arguments until the next call or XML read.
+    deleted_calls: Option<Box<FunctionCalls>>,
     /// The tree being added, the only one a new [`ExprDef`] may name.
     pending: Option<u32>,
     /// The exact decimals of free numbers that a decimal literal or a
@@ -1741,6 +1792,7 @@ pub(crate) fn children(node: &Node) -> impl Iterator<Item = u32> {
         Node::List(first, len)
         | Node::CellRange(first, len, _)
         | Node::TextCmd(_, first, len)
+        | Node::ApplyN(_, first, len)
         | Node::Call(_, first, len) => run = first..first.saturating_add(len),
         _ => {}
     }
@@ -1830,6 +1882,7 @@ fn map_children(node: &mut Node, map: impl Fn(u32) -> u32) {
         Node::List(first, _)
         | Node::CellRange(first, ..)
         | Node::TextCmd(_, first, _)
+        | Node::ApplyN(_, first, _)
         | Node::Call(_, first, _) => shift(first),
         Node::Financial(_, args) => args.iter_mut().for_each(shift),
         Node::Probability(_, args) => args.iter_mut().for_each(shift),
@@ -1864,6 +1917,7 @@ fn is_list_node(node: &Node) -> bool {
             | Node::Iteration { .. }
             | Node::Base { .. }
             | Node::Apply2(..)
+            | Node::ApplyN(..)
     )
 }
 
@@ -1873,16 +1927,9 @@ fn reads_list(nodes: &[Node], tys: &[Ty]) -> bool {
     nodes.iter().any(is_list_node) || tys.iter().any(|t| matches!(t, Ty::List(_)))
 }
 
-/// Whether the only lists of a tree are list objects and literals without
-/// nested lists, and only `∈`, `⊆` and `⊂` read them (`f(x) = x ∈ l`); also
-/// true without any list.
-fn only_set_tests(nodes: &[Node], tys: &[Ty]) -> bool {
-    reads_no_list(nodes, tys, false)
-}
-
 /// Whether the evaluator of functions refuses `parsed` for its lists.
 pub(crate) fn reads_other_list(parsed: &Parsed) -> bool {
-    !only_set_tests(&parsed.nodes, &parsed.tys)
+    !scalar_function_body(&parsed.nodes, &parsed.tys)
 }
 
 /// Whether the function `id` of two and more variables has a list in its
@@ -1892,16 +1939,18 @@ pub(crate) fn body_reads_list(c: &Construction, id: Id) -> bool {
         return false;
     };
     let e = entry(c, def);
-    c.kind(id) == Kind::FunctionNVar && !reads_no_list(&e.nodes, &e.tys, true)
+    c.kind(id) == Kind::FunctionNVar && !scalar_function_body(&e.nodes, &e.tys)
 }
 
-/// [`only_set_tests`]; `calls` also accepts calls of functions of two
-/// variables, which the body of such a function evaluates.
-fn reads_no_list(nodes: &[Node], tys: &[Ty], calls: bool) -> bool {
+/// Both a single-variable and a multivariable function can evaluate
+/// these trees without building a list outside the evaluator's scratch.
+/// Calls like `h(x) = F(x, 1, 2)` store their arguments as an item run,
+/// but the arguments and the result are scalars.
+fn scalar_function_body(nodes: &[Node], tys: &[Ty]) -> bool {
     let is_list = |i: u32| matches!(tys[i as usize], Ty::List(_));
     nodes.iter().enumerate().all(|(i, node)| match node {
         Node::Bin(op, ..) if op.is_set_test() => true,
-        Node::Apply2(..) if calls => children(node).all(|child| !is_list(child)),
+        Node::Apply2(..) | Node::ApplyN(..) => children(node).all(|child| !is_list(child)),
         Node::Obj(_) => true,
         Node::List(..) | Node::Item(_) => children(node).all(|child| !is_list(child)),
         Node::ListOp(ListOp::Sum | ListOp::Product, list, _)
@@ -1968,6 +2017,7 @@ fn flexible_cell_read(e: &Entry, parent: Id, range: bool, late: bool) -> bool {
             | Node::FunctionObject(id)
             | Node::Apply(id, _)
             | Node::Apply2(id, ..)
+            | Node::ApplyN(id, ..)
             | Node::Side(id, _)
             | Node::ObjectDefined(id)
             | Node::IntervalBound(_, id)
@@ -2022,7 +2072,7 @@ pub(crate) fn retype(c: &mut Construction, readers: &[Id]) {
                 continue;
             };
             let lists =
-                reads_list(&e.nodes, &tys) && !(e.function && only_set_tests(&e.nodes, &tys));
+                reads_list(&e.nodes, &tys) && !(e.function && scalar_function_body(&e.nodes, &tys));
             let e = &mut c.exprs.entries[index as usize];
             e.tys = tys;
             e.lists = lists;
@@ -2357,7 +2407,7 @@ fn reparse(
                     read(id, true);
                 }
             }
-            Node::Apply2(f, ..) => {
+            Node::Apply2(f, ..) | Node::ApplyN(f, ..) => {
                 (f.0 < c.len() && c.kind(f) == Kind::FunctionNVar).then_some(())?;
                 read(f, true);
             }
@@ -2391,7 +2441,7 @@ fn reparse(
         return None;
     }
     if uses_var && kind != Kind::Function && vars[r] != 0
-        || kind == Kind::Function && !only_set_tests(&nodes, &tys)
+        || kind == Kind::Function && !scalar_function_body(&nodes, &tys)
     {
         return None;
     }
@@ -2750,11 +2800,13 @@ pub(crate) struct SavedResult {
     raw: Raw,
     extra: StoredExtra,
     graph_rewrites: cas::graph::Rewrites,
+    expanded_body: Option<std::sync::Arc<Entry>>,
     interval: Option<FunctionInterval>,
     guard: GraphGuard,
     items: Vec<Slot>,
     list_canvas_drawable: bool,
     list_value_revision: u64,
+    calls: Option<std::sync::Arc<FunctionCalls>>,
     list_type: Option<Kind>,
     coordinate_layout: Option<list::CoordinateLayout>,
     stuck: Vec<u32>,
@@ -2793,11 +2845,13 @@ impl SavedResult {
             raw: e.raw,
             extra: e.extra.clone(),
             graph_rewrites: e.graph_rewrites.clone(),
+            expanded_body: e.expanded_body.clone(),
             interval: e.interval,
             guard: e.guard,
             items: e.items.clone(),
             list_canvas_drawable: e.list_canvas_drawable,
             list_value_revision: e.list_value_revision,
+            calls: e.calls.clone(),
             list_type: e.list_type,
             coordinate_layout: e.coordinate_layout,
             stuck: stuck.clone(),
@@ -2814,11 +2868,13 @@ impl SavedResult {
         e.raw = self.raw;
         e.extra = self.extra;
         e.graph_rewrites = self.graph_rewrites;
+        e.expanded_body = self.expanded_body;
         e.interval = self.interval;
         e.guard = self.guard;
         e.items = self.items;
         e.list_canvas_drawable = self.list_canvas_drawable;
         e.list_value_revision = self.list_value_revision;
+        e.calls = self.calls;
         e.list_type = self.list_type;
         e.root_transform = self.root_transform;
         e.nested_transforms = self.nested_transforms;
@@ -2841,6 +2897,9 @@ pub(crate) fn update(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) 
         if e.guard == GraphGuard::Simple {
             e.guard = GraphGuard::Wrapped;
         }
+    }
+    if d.kind == Kind::Function && c.exprs.pending != Some(d.index) && entry(c, d).calls.is_some() {
+        c.exprs.edited_body_calls = true;
     }
     let e = entry(c, d);
     e.distributions.begin();
@@ -3045,7 +3104,15 @@ pub(crate) fn reset_distributions(c: &Construction, d: ExprDef) -> bool {
     entry(c, d).distributions.reset()
 }
 
+fn refresh_expanded_body(c: &mut Construction, d: ExprDef) {
+    let expanded = commands::text::expanded_body(c, entry(c, d));
+    c.exprs.entries[d.index as usize].expanded_body = expanded.map(std::sync::Arc::new);
+}
+
 fn update_value(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
+    if d.kind == Kind::Function && entry(c, d).expands_body {
+        refresh_expanded_body(c, d);
+    }
     let e = entry(c, d);
     if matches!(e.nodes[e.root as usize], Node::FunctionAsymptotes(a) if matches!(e.nodes[a as usize], Node::Obj(_)))
         && c.exists(id)
@@ -3156,8 +3223,14 @@ fn update_lists(c: &mut Construction, id: Id, d: ExprDef) -> ((Value, bool), boo
     let invalid_transform_list = lists.invalid_transform_list.get();
     let transforms = lists.take_nested_transforms();
     let root_transform = lists.root_transform.take();
+    let calls = lists.calls.take();
+    c.exprs.has_full_calls |= calls.is_some();
     c.exprs.arena = lists.into_arena();
     let e = &mut c.exprs.entries[d.index as usize];
+    e.calls = calls.map(|mut calls| {
+        calls.revision = new_list_value_revision();
+        std::sync::Arc::from(calls)
+    });
     e.root_transform = root_transform;
     e.nested_transforms.extend(transforms);
     // AlgoFirst and AlgoLast flag an invalid result without clearing
@@ -3414,6 +3487,190 @@ pub(crate) fn copied_object(c: &Construction, id: Id) -> Option<Id> {
     element_slot(c, id)?.object_id()
 }
 
+/// The initial evaluation of a dependent function happens before
+/// Desktop expands the full calls. The formal starts at zero. Later
+/// samples and edits evaluate the expanded tree without writing the
+/// called function's arguments again.
+fn initial_body_calls(c: &Construction, entry: &Entry) -> Option<Box<FunctionCalls>> {
+    let meter = eval::Lists::new(Vec::new());
+    let ctx = eval::Ctx::<true> {
+        meter: Some(&meter),
+        records_full_calls: true,
+        ..eval::Ctx::new(c, entry, &eval::Env::Value(0.0))
+    };
+    ctx.full(entry.root);
+    if meter.over() {
+        return None;
+    }
+    Some(meter.calls.take().unwrap_or_default())
+}
+
+fn call_order(c: &Construction, calls: &FunctionCalls, rank: usize) -> (u64, usize) {
+    (calls.revision.saturating_sub(c.exprs.calls_at_read), rank)
+}
+
+/// On a file read, constructing function bodies sets initial arguments
+/// before the subsequent update of the numeric readers.
+fn call_read_rank(c: &Construction, id: Id) -> usize {
+    let offset = if c.kind(id) == Kind::Function {
+        0
+    } else {
+        c.len()
+    };
+    offset + c.evaluation_rank(id)
+}
+
+/// A snapshot can change which call last supplied the extra coordinates.
+/// Skip the scan in constructions with no calls of three or more arguments.
+pub(crate) fn calls_out_of_order(c: &Construction) -> bool {
+    if c.exprs.deleted_calls.is_some() || c.exprs.edited_body_calls {
+        return true;
+    }
+    if !c.exprs.has_full_calls {
+        return false;
+    }
+    let mut previous = std::collections::BTreeMap::new();
+    for functions in [true, false] {
+        for position in 0..c.len() {
+            let id = Id(c.evaluation_id(position));
+            if (c.kind(id) == Kind::Function) != functions {
+                continue;
+            }
+            let Def::Expr(d) = c.def(id) else { continue };
+            let Some(calls) = entry(c, d).calls.as_ref() else {
+                continue;
+            };
+            let rank = position + if functions { 0 } else { c.len() };
+            let order = call_order(c, calls, rank);
+            for &function in calls.tails.keys() {
+                if previous
+                    .insert(function, order)
+                    .is_some_and(|earlier| earlier > order)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+pub(crate) fn reset_call_order(c: &mut Construction) -> bool {
+    // Undo reads the body at the saved values of its arguments. The
+    // value below belongs to this snapshot, not to the previous live call.
+    let mut changed = false;
+    if std::mem::take(&mut c.exprs.edited_body_calls) {
+        for position in 0..c.len() {
+            let Def::Expr(d) = c.def(Id(c.evaluation_id(position))) else {
+                continue;
+            };
+            if d.kind != Kind::Function {
+                continue;
+            }
+            let index = d.index as usize;
+            let e = &c.exprs.entries[index];
+            let Some(old) = e.calls.as_ref() else {
+                continue;
+            };
+            let Some(mut calls) = initial_body_calls(c, e) else {
+                continue;
+            };
+            if calls.tails.len() == old.tails.len()
+                && calls.tails.iter().all(|(id, tail)| {
+                    old.tails.get(id).is_some_and(|prev| {
+                        prev.iter()
+                            .map(|n| n.to_bits())
+                            .eq(tail.iter().map(|n| n.to_bits()))
+                    })
+                })
+            {
+                continue;
+            }
+            calls.revision = old.revision;
+            c.exprs.entries[index].calls = Some(std::sync::Arc::from(calls));
+            changed = true;
+        }
+    }
+    if !changed && !calls_out_of_order(c) {
+        return false;
+    }
+    c.exprs.deleted_calls = None;
+    c.exprs.calls_at_read = new_list_value_revision();
+    true
+}
+
+/// The most recent full call made in the current construction.
+pub(crate) fn last_function_arguments<'a>(
+    c: &'a Construction,
+    id: Id,
+    work: &IntersectionWork,
+) -> Option<&'a [f64]> {
+    let deleted = c.exprs.deleted_calls.as_ref();
+    let mut last = deleted.and_then(|calls| calls.tails.get(&id).map(AsRef::as_ref));
+    let mut latest = deleted
+        .filter(|_| last.is_some())
+        .map(|calls| call_order(c, calls, 0));
+    for child in c.children(id) {
+        if !work.charge(1) {
+            return None;
+        }
+        let Def::Expr(d) = c.def(child) else { continue };
+        let Some(calls) = entry(c, d).calls.as_ref() else {
+            continue;
+        };
+        let Some(args) = calls.tails.get(&id) else {
+            continue;
+        };
+        let order = call_order(c, calls, call_read_rank(c, child));
+        if latest.is_none_or(|old| order > old) {
+            latest = Some(order);
+            last = Some(args.as_ref());
+        }
+    }
+    last
+}
+
+pub(crate) fn keep_function_calls_on_delete(c: &mut Construction, old: &Construction) {
+    if !old.exprs.has_full_calls && old.exprs.deleted_calls.is_none() {
+        return;
+    }
+    let work = IntersectionWork::new();
+    let mut kept = FunctionCalls::default();
+    for id in c.ids().filter(|&id| c.kind(id) == Kind::FunctionNVar) {
+        let Some(source) = old.id(c.label(id)) else {
+            continue;
+        };
+        if c.label(id).starts_with('\0') || c.kind(id) != old.kind(source) {
+            continue;
+        }
+        if let Some(args) = last_function_arguments(old, source, &work) {
+            if args.len() + 2 == system_arity(c, id)
+                && Some(args) != last_function_arguments(c, id, &work)
+            {
+                kept.tails.insert(id, args.into());
+            }
+        }
+        if work.exhausted() {
+            return;
+        }
+    }
+    if !kept.tails.is_empty() {
+        kept.revision = new_list_value_revision();
+        c.exprs.deleted_calls = Some(Box::new(kept));
+    }
+}
+
+/// An explicit declaration carries its arity in the system function.
+/// Other multivariate objects (e.g. implicit coordinates) take x and y.
+pub(crate) fn system_arity(c: &Construction, id: Id) -> usize {
+    if let Some(e) = function_object_entry(c, id) {
+        if let Node::SystemFunction(n, _) = e.nodes[e.root as usize] {
+            return n as usize;
+        }
+    }
+    2
+}
+
 /// The expression entry a defined function object reads: its own, that of
 /// the function it copies from a list, or the tree a calculus command
 /// keeps in its record (`Construction::calculus_record`). `None` for a
@@ -3429,7 +3686,10 @@ pub(crate) fn function_object_entry(c: &Construction, id: Id) -> Option<&Entry> 
     let id = copied_object(c, id).unwrap_or(id);
     match c.def(id) {
         Def::Expr(d) if entry(c, d).copies_element() => element_slot(c, id)?.function_tree(),
-        Def::Expr(d) => Some(entry(c, d)),
+        Def::Expr(d) => {
+            let e = entry(c, d);
+            Some(e.expanded_body.as_deref().unwrap_or(e))
+        }
         Def::Calculus(d) if d.has_record() => c.calculus_record(id)?.tree.as_ref(),
         _ => None,
     }
@@ -4117,9 +4377,9 @@ pub(crate) fn replaces_function_value(c: &Construction, def: Def) -> bool {
         Def::Expr(d) if d.kind == Kind::Function => {
             let e = entry(c, d);
             e.copies_element()
-                || e.nodes
-                    .iter()
-                    .any(|node| matches!(node, Node::Apply(..) | Node::Apply2(..)))
+                || e.nodes.iter().any(|node| {
+                    matches!(node, Node::Apply(..) | Node::Apply2(..) | Node::ApplyN(..))
+                })
         }
         _ => true,
     }
@@ -5050,6 +5310,23 @@ fn define_object(
             _ => return Err(error),
         },
     };
+    if matches!(
+        parsed.nodes[parsed.root as usize],
+        Node::If(IfMode::Algo, ..)
+    ) && !parsed.uses_var
+        && !parsed.uses_y
+        && parsed
+            .nodes
+            .iter()
+            .any(|node| matches!(node, Node::ApplyN(..)))
+    {
+        if let Some(result) = parameters::define_call_choices(c, name, rhs, vector_label) {
+            if result.is_err() {
+                c.discard_since(start);
+            }
+            return result;
+        }
+    }
     if commands::text::simplify_argument(&parsed.nodes, parsed.root).is_some() {
         let entry = Entry::new(c, parsed, false);
         if eval::text_root(c, &entry, None, false, None).2 {
@@ -5075,6 +5352,14 @@ fn define_object(
         }
         // a right side that names functions and no `x` (`If(a > 0, f, g)`)
         let reads = !names_x(rhs) && read_function(&parsed.nodes).is_some();
+        if reads
+            && parsed
+                .lits
+                .iter()
+                .any(|lit| matches!(lit, Lit::FunctionOperand))
+        {
+            return function_with_variable(c, name, parsed, "x");
+        }
         let id = function(c, name, parsed, false)?;
         if reads {
             set_variable(c, id, Some(Variable::Read));
@@ -5224,7 +5509,7 @@ fn two_variable_function(
     name: &str,
     mut parsed: parse::Parsed,
 ) -> Result<Id, String> {
-    if !reads_no_list(&parsed.nodes, &parsed.tys, true) {
+    if !scalar_function_body(&parsed.nodes, &parsed.tys) {
         return Err("a list in a function is not supported".into());
     }
     let ty = parsed.tys[parsed.root as usize];
@@ -5390,23 +5675,19 @@ pub(crate) fn define_function(
 ) -> Result<Id, String> {
     match variable {
         "x" => {
-            let parsed = parse::parse_function(c, rhs)?;
+            let parsed = parse::named_body(c, rhs, variable)?;
             if let Some(result) = function_element(c, name, &parsed) {
                 return result;
             }
-            function(c, name, parsed, false)
+            function_with_variable(c, name, parsed, variable)
         }
         "y" => {
             let parsed = parse::parse_parameter(c, rhs, "y")?;
             function(c, name, parsed, true)
         }
         _ => {
-            let parsed = parse::parse_variable(c, rhs, variable)?;
-            let id = function(c, name, parsed, false)?;
-            if !takes_fold_variable(c, id) {
-                set_variable(c, id, Some(Variable::Named(variable.into())));
-            }
-            Ok(id)
+            let parsed = parse::named_body(c, rhs, variable)?;
+            function_with_variable(c, name, parsed, variable)
         }
     }
 }
@@ -5533,9 +5814,11 @@ pub fn takes_fold_variable(c: &Construction, id: Id) -> bool {
     let Def::Expr(d) = c.def(id) else {
         return false;
     };
-    let e = entry(c, d);
-    c.kind(id) == Kind::Function
-        && e.nodes.iter().enumerate().any(|(i, node)| {
+    c.kind(id) == Kind::Function && has_fold_variable(entry(c, d))
+}
+
+fn has_fold_variable(e: &Entry) -> bool {
+    e.nodes.iter().enumerate().any(|(i, node)| {
             matches!(*node, Node::ListOp(ListOp::Sum | ListOp::Product, list, _)
                 if i != e.root as usize && e.tys[list as usize] == Ty::List(Elem::Function))
         })
@@ -5924,6 +6207,9 @@ fn read_function(nodes: &[Node]) -> Option<Id> {
 fn set_variable(c: &mut Construction, id: Id, variable: Option<Variable>) {
     if let Def::Expr(def) = c.def(id) {
         c.exprs.entries[def.index as usize].variable = variable;
+        if entry(c, def).expands_body {
+            refresh_expanded_body(c, def);
+        }
     }
 }
 
@@ -6342,7 +6628,7 @@ fn function_tree(
             "name the polynomial division result before using it in another function".into(),
         );
     }
-    if only_set_tests(&parsed.nodes, &parsed.tys) {
+    if scalar_function_body(&parsed.nodes, &parsed.tys) {
         Ok(parsed)
     } else {
         sequence_product::expand(c, &parsed)
@@ -6383,6 +6669,7 @@ pub(crate) fn frozen_function(c: &Construction, e: &Entry, fixed: &[Id]) -> Opti
             | Node::FunctionObject(id)
             | Node::Apply(id, _)
             | Node::Apply2(id, ..)
+            | Node::ApplyN(id, ..)
             | Node::Side(id, _)
             | Node::ObjectDefined(id)
             | Node::IntervalBound(_, id)
@@ -6524,7 +6811,7 @@ fn add_parsed(
 fn add_entry(
     c: &mut Construction,
     name: &str,
-    entry: Entry,
+    mut entry: Entry,
     kind: Kind,
     angle_style: AngleStyle,
     independent: bool,
@@ -6541,9 +6828,20 @@ fn add_entry(
                     ..
                 )
         );
-    let mut entry = entry;
     if kind == Kind::Function {
         entry.guard = GraphGuard::new(&entry);
+    }
+    if kind == Kind::Function
+        && entry
+            .nodes
+            .iter()
+            .any(|node| matches!(node, Node::ApplyN(..)))
+    {
+        entry.calls = initial_body_calls(c, &entry).map(|mut calls| {
+            calls.revision = new_list_value_revision();
+            std::sync::Arc::from(calls)
+        });
+        c.exprs.has_full_calls |= entry.calls.is_some();
     }
     c.exprs.entries.push(entry);
     c.exprs.pending = Some(index);

@@ -1521,6 +1521,7 @@ pub struct Construction {
     pub(crate) analysis: AnalysisCache,
     last_update_requires_replay: bool,
     saved_transform_reset_slots: usize,
+    saved_variable_reset_slots: usize,
     replaced_closest_angles: Vec<Id>,
     changed_closest_angle: bool,
     used_retained_closest_angle: bool,
@@ -6265,7 +6266,12 @@ impl Construction {
                     }
                 }
                 Def::ImplicitCurve(index) => {
+                    // A change of class replaces the displayed equation. Two
+                    // consecutive slider values can restore the old degree
+                    // while leaving the new display form in place.
+                    let previous_kind = self.kind(Id(i));
                     self.values[i] = expr::equation::implicit::update(self, index);
+                    self.last_update_requires_replay |= self.kind(Id(i)) != previous_kind;
                 }
                 Def::Equation(d) => {
                     if !self.update_equation(i, d) {
@@ -7893,6 +7899,115 @@ impl Construction {
         true
     }
 
+    /// Equation types that an undo snapshot will read from its expression
+    /// tags. A newly entered polynomial can change class with its degree.
+    pub fn unsaved_equation_types(&self) -> Vec<(Id, Kind)> {
+        self.implicit_curves.iter().enumerate().filter_map(|(index, (owner, record))| {
+            (record.accepts_equation_type() && record.preferred_kind.is_none()
+                && matches!(self.defs.get(*owner), Some(Def::ImplicitCurve(i)) if *i as usize == index)
+                && !self.label(Id(*owner)).starts_with('\0'))
+                .then_some((Id(*owner), record.kind))
+        }).collect()
+    }
+
+    /// MyXMLHandler sets a preferred degree on a saved equation. Subsequent
+    /// changes of a coefficient retain the saved class. A previously refused
+    /// change of class may now supply coefficients to the existing readers.
+    pub fn restore_equation_type(&mut self, id: Id, kind: Kind) -> bool {
+        let Some(Def::ImplicitCurve(index)) = self.defs.get(id.0).copied() else {
+            return false;
+        };
+        let record = &self.implicit_curves[index as usize].1;
+        if !matches!(kind, Kind::Line | Kind::Conic | Kind::ImplicitCurve)
+            || !record.accepts_equation_type()
+            || record.preferred_kind.is_some()
+            || (kind != record.kind && self.children(id).next().is_some())
+        {
+            return false;
+        }
+        let refresh = kind != record.kind || !self.value(id).is_defined();
+        self.implicit_curves[index as usize].1.preferred_kind = Some(kind);
+        if refresh {
+            let mut dirty = std::mem::take(&mut self.dirty);
+            dirty.fit(self.len());
+            dirty.insert(self.evaluation_rank(id));
+            self.propagate_dirty(dirty, 0);
+        }
+        true
+    }
+
+    /// The functions whose parameter a new read would change.
+    pub fn rebound_command_readers(&self) -> Result<Vec<Id>, String> {
+        let end = expr::deadline_from(expr::work_done());
+        let refused = expr::shared_work_refusals();
+        let pending = expr::with_work_deadline(end, || {
+            self.ids()
+                .filter(|&id| {
+                    self.kind(id) == Kind::Function
+                        && matches!(self.def(id), Def::Expr(d) if expr::rebinds_on_read(self, d))
+                })
+                .collect()
+        });
+        if expr::work_done() > end || expr::shared_work_refusals() != refused {
+            return Err("function variable check exceeds the replay work budget".into());
+        }
+        Ok(pending)
+    }
+
+    /// Deleting a reader leaves the last arguments of the remaining
+    /// functions in place. A subsequent undo or redo reads them anew.
+    pub fn keep_function_calls_on_delete(&mut self, old: &Construction) {
+        expr::keep_function_calls_on_delete(self, old);
+    }
+
+    /// Does re-evaluating the complete construction restore the original
+    /// order of calls that supplied extra coordinates to a function?
+    pub fn function_calls_out_of_order(&self) -> bool {
+        expr::calls_out_of_order(self)
+    }
+
+    /// On file read, a function made from a nested command binds its
+    /// variable again. Its source may have a new parameter since creation.
+    pub fn reset_command_variables(&mut self) -> Result<bool, String> {
+        const MAX_REPLAY_SCAN_SLOTS: usize = 1_000_000;
+        let slots = self.saved_variable_reset_slots.saturating_add(self.len());
+        if slots > MAX_REPLAY_SCAN_SLOTS {
+            return Err("function variable resets exceed the replay work budget".into());
+        }
+        self.saved_variable_reset_slots = slots;
+        let end = expr::deadline_from(expr::work_done());
+        let refused = expr::shared_work_refusals();
+        let changed = expr::with_work_deadline(end, || self.restore_function_parameters());
+        if expr::work_done() > end || expr::shared_work_refusals() != refused {
+            return Err("function variable resets exceed the replay work budget".into());
+        }
+        Ok(changed)
+    }
+
+    fn restore_function_parameters(&mut self) -> bool {
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        let mut changed = false;
+        // An edited source can follow a dependent in storage.
+        for rank in 0..self.len() {
+            let i = self.evaluation_id(rank);
+            if let Def::Expr(d) = self.defs[i] {
+                if expr::reset_command_variable(self, d) {
+                    for child in self.children(Id(i)) {
+                        dirty.insert(self.evaluation_rank(child));
+                    }
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            self.propagate_dirty(dirty, 0);
+        } else {
+            self.dirty = dirty;
+        }
+        expr::reset_call_order(self) || changed
+    }
+
     pub(crate) fn update_cas_readers(&mut self, source: Id) {
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
@@ -8524,7 +8639,31 @@ impl Construction {
         }
     }
 
-    /// Evaluates a two-variable function at the given coordinates.
+    /// Desktop's evaluate(x, y) leaves any remaining parameters at the
+    /// values set by the most recent full call. The xy plane instead
+    /// supplies zero for every further coordinate.
+    pub fn function_slice_value_xy(&self, id: Id, x: f64, y: f64) -> Option<f64> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.function_slice_value_xy(output, x, y);
+        }
+        if !matches!(self.value(id), Value::FunctionNVar) {
+            return None;
+        }
+        if expr::system_arity(self, id) <= 2 {
+            return self.function_value_xy(id, x, y);
+        }
+        let work = expr::IntersectionWork::new();
+        let mut state = [0.; 16];
+        state[0] = y;
+        if let Some(tail) = expr::last_function_arguments(self, id, &work) {
+            state[1..=tail.len()].copy_from_slice(tail);
+        }
+        let value = work.sample_system(self, id, x, &state);
+        (!work.exhausted()).then_some(value)
+    }
+
+    /// Evaluates a multivariate function on the xy plane, with zeros
+    /// supplied for every coordinate beyond the first two.
     pub fn function_value_xy(&self, id: Id, x: f64, y: f64) -> Option<f64> {
         if let Some((local, output)) = self.tool_source(id) {
             return local.function_value_xy(output, x, y);

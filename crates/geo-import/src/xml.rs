@@ -168,6 +168,7 @@ pub enum Item {
     Expression {
         label: String,
         exp: String,
+        equation_type: Option<geo_kernel::Kind>,
     },
     Command {
         name: String,
@@ -1112,7 +1113,20 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     // Outputs of commands that make several objects have no label
                     // here; an object needs one.
                     if let (Some(label), Some(exp)) = (attr(e, "label")?, attr(e, "exp")?) {
-                        push(&mut doc, Item::Expression { label, exp })?;
+                        let equation_type = match attr(e, "type")?.as_deref() {
+                            Some("line") => Some(geo_kernel::Kind::Line),
+                            Some("conic") => Some(geo_kernel::Kind::Conic),
+                            Some("implicitpoly") => Some(geo_kernel::Kind::ImplicitCurve),
+                            _ => None,
+                        };
+                        push(
+                            &mut doc,
+                            Item::Expression {
+                                label,
+                                exp,
+                                equation_type,
+                            },
+                        )?;
                     }
                 }
                 "command" if in_construction && command.is_none() && element.is_none() => {

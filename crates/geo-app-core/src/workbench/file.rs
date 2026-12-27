@@ -1097,7 +1097,7 @@ impl Workbench {
         export::ggb(c, definitions, &presentation)
     }
 
-    /// File loading resolves symbolic names again and drops temporary
+    /// Loading resolves both command parameters and CAS names and drops temporary
     /// copies of undefined list elements. Cache the affected readers from
     /// the same replay, leaving unrelated values and the live document
     /// untouched. The importer can still check every saved result.
@@ -1106,7 +1106,10 @@ impl Workbench {
         journal: &Log,
         presentation: &mut Presentation<'_>,
     ) -> Result<(), export::ExportError> {
-        let mut pending = c.rebound_cas_readers();
+        let mut pending = c
+            .rebound_command_readers()
+            .map_err(export::ExportError::replay)?;
+        pending.extend(c.rebound_cas_readers());
         pending.extend(c.ids().filter(|&id| c.retains_function_copies(id)));
         if pending.is_empty() {
             return Ok(());
@@ -1121,12 +1124,16 @@ impl Workbench {
         }
         // Use the same ID space as the exported definitions. Reading a
         // selector at its final value can change construction order.
-        let mut log = journal.clone();
+        let mut log = journal
+            .with_saved_functions(c)
+            .unwrap_or_else(|| journal.clone());
         log.record_random_values(c);
         let (mut copy, _) = log
             .rebuild_with_text_anchors(Some(c))
             .map_err(export::ExportError::replay)?;
         copy.reset_function_copies();
+        copy.reset_command_variables()
+            .map_err(export::ExportError::replay)?;
         copy.reset_cas_symbols();
         for id in readers {
             if let Some(other) = copy

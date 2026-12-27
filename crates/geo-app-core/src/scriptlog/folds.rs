@@ -86,7 +86,8 @@ impl Log {
                 let variable = c.function_variable(id)?;
                 return Some(format!("{label}({variable}) = ?"));
             }
-            let (name, args) = geo_kernel::script::split_call(lhs.trim())?;
+            let (name, args) =
+                geo_kernel::script::split_call(lhs.trim().trim_end_matches(':').trim_end())?;
             let [formal] = args.as_slice() else {
                 return None;
             };
@@ -96,8 +97,17 @@ impl Log {
             if !expr::takes_fold_variable(c, id) || c.function_variable(id) != Some("x") {
                 return None;
             }
+            // The reader can only bind a number already present when
+            // it reaches f(x). A later definition cannot repair the
+            // failed expression, even if it precedes the first edit.
+            let in_scope = c.id(formal).is_some_and(|source| {
+                match (c.protocol_index(source), c.protocol_index(id)) {
+                    (Some(a), Some(b)) => a < b,
+                    _ => source.index() < id.index(),
+                }
+            });
             let unresolved = !matches!(*formal, "t" | "z")
-                && c.id(formal).is_none()
+                && !in_scope
                 && expr::expression_names(rhs).contains(formal);
             Some(if unresolved {
                 format!("{label}(x) = ?")
@@ -363,6 +373,52 @@ mod tests {
             assert_eq!(value(&opened, "f"), Value::Number(total));
             assert_eq!(value(&opened, "u"), Value::Number(2.0 * total));
             assert_eq!(value(&opened, "d"), Value::Number(0.0));
+        }
+    }
+
+    #[test]
+    fn undo_and_reopen_agree_on_a_rebound_fold_parameter() {
+        let mut w = Workbench::from_script(
+            "g(x) = x^2\nm = 3\nf(m) = 2 Sum({g, m})\nh(x) = f(x) + 1\na = f(2)\nb = h(2)",
+        )
+        .unwrap();
+        let check = |w: &Workbench, expected: f64| {
+            assert_eq!(value(w, "a"), Value::Number(expected));
+            assert_eq!(value(w, "b"), Value::Number(expected + 1.0));
+        };
+        check(&w, 12.0);
+        let mut file = reopened(&w);
+        check(&file, 14.0);
+        set_m(&mut w, 4.0);
+        check(&w, 12.0);
+        assert!(w.undo());
+        check(&w, 14.0);
+        check(&reopened(&w), 14.0);
+        for w in [&mut w, &mut file] {
+            set_m(w, 4.0);
+            check(w, 16.0);
+        }
+    }
+
+    #[test]
+    fn a_later_number_cannot_bind_a_saved_fold_parameter() {
+        let mut w = Workbench::from_script(
+            "g(x) = x^2\nf(m) = 2 Sum({g, m})\nm = 3\nh(x) = f(x) + 1\na = f(2)\nb = h(2)",
+        )
+        .unwrap();
+        assert_eq!(value(&w, "a"), Value::Number(12.0));
+        let mut file = reopened(&w);
+        set_m(&mut w, 4.0);
+        assert!(w.undo());
+        for w in [&mut w, &mut file] {
+            for n in [3.0, 4.0] {
+                if n != 3.0 {
+                    set_m(w, n);
+                }
+                for name in ["f", "h", "a", "b"] {
+                    assert!(!value(w, name).is_defined(), "{name} at m={n}");
+                }
+            }
         }
     }
 }
