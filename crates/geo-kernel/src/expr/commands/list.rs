@@ -369,6 +369,10 @@ fn product(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
                 && (lists.len() == 1 || !lists[1])
                 && p.list_element_type(l) == Some(Elem::Function) =>
         {
+            if matches!(p.node(l), Node::Obj(id) if super::super::sequence_product::invalid_operand(p.c, id))
+            {
+                return Err("invalid or unbounded sequence product".into());
+            }
             p.push_var();
             Node::ListOp(ListOp::Product, l, args.get(1).copied().unwrap_or(NONE))
         }
