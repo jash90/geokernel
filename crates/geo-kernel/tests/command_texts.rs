@@ -235,3 +235,40 @@ fn a_tree_with_the_imaginary_unit_takes_complex_roots() {
     assert_eq!(text(&c, "tvQ"), "6\u{3af}");
     assert_eq!(text(&c, "tdQ3"), "sin\u{207b}\u{b9}(a / 10) + \u{3af}");
 }
+
+#[test]
+fn the_frequency_table_size_limit_includes_escaped_percent_signs() {
+    // The formatting and the single count take 66 bytes. The table
+    // switches to its LaTeX template on the next evaluation.
+    let mut c = construction(&[
+        "n = 524256",
+        r#"s = "%" ^ n"#,
+        "v = FrequencyTable({s})",
+        "m = Length(v)",
+    ]);
+    let n = c.id("n").unwrap();
+    let v = c.id("v").unwrap();
+    let m = c.id("m").unwrap();
+    assert_eq!(c.text(v).unwrap().len(), 524256 + 66);
+    assert!(c.read_frequency_table(v));
+    assert!(!c.read_frequency_table(v));
+    assert_eq!(c.value(v), Value::Undefined);
+    assert_eq!(c.value(m), Value::Undefined);
+    c.set_number(n, 524255.0).unwrap();
+    assert_eq!(c.text(v).unwrap().len(), 1 << 20);
+    assert_eq!(c.value(m), Value::Number(1048576.0));
+}
+
+#[test]
+fn long_repeated_labels_respect_the_shared_frequency_work_budget() {
+    use geo_kernel::expr::{with_evaluation_budget, work_done};
+    for line in ["v = FrequencyTable(l)", "v = BarChart(l, 1)"] {
+        let mut c = construction(&[r#"s = "word" ^ 250"#, "l = {s,s,s,s,s,s,s,s}"]);
+        let before = work_done();
+        with_evaluation_budget(12000, || script::exec(&mut c, line)).unwrap();
+        assert_eq!(c.value(c.id("v").unwrap()), Value::Undefined, "{line}");
+        assert!(work_done() - before <= 12000);
+        assert!(script::exec(&mut c, "w = FrequencyTable(l)").is_ok());
+        assert!(text(&c, "w").contains("&8"));
+    }
+}

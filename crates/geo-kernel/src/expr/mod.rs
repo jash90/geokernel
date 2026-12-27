@@ -282,7 +282,7 @@ pub(crate) mod lex;
 pub(crate) use lex::{is_name_char, number_end, plain_number};
 pub(crate) mod list;
 pub(in crate::expr) use commands::text::TextOp;
-pub(crate) use list::{same_slots, Slot};
+pub(crate) use list::{same_slots, Slot, TextItem};
 pub use list::{
     CanvasMember, Element, List, MAX_CANVAS_LIST_ITEMS, MAX_FRAME_CANVAS_LIST_ITEMS,
     MAX_PASS_CANVAS_LIST_ITEMS,
@@ -1134,6 +1134,16 @@ enum Variable {
     Read,
 }
 
+/// AlgoFrequencyTable sets its LaTeX flag after computing its initial
+/// string. The first update switches templates, including an update
+/// caused by loading a file or restoring an undo step.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FrequencyTemplate {
+    Initial,
+    FirstResult,
+    Updated,
+}
+
 /// A full call sets all FunctionVariables. Desktop's two-coordinate
 /// evaluate(x, y) sets only the first two. Remember the remaining values
 /// on the reader so temporary evaluations and rollback cannot mutate an
@@ -1146,6 +1156,7 @@ struct FunctionCalls {
 
 #[derive(Clone)]
 pub(crate) struct Entry {
+    frequency_template: Option<FrequencyTemplate>,
     pub(crate) nodes: Vec<Node>,
     lits: Vec<Lit>,
     tys: Vec<Ty>,
@@ -1484,7 +1495,13 @@ impl Entry {
             .nodes
             .iter()
             .any(|node| matches!(node, Node::CellLookup(..)));
+        let frequency_template = p
+            .nodes
+            .iter()
+            .any(|node| matches!(node, Node::TextCmd(TextOp::FrequencyTable, ..)))
+            .then_some(FrequencyTemplate::Initial);
         let mut e = Entry {
+            frequency_template,
             stuck: Stuck::default(),
             list_history: ListHistory::default(),
             distributions: distributions::Distributions::default(),
@@ -2749,6 +2766,9 @@ pub(crate) fn initialize(c: &mut Construction, id: Id, d: ExprDef) -> Result<Val
     entry(c, d).draws.begin();
     distributions::refresh_helpers(c, entry(c, d));
     let result = initialize_tree(c, id, d);
+    if let Some(state) = &mut c.exprs.entries[d.index as usize].frequency_template {
+        *state = FrequencyTemplate::FirstResult;
+    }
     commit_distributions(c, id, d);
     entry(c, d).draws.commit();
     result
@@ -2793,6 +2813,7 @@ fn initialize_value(c: &mut Construction, id: Id, d: ExprDef) -> Result<Value, E
 /// The stored result is needed for rollback after the work deadline has
 /// passed, when evaluating the expression again would have no allowance.
 pub(crate) struct SavedResult {
+    frequency_template: Option<FrequencyTemplate>,
     raw: Raw,
     extra: StoredExtra,
     graph_rewrites: cas::graph::Rewrites,
@@ -2837,6 +2858,7 @@ impl SavedResult {
         let work = 2
             * (1 + e.items.len() + extra_work + stuck.len() + transform_work + record_work) as u64;
         reserve_work(work).then(|| Self {
+            frequency_template: e.frequency_template,
             raw: e.raw,
             extra: e.extra.clone(),
             graph_rewrites: e.graph_rewrites.clone(),
@@ -2859,6 +2881,7 @@ impl SavedResult {
 
     pub(crate) fn restore(self, c: &mut Construction, id: Id, d: ExprDef) {
         let e = &mut c.exprs.entries[d.index as usize];
+        e.frequency_template = self.frequency_template;
         e.raw = self.raw;
         e.extra = self.extra;
         e.graph_rewrites = self.graph_rewrites;
@@ -2896,6 +2919,9 @@ pub(crate) fn update(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) 
     }
     distributions::refresh_helpers(c, entry(c, d));
     let (value, changed) = update_value(c, id, d);
+    if let Some(state) = &mut c.exprs.entries[d.index as usize].frequency_template {
+        *state = FrequencyTemplate::Updated;
+    }
     commit_distributions(c, id, d);
     let e = entry(c, d);
     e.draws.commit();
@@ -4255,6 +4281,10 @@ pub(crate) fn is_independent_text(c: &Construction, id: Id) -> bool {
 pub(crate) fn has_literal_text_items(c: &Construction, def: ExprDef) -> bool {
     let e = entry(c, def);
     matches!(e.nodes[e.root as usize], Node::List(..)) && e.tys.contains(&Ty::Text)
+}
+
+pub(crate) fn initial_frequency_table(c: &Construction, def: ExprDef) -> bool {
+    entry(c, def).frequency_template == Some(FrequencyTemplate::FirstResult)
 }
 
 pub(crate) fn uses_table_text(c: &Construction, def: ExprDef) -> bool {

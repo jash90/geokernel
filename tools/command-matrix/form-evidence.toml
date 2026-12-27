@@ -331,6 +331,61 @@ form = "list,list,boolean,number"
 cases = ["lists-freq-012", "lists-freq-014", "lists-freq-015"]
 
 [[form]]
+command = "FrequencyTable"
+form = "boolean,list"
+cases = ["frequencytable-data-002", "frequencytable-data-003", "frequencytable-data-004"]
+
+[[form]]
+command = "FrequencyTable"
+form = "boolean,list,list"
+cases = ["frequencytable-data-012", "frequencytable-data-013", "frequencytable-data-014"]
+
+[[form]]
+command = "FrequencyTable"
+form = "boolean,list,list,boolean"
+cases = ["frequencytable-data-018", "frequencytable-data-019"]
+
+[[form]]
+command = "FrequencyTable"
+form = "boolean,list,list,boolean,number"
+cases = ["frequencytable-data-022", "frequencytable-data-023", "frequencytable-data-024"]
+
+[[form]]
+command = "FrequencyTable"
+form = "boolean,list,number"
+cases = ["frequencytable-data-008", "frequencytable-labels-004", "frequencytable-data-010"]
+
+[[form]]
+command = "FrequencyTable"
+form = "list"
+cases = ["frequencytable-data-001", "frequencytable-labels-013", "frequencytable-edgelabels-004"]
+
+[[form]]
+command = "FrequencyTable"
+form = "list,list"
+cases = ["frequencytable-data-011", "frequencytable-data-027"]
+
+[[form]]
+command = "FrequencyTable"
+form = "list,list,boolean"
+cases = ["frequencytable-data-015", "frequencytable-data-016", "frequencytable-data-017"]
+
+[[form]]
+command = "FrequencyTable"
+form = "list,list,boolean,number"
+cases = ["frequencytable-data-020", "frequencytable-data-021"]
+
+[[form]]
+command = "FrequencyTable"
+form = "list,number"
+cases = ["frequencytable-data-005", "frequencytable-data-006", "frequencytable-data-007"]
+
+[[form]]
+command = "FrequencyTable"
+form = "number"
+cases = ["frequencytable-chart-001", "frequencytable-chart-005", "frequencytable-chart-010"]
+
+[[form]]
 command = "GCD"
 form = "number,number"
 cases = ["expr-syntax-012", "expr-twonum-003", "expr-twonum-009"]
