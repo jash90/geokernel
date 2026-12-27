@@ -2367,6 +2367,9 @@ impl Converter {
         use geo_kernel::expr::{expression_names, slope_variables};
         let count = inputs.len();
         match name {
+            // The solver binds its own indeterminates in the equations,
+            // variable lists and initial values, e.g. Solutions(t^2=4,t=1).
+            "Solve" | "Solutions" | "NSolve" | "NSolutions" => matches!(count, 1 | 2),
             "TriangleCurve" => index == 3,
             // A list literal containing the function variable is folded
             // as written. Lowering it to a saved list first would turn a
