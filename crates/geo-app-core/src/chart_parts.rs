@@ -6,12 +6,46 @@
 
 use geo_import::export::{element_class, ObjectStyle};
 use geo_import::{SavedPart, SavedParts};
-use geo_kernel::algo::charts::Pie;
+use geo_kernel::algo::charts::{ChartData, ChartMark, Pie};
 use geo_kernel::kernel::chart_parts::{ChartParts, PartStyle};
 use geo_kernel::kernel::image::RasterAsset;
 use geo_kernel::{Construction, Id, Kind};
 use std::borrow::Cow;
 use std::sync::Arc;
+
+/// World coordinates in the path order used by DrawBoxPlot.update.
+/// Painting and picking share the orientation and the repeated corners.
+pub struct BoxPlotPaths<'a> {
+    pub around: [(f64, f64); 7],
+    pub lines: [[(f64, f64); 2]; 4],
+    pub outliers: &'a [ChartMark],
+}
+
+pub fn box_plot_paths(chart: &ChartData) -> Option<BoxPlotPaths<'_>> {
+    let [outliers @ .., ChartMark::Box {
+        x: [q1, q3],
+        y: [bottom, top],
+    }, ChartMark::Segment([min, (_, middle)]), ChartMark::Segment(whisker), ChartMark::Segment(first), ChartMark::Segment([low, high]), ChartMark::Segment([last_low, last_high])] =
+        chart.marks.as_slice()
+    else {
+        return None;
+    };
+    let around = [
+        *min,
+        (*q1, *middle),
+        (*q1, *top),
+        (*q3, *top),
+        (*q3, *bottom),
+        (*q1, *bottom),
+        (*q1, *middle),
+    ];
+    let lines = [*first, *whisker, [*last_high, *last_low], [*high, *low]];
+    Some(BoxPlotPaths {
+        around,
+        lines,
+        outliers,
+    })
+}
 
 pub struct Parts<'a> {
     c: &'a Construction,
