@@ -39,7 +39,7 @@ fn a_wrong_text_leaves_the_box_when_its_object_has_a_value_again() {
 
 /// `DrawInputBox.updateModel`
 #[test]
-fn a_wrong_text_runs_the_script_of_the_box() {
+fn a_wrong_text_runs_the_click_script_only_in_the_plain_editor() {
     use super::ggbscript::{allow_scripts, numbers};
     use geo_kernel::kernel::control::{encode_text, CLICK, GGBSCRIPT};
     let fields = ["", GGBSCRIPT, CLICK, "SetValue(n, n + 1)"].map(encode_text);
@@ -50,7 +50,12 @@ fn a_wrong_text_runs_the_script_of_the_box() {
         ));
         allow_scripts(&mut h);
         enter(&mut h, "2 +");
-        assert_eq!(numbers(&h, ["n"]), [1.0]);
+        // Even a bad entry reaches textSubmitted in a plain field.
+        // SymbolicEditor applies the edit without that click event
+        // (scriptevents-submit-003).
+        assert_eq!(numbers(&h, ["n"]), [if symbolic { 0.0 } else { 1.0 }]);
+        let c = h.state().wb.construction();
+        assert!(!c.value(c.id("a").unwrap()).is_defined());
     }
 }
 

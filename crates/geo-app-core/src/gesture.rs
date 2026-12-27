@@ -140,6 +140,9 @@ pub enum Grab {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Release {
     pub beyond_threshold: bool,
+    /// The same test for a temporary switch to Move. In that case the
+    /// first accepted motion selects the tool and leaves mouseLoc alone.
+    pub beyond_after_first: bool,
     pub moves: u32,
     pub max_distance: f32,
 }
@@ -223,6 +226,7 @@ struct Press {
     /// threshold is checked against it before it is replaced.
     last: Point,
     beyond: bool,
+    beyond_after_first: bool,
     moves: u32,
     max_distance: f32,
     /// Where a pan goes on from: the last accepted position, or nothing
@@ -238,6 +242,7 @@ impl Press {
     fn release(&self) -> Release {
         Release {
             beyond_threshold: self.beyond,
+            beyond_after_first: self.beyond_after_first,
             moves: self.moves,
             max_distance: self.max_distance,
         }
@@ -391,6 +396,11 @@ impl Gesture {
         self.press.is_some_and(|p| p.beyond)
     }
 
+    /// The number of motions accepted since the press.
+    pub fn accepted_moves(&self) -> u32 {
+        self.press.map_or(0, |p| p.moves)
+    }
+
     /// Starts a frame at `time` seconds.
     pub fn begin_frame(&mut self, time: f64) {
         self.time = time;
@@ -435,7 +445,9 @@ impl Gesture {
                 }
                 // `wrapMouseDraggedND`: the threshold is checked against the
                 // previous accepted position, then the new one is taken.
-                p.beyond |= chebyshev(p.last, p.origin) > self.drag_threshold;
+                let crossed = chebyshev(p.last, p.origin) > self.drag_threshold;
+                p.beyond |= crossed;
+                p.beyond_after_first |= p.moves > 1 && crossed;
                 p.last = pos;
                 p.moves += 1;
                 p.max_distance = p.max_distance.max(chebyshev(pos, p.origin));
@@ -587,6 +599,7 @@ impl Gesture {
             start: self.time,
             last: pos,
             beyond: false,
+            beyond_after_first: false,
             moves: 0,
             max_distance: 0.0,
             anchor: Some(pos),
@@ -692,6 +705,7 @@ impl Gesture {
     fn start_pinch(&mut self) {
         if let Some(p) = &mut self.press {
             p.beyond = true;
+            p.beyond_after_first = true;
             // The pinch moves the view itself: a pan that resumes must not
             // jump by the motion of the pinch, so it re-anchors first.
             p.anchor = None;
@@ -841,6 +855,7 @@ mod tests {
     fn released(beyond_threshold: bool, moves: u32, max_distance: f32) -> Option<Release> {
         Some(Release {
             beyond_threshold,
+            beyond_after_first: beyond_threshold && moves > 2,
             moves,
             max_distance,
         })
@@ -981,6 +996,23 @@ mod tests {
     /// moves are applied before the drag ends (`wrapMouseDraggedND` runs
     /// for each move before `wrapMouseReleasedND`). Fails if `Event::Up`
     /// drops the motion of the frame (the mode cleared before `end_frame`).
+    #[test]
+    fn temporary_move_checks_the_positions_after_the_first_motion() {
+        for (next, crossed) in [(0.0, false), (12.0, true)] {
+            let mut g = mouse();
+            frame(&mut g, 0.0, &[down(0.0, 0.0)], Grab::Point);
+            let out = frame(
+                &mut g,
+                0.3,
+                &[mv(20.0, 0.0), mv(next, 0.0), mv(30.0, 0.0), up(30.0, 0.0)],
+                Grab::Point,
+            );
+            let release = out.released.unwrap();
+            assert!(release.beyond_threshold);
+            assert_eq!(release.beyond_after_first, crossed);
+        }
+    }
+
     #[test]
     fn the_last_moves_of_a_running_drag_count_when_the_release_comes_in_their_frame() {
         let mut g = mouse();

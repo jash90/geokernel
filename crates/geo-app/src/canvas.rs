@@ -473,6 +473,22 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         let c = app.wb.construction();
         let shown = |id| app.wb.is_drawn(id) && app.wb.selection_allowed(id);
         let list = crate::drop_down::box_at(app, pos);
+        // HitDetector.getHitButton takes the last button at the press.
+        // AppD queues its click script before the controller deals with
+        // the active tool. Workbench delivers this after drawing the frame.
+        let button = if fed.owned.is_some() && list.is_none() && app.wb.has_scripts() {
+            let palette = app.wb.palette();
+            c.ids()
+                .filter(|&id| c.kind(id) == Kind::Button && shown(id))
+                .filter(|&id| {
+                    let look = geo_app_core::widget::Look::of(c, palette.imported_style(id), id);
+                    let [x, y, width, height] = look.screen_rect(c, id, &pt);
+                    (x..x + width).contains(&at.0) && (y..y + height).contains(&at.1)
+                })
+                .last()
+        } else {
+            None
+        };
         // the dialog that is open keeps what was entered
         if tool != Tool::Move
             && app.tool.control_request().is_none()
@@ -482,6 +498,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             .is_some_and(|id| interact::leaves_tool(c, id, tool))
         {
             app.select_tool(Tool::Move);
+        }
+        if let Some(id) = button {
+            run_button_script(app, ui, id);
         }
     }
 
@@ -1074,7 +1093,14 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         app.axis = axis;
         app.rectangle = rectangle;
     }
-    if let (Some(pos), Some(mut drag)) = (intents.drag_to, app.drag) {
+    // wrapMouseDraggedND uses the first accepted move to switch
+    // tools. It returns before updating the mouse position.
+    let temporary_button = temporarily_moving_button(app);
+    let moves = intents
+        .released
+        .map_or_else(|| app.gesture.accepted_moves(), |r| r.moves);
+    let drag_to = intents.drag_to.filter(|_| !temporary_button || moves > 1);
+    if let (Some(pos), Some(mut drag)) = (drag_to, app.drag) {
         // A drag that a pinch suspended and that now goes on is a gesture
         // of its own (the pinch's step lies between).
         if !app.wb.gesture_open() {
@@ -1242,7 +1268,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // in the drawing); the release must still be over the drawing, not over
     // a button on it.
     let tap = intents.tap.filter(|p| {
-        rect.contains(p.egui()) && !app.overlays.contains(*p) && !app.button_overlays.contains(*p)
+        !temporary_button
+            && rect.contains(p.egui())
+            && !app.overlays.contains(*p)
+            && !app.button_overlays.contains(*p)
     });
     if let Some(pos) = tap.map(ToEgui::egui) {
         let local = to_local(pos);
@@ -1888,7 +1917,9 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
             if active && settled {
                 app.button_overlays.add(rect.core());
             }
-            if response.clicked() {
+            // The pointer already delivered its script on the press.
+            // Keep keyboard and accessibility activation on this widget.
+            if response.clicked() && !response.clicked_by(egui::PointerButton::Primary) {
                 clicked = Some(id);
             }
             if response.secondary_clicked() {
@@ -1974,12 +2005,16 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
         app.open_context_menu_at(Some(id), (pos.x, pos.y));
     }
     if let Some(id) = clicked {
-        let label = app.wb.construction().label(id).to_owned();
-        if let Err(error) = app.wb.click(&label, None) {
-            app.wb.notice = Some(geo_app_core::errors::polish(&error));
-        }
-        ui.ctx().request_repaint();
+        run_button_script(app, ui, id);
     }
+}
+
+fn run_button_script(app: &mut App, ui: &Ui, id: Id) {
+    let label = app.wb.construction().label(id).to_owned();
+    if let Err(error) = app.wb.click(&label, None) {
+        app.wb.notice = Some(geo_app_core::errors::polish(&error));
+    }
+    ui.ctx().request_repaint();
 }
 
 fn camera_bounds(
@@ -2203,6 +2238,15 @@ fn forget_stale_ids(app: &mut App) {
     }
 }
 
+fn temporarily_moving_button(app: &App) -> bool {
+    (app.press_secondary || app.tool.tool() == Tool::Button)
+        && app.drag.is_some_and(|drag| {
+            matches!(drag.hold(), Hold::Button { .. })
+                && drag.id().index() < app.wb.construction().len()
+                && app.wb.construction().kind(drag.id()) == Kind::Button
+        })
+}
+
 fn end_drag(app: &mut App, intents: &Intents) {
     if intents.cancel_drag {
         app.cancel_drag();
@@ -2215,8 +2259,13 @@ fn end_drag(app: &mut App, intents: &Intents) {
         let held = |wanted: fn(Hold) -> bool| app.drag.is_some_and(|drag| wanted(drag.hold()));
         // The reference skips short drags, except of a slider. The owner
         // keeps one step for any drag that changed an object.
-        let short = intents.released.is_some_and(|r| !r.beyond_threshold)
-            && !held(|hold| matches!(hold, Hold::Slider));
+        let short = intents.released.is_some_and(|r| {
+            if temporarily_moving_button(app) {
+                !r.beyond_after_first
+            } else {
+                !r.beyond_threshold
+            }
+        }) && !held(|hold| matches!(hold, Hold::Slider));
         // A rotation sets no moved object, so its release stores no step
         // (`labeledGeoMoved` in `wrapMouseReleasedND`) and runs no script.
         let rotation = held(|hold| matches!(hold, Hold::Rotation { .. }));
@@ -2456,7 +2505,9 @@ fn click(app: &mut App, t: &ViewTransform, pos: (f64, f64), hit: Option<Id>) {
         // the script of an input box runs when its text is submitted.
         if let Some(label) = label.filter(|label| {
             let c = app.wb.construction();
-            !app.modal() && c.id(label).is_some_and(|id| c.kind(id) != Kind::InputBox)
+            !app.modal()
+                && c.id(label)
+                    .is_some_and(|id| !matches!(c.kind(id), Kind::Button | Kind::InputBox))
         }) {
             let _ = app.wb.click(&label, None);
         }
@@ -2724,11 +2775,20 @@ fn commit_input_box(wb: &mut crate::workbench::Workbench, label: &str, text: &st
         return;
     }
     // the box shows a wrong text, and its script runs all the same
-    if wb.submit_input_box(id, text).is_ok() {
+    let symbolic = c.symbolic_mode(id);
+    let submit = if symbolic {
+        wb.submit_editor(id, text)
+    } else {
+        wb.submit_input_box(id, text)
+    };
+    if submit.is_ok() {
         wb.clear_input_box_draft(label);
     }
-    // The submitted text is `%0` of the click script (`GeoInputBox.textSubmitted`).
-    let _ = wb.click(label, Some(text));
+    // Only the plain text field calls GeoInputBox.textSubmitted.
+    // SymbolicEditor.applyChanges calls updateLinkedGeo alone.
+    if !symbolic {
+        let _ = wb.click(label, Some(text));
+    }
 }
 
 // Bound the work of editing and laying out a draft. Long stored values
@@ -2786,43 +2846,7 @@ fn symbolic_input_places_the_caret_inside_a_nested_field() {
     assert_eq!(text, "(π^(2))");
 }
 
-fn edit_symbolic_input_event(ui: &Ui, field: egui::Id, edit: &mut InputBoxEdit) {
-    if !ui.memory(|m| m.has_focus(field)) {
-        return;
-    }
-    let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), field) else {
-        return;
-    };
-    let Some(selection) = state.cursor.char_range() else {
-        return;
-    };
-    let cursor = ui.input_mut(|input| {
-        let mut text_events = input.events.iter().enumerate().filter_map(|(i, event)| {
-            if let egui::Event::Text(text) = event {
-                Some((i, text.as_str()))
-            } else {
-                None
-            }
-        });
-        let (index, typed) = text_events.next()?;
-        if text_events.next().is_some() {
-            return None;
-        }
-        let selection = selection.as_sorted_char_range();
-        let cursor = edit_math_input(&mut edit.text, selection.start.0..selection.end.0, typed)?;
-        input.events.remove(index);
-        Some(cursor)
-    });
-    if let Some(cursor) = cursor {
-        edit.changed = true;
-        state
-            .cursor
-            .set_char_range(Some(egui::text::CCursorRange::one(
-                egui::text::CCursor::new(cursor),
-            )));
-        egui::TextEdit::store_state(ui.ctx(), field, state);
-    }
-}
+mod input_buffer;
 
 fn input_box_editor(
     app: &mut App,
@@ -2873,6 +2897,7 @@ fn input_box_editor(
     let enter = active.is_some() && ui.input(|i| i.key_pressed(egui::Key::Enter));
     let mut focused = None;
     let mut submitted = None;
+    let mut editor_change = None;
     let mut entered_unchanged = None;
 
     // Register the edit widget in the same position in egui's tab order
@@ -2887,16 +2912,22 @@ fn input_box_editor(
             let mut edit = draft.take().unwrap();
             let rect = rect.egui();
             let look = geo_app_core::widget::Look::of(c, app.wb.palette().imported_style(id), id);
+            let watched = c.symbolic_mode(id)
+                && c.ggbscript(&edit.label, geo_kernel::kernel::control::CHANGE)
+                    .is_some();
+            let linked = c.input_box_link(id).map(|id| c.kind(id));
+            let math = c.symbolic_mode(id) && linked.is_some_and(|kind| kind != Kind::Text);
             if edit.request_focus {
                 // The widget ID can be reused by a later editing session.
                 egui::TextEdit::store_state(ui.ctx(), field, Default::default());
-            } else if c.symbolic_mode(id)
-                && c.input_box_link(id)
-                    .is_some_and(|link| c.kind(link) != Kind::Text)
-            {
-                edit_symbolic_input_event(ui, field, &mut edit);
             }
-            let put = |ui: &mut Ui, text: &mut String| {
+            let mut input = input_buffer::Buffer::new(
+                std::mem::take(&mut edit.text),
+                watched,
+                math,
+                math && linked == Some(Kind::Angle),
+            );
+            let put = |ui: &mut Ui, text: &mut input_buffer::Buffer| {
                 let mut field = egui::TextEdit::singleline(text)
                     .id(field)
                     .char_limit(MAX_INPUT_BOX_EDIT_CHARS)
@@ -2925,7 +2956,7 @@ fn input_box_editor(
                 })
             });
             let widget = if visible {
-                let widget = put(ui, &mut edit.text);
+                let widget = put(ui, &mut input);
                 widget.widget_info(|| {
                     egui::WidgetInfo::labeled(egui::Role::TextInput, true, input_box_name(c, id))
                 });
@@ -2933,7 +2964,7 @@ fn input_box_editor(
             } else {
                 ui.scope(|ui| {
                     ui.set_opacity(0.0);
-                    put(ui, &mut edit.text)
+                    put(ui, &mut input)
                 })
                 .inner
             };
@@ -2943,6 +2974,9 @@ fn input_box_editor(
                 });
             }
             edit.changed |= widget.changed();
+            let (text, changes) = input.finish();
+            edit.text = text;
+            editor_change = changes.map(|changes| (edit.label.clone(), changes));
             if edit.request_focus && visible {
                 widget.request_focus();
                 let mut state = egui::TextEdit::load_state(ui.ctx(), field).unwrap_or_default();
@@ -2987,6 +3021,38 @@ fn input_box_editor(
         }
     }
 
+    // An On Change script runs before submission and can remove a
+    // field. Resolve focus by label again after it has run.
+    let mut target = next.or(focused);
+    if let Some((original, changes)) = editor_change {
+        let wanted = target.map(|id| c.label(id).to_owned());
+        let mut label = original.clone();
+        let generation = app.wb.rebuilds();
+        changes.dispatch(|text| {
+            app.wb.editor_key_in_box(&mut label, text).is_ok()
+                && app.wb.construction().id(&label).is_some()
+        });
+        if app.wb.rebuilds() != generation {
+            forget_stale_ids(app);
+        }
+        let c = app.wb.construction();
+        target = wanted.and_then(|name| c.id(if name == original { &label } else { &name }));
+        let current = c
+            .id(&label)
+            .filter(|&id| editable_input_box(c, id).is_some());
+        if current.is_none() {
+            app.input_box_edit = None;
+            submitted = None;
+            entered_unchanged = None;
+        } else {
+            for edit in submitted.iter_mut().chain(&mut app.input_box_edit) {
+                edit.label.clone_from(&label);
+            }
+            if entered_unchanged.is_some() {
+                entered_unchanged = current;
+            }
+        }
+    }
     if let Some(edit) = submitted {
         app.wb
             .run_grouped(|wb| commit_input_box(wb, &edit.label, &edit.text));
@@ -3006,7 +3072,7 @@ fn input_box_editor(
         }
     }
     if app.input_box_edit.is_none() {
-        if let Some(id) = next.or(focused) {
+        if let Some(id) = target {
             if !edit_input_box(app, ui.ctx(), id) {
                 ui.ctx().memory_mut(|memory| {
                     memory.surrender_focus(ui.scope_id().with(("canvas_input_box", id.index())));

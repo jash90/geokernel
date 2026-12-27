@@ -1225,8 +1225,19 @@ pub(crate) fn define_after_label(
         // a complex number made by an expression (`sqrt(-64) + i`), typed
         // or saved with its exact value: the free point keeps the expression
         // as its definition, and so does a number (`1 / 2`)
-        let saved =
-            saved_definition(rhs).filter(|_| matches!(c.kind(*id), Kind::Point | Kind::Number));
+        let saved = saved_definition(rhs).filter(|source| match c.kind(*id) {
+            Kind::Point | Kind::Number => true,
+            // A plain angle element supplies generated degree text. Only
+            // an independent formula from an editor keeps its definition.
+            Kind::Angle => {
+                !matches!(source.trim(), "?" | "?°")
+                    && !source
+                        .strip_suffix('°')
+                        .is_some_and(|s| s.trim().parse::<f64>().is_ok())
+                    && c.input_box_number(source).is_some()
+            }
+            _ => false,
+        });
         let complex_expression = c.kind(*id) == Kind::Point
             && !rhs.trim_start().starts_with(['(', '$'])
             && crate::expr::plain_number(rhs).is_none();

@@ -48,6 +48,17 @@ impl Workbench {
         self.load_document(bytes, name, true)
     }
 
+    /// Read the current construction back into the same session.
+    /// Session.reloadGgb uses processXMLString on that construction,
+    /// retaining its undo manager across the round trip.
+    pub fn reload_current_ggb(&mut self) -> Result<(), String> {
+        let bytes = self.export_ggb(None).map_err(|error| error.to_string())?;
+        let undo = std::mem::take(&mut self.undo);
+        let result = self.load_for_export(&bytes, "roundtrip.ggb");
+        self.undo = undo;
+        result
+    }
+
     fn load_document(&mut self, bytes: &[u8], name: &str, complete: bool) -> Result<(), String> {
         if geo_import::looks_like_construction(bytes) {
             let protocol_colors = self.protocol_uses_colors();
