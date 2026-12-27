@@ -1,0 +1,3699 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "coefficienttext-calliterators-001",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 2 b + 3 c",
+        "e: F(y,n,x) = 10",
+        "A = Intersect(e, xAxis)",
+        "B = Intersect(e, yAxis)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 1.0, "c": -6.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 1.0, "c": -2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.6666666666666666, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 1.0, "c": -2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.6666666666666666, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 1.0, "c": -4.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.3333333333333333, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 1.0, "c": -2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.6666666666666666, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 1.0, "c": -4.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.3333333333333333, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 1.0, "c": -4.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.3333333333333333, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-002",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 2 b + 3 c",
+        "e: F(x,n,y) = 10",
+        "A = Intersect(e, xAxis)",
+        "B = Intersect(e, yAxis)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -6.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 6.0, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.6666666666666666 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.6666666666666666 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -4.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 1.3333333333333333 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.6666666666666666 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -4.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 1.3333333333333333 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -4.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 1.3333333333333333 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-003",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 2 b + 3 c",
+        "e: Sum(F(x,k,y), k, 1, 3) = 10",
+        "A = Intersect(e, xAxis)",
+        "B = Intersect(e, yAxis)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 9.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -0.6666666666666666, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.2222222222222222 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 9.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -0.6666666666666666, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.2222222222222222 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 9.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -0.6666666666666666, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.2222222222222222 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 9.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -0.6666666666666666, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.2222222222222222 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 9.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -0.6666666666666666, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.2222222222222222 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 9.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -0.6666666666666666, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.2222222222222222 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 9.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -0.6666666666666666, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.2222222222222222 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-004",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 2 b + 3 c",
+        "e: Sum(F(x,k,y), k, 1, n) = 10",
+        "A = Intersect(e, xAxis)",
+        "B = Intersect(e, yAxis)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 2.0, "b": 6.0, "c": -4.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.6666666666666666 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 4.0, "b": 12.0, "c": 10.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.5, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.8333333333333334 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 4.0, "b": 12.0, "c": 10.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.5, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.8333333333333334 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 9.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -0.6666666666666666, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.2222222222222222 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 4.0, "b": 12.0, "c": 10.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.5, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.8333333333333334 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 9.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -0.6666666666666666, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.2222222222222222 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 9.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -0.6666666666666666, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.2222222222222222 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-005",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 2 b + 3 c",
+        "e: F(x,Sum(n*j,j,1,3),y) = 10",
+        "A = Intersect(e, xAxis)",
+        "B = Intersect(e, yAxis)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": 14.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -14.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -4.666666666666667 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": 38.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -38.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -12.666666666666666 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": 38.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -38.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -12.666666666666666 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": 26.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -26.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -8.666666666666666 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": 38.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -38.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -12.666666666666666 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": 26.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -26.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -8.666666666666666 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": 26.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -26.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -8.666666666666666 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-006",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 2 b + 3 c",
+        "h(x) = F(x,n,1)",
+        "u = h(2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -1.0],
+              [-4.0, 3.0],
+              [-2.0, 5.0],
+              [-1.0, 6.0],
+              [-0.5, 6.5],
+              [0.0, 7.0],
+              [0.5, 7.5],
+              [1.0, 8.0],
+              [2.0, 9.0],
+              [4.0, 11.0],
+              [8.0, 15.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.0],
+              [-4.0, 7.0],
+              [-2.0, 9.0],
+              [-1.0, 10.0],
+              [-0.5, 10.5],
+              [0.0, 11.0],
+              [0.5, 11.5],
+              [1.0, 12.0],
+              [2.0, 13.0],
+              [4.0, 15.0],
+              [8.0, 19.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 13.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.0],
+              [-4.0, 7.0],
+              [-2.0, 9.0],
+              [-1.0, 10.0],
+              [-0.5, 10.5],
+              [0.0, 11.0],
+              [0.5, 11.5],
+              [1.0, 12.0],
+              [2.0, 13.0],
+              [4.0, 15.0],
+              [8.0, 19.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 13.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.0],
+              [-4.0, 5.0],
+              [-2.0, 7.0],
+              [-1.0, 8.0],
+              [-0.5, 8.5],
+              [0.0, 9.0],
+              [0.5, 9.5],
+              [1.0, 10.0],
+              [2.0, 11.0],
+              [4.0, 13.0],
+              [8.0, 17.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 11.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.0],
+              [-4.0, 7.0],
+              [-2.0, 9.0],
+              [-1.0, 10.0],
+              [-0.5, 10.5],
+              [0.0, 11.0],
+              [0.5, 11.5],
+              [1.0, 12.0],
+              [2.0, 13.0],
+              [4.0, 15.0],
+              [8.0, 19.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 13.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.0],
+              [-4.0, 5.0],
+              [-2.0, 7.0],
+              [-1.0, 8.0],
+              [-0.5, 8.5],
+              [0.0, 9.0],
+              [0.5, 9.5],
+              [1.0, 10.0],
+              [2.0, 11.0],
+              [4.0, 13.0],
+              [8.0, 17.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 11.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.0],
+              [-4.0, 5.0],
+              [-2.0, 7.0],
+              [-1.0, 8.0],
+              [-0.5, 8.5],
+              [0.0, 9.0],
+              [0.5, 9.5],
+              [1.0, 10.0],
+              [2.0, 11.0],
+              [4.0, 13.0],
+              [8.0, 17.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 11.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-007",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 2 b + 3 c",
+        "h(x) = Sum(F(x,k,1),k,1,3)",
+        "u = h(2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -3.0],
+              [-4.0, 9.0],
+              [-2.0, 15.0],
+              [-1.0, 18.0],
+              [-0.5, 19.5],
+              [0.0, 21.0],
+              [0.5, 22.5],
+              [1.0, 24.0],
+              [2.0, 27.0],
+              [4.0, 33.0],
+              [8.0, 45.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 27.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -3.0],
+              [-4.0, 9.0],
+              [-2.0, 15.0],
+              [-1.0, 18.0],
+              [-0.5, 19.5],
+              [0.0, 21.0],
+              [0.5, 22.5],
+              [1.0, 24.0],
+              [2.0, 27.0],
+              [4.0, 33.0],
+              [8.0, 45.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 27.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -3.0],
+              [-4.0, 9.0],
+              [-2.0, 15.0],
+              [-1.0, 18.0],
+              [-0.5, 19.5],
+              [0.0, 21.0],
+              [0.5, 22.5],
+              [1.0, 24.0],
+              [2.0, 27.0],
+              [4.0, 33.0],
+              [8.0, 45.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 27.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -3.0],
+              [-4.0, 9.0],
+              [-2.0, 15.0],
+              [-1.0, 18.0],
+              [-0.5, 19.5],
+              [0.0, 21.0],
+              [0.5, 22.5],
+              [1.0, 24.0],
+              [2.0, 27.0],
+              [4.0, 33.0],
+              [8.0, 45.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 27.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -3.0],
+              [-4.0, 9.0],
+              [-2.0, 15.0],
+              [-1.0, 18.0],
+              [-0.5, 19.5],
+              [0.0, 21.0],
+              [0.5, 22.5],
+              [1.0, 24.0],
+              [2.0, 27.0],
+              [4.0, 33.0],
+              [8.0, 45.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 27.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -3.0],
+              [-4.0, 9.0],
+              [-2.0, 15.0],
+              [-1.0, 18.0],
+              [-0.5, 19.5],
+              [0.0, 21.0],
+              [0.5, 22.5],
+              [1.0, 24.0],
+              [2.0, 27.0],
+              [4.0, 33.0],
+              [8.0, 45.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 27.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -3.0],
+              [-4.0, 9.0],
+              [-2.0, 15.0],
+              [-1.0, 18.0],
+              [-0.5, 19.5],
+              [0.0, 21.0],
+              [0.5, 22.5],
+              [1.0, 24.0],
+              [2.0, 27.0],
+              [4.0, 33.0],
+              [8.0, 45.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 27.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-008",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 2 b + 3 c",
+        "h(x) = Sum(F(x,k,1),k,1,n)",
+        "u = h(2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -4.0],
+              [-4.0, 4.0],
+              [-2.0, 8.0],
+              [-1.0, 10.0],
+              [-0.5, 11.0],
+              [0.0, 12.0],
+              [0.5, 13.0],
+              [1.0, 14.0],
+              [2.0, 16.0],
+              [4.0, 20.0],
+              [8.0, 28.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 16.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 16.0],
+              [-2.0, 24.0],
+              [-1.0, 28.0],
+              [-0.5, 30.0],
+              [0.0, 32.0],
+              [0.5, 34.0],
+              [1.0, 36.0],
+              [2.0, 40.0],
+              [4.0, 48.0],
+              [8.0, 64.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 40.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 16.0],
+              [-2.0, 24.0],
+              [-1.0, 28.0],
+              [-0.5, 30.0],
+              [0.0, 32.0],
+              [0.5, 34.0],
+              [1.0, 36.0],
+              [2.0, 40.0],
+              [4.0, 48.0],
+              [8.0, 64.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 40.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -3.0],
+              [-4.0, 9.0],
+              [-2.0, 15.0],
+              [-1.0, 18.0],
+              [-0.5, 19.5],
+              [0.0, 21.0],
+              [0.5, 22.5],
+              [1.0, 24.0],
+              [2.0, 27.0],
+              [4.0, 33.0],
+              [8.0, 45.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 27.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 16.0],
+              [-2.0, 24.0],
+              [-1.0, 28.0],
+              [-0.5, 30.0],
+              [0.0, 32.0],
+              [0.5, 34.0],
+              [1.0, 36.0],
+              [2.0, 40.0],
+              [4.0, 48.0],
+              [8.0, 64.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 40.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -3.0],
+              [-4.0, 9.0],
+              [-2.0, 15.0],
+              [-1.0, 18.0],
+              [-0.5, 19.5],
+              [0.0, 21.0],
+              [0.5, 22.5],
+              [1.0, 24.0],
+              [2.0, 27.0],
+              [4.0, 33.0],
+              [8.0, 45.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 27.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -3.0],
+              [-4.0, 9.0],
+              [-2.0, 15.0],
+              [-1.0, 18.0],
+              [-0.5, 19.5],
+              [0.0, 21.0],
+              [0.5, 22.5],
+              [1.0, 24.0],
+              [2.0, 27.0],
+              [4.0, 33.0],
+              [8.0, 45.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 27.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-009",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 5 c + Sum(b*j, j, 1, 2)",
+        "e: F(y,n,x) = 10",
+        "A = Intersect(e, xAxis)",
+        "B = Intersect(e, yAxis)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 5.0, "b": 1.0, "c": -4.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.8, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 5.0, "b": 1.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -0.4, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 5.0, "b": 1.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -0.4, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 5.0, "b": 1.0, "c": -1.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.2, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 5.0, "b": 1.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -0.4, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 5.0, "b": 1.0, "c": -1.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.2, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 5.0, "b": 1.0, "c": -1.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.2, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-010",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 5 c + Sum(b*j, j, 1, 2)",
+        "e: F(x,n,y) = 10",
+        "A = Intersect(e, xAxis)",
+        "B = Intersect(e, yAxis)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": -4.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.8 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.4 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.4 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": -1.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.2 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": 2.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.4 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": -1.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.2 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": -1.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.2 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-011",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 5 c + Sum(b*j, j, 1, 2)",
+        "e: Sum(F(x,k,y), k, 1, 3) = 10",
+        "A = Intersect(e, xAxis)",
+        "B = Intersect(e, yAxis)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 15.0, "c": 8.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.6666666666666665, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.5333333333333333 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 15.0, "c": 8.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.6666666666666665, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.5333333333333333 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 15.0, "c": 8.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.6666666666666665, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.5333333333333333 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 15.0, "c": 8.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.6666666666666665, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.5333333333333333 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 15.0, "c": 8.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.6666666666666665, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.5333333333333333 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 15.0, "c": 8.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.6666666666666665, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.5333333333333333 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 15.0, "c": 8.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.6666666666666665, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.5333333333333333 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-012",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 5 c + Sum(b*j, j, 1, 2)",
+        "e: Sum(F(x,k,y), k, 1, n) = 10",
+        "A = Intersect(e, xAxis)",
+        "B = Intersect(e, yAxis)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 2.0, "b": 10.0, "c": -1.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.5, "y": -0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.1 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 4.0, "b": 20.0, "c": 20.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -5.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 4.0, "b": 20.0, "c": 20.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -5.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 15.0, "c": 8.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.6666666666666665, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.5333333333333333 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 4.0, "b": 20.0, "c": 20.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -5.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 15.0, "c": 8.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.6666666666666665, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.5333333333333333 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 3.0, "b": 15.0, "c": 8.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -2.6666666666666665, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -0.5333333333333333 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-013",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 5 c + Sum(b*j, j, 1, 2)",
+        "e: F(x,Sum(n*j,j,1,3),y) = 10",
+        "A = Intersect(e, xAxis)",
+        "B = Intersect(e, yAxis)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": 26.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -26.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -5.2 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": 62.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -62.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -12.4 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": 62.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -62.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -12.4 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": 44.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -44.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -8.8 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": 62.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -62.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -12.4 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": 44.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -44.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -8.8 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": 44.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -44.0, "y": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": -8.8 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-014",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 5 c + Sum(b*j, j, 1, 2)",
+        "h(x) = F(x,n,1)",
+        "u = h(2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.0],
+              [-4.0, 7.0],
+              [-2.0, 9.0],
+              [-1.0, 10.0],
+              [-0.5, 10.5],
+              [0.0, 11.0],
+              [0.5, 11.5],
+              [1.0, 12.0],
+              [2.0, 13.0],
+              [4.0, 15.0],
+              [8.0, 19.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 13.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 9.0],
+              [-4.0, 13.0],
+              [-2.0, 15.0],
+              [-1.0, 16.0],
+              [-0.5, 16.5],
+              [0.0, 17.0],
+              [0.5, 17.5],
+              [1.0, 18.0],
+              [2.0, 19.0],
+              [4.0, 21.0],
+              [8.0, 25.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 19.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 9.0],
+              [-4.0, 13.0],
+              [-2.0, 15.0],
+              [-1.0, 16.0],
+              [-0.5, 16.5],
+              [0.0, 17.0],
+              [0.5, 17.5],
+              [1.0, 18.0],
+              [2.0, 19.0],
+              [4.0, 21.0],
+              [8.0, 25.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 19.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 6.0],
+              [-4.0, 10.0],
+              [-2.0, 12.0],
+              [-1.0, 13.0],
+              [-0.5, 13.5],
+              [0.0, 14.0],
+              [0.5, 14.5],
+              [1.0, 15.0],
+              [2.0, 16.0],
+              [4.0, 18.0],
+              [8.0, 22.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 16.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 9.0],
+              [-4.0, 13.0],
+              [-2.0, 15.0],
+              [-1.0, 16.0],
+              [-0.5, 16.5],
+              [0.0, 17.0],
+              [0.5, 17.5],
+              [1.0, 18.0],
+              [2.0, 19.0],
+              [4.0, 21.0],
+              [8.0, 25.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 19.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 6.0],
+              [-4.0, 10.0],
+              [-2.0, 12.0],
+              [-1.0, 13.0],
+              [-0.5, 13.5],
+              [0.0, 14.0],
+              [0.5, 14.5],
+              [1.0, 15.0],
+              [2.0, 16.0],
+              [4.0, 18.0],
+              [8.0, 22.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 16.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 6.0],
+              [-4.0, 10.0],
+              [-2.0, 12.0],
+              [-1.0, 13.0],
+              [-0.5, 13.5],
+              [0.0, 14.0],
+              [0.5, 14.5],
+              [1.0, 15.0],
+              [2.0, 16.0],
+              [4.0, 18.0],
+              [8.0, 22.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 16.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-015",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 5 c + Sum(b*j, j, 1, 2)",
+        "h(x) = Sum(F(x,k,1),k,1,3)",
+        "u = h(2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 9.0],
+              [-4.0, 21.0],
+              [-2.0, 27.0],
+              [-1.0, 30.0],
+              [-0.5, 31.5],
+              [0.0, 33.0],
+              [0.5, 34.5],
+              [1.0, 36.0],
+              [2.0, 39.0],
+              [4.0, 45.0],
+              [8.0, 57.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 39.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 9.0],
+              [-4.0, 21.0],
+              [-2.0, 27.0],
+              [-1.0, 30.0],
+              [-0.5, 31.5],
+              [0.0, 33.0],
+              [0.5, 34.5],
+              [1.0, 36.0],
+              [2.0, 39.0],
+              [4.0, 45.0],
+              [8.0, 57.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 39.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 9.0],
+              [-4.0, 21.0],
+              [-2.0, 27.0],
+              [-1.0, 30.0],
+              [-0.5, 31.5],
+              [0.0, 33.0],
+              [0.5, 34.5],
+              [1.0, 36.0],
+              [2.0, 39.0],
+              [4.0, 45.0],
+              [8.0, 57.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 39.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 9.0],
+              [-4.0, 21.0],
+              [-2.0, 27.0],
+              [-1.0, 30.0],
+              [-0.5, 31.5],
+              [0.0, 33.0],
+              [0.5, 34.5],
+              [1.0, 36.0],
+              [2.0, 39.0],
+              [4.0, 45.0],
+              [8.0, 57.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 39.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 9.0],
+              [-4.0, 21.0],
+              [-2.0, 27.0],
+              [-1.0, 30.0],
+              [-0.5, 31.5],
+              [0.0, 33.0],
+              [0.5, 34.5],
+              [1.0, 36.0],
+              [2.0, 39.0],
+              [4.0, 45.0],
+              [8.0, 57.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 39.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 9.0],
+              [-4.0, 21.0],
+              [-2.0, 27.0],
+              [-1.0, 30.0],
+              [-0.5, 31.5],
+              [0.0, 33.0],
+              [0.5, 34.5],
+              [1.0, 36.0],
+              [2.0, 39.0],
+              [4.0, 45.0],
+              [8.0, 57.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 39.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 9.0],
+              [-4.0, 21.0],
+              [-2.0, 27.0],
+              [-1.0, 30.0],
+              [-0.5, 31.5],
+              [0.0, 33.0],
+              [0.5, 34.5],
+              [1.0, 36.0],
+              [2.0, 39.0],
+              [4.0, 45.0],
+              [8.0, 57.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 39.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-calliterators-016",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 5 c + Sum(b*j, j, 1, 2)",
+        "h(x) = Sum(F(x,k,1),k,1,n)",
+        "u = h(2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.0],
+              [-4.0, 11.0],
+              [-2.0, 15.0],
+              [-1.0, 17.0],
+              [-0.5, 18.0],
+              [0.0, 19.0],
+              [0.5, 20.0],
+              [1.0, 21.0],
+              [2.0, 23.0],
+              [4.0, 27.0],
+              [8.0, 35.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 23.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 18.0],
+              [-4.0, 34.0],
+              [-2.0, 42.0],
+              [-1.0, 46.0],
+              [-0.5, 48.0],
+              [0.0, 50.0],
+              [0.5, 52.0],
+              [1.0, 54.0],
+              [2.0, 58.0],
+              [4.0, 66.0],
+              [8.0, 82.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 58.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 18.0],
+              [-4.0, 34.0],
+              [-2.0, 42.0],
+              [-1.0, 46.0],
+              [-0.5, 48.0],
+              [0.0, 50.0],
+              [0.5, 52.0],
+              [1.0, 54.0],
+              [2.0, 58.0],
+              [4.0, 66.0],
+              [8.0, 82.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 58.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 9.0],
+              [-4.0, 21.0],
+              [-2.0, 27.0],
+              [-1.0, 30.0],
+              [-0.5, 31.5],
+              [0.0, 33.0],
+              [0.5, 34.5],
+              [1.0, 36.0],
+              [2.0, 39.0],
+              [4.0, 45.0],
+              [8.0, 57.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 39.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 18.0],
+              [-4.0, 34.0],
+              [-2.0, 42.0],
+              [-1.0, 46.0],
+              [-0.5, 48.0],
+              [0.0, 50.0],
+              [0.5, 52.0],
+              [1.0, 54.0],
+              [2.0, 58.0],
+              [4.0, 66.0],
+              [8.0, 82.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 58.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 9.0],
+              [-4.0, 21.0],
+              [-2.0, 27.0],
+              [-1.0, 30.0],
+              [-0.5, 31.5],
+              [0.0, 33.0],
+              [0.5, 34.5],
+              [1.0, 36.0],
+              [2.0, 39.0],
+              [4.0, 45.0],
+              [8.0, 57.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 39.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 9.0],
+              [-4.0, 21.0],
+              [-2.0, 27.0],
+              [-1.0, 30.0],
+              [-0.5, 31.5],
+              [0.0, 33.0],
+              [0.5, 34.5],
+              [1.0, 36.0],
+              [2.0, 39.0],
+              [4.0, 45.0],
+              [8.0, 57.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 39.0 }
+        }
+      ]
+    }
+  ]
+}

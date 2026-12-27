@@ -315,7 +315,8 @@ impl Cascade {
                 | Node::CellWatch(id)
                 | Node::ItemObject(id)
                 | Node::Apply(id, _)
-                | Node::Apply2(id, ..) => reached(id),
+                | Node::Apply2(id, ..)
+                | Node::ApplyN(id, ..) => reached(id),
                 Node::Cmd(def, _) => def.parents().as_slice().iter().any(|&p| reached(p)),
                 _ => false,
             };

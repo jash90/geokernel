@@ -1,0 +1,3900 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "coefficienttext-powers-001",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^n + y = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-002",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^n + y = 1",
+        "v = Text(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": { "type": "implicit", "defined": false },
+          "v": { "type": "text", "defined": false },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": { "type": "implicit", "defined": false },
+          "v": { "type": "text", "defined": false },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-003",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^n + y = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [-0.0, -1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [-0.0, -1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [-0.0, -1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [-0.0, -1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [-0.0, -1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "lines": [
+              [0.0, 1.0, -1.0],
+              [0.0, 1.0, -1.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "lines": [
+              [0.0, 1.0, -1.0],
+              [0.0, 1.0, -1.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "lines": [
+              [0.0, 1.0, -1.0],
+              [0.0, 1.0, -1.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-004",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^n + y = 1",
+        "v = Text(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": { "type": "implicit", "defined": false },
+          "v": { "type": "text", "defined": false },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": { "type": "implicit", "defined": false },
+          "v": { "type": "text", "defined": false },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-005",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^n + y = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-006",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^n + y = 1",
+        "v = Text(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-007",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^n + y = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-008",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^n + y = 1",
+        "v = Text(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(n) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^n + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{n} + y\\, = \\,1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-009",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^Length(l) + y = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {2}" },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-010",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^Length(l) + y = 1",
+        "v = Text(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {2}" },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": { "type": "implicit", "defined": false },
+          "v": { "type": "text", "defined": false },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": { "type": "implicit", "defined": false },
+          "v": { "type": "text", "defined": false },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-011",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^Length(l) + y = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {2, 2}" },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [-0.0, -1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [-0.0, -1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [-0.0, -1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [-0.0, -1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [-0.0, -1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [-0.0, -1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "lines": [
+              [0.0, 1.0, -1.0],
+              [0.0, 1.0, -1.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "lines": [
+              [0.0, 1.0, -1.0],
+              [0.0, 1.0, -1.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-012",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^Length(l) + y = 1",
+        "v = Text(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {2, 2}" },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": { "type": "implicit", "defined": false },
+          "v": { "type": "text", "defined": false },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": { "type": "implicit", "defined": false },
+          "v": { "type": "text", "defined": false },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-013",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^Length(l) + y = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {2, 2, 2}" },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-014",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^Length(l) + y = 1",
+        "v = Text(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {2, 2, 2}" },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-015",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^Length(l) + y = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {2, 2, 2, 2}" },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-powers-016",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "m = 0",
+        "l = {1, 2, 3}",
+        "d: x^Length(l) + y = 1",
+        "v = Text(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {2, 2, 2, 2}" },
+        { "action": "set_number", "label": "m", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3, 4}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" }
+        }
+      ]
+    }
+  ]
+}

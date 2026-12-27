@@ -480,6 +480,24 @@ mod value_templates {
         assert_eq!(shown(&c, "j", ValueTemplate::Xml), None);
     }
 
+    #[test]
+    fn equation_text_distinguishes_xml_from_the_algebra_view() {
+        let c = script::load(
+            "l = {1, 2, 3}\nn = 3\nd: x^n + Length(l) y = 1\nf: x + Length(l) y = 2\nh: x^2 + Length(l) y^2 = 9",
+        ).unwrap();
+        for (label, plain, file) in [
+            ("d", "x^n + Length(l) y = 1", "x^(n) + (Length[l] * y) = 1"),
+            ("f", "x + 3y = 2", "x + (3 * y) = 2"),
+            ("h", "x² + 3y² = 9", "x^(2) + (3 * y^(2)) = 9"),
+        ] {
+            assert_eq!(
+                c.formatted_equation(c.id(label).unwrap()).as_deref(),
+                Some(plain)
+            );
+            assert_eq!(shown(&c, label, ValueTemplate::Xml).as_deref(), Some(file));
+        }
+    }
+
     // ArithmeticTest:516, 517, CommandsTest:516, 3568, 526, 896
     #[test]
     fn xml_equations_of_lines_and_conics() {

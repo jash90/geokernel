@@ -1,0 +1,1656 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "coefficienttext-equationtext-001",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "l = {2, 1, 4}",
+        "d: x^Length(l) + y = 1",
+        "v = Text(d)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)",
+        "q = Text(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "p": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "implicit", "defined": false },
+          "v": { "type": "text", "defined": false },
+          "p": { "type": "text", "defined": true, "text": "?" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" },
+          "q": { "type": "text", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "implicit", "defined": false },
+          "v": { "type": "text", "defined": false },
+          "p": { "type": "text", "defined": true, "text": "?" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" },
+          "q": { "type": "text", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "p": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "p": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x^(Length[l]) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" },
+          "p": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "x^{Length\\left(l \\right)} + y\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "x^Length(l) + y = 1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-equationtext-002",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "l = {2, 1, 4}",
+        "d: y^2 = Length(l) x^3",
+        "v = Text(d)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)",
+        "q = Text(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [-3.0, 0.0, 0.0]
+            ],
+            "equation": "y^(2) = (Length[l] * x^(3))",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "y² = Length(l) x³" },
+          "p": { "type": "text", "defined": true, "text": "y^{2}\\, = \\,Length\\left(l \\right) \\; x^{3}" },
+          "r": { "type": "text", "defined": true, "text": "y^{2}\\, = \\,Length\\left(l \\right) \\; x^{3}" },
+          "q": { "type": "text", "defined": true, "text": "y² = Length(l) x³" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [-2.0, 0.0, 0.0]
+            ],
+            "equation": "y^(2) = (Length[l] * x^(3))",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "y² = Length(l) x³" },
+          "p": { "type": "text", "defined": true, "text": "y^{2}\\, = \\,Length\\left(l \\right) \\; x^{3}" },
+          "r": { "type": "text", "defined": true, "text": "y^{2}\\, = \\,Length\\left(l \\right) \\; x^{3}" },
+          "q": { "type": "text", "defined": true, "text": "y² = Length(l) x³" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [-2.0, 0.0, 0.0]
+            ],
+            "equation": "y^(2) = (Length[l] * x^(3))",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "y² = Length(l) x³" },
+          "p": { "type": "text", "defined": true, "text": "y^{2}\\, = \\,Length\\left(l \\right) \\; x^{3}" },
+          "r": { "type": "text", "defined": true, "text": "y^{2}\\, = \\,Length\\left(l \\right) \\; x^{3}" },
+          "q": { "type": "text", "defined": true, "text": "y² = Length(l) x³" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [-2.0, 0.0, 0.0]
+            ],
+            "equation": "y^(2) = (Length[l] * x^(3))",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "y² = Length(l) x³" },
+          "p": { "type": "text", "defined": true, "text": "y^{2}\\, = \\,Length\\left(l \\right) \\; x^{3}" },
+          "r": { "type": "text", "defined": true, "text": "y^{2}\\, = \\,Length\\left(l \\right) \\; x^{3}" },
+          "q": { "type": "text", "defined": true, "text": "y² = Length(l) x³" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [-2.0, 0.0, 0.0]
+            ],
+            "equation": "y^(2) = (Length[l] * x^(3))",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "y² = Length(l) x³" },
+          "p": { "type": "text", "defined": true, "text": "y^{2}\\, = \\,Length\\left(l \\right) \\; x^{3}" },
+          "r": { "type": "text", "defined": true, "text": "y^{2}\\, = \\,Length\\left(l \\right) \\; x^{3}" },
+          "q": { "type": "text", "defined": true, "text": "y² = Length(l) x³" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [-2.0, 0.0, 0.0]
+            ],
+            "equation": "y^(2) = (Length[l] * x^(3))",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "y² = Length(l) x³" },
+          "p": { "type": "text", "defined": true, "text": "y^{2}\\, = \\,Length\\left(l \\right) \\; x^{3}" },
+          "r": { "type": "text", "defined": true, "text": "y^{2}\\, = \\,Length\\left(l \\right) \\; x^{3}" },
+          "q": { "type": "text", "defined": true, "text": "y² = Length(l) x³" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-equationtext-003",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "l = {2, 1, 4}",
+        "d: Length({1, 2}) x^3 + y^3 = 1",
+        "v = Text(d)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)",
+        "q = Text(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [2.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Length[{1, 2}] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Length({1, 2}) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Length\\left(\\left\\{1,\\;2\\right\\} \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Length\\left(\\left\\{1,\\;2\\right\\} \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Length({1, 2}) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [2.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Length[{1, 2}] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Length({1, 2}) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Length\\left(\\left\\{1,\\;2\\right\\} \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Length\\left(\\left\\{1,\\;2\\right\\} \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Length({1, 2}) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [2.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Length[{1, 2}] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Length({1, 2}) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Length\\left(\\left\\{1,\\;2\\right\\} \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Length\\left(\\left\\{1,\\;2\\right\\} \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Length({1, 2}) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [2.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Length[{1, 2}] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Length({1, 2}) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Length\\left(\\left\\{1,\\;2\\right\\} \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Length\\left(\\left\\{1,\\;2\\right\\} \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Length({1, 2}) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [2.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Length[{1, 2}] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Length({1, 2}) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Length\\left(\\left\\{1,\\;2\\right\\} \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Length\\left(\\left\\{1,\\;2\\right\\} \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Length({1, 2}) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [2.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Length[{1, 2}] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Length({1, 2}) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Length\\left(\\left\\{1,\\;2\\right\\} \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Length\\left(\\left\\{1,\\;2\\right\\} \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Length({1, 2}) x³ + y³ = 1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-equationtext-004",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "l = {2, 1, 4}",
+        "d: Sum({1, -1}) x^3 + y = 1",
+        "v = Text(d)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)",
+        "q = Text(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0]
+            ],
+            "equation": "(Sum[{1, -1}] * x^(3)) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Sum({1, -1}) x³ + y = 1" },
+          "p": { "type": "text", "defined": true, "text": "Sum\\left(\\left\\{1,\\;-1\\right\\} \\right) \\; x^{3} + y\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Sum\\left(\\left\\{1,\\;-1\\right\\} \\right) \\; x^{3} + y\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Sum({1, -1}) x³ + y = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0]
+            ],
+            "equation": "(Sum[{1, -1}] * x^(3)) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Sum({1, -1}) x³ + y = 1" },
+          "p": { "type": "text", "defined": true, "text": "Sum\\left(\\left\\{1,\\;-1\\right\\} \\right) \\; x^{3} + y\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Sum\\left(\\left\\{1,\\;-1\\right\\} \\right) \\; x^{3} + y\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Sum({1, -1}) x³ + y = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0]
+            ],
+            "equation": "(Sum[{1, -1}] * x^(3)) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Sum({1, -1}) x³ + y = 1" },
+          "p": { "type": "text", "defined": true, "text": "Sum\\left(\\left\\{1,\\;-1\\right\\} \\right) \\; x^{3} + y\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Sum\\left(\\left\\{1,\\;-1\\right\\} \\right) \\; x^{3} + y\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Sum({1, -1}) x³ + y = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0]
+            ],
+            "equation": "(Sum[{1, -1}] * x^(3)) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Sum({1, -1}) x³ + y = 1" },
+          "p": { "type": "text", "defined": true, "text": "Sum\\left(\\left\\{1,\\;-1\\right\\} \\right) \\; x^{3} + y\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Sum\\left(\\left\\{1,\\;-1\\right\\} \\right) \\; x^{3} + y\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Sum({1, -1}) x³ + y = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0]
+            ],
+            "equation": "(Sum[{1, -1}] * x^(3)) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Sum({1, -1}) x³ + y = 1" },
+          "p": { "type": "text", "defined": true, "text": "Sum\\left(\\left\\{1,\\;-1\\right\\} \\right) \\; x^{3} + y\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Sum\\left(\\left\\{1,\\;-1\\right\\} \\right) \\; x^{3} + y\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Sum({1, -1}) x³ + y = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0],
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 0.0]
+            ],
+            "equation": "(Sum[{1, -1}] * x^(3)) + y = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Sum({1, -1}) x³ + y = 1" },
+          "p": { "type": "text", "defined": true, "text": "Sum\\left(\\left\\{1,\\;-1\\right\\} \\right) \\; x^{3} + y\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Sum\\left(\\left\\{1,\\;-1\\right\\} \\right) \\; x^{3} + y\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Sum({1, -1}) x³ + y = 1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-equationtext-005",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "l = {2, 1, 4}",
+        "d: Length(l) x^3 + y^3 = 1",
+        "v = Text(d)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)",
+        "q = Text(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [3.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Length[l] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Length(l) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Length\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Length\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Length(l) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [2.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Length[l] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Length(l) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Length\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Length\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Length(l) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [2.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Length[l] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Length(l) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Length\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Length\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Length(l) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [2.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Length[l] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Length(l) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Length\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Length\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Length(l) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [2.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Length[l] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Length(l) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Length\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Length\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Length(l) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [2.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Length[l] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Length(l) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Length\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Length\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Length(l) x³ + y³ = 1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-equationtext-006",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "l = {2, 1, 4}",
+        "d: n x^3 + y^3 = 1",
+        "v = Text(d)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)",
+        "q = Text(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [3.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(n * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "n x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "n \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "n \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "n x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [3.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(n * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "n x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "n \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "n \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "n x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(n * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "n x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "n \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "n \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "n x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [3.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(n * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "n x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "n \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "n \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "n x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(n * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "n x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "n \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "n \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "n x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(n * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "n x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "n \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "n \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "n x³ + y³ = 1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-equationtext-007",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "l = {2, 1, 4}",
+        "d: Element(l, 1) x^3 + y^3 = 1",
+        "v = Text(d)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)",
+        "q = Text(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [2.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Element[l, 1] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Element(l, 1) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Element\\left(l, 1 \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Element\\left(l, 1 \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Element(l, 1) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [3.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Element[l, 1] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Element(l, 1) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Element\\left(l, 1 \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Element\\left(l, 1 \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Element(l, 1) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [3.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Element[l, 1] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Element(l, 1) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Element\\left(l, 1 \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Element\\left(l, 1 \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Element(l, 1) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [3.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Element[l, 1] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Element(l, 1) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Element\\left(l, 1 \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Element\\left(l, 1 \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Element(l, 1) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [3.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Element[l, 1] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Element(l, 1) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Element\\left(l, 1 \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Element\\left(l, 1 \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Element(l, 1) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [3.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Element[l, 1] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Element(l, 1) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Element\\left(l, 1 \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Element\\left(l, 1 \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Element(l, 1) x³ + y³ = 1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-equationtext-008",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "l = {2, 1, 4}",
+        "d: Max(l) x^3 + y^3 = 1",
+        "v = Text(d)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)",
+        "q = Text(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [4.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Max[l] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Max(l) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Max\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Max\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Max(l) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [5.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Max[l] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Max(l) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Max\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Max\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Max(l) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [5.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Max[l] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Max(l) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Max\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Max\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Max(l) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [5.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Max[l] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Max(l) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Max\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Max\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Max(l) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [5.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Max[l] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Max(l) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Max\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Max\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Max(l) x³ + y³ = 1" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [5.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(Max[l] * x^(3)) + y^(3) = 1",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "Max(l) x³ + y³ = 1" },
+          "p": { "type": "text", "defined": true, "text": "Max\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "r": { "type": "text", "defined": true, "text": "Max\\left(l \\right) \\; x^{3} + y^{3}\\, = \\,1" },
+          "q": { "type": "text", "defined": true, "text": "Max(l) x³ + y³ = 1" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-equationtext-009",
+      "group": "coefficienttext",
+      "script": [
+        "n = 3",
+        "l = {2, 1, 4}",
+        "d: x^3 + y^3 = Sum(l)",
+        "v = Text(d)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)",
+        "q = Text(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-7.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + y^(3) = Sum[l]",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + y³ = Sum(l)" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + y^{3}\\, = \\,Sum\\left(l \\right)" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + y^{3}\\, = \\,Sum\\left(l \\right)" },
+          "q": { "type": "text", "defined": true, "text": "x³ + y³ = Sum(l)" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-8.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + y^(3) = Sum[l]",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + y³ = Sum(l)" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + y^{3}\\, = \\,Sum\\left(l \\right)" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + y^{3}\\, = \\,Sum\\left(l \\right)" },
+          "q": { "type": "text", "defined": true, "text": "x³ + y³ = Sum(l)" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-8.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + y^(3) = Sum[l]",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + y³ = Sum(l)" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + y^{3}\\, = \\,Sum\\left(l \\right)" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + y^{3}\\, = \\,Sum\\left(l \\right)" },
+          "q": { "type": "text", "defined": true, "text": "x³ + y³ = Sum(l)" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-8.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + y^(3) = Sum[l]",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + y³ = Sum(l)" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + y^{3}\\, = \\,Sum\\left(l \\right)" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + y^{3}\\, = \\,Sum\\left(l \\right)" },
+          "q": { "type": "text", "defined": true, "text": "x³ + y³ = Sum(l)" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-8.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + y^(3) = Sum[l]",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + y³ = Sum(l)" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + y^{3}\\, = \\,Sum\\left(l \\right)" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + y^{3}\\, = \\,Sum\\left(l \\right)" },
+          "q": { "type": "text", "defined": true, "text": "x³ + y³ = Sum(l)" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-8.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + y^(3) = Sum[l]",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + y³ = Sum(l)" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + y^{3}\\, = \\,Sum\\left(l \\right)" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + y^{3}\\, = \\,Sum\\left(l \\right)" },
+          "q": { "type": "text", "defined": true, "text": "x³ + y³ = Sum(l)" }
+        }
+      ]
+    }
+  ]
+}

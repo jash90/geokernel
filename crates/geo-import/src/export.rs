@@ -1345,17 +1345,25 @@ impl Writer<'_> {
             }
         }
         if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) && lhs.ends_with(')') {
+            let rhs = syntax(source)?;
             // A whole command can produce a univariate function even
             // under a multivariate head. Write the actual parameter.
             if c.kind(id) == Kind::Function && lhs.contains(',') {
                 let variable = c.function_variable(id).unwrap_or("x");
-                return self.expression(id, &format!("{label}({variable}) = {}", syntax(source)?));
+                return self.expression(id, &format!("{label}({variable}) = {rhs}"));
             }
-            return self.expression(id, &format!("{lhs} = {}", syntax(source)?));
+            if let Some(resolved) = geo_kernel::expr::saved_function_expression(c, id, lhs, rhs) {
+                return self.expression(id, &resolved);
+            }
+            return self.expression(id, &format!("{lhs} = {rhs}"));
         }
         // `GeoFunction.initStringBuilder`: the text of a function that was typed
         // as an equation starts with its label.
         if c.kind(id) == Kind::Function && lhs == label {
+            if let Some(resolved) = geo_kernel::expr::saved_function_expression(c, id, lhs, source)
+            {
+                return self.expression(id, &resolved);
+            }
             let equals = crate::convert::defining_equals(source);
             if let Some(at) = equals.filter(|&at| source[..at].trim() == "y") {
                 let (equation, body) = (syntax(source)?, source[at + 1..].trim());

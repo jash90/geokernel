@@ -51,6 +51,13 @@ impl<'a> Bound<'a> {
         self.scopes.is_empty()
     }
 
+    /// Whether a command binds a name in this part of the expression.
+    pub(crate) fn scoped(&self, at: usize) -> bool {
+        self.scopes
+            .iter()
+            .any(|scope| scope.ranges.iter().any(|r| r.contains(&at)))
+    }
+
     /// Whether the name at the byte `at` is a bound one.
     pub fn binds(&self, name: &str, at: usize) -> bool {
         self.scopes.iter().any(|scope| {

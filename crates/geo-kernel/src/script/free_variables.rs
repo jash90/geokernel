@@ -13,6 +13,42 @@ use crate::kernel::{Construction, Id};
 const VARIABLES: [&str; 4] = ["t", "x", "y", "z"];
 const MAX_WORD: usize = 64;
 
+/// A whole Sum command collects the variables of its summand before
+/// the heading of the assignment is applied. The index is local, and
+/// an unused formal does not occur in the resulting signature.
+pub(super) fn function_sum(
+    c: &mut Construction,
+    label: &str,
+    rhs: &str,
+    formals: &[&str],
+) -> Option<Id> {
+    let ("Sum", args) = super::split_call(rhs)? else {
+        return None;
+    };
+    let [body, index, _, _] = args.as_slice() else {
+        return None;
+    };
+    let mut names = crate::bound::Bound::of_saved_text(body, false)
+        .free_tokens()
+        .filter(|name| {
+            name != index
+                && (VARIABLES.contains(name) || formals.contains(name))
+                && c.id(name).is_none()
+        })
+        .collect::<Vec<_>>();
+    names.sort_unstable();
+    names.dedup();
+    if names.len() < 2 {
+        return None;
+    }
+    let start = c.checkpoint();
+    if let Ok(id) = crate::expr::define_system_function(c, label, rhs, &names) {
+        return Some(id);
+    }
+    c.discard_since(start);
+    None
+}
+
 /// The expression with every split word written as a product, and its
 /// variables, sorted.
 fn rewrite(c: &Construction, rhs: &str) -> Option<(String, Vec<&'static str>, bool)> {
