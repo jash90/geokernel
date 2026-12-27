@@ -70,6 +70,9 @@ impl Default for View {
 /// Presentation data kept outside the kernel by the document.
 #[derive(Default)]
 pub struct Presentation<'a> {
+    /// Cached values of readers of temporary First and Last elements.
+    /// The file rebuilds these lists without their retained copies.
+    pub rebuilt_list_values: BTreeMap<Id, geo_kernel::Value>,
     pub view: View,
     pub settings: Settings,
     pub cas_rows: Vec<crate::SavedCasRow>,
@@ -384,6 +387,13 @@ impl std::error::Error for ExportError {}
 const TOO_MANY_ITEMS: &str = "construction exceeds the import object limit";
 
 impl ExportError {
+    /// A replay needed to reproduce a saved value did not finish.
+    pub fn replay(message: String) -> Self {
+        failure(format!(
+            "could not reconstruct the saved list values: {message}"
+        ))
+    }
+
     /// Whether the file would have more items than a reader takes.
     pub fn too_many_items(&self) -> bool {
         self.0 == TOO_MANY_ITEMS

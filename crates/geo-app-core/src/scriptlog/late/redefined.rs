@@ -49,6 +49,27 @@ impl Log {
         made: Id,
         typed: &Entry,
     ) -> Option<String> {
+        // Replacing a regular side releases the entire polygon. If a
+        // numeric expression reads one of the vertices it just released,
+        // GeoGebra retains its last value, including on subsequent edits.
+        // An expression of the original endpoints keeps its dependencies.
+        use geo_kernel::algo::polygon::PolygonDef;
+        if let Def::Polygon(PolygonDef::RegularSide { poly, .. }) = c.def(target) {
+            if matches!(c.def(made), Def::Expr(_))
+                && c.reads(made).into_iter().any(|id| {
+                    c.output_owner(id) == Some(poly)
+                        && matches!(c.def(id), Def::Polygon(PolygonDef::RegularVertex { .. }))
+                })
+            {
+                if let Value::Number(v) = c.value(made) {
+                    return Some(format!(
+                        "{} = {}",
+                        c.label(target),
+                        crate::describe::exact(v)
+                    ));
+                }
+            }
+        }
         retained_output_index(c.def(made))?;
         let slots = c.output_slots(made).filter(|slots| slots.len() > 1)?;
         let label = c.label(target);
