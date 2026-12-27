@@ -162,7 +162,7 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
                 .1
                 .is_some_and(|ty| super::super::function_fold_argument(p.c, p.node(args[0]), ty))
         {
-            p.push_var();
+            p.mark_function_fold();
             return Ok(Some(Node::ListOp(
                 ListOp::Sum,
                 args[0],

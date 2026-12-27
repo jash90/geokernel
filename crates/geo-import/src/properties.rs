@@ -773,7 +773,7 @@ impl Tag {
                 let Some(val) = self.attr("val") else {
                     return false;
                 };
-                let Ok((_, lists)) = expressions.point_increment(c, val) else {
+                let Ok((_, lists)) = expressions.read_point_increment(c, val, false) else {
                     return false;
                 };
                 if let Some(TagExtra::IncrementLists(labels)) = self.extra.as_deref() {

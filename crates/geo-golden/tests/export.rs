@@ -2680,6 +2680,136 @@ fn geogebra_reloads_point_list_increments_after_deletion() {
     }
 }
 
+const MIXED_STEPS: &[u8] = br#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="K" exp="{1,2,3}"/><element type="list" label="K"/>
+<expression label="L" exp="{n,&quot;a&quot;,3}"/><element type="list" label="L"/>
+<expression label="T" exp="{&quot;a&quot;,n,3}"/><element type="list" label="T"/>
+<expression label="B" exp="{n,true,3}"/><element type="list" label="B"/>
+<element type="point" label="P"><coords x="0" y="1" z="1"/><incrementY val="Element[T,n]"/></element>
+<element type="point" label="Q"><coords x="1" y="1" z="1"/><incrementY val="Sum[If[n &gt; 1,K,L]]"/></element>
+<element type="point" label="R"><coords x="2" y="2" z="1"/><incrementY val="Element[L,n]"/></element>
+<element type="point" label="S"><coords x="3" y="3" z="1"/><incrementY val="Sum[B]"/></element>
+</construction></geogebra>"#;
+
+#[test]
+fn point_list_increments_keep_mixed_steps_until_a_file_read() {
+    fn step(w: &Workbench, label: &str) -> Option<f64> {
+        let c = w.construction();
+        let val = w.file_tag(c.id(label).unwrap(), "incrementY", "val")?;
+        geo_kernel::expr::point_increment_value(c, val)
+    }
+    let imported = geo_import::import(MIXED_STEPS).unwrap();
+    assert_eq!(imported.load_warnings.len(), 1, "{:?}", imported.notes);
+    assert!(imported
+        .notes
+        .iter()
+        .any(|note| note.contains("incrementY of `R`") && note.contains("NaN")));
+    let mut wb = review_workbench(MIXED_STEPS);
+    assert_eq!(wb.file_import_losses(), (0, 0));
+    assert_eq!(step(&wb, "P"), Some(2.));
+    assert_eq!(step(&wb, "Q"), Some(6.));
+    assert!(step(&wb, "R").is_some_and(f64::is_nan));
+    assert_eq!(step(&wb, "S"), Some(6.));
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    for label in ["P", "Q", "R"] {
+        assert!(step(&wb, label).is_some_and(f64::is_nan), "{label}");
+    }
+    let bytes = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    assert_eq!(xml.matches("<incrementY ").count(), 4, "{xml}");
+    assert!(
+        xml.contains("Element[T,n]") && xml.contains("Sum[If["),
+        "{xml}"
+    );
+    assert_eq!(xml.matches(r#"<incrementY val="NaN""#).count(), 1, "{xml}");
+    assert!(wb.set_number(n, 3.));
+    assert_eq!(step(&wb, "P"), Some(3.));
+    assert_eq!(step(&wb, "Q"), Some(6.));
+    assert!(step(&wb, "R").is_some_and(f64::is_nan));
+    assert_eq!(step(&wb, "S"), Some(7.));
+
+    let reimported = geo_import::import(&bytes).unwrap();
+    assert_eq!(reimported.load_warnings.len(), 2, "{:?}", reimported.notes);
+    assert!(reimported
+        .notes
+        .iter()
+        .any(|note| note.contains("incrementY of `P`") && note.contains("NaN")));
+    assert!(reimported
+        .notes
+        .iter()
+        .any(|note| note.contains("incrementY of `Q`") && note.contains("unsupported")));
+    let mut read = review_workbench(&bytes);
+    assert!(read.set_number(read.construction().id("n").unwrap(), 3.));
+    assert!(step(&read, "P").is_some_and(f64::is_nan));
+    assert_eq!(step(&read, "Q"), None);
+    assert!(step(&read, "R").is_some_and(f64::is_nan));
+    assert_eq!(step(&read, "S"), Some(7.));
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reloads_point_list_increments_after_mixed_list_edits() {
+    let mut wb = review_workbench(MIXED_STEPS);
+    assert!(wb.set_number(wb.construction().id("n").unwrap(), 1.));
+    let bytes = wb.export_ggb(None).unwrap();
+    // This input deliberately changes the class of two expressions
+    // during the edit. Desktop logs the diagnostics below, then keeps
+    // all nine objects. Compare the diagnostics and the values.
+    let (before, after) = review_oracle_with(MIXED_STEPS, &bytes, &["--lenient", "--element-tags"]);
+    assert_eq!(before["objects"].as_object().unwrap().len(), 9);
+    assert_eq!(after["objects"].as_object().unwrap().len(), 9);
+    let initial_notes = before["reported"].as_array().unwrap();
+    let edited_notes = after["reported"].as_array().unwrap();
+    assert_eq!(initial_notes.len(), 1);
+    assert!(initial_notes[0].as_str().unwrap().contains("Element[L,n]"));
+    assert_eq!(edited_notes.len(), 2);
+    for note in edited_notes {
+        assert!(note
+            .as_str()
+            .unwrap()
+            .contains("Illegal argument: List If(n > 1, K, L)"));
+    }
+    assert!(edited_notes
+        .iter()
+        .any(|n| n.as_str().unwrap().contains("Element[T,n]")));
+    let initial = &before["pointIncrements"];
+    let edited = &after["pointIncrements"];
+    assert_eq!(initial["P"], 2.);
+    assert_eq!(initial["Q"], 6.);
+    assert_eq!(initial["R"], "NaN");
+    assert_eq!(initial["S"], 6.);
+    assert_eq!(edited["P"], "NaN");
+    assert!(edited.get("Q").is_none());
+    assert_eq!(edited["R"], "NaN");
+    assert_eq!(edited["S"], 5.);
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reloads_point_list_increments_cleanly_after_type_recovery() {
+    // When the index comes back to a number before the file is saved,
+    // a fresh reader accepts the file without any warnings.
+    let mut wb = review_workbench(MIXED_STEPS);
+    let initial = wb.export_ggb(None).unwrap();
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    assert!(wb.set_number(n, 3.));
+    let bytes = wb.export_ggb(None).unwrap();
+    let (before, after) = review_oracle(&initial, &bytes);
+    assert_eq!(before["reported"], json!([]));
+    assert_eq!(after["reported"], json!([]));
+    assert_eq!(
+        before["pointIncrements"],
+        json!({"P":2.,"Q":6.,"R":"NaN","S":6.})
+    );
+    assert_eq!(
+        after["pointIncrements"],
+        json!({"P":3.,"Q":6.,"R":"NaN","S":7.})
+    );
+}
+
 #[test]
 #[ignore = "requires the GeoGebra Java harness"]
 fn geogebra_reloads_point_list_increments_from_function_bodies_and_rows() {

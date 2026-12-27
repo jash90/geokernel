@@ -382,7 +382,7 @@ fn product(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             {
                 return Err("invalid or unbounded sequence product".into());
             }
-            p.push_var();
+            p.mark_function_fold();
             Node::ListOp(ListOp::Product, l, args.get(1).copied().unwrap_or(NONE))
         }
         (&[l], _) => Node::ListOp(ListOp::Product, l, NONE),

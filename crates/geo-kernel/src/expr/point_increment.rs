@@ -12,6 +12,17 @@ impl parse::Parser<'_> {
     // already parsed as Apply. Never sample a function just to read
     // the length or definedness of these products.
     pub(super) fn point_step_node(&mut self, node: Node) -> Node {
+        // CmdProduct chooses the same TextFold as CmdSum. The XML
+        // reader only needs its result class to bind a numeric step.
+        if let Node::ListOp(ListOp::Product, list, NONE) = node {
+            if self.list_element_type(list) == Some(Elem::Text) {
+                return super::commands::text::call_node(
+                    self,
+                    super::commands::text::TextOp::Sum,
+                    &[list],
+                );
+            }
+        }
         let Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div | Bin::Pow, a, b) = node else {
             return node;
         };
@@ -131,28 +142,108 @@ pub(super) fn reads_step_list(c: &Construction, parsed: &parse::Parsed) -> bool 
         || parsed.inputs.iter().any(|&id| c.kind(id) == Kind::List)
 }
 
+/// AlgoListElement copies its selected class when an expression is
+/// attached. A text, point or function selected at that time becomes
+/// the constant NaN when the XML reader asks for a numeric increment.
+pub(super) fn non_numeric_result(parsed: &parse::Parsed) -> bool {
+    let i = parsed.root as usize;
+    match parsed.nodes[i] {
+        Node::TextCmd(super::commands::text::TextOp::Sum, _, 1) => true,
+        Node::ListOp(ListOp::Element(_) | ListOp::ObjectIndex(_), _, _) => {
+            !matches!(parsed.tys[i], Ty::Num(_) | Ty::Bool)
+        }
+        Node::ListOp(ListOp::Sum | ListOp::Product, list, _) => {
+            matches!(parsed.tys[i], Ty::Vec | Ty::Complex)
+                || matches!(
+                    parsed.tys[list as usize],
+                    Ty::List(Elem::Function | Elem::Text)
+                )
+        }
+        _ => false,
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ResultClass {
+    Number,
+    Other,
+    Invalid,
+}
+
+/// CmdSum.getFoldComputer also chooses the class for Product. A number
+/// and a text have no common fold, even in a branch not taken by If.
+/// A fold with a point or function produces a nonnumeric increment.
+pub(super) fn class_at_read(
+    c: &Construction,
+    entry: &super::Entry,
+    lists: &super::eval::Lists,
+) -> ResultClass {
+    use super::eval::{Ctx, Env};
+    let ctx = Ctx::<true> {
+        lists: Some(lists),
+        meter: Some(lists),
+        ..Ctx::new(c, entry, &Env::None)
+    };
+    let mut result = ResultClass::Number;
+    for (i, node) in entry.nodes.iter().enumerate() {
+        let Node::ListOp(ListOp::Sum | ListOp::Product, list, count) = *node else {
+            continue;
+        };
+        if entry.tys[list as usize] != Ty::List(Elem::Any)
+            || (count != NONE && matches!(entry.tys[count as usize], Ty::List(_)))
+        {
+            continue;
+        }
+        // A local list in a Zip or a Sequence only exists in its scope.
+        if i != entry.root as usize && !matches!(entry.nodes[list as usize], Node::Obj(_)) {
+            continue;
+        }
+        let Some((start, len)) = ctx.list(list) else {
+            continue;
+        };
+        if !lists.charge(u64::from(len)) {
+            return ResultClass::Invalid;
+        }
+        let (mut point, mut function, mut texts) = (false, false, 0);
+        for j in 0..len {
+            match lists.read(c, start + j).kind {
+                Kind::Number
+                | Kind::Angle
+                | Kind::Boolean
+                | Kind::Segment
+                | Kind::Polygon
+                | Kind::PolyLine
+                | Kind::Arc
+                | Kind::Sector => {}
+                Kind::Point | Kind::Vector => point = true,
+                Kind::Function | Kind::FunctionNVar => function = true,
+                Kind::Text => texts += 1,
+                _ => return ResultClass::Invalid,
+            }
+        }
+        if (point && function) || (texts != 0 && texts != len) {
+            return ResultClass::Invalid;
+        }
+        if i == entry.root as usize && (point || function || texts != 0) {
+            result = ResultClass::Other;
+        }
+    }
+    result
+}
+
 pub(super) fn point_list_increment(
     c: &Construction,
     parsed: &parse::Parsed,
 ) -> Option<PointIncrement> {
     let numeric = |arg: u32| matches!(parsed.tys[arg as usize], Ty::Num(_));
+    // NumberValue includes booleans. A mixed list can also be the
+    // result of a slice, a matrix row or a branch. The statistic checks
+    // the actual slots. Sum and Product choose their fold at creation.
     let numeric_list = |arg: u32| {
-        let i = arg as usize;
-        match parsed.tys[i] {
-            Ty::List(Elem::Num | Elem::Bool | Elem::Empty) => true,
-            // A matrix row, a flattened list and the set operations
-            // erase their element type. Evaluation checks the actual
-            // elements under the same budget as the numeric fold.
-            Ty::List(Elem::Any) => matches!(
-                parsed.nodes[i],
-                Node::ListOp(
-                    ListOp::Element(_) | ListOp::Flatten | ListOp::Union | ListOp::Intersect,
-                    ..,
-                ) | Node::Call(CallOp::Insert, ..)
-                    | Node::Apply(..)
-            ),
-            _ => false,
-        }
+        matches!(
+            parsed.tys[arg as usize],
+            Ty::List(Elem::Num | Elem::Bool | Elem::Empty | Elem::Any)
+        )
     };
     let length_hint = |arg: u32| match parsed.nodes[arg as usize] {
         Node::Obj(id) => c.elements(id).map(|items| items.len()),
@@ -249,11 +340,18 @@ pub(super) fn point_list_increment(
                 _,
                 _,
             ) => {}
-            Node::ListOp(ListOp::Sum, arg, count)
-                if matches!(
+            Node::ListOp(ListOp::Sum | ListOp::Product, arg, count)
+                if (matches!(
                     parsed.tys[arg as usize],
                     Ty::List(Elem::Vec | Elem::Complex)
-                ) && (count == NONE || numeric(count)) => {}
+                ) || (i == parsed.root as usize
+                    && matches!(
+                        parsed.tys[arg as usize],
+                        Ty::List(Elem::Function | Elem::Text)
+                    )))
+                    && (count == NONE || numeric(count)) => {}
+            Node::TextCmd(super::commands::text::TextOp::Sum, _, 1)
+                if i == parsed.root as usize => {}
             Node::TextCmd(super::commands::text::TextOp::Length, _, 1)
             | Node::TextCmd(super::commands::text::TextOp::Display, _, 1) => {}
             Node::ListOp(op, arg, count) if numeric_list(arg) => match op {

@@ -716,6 +716,15 @@ impl Parser<'_> {
         }
     }
 
+    /// A function fold gives the expression a formal x. When reading
+    /// a numeric point step, only its result class is needed. A real
+    /// free variable in an argument must still make the step invalid.
+    pub(super) fn mark_function_fold(&mut self) {
+        if !self.point_increment {
+            self.push_var();
+        }
+    }
+
     /// The variable `x`, marking the expression as one that uses it.
     pub(super) fn push_var(&mut self) -> u32 {
         self.uses_var = true;

@@ -492,6 +492,10 @@ pub(crate) fn convert_tool(
                 if edit_cleared && tag.name == "tempUserInput" {
                     return false;
                 }
+                // The XML reader reports a nonnumeric step even when
+                // it can keep the point with a constant NaN increment.
+                let check_step =
+                    tag.name == "incrementY" && tag.attr("val").is_some_and(|s| s.trim() != "NaN");
                 if !tag.validate_import(&c.kernel, id, &mut expressions) {
                     c.out.warn(
                         format!("{} of `{label}`: unsupported saved attributes", tag.name),
@@ -501,6 +505,14 @@ pub(crate) fn convert_tool(
                         ),
                     );
                     return false;
+                }
+                if check_step && tag.attr("val") == Some("NaN") {
+                    c.out.warn(
+                        format!("incrementY of `{label}`: nonnumeric expression read as NaN"),
+                        format!(
+                            "Krok pionowy punktu „{label}” nie jest liczbą. Przyjęto wartość NaN."
+                        ),
+                    );
                 }
                 if let Some(name) = tag.chart_image_name() {
                     match assets.load(&mut c.kernel, archive, name) {
@@ -1024,13 +1036,26 @@ impl StyleExpressions {
         c: &Construction,
         source: &str,
     ) -> Result<(String, Vec<Id>), String> {
+        self.read_point_increment(c, source, true)
+    }
+
+    pub(super) fn read_point_increment(
+        &mut self,
+        c: &Construction,
+        source: &str,
+        initial: bool,
+    ) -> Result<(String, Vec<Id>), String> {
         use geo_kernel::expr::{validate_point_increment, work_done, PointIncrement};
 
         self.charge_source(source)?;
         let line = normalized_expression_line(source, true)?;
         let remaining = self.budget - self.used;
         let before = work_done();
-        let increment = validate_point_increment(c, &line, remaining);
+        let increment = if initial {
+            validate_point_increment(c, &line, remaining)
+        } else {
+            geo_kernel::expr::validate_live_point_increment(c, &line, remaining)
+        };
         if remaining != 0 && !matches!(increment, Ok(Some(PointIncrement::ListLength(_)))) {
             self.used += (work_done() - before).max(1);
         }
@@ -1052,6 +1077,7 @@ impl StyleExpressions {
                 };
                 Ok((saved, vec![id]))
             }
+            Some(PointIncrement::ConstantNaN) => Ok(("NaN".to_owned(), Vec::new())),
             Some(PointIncrement::ListExpression(lists)) => Ok((source.trim().to_owned(), lists)),
             None if remaining == 0 => {
                 Err("the style expressions of the file exceed the evaluation budget".into())

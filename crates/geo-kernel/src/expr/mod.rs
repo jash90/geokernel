@@ -5027,6 +5027,8 @@ pub enum PointIncrement {
     Scalar,
     ListLength(Id),
     ListExpression(Vec<Id>),
+    /// A valid list command with a nonnumeric result at XML read time.
+    ConstantNaN,
 }
 
 /// Validates a saved point increment without changing the construction.
@@ -5038,10 +5040,30 @@ pub fn validate_point_increment(
     text: &str,
     remaining: u64,
 ) -> Result<Option<PointIncrement>, &'static str> {
+    check_point_increment(c, text, remaining, true)
+}
+
+/// Checks an already attached expression before writing it. A change of
+/// element type may make a live number undefined until the next edit.
+/// Its lists must remain attached until an XML read chooses a new type.
+pub fn validate_live_point_increment(
+    c: &Construction,
+    text: &str,
+    remaining: u64,
+) -> Result<Option<PointIncrement>, &'static str> {
+    check_point_increment(c, text, remaining, false)
+}
+
+fn check_point_increment(
+    c: &Construction,
+    text: &str,
+    remaining: u64,
+    initial: bool,
+) -> Result<Option<PointIncrement>, &'static str> {
     // Inline constructions in the saved expression are resolved while
     // parsing. Keep them under the same deadline as the numeric tree.
     with_evaluation_budget(remaining.min(MAX_PRESENTATION_WORK), || {
-        validated_step(c, text, remaining)
+        validated_step(c, text, remaining, initial)
     })
 }
 
@@ -5049,13 +5071,15 @@ fn validated_step(
     c: &Construction,
     text: &str,
     remaining: u64,
+    initial: bool,
 ) -> Result<Option<PointIncrement>, &'static str> {
     let Ok(parsed) = parse::parse_point_increment(c, text) else {
         return Ok(None);
     };
+    let non_numeric = point_increment::non_numeric_result(&parsed);
     if parsed.uses_var
         || parsed.uses_y
-        || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool)
+        || (!non_numeric && !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool))
     {
         return Ok(None);
     }
@@ -5076,15 +5100,28 @@ fn validated_step(
             return Ok(evaluate_presentation(c, &entry, remaining).map(|_| increment));
         }
         PointIncrement::ListExpression(_) => {}
+        PointIncrement::ConstantNaN => return Ok(Some(increment)),
     }
     with_evaluation_budget(remaining.min(MAX_PRESENTATION_WORK), || {
+        use point_increment::ResultClass;
         let entry = Entry::new(c, parsed, false);
         let lists = eval::Lists::new(Vec::new());
-        let (value, _) = eval::root(c, &entry, Some(&lists));
+        let class = if initial {
+            point_increment::class_at_read(c, &entry, &lists)
+        } else {
+            ResultClass::Number
+        };
+        let value = eval::root(c, &entry, Some(&lists)).0;
         if lists.over() {
             return Err("the point increment exceeds the style evaluation budget");
         }
-        Ok(matches!(value, Raw::Num(_)).then_some(increment))
+        if class == ResultClass::Invalid {
+            return Ok(None);
+        }
+        if initial && (non_numeric || class == ResultClass::Other) {
+            return Ok(Some(PointIncrement::ConstantNaN));
+        }
+        Ok((non_numeric || matches!(value, Raw::Num(_))).then_some(increment))
     })
 }
 
@@ -5100,10 +5137,18 @@ fn current_step(c: &Construction, text: &str) -> Option<f64> {
 }
 
 fn parsed_step_value(c: &Construction, parsed: parse::Parsed) -> Option<f64> {
-    if parsed.uses_var
-        || parsed.uses_y
-        || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool)
-    {
+    if parsed.uses_var || parsed.uses_y {
+        return None;
+    }
+    if point_increment::non_numeric_result(&parsed) {
+        // An existing numeric step survives a temporary nonnumeric
+        // element and can recover after the next index change.
+        point_list_increment(c, &parsed)?;
+        let lists = eval::Lists::new(Vec::new());
+        eval::root(c, &Entry::new(c, parsed, false), Some(&lists));
+        return (!lists.over()).then_some(f64::NAN);
+    }
+    if !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool) {
         return None;
     }
     if point_increment::reads_step_list(c, &parsed) {

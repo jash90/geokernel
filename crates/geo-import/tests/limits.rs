@@ -575,9 +575,20 @@ fn point_list_increments_charge_list_evaluation_to_the_style_budget() {
         .point_increment(&c, "Sum[B]")
         .unwrap_err()
         .contains("evaluation budget"));
+    // CmdSum chooses TextFold for all texts. The XML reader stores
+    // NaN for the result. A text and a number have no common fold.
+    for source in [r#"Sum[{"a", "b"}]"#, r#"Product[{"a","b"}]"#] {
+        let (step, inputs) = expressions.point_increment(&c, source).unwrap();
+        assert_eq!(step, "NaN");
+        assert!(inputs.is_empty());
+        assert!(geo_kernel::expr::point_increment_value(&c, &step)
+            .unwrap()
+            .is_nan());
+    }
     for unsupported in [
         "Sum[L, B]",
-        "Sum[{\"a\", \"b\"}]",
+        "Sum[{\"a\", 1}]",
+        "Product[{\"a\", 1}]",
         "Sum[Sequence(k, k, 1, 1000000)]",
         "If(L == L, Length[L], n)",
         "If(true, Length[L], SetValue(n, 7))",
@@ -882,4 +893,180 @@ fn zip64_markers_without_extended_fields_are_refused() {
     let n = copy.len();
     copy[n - 12..n - 8].copy_from_slice(&0xFFFF_FFFFu32.to_le_bytes());
     assert!(matches!(import(&copy), Err(ImportError::Zip(m)) if m.contains("zip64")));
+}
+
+#[test]
+fn mixed_list_steps_keep_the_numeric_type_of_the_selected_element() {
+    use geo_kernel::{expr::point_increment_value, script::load};
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // These are the three live samples, before the next XML read.
+    let mut c = load("n = 2\nA = (0,0)\nL = {n, \"a\", 3}\nR = {1, (n, 2), 3}\nB = {n, true, 3}\nT = {\"a\", n, 3}\nF = {n, x^2, 3}\nS = {true, n > 1, false}\nK = {1,2,3}").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("Length(L)", [3.0, 3.0, 3.0]),
+        ("Mean(L)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Max(L)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Length(R)", [3.0, 3.0, 3.0]),
+        ("Sum(R)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Sum(R,1)", [f64::NAN; 3]),
+        ("Sum(F,1)", [f64::NAN; 3]),
+        ("Product(R)", [f64::NAN; 3]),
+        ("Product(F)", [f64::NAN; 3]),
+        ("Sum(If(n>1,K,L))", [6., f64::NAN, 6.]),
+        ("Sum(If(n>1,K,L))+1", [7., f64::NAN, 7.]),
+        ("Sum(If(n>1,K,L),1)", [1., 1., 1.]),
+        ("Product(If(n>1,K,R))", [6., f64::NAN, 6.]),
+        ("Length(B)", [3.0, 3.0, 3.0]),
+        ("Sum(B)", [6.0, 5.0, 7.0]),
+        ("Mean(B)", [2.0, 1.6666666666666667, 2.3333333333333335]),
+        ("Length(T)", [3.0, 3.0, 3.0]),
+        ("Length(F)", [3.0, 3.0, 3.0]),
+        ("Sum(F)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Length(S)", [3.0, 3.0, 3.0]),
+        ("Sum(S)", [2.0, 1.0, 2.0]),
+        (
+            "Mean(S)",
+            [0.6666666666666666, 0.3333333333333333, 0.6666666666666666],
+        ),
+        ("Element(L,n)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Element(T,n)", [2.0, f64::NAN, 3.0]),
+        ("Element(B,n)", [1.0, 1.0, 3.0]),
+        ("Element(R,n)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Element(F,n)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Element(S,n)", [1.0, 1.0, 0.0]),
+        ("If(n>1,Length(L),Sum(K))", [3.0, 6.0, 3.0]),
+        ("Sum(Take(L,1,1))", [2.0, 1.0, 3.0]),
+        ("Sum(First(B,n))", [3.0, 1.0, 7.0]),
+        ("Length(Unique(R))", [3.0, 3.0, 3.0]),
+        ("Sum(If(n>1,K,B))", [6.0, 5.0, 6.0]),
+        ("Product(B)", [6.0, 3.0, 9.0]),
+    ];
+    let mut expressions = geo_import::convert::StyleExpressions::default();
+    let mut failures = Vec::new();
+    let mut sources = Vec::new();
+    for &(src, expected) in cases {
+        match expressions.point_increment(&c, src) {
+            Ok((saved, ids)) => {
+                if matches!(
+                    src,
+                    "Sum(R)"
+                        | "Sum(F)"
+                        | "Sum(R,1)"
+                        | "Sum(F,1)"
+                        | "Product(R)"
+                        | "Product(F)"
+                        | "Element(L,n)"
+                        | "Element(R,n)"
+                        | "Element(F,n)"
+                ) {
+                    assert_eq!(saved, "NaN", "{src}");
+                    assert!(ids.is_empty());
+                } else {
+                    assert_ne!(saved, "NaN", "{src}");
+                    assert!(!ids.is_empty(), "{src}");
+                }
+                sources.push((saved, expected))
+            }
+            Err(err) => failures.push(format!("n=2 {src} import: {err}")),
+        }
+    }
+    for rejected in [
+        "Sum(L)",
+        "Sum(T)",
+        "Sum(Join(L,K))",
+        "Sum(L,1)",
+        "Sum(L)+1",
+        "Sum(K)+Sum(L)",
+        "If(n>1,Sum(K),Sum(L))",
+        "Sum(If(n<2,K,L))",
+        "Product(L)",
+        "Sum(First(L,n))",
+    ] {
+        assert!(
+            expressions.point_increment(&c, rejected).is_err(),
+            "{rejected}"
+        );
+    }
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for (src, expected) in &sources {
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !value.is_some_and(|v| {
+                (v - want).abs() <= 1e-9 || (v == want) || (v.is_nan() && want.is_nan())
+            }) {
+                failures.push(format!("n={n} {src}: expected {want}, got {value:?}"));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn mixed_list_steps_choose_a_new_result_type_only_on_file_read() {
+    use geo_kernel::{
+        expr::{point_increment_value, validate_live_point_increment, PointIncrement},
+        script::load,
+    };
+    let mut c = load("n = 2\nA = (0,0)\nK = {1,2,3}\nL = {n,\"a\",3}\nT = {\"a\",n,3}\nV = {(1,1),(n,2),(4,5)}\nW = {\"a\",\"b\",\"c\"}\nU = {x,x^2,n x}").unwrap();
+    let mut expressions = geo_import::convert::StyleExpressions::default();
+    for src in [
+        "Sum(V)",
+        "Product(V)",
+        "Element(V,n)",
+        "Element(W,n)",
+        "Element(U,n)",
+        "Sum(U)",
+        "Product(U)",
+        "Sum(W)",
+        "Product(W)",
+    ] {
+        assert_eq!(
+            expressions
+                .point_increment(&c, src)
+                .unwrap_or_else(|e| panic!("{src} {e}")),
+            ("NaN".to_owned(), Vec::new()),
+            "{src}"
+        );
+    }
+    let cases = [
+        ("Element(T,n)", [2., 3.]),
+        ("Sum(If(n>1,K,L))", [6., 6.]),
+        ("Sum(If(n>1,K,V))", [6., 6.]),
+        ("Product(If(n>1,K,V))", [6., 6.]),
+        ("Sum(If(n>1,K,U))", [6., 6.]),
+        ("Sum(If(n>1,K,W))", [6., 6.]),
+        ("Element(If(n>1,K,V),n)", [2., 3.]),
+    ];
+    for (src, want) in cases {
+        c.set_number(c.id("n").unwrap(), 2.).unwrap();
+        let (saved, inputs) = expressions
+            .point_increment(&c, src)
+            .unwrap_or_else(|e| panic!("{src} {e}"));
+        assert_eq!(saved, src);
+        assert_eq!(point_increment_value(&c, src), Some(want[0]), "{src}");
+        c.set_number(c.id("n").unwrap(), 1.).unwrap();
+        assert!(
+            point_increment_value(&c, src).is_some_and(|x| x.is_nan()),
+            "{src}"
+        );
+        assert!(
+            matches!(validate_live_point_increment(&c,src,2048),
+            Ok(Some(PointIncrement::ListExpression(lists))) if lists==inputs),
+            "{src}"
+        );
+        let after_read = expressions.point_increment(&c, src);
+        if src.contains(",L)") {
+            assert!(after_read.is_err(), "{src}");
+        } else {
+            assert_eq!(after_read.unwrap(), ("NaN".to_owned(), Vec::new()), "{src}");
+        }
+        c.set_number(c.id("n").unwrap(), 3.).unwrap();
+        assert_eq!(point_increment_value(&c, src), Some(want[1]), "{src}");
+    }
+    for invalid in ["Sum(U,x)", "Product(U,x)", "Sum(U,y)", "Sum(U,t)"] {
+        assert!(
+            expressions.point_increment(&c, invalid).is_err(),
+            "{invalid}"
+        );
+    }
 }
