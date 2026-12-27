@@ -759,4 +759,33 @@ for radii in [("1.5", "2"), ("2", "1.5"), ("1", "2"), ("2", "1")]:
                     mv("B", 8, 0), mv("B", touch, 0), mv("B", 6, 0)])
         cases.cases[-1]["track_live_labels"] = True
 
+# A free variable and the product of repeated bound labels have different meanings.
+cases.topic("boundnames")
+for arg in ("tt", "ttt", "2 t"):
+    for expr in ("Slope({})", "Derivative({})", "Root({})", "Integral({}, 0, 1)"):
+        cases.case("boundnames", ["t = 3"], [{"action": "run", "line": "u = " + expr.format(arg)},
+                  setn("t", -2), {"action": "undo"}, {"action": "redo"}, {"action": "reload_ggb"}])
+        cases.cases[-1]["track_live_labels"] = True
+for expr in ("Slope(tt)", "Derivative(tt)", "Root(tt)", "Integral(tt, 0, 1)"):
+    cases.case("boundnames", ["t = 3", "tt = 5"], [{"action": "run", "line": "u = " + expr},
+               setn("tt", -2), {"action": "undo"}, {"action": "reload_ggb"}])
+    cases.cases[-1]["track_live_labels"] = True
+for expr in ("Slope(2 t)", "Slope(tt)", "Integral(tt, 0, 1)"):
+    live_case(cases, "boundnames", {}, ["u = " + expr, "t = 3"],
+              [{"action": "reload_ggb"}, {"action": "run", "line": "v = " + expr}])
+
+# CmdIntegral tries two graphs first, then bounds with an evaluate flag, then three numbers.
+cases.topic("overloads")
+for command in ("Integral", "IntegralBetween", "NIntegral"):
+    for args in ("f, l, 0, 1", "f, s, 0, 1", "f, r, 0, 1", "f, c, 0, 1", "f, p, 0, 1",
+                 "f, s, 3, true", "f, s, 3, b", "f, s, 0, 1, true", "l, s, 0, 1", "s, 0, 1", "f, 2, 0, 1"):
+        live("overloads", f"u = {command}({args})", SHORT)
+for offset in ("(t, 0)", "(2 t, -t)", "Vector((t, 1))", "Vector(A, (t, 0))"):
+    for target in ("s", "A'", "u"):
+        cases.case("overloads", [OBJECTS[v] for v in ("A", "B", "s", "t")], [
+            {"action": "run", "line": f"u = Translate(s, {offset})"}, setn("t", 4),
+            {"action": "reload_ggb"}, {"action": "delete", "label": target},
+            {"action": "undo"}, {"action": "redo"}, {"action": "undo"}, mv("B", 2, 2)])
+        cases.cases[-1]["track_live_labels"] = True
+
 cases.write()

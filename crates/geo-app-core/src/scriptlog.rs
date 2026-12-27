@@ -1515,45 +1515,17 @@ impl Log {
         labels: &[String],
         line: &str,
     ) -> Option<()> {
-        use geo_kernel::algo::vector::VectorDef;
         let [a, b, segment] = labels else { return None };
-        let (start, end) = c.segment_endpoints(c.id(segment)?)?;
-        if start.index() < from || end.index() < from || c.label(start) != a || c.label(end) != b {
+        let line = split_comment(line).0;
+        let rhs = line.split_once('=').map_or(line, |(_, rhs)| rhs).trim();
+        let images = geo_kernel::script::translated_segment_sources(c, from, c.id(segment)?, rhs)?;
+        if c.label(images[0].0) != a || c.label(images[1].0) != b {
             return None;
         }
-        let translation = |id| match c.def(id) {
-            Def::Vector(VectorDef::Translate {
-                kind: Kind::Point,
-                src,
-                by,
-            }) => Some((src, by)),
-            _ => None,
-        };
-        let (p, by) = translation(start)?;
-        let (q, other) = translation(end)?;
-        if by != other {
-            return None;
+        for (id, source) in images {
+            let label = c.label(id);
+            self.push_definition(vec![label.to_owned()], format!("{label} = {source}"));
         }
-        let offset = if is_internal(c, by) {
-            let rhs = split_comment(line).0.split_once('=')?.1.trim();
-            let ("Translate", args) = geo_kernel::script::split_call(rhs)? else {
-                return None;
-            };
-            *args.get(1)?
-        } else {
-            c.label(by)
-        };
-        for (label, src) in [(a, p), (b, q)] {
-            let source = c.label(src);
-            self.push_definition(
-                vec![label.clone()],
-                format!("{label} = Translate({source}, {offset})"),
-            );
-        }
-        self.push_definition(
-            vec![segment.clone()],
-            format!("{segment} = Segment({a}, {b})"),
-        );
         Some(())
     }
 

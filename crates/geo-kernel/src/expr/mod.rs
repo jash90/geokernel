@@ -4160,6 +4160,12 @@ pub(crate) fn is_point_argument(c: &Construction, text: &str) -> bool {
     })
 }
 
+/// Whether the argument supplies an evaluate flag, including comparisons.
+pub(crate) fn is_boolean_argument(c: &Construction, text: &str) -> bool {
+    parse::parse_argument(c, text)
+        .is_ok_and(|parsed| parsed.tys[parsed.root as usize] == Ty::Bool && !parsed.uses_var)
+}
+
 /// Whether `text` is a number typed in place, such as `n + 1`.
 pub(crate) fn is_number_argument(c: &Construction, text: &str) -> bool {
     parse::parse_argument(c, text).is_ok_and(|parsed| {

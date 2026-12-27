@@ -2280,11 +2280,68 @@ fn nested_error<T>(c: &mut Construction, failed: Result<T, String>, rhs: &str) -
 
 /// Keeps `rhs` as the source of every labelled object made since `from`.
 fn remember_outputs(c: &mut Construction, from: usize, rhs: &str) {
+    // Anonymous operands normally belong to a single saved command. A
+    // translated segment instead saves the two endpoint translations and
+    // a new segment, exactly as with a named offset.
+    if rhs.starts_with("Translate") {
+        let last = c.ids_from(from).last();
+        if let Some(images) = last.and_then(|id| translated_segment_sources(c, from, id, rhs)) {
+            for (id, source) in images {
+                c.remember_construction_source(id, &source);
+            }
+            return;
+        }
+    }
     for created in c.ids_from(from) {
         if !c.label(created).starts_with('\0') {
             c.remember_construction_source(created, rhs);
         }
     }
+}
+
+/// The three XML definitions of a translated segment. All three are
+/// independently deletable. A literal offset appears in both translations
+/// even when it contains a random draw (Desktop saves a second copy).
+pub fn translated_segment_sources(
+    c: &Construction,
+    from: usize,
+    segment: Id,
+    rhs: &str,
+) -> Option<[(Id, String); 3]> {
+    use crate::algo::vector::VectorDef;
+    let (a, b) = c.segment_endpoints(segment)?;
+    if a.index() < from
+        || b.index() < from
+        || [a, b].iter().any(|&id| c.label(id).starts_with('\0'))
+    {
+        return None;
+    }
+    let translation = |id| match c.def(id) {
+        Def::Vector(VectorDef::Translate {
+            kind: Kind::Point,
+            src,
+            by,
+        }) => Some((src, by)),
+        _ => None,
+    };
+    let (p, by) = translation(a)?;
+    let (q, other) = translation(b)?;
+    if by != other {
+        return None;
+    }
+    let offset = if c.label(by).starts_with('\0') {
+        let ("Translate", args) = split_call(rhs)? else {
+            return None;
+        };
+        *args.get(1)?
+    } else {
+        c.label(by)
+    };
+    Some([
+        (a, format!("Translate({}, {offset})", c.label(p))),
+        (b, format!("Translate({}, {offset})", c.label(q))),
+        (segment, format!("Segment({}, {})", c.label(a), c.label(b))),
+    ])
 }
 
 /// Runs the second chance of a definition that started when
@@ -4051,7 +4108,11 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
         for index in 0..if two { 2 } else { 1 } {
             if c.id(args[index]).is_none() {
                 let label = format!("\0arg{}", c.len());
-                if crate::expr::argument_function(c, args[index], &label).is_some() {
+                if crate::expr::argument_function(c, args[index], &label).is_some()
+                    || index == 0
+                        && is_integral(func)
+                        && crate::expr::constant_function(c, args[index], &label).is_some()
+                {
                     hoisted.push((index, label));
                 }
             }

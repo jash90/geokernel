@@ -46,18 +46,27 @@ fn slot(c: &Construction, command: &str, args: &[&str], index: usize) -> Option<
         }
         ("Point", 2, 1) if !is_point(0) => Number,
         ("Element" | "Derivative", 2, 1) | ("Slider", 2..=4, 0..=2) | ("Curve", 5, 3 | 4) => Number,
-        ("Integral", 1 | 3 | 4, 0) | ("NIntegral", 3, 0) => Function,
-        ("Integral", 3 | 4, 1 | 2) | ("NIntegral", 3, 1 | 2) => Number,
-        ("IntegralBetween", 4, 1)
-            if matches!(
-                kind(1),
-                Some(Kind::Boolean | Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector)
-            ) =>
+        ("Integral" | "NIntegral" | "IntegralBetween", 1 | 3..=5, 0) => Function,
+        ("Integral" | "NIntegral" | "IntegralBetween", 3, 1 | 2) => Number,
+        // CmdIntegral tries two graphs before the three-number form.
+        // NIntegral skips this branch and a boolean fourth argument is
+        // the evaluate flag of the single-graph form.
+        ("Integral" | "NIntegral" | "IntegralBetween", 4, 1)
+            if command == "NIntegral"
+                || matches!(
+                    kind(1),
+                    Some(Kind::Boolean | Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector)
+                )
+                || kind(3) == Some(Kind::Boolean)
+                || (kind(3).is_none() && crate::expr::is_boolean_argument(c, args[3])) =>
         {
             Number
         }
-        ("IntegralBetween", 4 | 5, 0 | 1) => Function,
-        ("IntegralBetween", 4 | 5, 2 | 3) => Number,
+        ("Integral" | "NIntegral" | "IntegralBetween", 4 | 5, 1) => Function,
+        ("Integral" | "NIntegral" | "IntegralBetween", 4, 3) if kind(3) == Some(Kind::Boolean) => {
+            return None
+        }
+        ("Integral" | "NIntegral" | "IntegralBetween", 4 | 5, 2 | 3) => Number,
         ("LowerSum" | "UpperSum", 4, 0) => Unbounded,
         ("LeftSum" | "TrapezoidalSum", 4, 0) | ("RectangleSum", 5, 0) => Function,
         ("LowerSum" | "UpperSum" | "LeftSum" | "TrapezoidalSum", 4, _) | ("RectangleSum", 5, _) => {
@@ -143,7 +152,11 @@ fn free_variable(c: &Construction, command: &str, args: &[&str]) -> Option<Strin
     }
     let variable = name.chars().next()?;
     let known = variable == 't' || command == "Slope" && (name == "y" || name == "z");
-    if !known || !name.chars().all(|ch| ch == variable) || c.id(name).is_some() {
+    if !known
+        || !name.chars().all(|ch| ch == variable)
+        || c.id(name).is_some()
+        || c.id(&name[..variable.len_utf8()]).is_some()
+    {
         return None;
     }
     let power = format!("x^{}", name.len());
@@ -181,12 +194,14 @@ pub(super) fn define(
         }
         // CmdIntegral resolves a numeric second argument to the four-input
         // initial-value form after trying the difference of two functions.
-        let resolved =
-            if command == "IntegralBetween" && slot(c, command, &args, 1) == Some(Slot::Number) {
-                "NIntegral"
-            } else {
-                command
-            };
+        let resolved = if matches!(command, "Integral" | "IntegralBetween")
+            && args.len() == 4
+            && slot(c, command, &args, 1) == Some(Slot::Number)
+        {
+            "NIntegral"
+        } else {
+            command
+        };
         format!("{resolved}({})", texts.join(", "))
     };
     let from = c.len();

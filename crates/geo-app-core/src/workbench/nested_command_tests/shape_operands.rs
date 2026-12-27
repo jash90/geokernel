@@ -8,6 +8,46 @@ const SHAPES: &str = "A = (1, 2)\nB = (4, 3)\nC = (0, 6)\nl = Line(A, B)\nr = Ra
                       d = CircularArc(A, B, C)\nf(x) = x^2 - 4\np = Polygon(A, B, C)\n";
 
 #[test]
+fn the_two_images_share_a_draw_until_their_separate_xml_commands_reload() {
+    // Desktop writes two Translate commands and a Segment. Each Translate
+    // evaluates the inline expression again on load, so compare the ranges
+    // and dependencies without assuming that two random draws differ.
+    for offset in ["(random(), 0)", "(RandomBetween(1, 10), 0)"] {
+        let mut wb = Workbench::from_script("A = (0, 0)\nB = (2, 2)\ns = Segment(A, B)").unwrap();
+        wb.run_line(&format!("u = Translate(s, {offset})")).unwrap();
+        let endpoints = |wb: &Workbench| {
+            let c = wb.construction();
+            let id = c.id("u").unwrap();
+            let (a, b) = c.segment_endpoints(id).unwrap();
+            assert_eq!(c.label(a), "A'");
+            assert_eq!(c.label(b), "B'");
+            let Value::Segment { x1, y1, x2, y2 } = c.value(id) else {
+                panic!("missing segment")
+            };
+            assert_eq!((y1, y2), (0., 2.));
+            (x1, x2 - 2.)
+        };
+        let (a, b) = endpoints(&wb);
+        assert!((a - b).abs() <= 1e-9);
+        let bytes = wb.export_ggb(None).unwrap();
+        let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+        for src in ["A", "B"] {
+            assert!(xml.contains(&format!(r#"<input a0="{src}" a1="{offset}"/>"#)));
+        }
+        let mut loaded = Workbench::default();
+        loaded.load_bytes(&bytes, "translation.ggb").unwrap();
+        let (a, b) = endpoints(&loaded);
+        for value in [a, b] {
+            if offset.contains("RandomBetween") {
+                assert!(value.fract() == 0. && (1.0..=10.0).contains(&value));
+            } else {
+                assert!((0.0..=1.0).contains(&value));
+            }
+        }
+    }
+}
+
+#[test]
 fn a_call_of_a_line_or_a_conic() {
     for (line, input) in [
         ("w = s(2)", "s"),
