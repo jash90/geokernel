@@ -6,11 +6,21 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::locus::{path_of, LocusDef};
 use super::tangent_pairs::Names;
-use super::{Construction, Def, DirtySet, Id, Propagation};
+use super::{Construction, Def, DirtySet, Id, Kind, Propagation, Value};
 use crate::algo::path::{PathDef, PathState};
 
 /// How many deleted loci can have moved a saved point.
 const MAX_DELETED_LOCI: usize = 100;
+
+/// The coordinates written to XML before an undo or a file read.
+/// A free point is placed on its circle while its centre is still at
+/// the projection of the saved coordinates, before the final update.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LocusReader {
+    label: String,
+    point: [f64; 2],
+    center: [f64; 2],
+}
 
 impl Construction {
     /// Where the parameter of the point `id` puts it.
@@ -18,6 +28,158 @@ impl Construction {
         match self.def(id) {
             Def::Path(d @ PathDef::OnParam { .. }) => Some(d.update(self, &self.path_state(id)?)),
             _ => None,
+        }
+    }
+
+    /// The circle of a free point whose centre is set by a parameter on
+    /// a locus. Reading the centre's coordinates projects it back onto the
+    /// locus before the file's final update applies the parameter again.
+    fn circle_on_locus(&self, id: Id) -> Option<(Id, Id)> {
+        let circle = match self.def(id) {
+            Def::Path(PathDef::On { path }) => path,
+            Def::Path(PathDef::InRegion { region }) => region,
+            _ => return None,
+        };
+        let center = match self.def(circle) {
+            Def::CircleRadius { center, .. }
+            | Def::Conic(super::ConicDef::LiteralRadius { center, .. }) => center,
+            _ => return None,
+        };
+        let Def::Path(PathDef::OnParam { path, .. }) = self.def(center) else {
+            return None;
+        };
+        (self.kind(path) == Kind::Locus).then_some((center, path))
+    }
+
+    /// The coordinates that XML saves independently of the journal lines
+    /// that first put these points on their paths or in their regions.
+    pub fn locus_reader_positions(
+        &self,
+        saved: impl Fn(&str) -> Option<[f64; 2]>,
+    ) -> Vec<LocusReader> {
+        if self.loci.is_empty() {
+            return Vec::new();
+        }
+        let position = |id| saved(self.label(id)).or_else(|| self.point(id).map(|(x, y)| [x, y]));
+        self.paths
+            .iter()
+            .filter_map(|&(i, _)| {
+                let id = Id(i);
+                let (center, _) = self.circle_on_locus(id)?;
+                Some(LocusReader {
+                    label: self.label(id).to_owned(),
+                    point: position(id)?,
+                    center: position(center)?,
+                })
+            })
+            .collect()
+    }
+
+    /// The free points of the saved circles that still have their paths.
+    fn free_on_circles(&self, saved: &[LocusReader]) -> BTreeMap<Id, [f64; 2]> {
+        saved
+            .iter()
+            .filter_map(|reader| {
+                let id = self.id(&reader.label)?;
+                self.circle_on_locus(id)?;
+                Some((id, reader.point))
+            })
+            .collect()
+    }
+
+    /// Read the points at their saved coordinates on the temporary circles,
+    /// then update the centres from their parameters. In particular a point
+    /// in a disc follows a change in radius as well as a change in centre.
+    pub fn read_locus_reader_positions(&mut self, saved: &[LocusReader]) {
+        if saved.is_empty() {
+            return;
+        }
+        let mut points = self.free_on_circles(saved);
+        let mut centers = BTreeSet::new();
+        for reader in saved {
+            if let Some((center, _)) = self
+                .id(&reader.label)
+                .and_then(|id| self.circle_on_locus(id))
+            {
+                points.insert(center, reader.center);
+                centers.insert(center.0);
+            }
+        }
+        self.apply_locus_places(&BTreeMap::new(), &points);
+        if !centers.is_empty() {
+            // Compute each centre after its locus. The path of a later
+            // centre can itself have changed when the first point moved.
+            let dirty = self.dirty_loci(centers);
+            self.resample_loci(dirty);
+        }
+    }
+
+    /// Apply all the places in dependency order. A later moving point
+    /// can depend on an earlier one, and so can a circle's radius.
+    fn apply_locus_places(
+        &mut self,
+        places: &BTreeMap<Id, PathState>,
+        points: &BTreeMap<Id, [f64; 2]>,
+    ) {
+        if places.is_empty() && points.is_empty() {
+            return;
+        }
+        let mut dirty = self.dirty_loci(places.keys().chain(points.keys()).map(|id| id.0));
+        // A locus can sample a point without a direct dependency edge.
+        for &(owner, _) in &self.loci {
+            if self.sampled_point(owner).is_some() {
+                dirty.insert(self.evaluation_rank(Id(owner)));
+            }
+        }
+        let prepare = &mut |c: &mut Self, i, dirty: &mut DirtySet| {
+            let id = Id(i);
+            let state = places.get(&id).copied().or_else(|| {
+                let &[x, y] = points.get(&id)?;
+                let Def::Path(d) = c.def(id) else { return None };
+                let mut place = c.path_state(id)?;
+                if let PathDef::OnParam { path, .. } = d {
+                    place.set_coords_2d(x, y, 1.0);
+                    Some(c.project_locus_driver(path, place))
+                } else {
+                    d.moved(c, &place, x, y).filter(PathState::is_valid)
+                }
+            });
+            let Some(state) = state else { return false };
+            let slot = c.path_slot(i).expect("point on a path or in a region");
+            c.put_path_state(id, slot, state);
+            c.enqueue_updated_children(id, dirty, false, None);
+            true
+        };
+        let resampling = std::mem::replace(&mut self.resampling_loci, true);
+        self.propagate_dirty_with(dirty, 0, Propagation::Prepared(prepare));
+        self.resampling_loci = resampling;
+    }
+
+    /// The point itself and a segment's endpoints are shared objects in
+    /// GeoGebra. A number calculated from them, even inside the same list,
+    /// keeps its old value until the next update.
+    pub(super) fn refresh_driver_members(&mut self, driver: Id) {
+        let mut changed = BTreeMap::from([(driver, self.stored_value(driver))]);
+        let mut lists = BTreeSet::new();
+        for child in self.children(driver) {
+            if self.kind(child) == Kind::List {
+                lists.insert(child);
+            } else if let Some((a, b)) = self.segment_endpoints(child) {
+                let value = crate::algo::basic::segment(self, a, b).unwrap_or(Value::Undefined);
+                changed.insert(child, value);
+                lists.extend(
+                    self.children(child)
+                        .filter(|&id| self.kind(id) == Kind::List),
+                );
+            }
+        }
+        for (&id, &value) in &changed {
+            if id != driver {
+                self.values[id.0] = value;
+            }
+        }
+        for list in lists {
+            crate::expr::refresh_list_members(self, list, &changed);
         }
     }
 
@@ -51,38 +213,93 @@ impl Construction {
         self.path_state(driver).is_some_and(there) || states.any(there)
     }
 
-    /// Whether `fits` accepts the point `driver` at a place where one of its
-    /// loci found it or left it, or where more of them, deleted now, did.
-    pub fn fits_a_locus_driver_place(
+    /// The place of the moving point accepted by `fits`, including a place
+    /// that a locus deleted before saving the file could have left it at.
+    fn saved_locus_driver_place(
         &mut self,
         driver: Id,
-        fits: impl Fn(&Construction) -> bool,
-    ) -> bool {
-        let (Some(_), Some(now), Some(path)) = (
-            self.place_at_parameter(driver),
-            self.path_state(driver),
-            path_of(self, driver),
-        ) else {
-            return false;
-        };
+        fits: &impl Fn(&Construction, Id) -> bool,
+    ) -> Option<PathState> {
+        self.place_at_parameter(driver)?;
+        let now = self.path_state(driver)?;
+        let path = path_of(self, driver)?;
         let fits_at = |c: &mut Self, place: PathState| {
             c.values[driver.0] = c.store_point_coordinates(driver.0, PathDef::value(&place));
-            fits(c)
+            fits(c, driver)
         };
-        let placements = self.list_paths.placements.clone().into_iter();
-        let mut before = placements.filter(|placement| placement.1 == driver);
-        let mut found = before.any(|placement| fits_at(self, placement.2));
+        let before = self
+            .list_paths
+            .placements
+            .iter()
+            .filter(|placement| placement.1 == driver)
+            .map(|placement| placement.2)
+            .collect::<Vec<_>>();
+        let mut found = before.into_iter().find(|&place| fits_at(self, place));
         let mut place = now;
         for _ in 0..=MAX_DELETED_LOCI {
-            found = found || fits_at(self, place);
+            if found.is_some() {
+                break;
+            }
+            if fits_at(self, place) {
+                found = Some(place);
+                break;
+            }
             let next = self.project_locus_driver(path, place);
-            if found || next.same(&place) {
+            if next.same(&place) {
                 break;
             }
             place = next;
         }
         self.values[driver.0] = self.store_point_coordinates(driver.0, PathDef::value(&now));
         found
+    }
+
+    /// Check saved values in a scratch construction both after the final
+    /// update of a file and with the moving points at their saved places.
+    /// A valid displacement alone says nothing about a reader's saved value.
+    pub fn check_locus_driver_places(
+        &mut self,
+        candidates: &BTreeSet<Id>,
+        circles: &[LocusReader],
+        fits: impl Fn(&Construction, Id) -> bool,
+        mut check: impl FnMut(&Construction, &BTreeSet<Id>),
+    ) {
+        let saved: Vec<_> = candidates
+            .iter()
+            .filter_map(|&id| {
+                self.saved_locus_driver_place(id, &fits)
+                    .map(|place| (id, place))
+            })
+            .collect();
+        self.restore_locus_drivers();
+        let mut readers = self.everything_below(saved.iter().map(|&(id, _)| id));
+        readers.extend(saved.iter().map(|&(id, _)| id));
+        check(self, &readers);
+
+        // A free point made while the centre was displaced was
+        // projected onto the wrong circle by the replay of the script.
+        // Put it on the circle from the file and check every value again.
+        let mut points = self.free_on_circles(circles);
+        points.retain(|&id, _| readers.contains(&id) && !fits(self, id));
+        let places: BTreeMap<_, _> = saved
+            .into_iter()
+            .filter(|&(id, _)| !fits(self, id))
+            .collect();
+        let previous: BTreeMap<_, _> = places
+            .keys()
+            .chain(points.keys())
+            .filter_map(|&id| self.path_state(id).map(|state| (id, state)))
+            .collect();
+        if !points.is_empty() {
+            self.apply_locus_places(&BTreeMap::new(), &points);
+            check(self, &readers);
+        }
+        if !places.is_empty() {
+            self.apply_locus_places(&places, &points);
+            check(self, &readers);
+        }
+        // Conversion can still replay spreadsheet edits on this kernel.
+        self.apply_locus_places(&previous, &BTreeMap::new());
     }
 
     /// `updateCascade` of `id` computes everything below it again, also where a
@@ -128,6 +345,7 @@ impl Construction {
             }));
             let slot = self.path_slot(id.0).expect("state of a point on a path");
             self.put_path_state(id, slot, place);
+            self.refresh_driver_members(id);
             self.list_paths.take_driver_update(id);
         }
         if !again.is_empty() {
@@ -155,6 +373,7 @@ impl Construction {
             self.list_paths.placements.pop();
             if let Some(slot) = self.path_slot(driver.0) {
                 self.put_path_state(driver, slot, state);
+                self.refresh_driver_members(driver);
             }
         }
         let len = self.list_paths.placements.len();
@@ -453,6 +672,9 @@ impl<'a> Carry<'a> {
     fn finish(mut self, c: &mut Construction) {
         for index in 0..self.drivers.len() {
             self.put(c, index, None);
+        }
+        for driver in &self.drivers {
+            c.refresh_driver_members(driver.id);
         }
         // By the old name, the points that go on.
         let mut carried = BTreeMap::new();

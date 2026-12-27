@@ -92,6 +92,8 @@ struct ToolUse {
 struct UndoState {
     log: Log,
     conic_order: ConicOrders,
+    /// Free points whose saved coordinates are read against a moving circle.
+    locus_points: Vec<geo_kernel::kernel::LocusReader>,
     /// Where the animations stopped, which the journal does not have.
     stopped: geo_kernel::kernel::animation::StoppedValues,
     file_object_styles: FileObjectStyles,
@@ -191,6 +193,9 @@ pub struct Workbench {
     picture_requests: Vec<script::PictureRequest>,
     pub history: History,
     undo: Undo<UndoState>,
+    /// A step reached again by undo or redo reads the same coordinates
+    /// each time, even if the file read itself moved a point.
+    restored_locus_points: Option<(u64, Vec<geo_kernel::kernel::LocusReader>)>,
     gesture: Option<Gesture>,
     style_before: Option<UndoState>,
     show_hide: Option<show_hide::ShowHideUse>,
@@ -405,6 +410,14 @@ impl Workbench {
         UndoState {
             log,
             conic_order,
+            locus_points: self
+                .restored_locus_points
+                .as_ref()
+                .filter(|(position, _)| *position == self.undo.position())
+                .map_or_else(
+                    || self.construction.locus_reader_positions(|_| None),
+                    |(_, points)| points.clone(),
+                ),
             stopped: self.construction.stopped_values(),
             file_object_styles: self.file_object_styles.clone(),
             label_presentation: self.label_presentation.clone(),
@@ -1978,6 +1991,11 @@ impl Workbench {
             }
         }
         self.restart_locus_copies();
+        if !same_objects {
+            self.construction
+                .read_locus_reader_positions(&next.locus_points);
+            self.restored_locus_points = Some((self.undo.position(), next.locus_points));
+        }
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.step_decor = Some(self.decors_now());
         Ok(())

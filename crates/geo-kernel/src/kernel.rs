@@ -48,6 +48,7 @@ pub mod locus;
 #[cfg(test)]
 mod locus_driver_tests;
 mod locus_drivers;
+pub use locus_drivers::LocusReader;
 pub mod output_labels;
 mod parsed_inputs;
 mod protocol;
@@ -7584,6 +7585,7 @@ impl Construction {
             }
             paths.placements.push((owner, driver, previous));
             self.put_path_state(driver, slot, state);
+            self.refresh_driver_members(driver);
         }
     }
 

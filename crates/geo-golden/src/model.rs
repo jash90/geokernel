@@ -2087,6 +2087,19 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 }
                 previous_keys = Some(keys);
             }
+            // The harness can track every live label, including an object
+            // brought back by undo after a deletion. Every restored label
+            // must match the complete set from the earlier snapshot.
+            Some(_)
+                if i >= 2
+                    && matches!(
+                        (&case.steps[i - 1], &case.steps[i]),
+                        (Step::Delete { .. } | Step::Redo, Step::Undo) | (Step::Undo, Step::Redo)
+                    )
+                    && case.snapshots[i - 2].keys().eq(snap.keys()) =>
+            {
+                previous_keys = Some(keys);
+            }
             // A script makes, deletes and renames objects as it likes, and a
             // polygon with a new definition loses its sides.
             Some(_)

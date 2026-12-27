@@ -269,4 +269,69 @@ for given in (["q = Circle(A, 0.5)", "r = Tangent(P, q)"], ["r = Hyperbola(A, X,
         if given[1][0] != "r" or after != [reload_ggb]:
             case("history", script, [make, redefine("X", "(x(P) + 2, y(P))"), delete("Z")] + after + [delete("L")])
         case("history", script, [make, delete("Z")] + after + [delete("L")])
+
+# A list may read the point itself rather than a value computed from it.
+for path in (HYPERBOLA, LOCUS):
+    script = driver(path, "0.0004")
+    for member, reader in (("Segment(P, A)", "Length(Element(l, 1))"), ("P", "Element(l, 1)")):
+        case("members", script + [f"l = {{{member}}}", f"H = {reader}"], [make, delete("Z"), delete("W")])
+
+# A new definition of the circle is read before the free point gets its saved coordinates.
+for path in (HYPERBOLA, LOCUS):
+    for point in ("Point(d)", "PointIn(d)"):
+        free = [run("d = Circle(P, 1)"), run(f"H = {point}")]
+        if path is LOCUS:
+            for before in ([make, update], [make, undo, redo]):
+                case("undoafter", driver(path, "0.0004"), before + free + [delete("Z"), undo])
+        else:
+            case("undoafter", driver(path, "0.0004"), [make, update] + free + [reload_ggb, delete("Z")])
+        case("undoafter", driver(path, "0.0004"),
+             [make, update] + free + [run("SetCoords(H, 2, 2)"), delete("Z"), undo])
+
+# Only members that refer to the point or a segment end follow it immediately.
+for path in (HYPERBOLA, LOCUS):
+    s = driver(path, "0.0004")
+    for inputs in (["s = Segment(A, P)", "l = {s}", "H = Length(Element(l, 1))"],
+                   ["l = {P, x(P), Segment(A, P), Circle(P, 1)}"],
+                   ["l = {{P}, {P, A}}"],
+                   ["G = (x(P), y(P))", "l = {G, P}", "H = Element(l, 2)"]):
+        case("direct", s + inputs, [make, delete("Z"), update, delete("W")])
+
+# An unrelated deletion, an undo and reading the file with no locus to move P.
+for point in ("Point(d)", "PointIn(d)"):
+    s = driver(LOCUS, "0.0004") + ["d = Circle(P, 1)", f"H = {point}"]
+    case("readpath", s, [delete("Z"), undo, redo, reload_ggb])
+    case("readpath", s, [make, update, delete("Z"), undo, redo, reload_ggb])
+    case("readpath", driver(LOCUS, "0.0004"),
+         [make, update, run("d = Circle(P, 1)"), run(f"H = {point}"), reload_ggb, delete("Z"), undo])
+
+# A file read and repeated undos project a free point using the circle
+# as it was while the construction was being read.
+for point in ("Point(d)", "PointIn(d)"):
+    for radius in ("1", "Distance(P, A)"):
+        s = driver(LOCUS, "0.0004") + [f"d = Circle(P, {radius})", f"H = {point}", "h = x(H)"]
+        case("circles", s, [delete("Z"), undo, redo, undo, redo, undo])
+        case("circles", s, [make, delete("Z"), undo, redo, undo, reload_ggb])
+        case("circles", s, [make, update, reload_ggb, reload_ggb, delete("Z"), undo])
+        case("circles", driver(LOCUS, "0.0004"),
+             [make, run(f"d = Circle(P, {radius})"), run(f"H = {point}"), run("h = x(H)"),
+              delete("Z"), undo, reload_ggb])
+
+# An edit after undo replaces the old redo branch. A second circle
+# uses a locus that depends on a free point of the first one.
+for point in ("Point(d)", "PointIn(d)"):
+    s = driver(LOCUS, "0.0004") + ["d = Circle(P, 1)", f"H = {point}", "h = x(H)"]
+    case("circles", s, [run("SetCoords(H, 2, 1)"), delete("Z"), undo,
+                       run("SetCoords(H, 1.5, 1)"), delete("W"), undo, redo, undo])
+    chain = s + ["j = Circle(B, 1)", "D = Point(j)", "G = Midpoint(D, H)",
+                 "g = Locus(G, D)", "T = Point(g, 0.0004)",
+                 "k = Circle(T, 1)", "K = Point(k)", "v = x(K)"]
+    case("circles", chain, [delete("Z"), undo, redo, undo, reload_ggb])
+
+# After an undo a deleted label can be live again.
+for entry in cases.cases:
+    actions = [step["action"] for step in entry["steps"]]
+    if entry["id"].startswith(("locusdriver-readpath-", "locusdriver-circles-")) and "delete" in actions and "undo" in actions:
+        entry["track_live_labels"] = True
+
 cases.write()

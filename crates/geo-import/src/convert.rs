@@ -741,44 +741,46 @@ pub(crate) fn convert_tool(
     }
     // A spreadsheet lookup can acquire its value when the XML defines a
     // cell later in the construction. Recheck those results after loading.
+    c.out.locus_readers = c.kernel.locus_reader_positions(|label| {
+        let el = elements.get(label)?;
+        if el.kind != "point" {
+            return None;
+        }
+        let [x, y, z] = coords3(el)?;
+        let point = [x / z, y / z];
+        point.iter().all(|n| n.is_finite()).then_some(point)
+    });
     // The moving point of a locus can be saved where one of its loci put it,
     // or where reading the file does, and so can what reads the point.
     if !c.out.mismatched.is_empty() {
-        let mut drivers: Vec<_> = c.kernel.placed_locus_drivers().into_iter().collect();
-        let mut on_moved_paths = c.kernel.everything_below(drivers.iter().copied());
-        on_moved_paths.retain(|&id| c.kernel.is_movable(id));
+        let mut drivers = c.kernel.placed_locus_drivers();
         let cells = c.kernel.spreadsheet_cells().map(|(_, id)| id);
         let mut later = c
             .kernel
             .everything_below(cells.chain(drivers.iter().copied()));
         later.extend(&drivers);
-        // The locus that moved a point can be deleted.
+        // A locus that moved a point can be deleted before the file is saved.
         let mismatched = c.out.mismatched.iter();
         drivers.extend(mismatched.filter_map(|mismatch| c.kernel.id(&mismatch.label)));
-        let differs = |kernel: &Construction, id: Id| {
+        let fits = |kernel: &Construction, id: Id| {
             let label = kernel.label(id);
             let expression = c.expressions.get(label).map(String::as_str);
-            let element = elements.get(label);
-            element.is_none_or(|el| cross_check(el, kernel, id, expression, None).is_some())
+            elements
+                .get(label)
+                .is_some_and(|el| cross_check(el, kernel, id, expression, None).is_none())
         };
-        drivers.retain(|&id| {
-            c.kernel
-                .fits_a_locus_driver_place(id, |kernel| !differs(kernel, id))
-        });
-        // Reading a file ends with an update of the whole construction.
-        c.kernel.restore_locus_drivers();
-        // What reads a point that is saved elsewhere than at its parameter was
-        // computed from any of its places.
-        drivers.retain(|&id| differs(&c.kernel, id));
-        // A free point was put on its path while a locus had this elsewhere.
-        drivers.extend(on_moved_paths);
-        let mut moved = c.kernel.everything_below(drivers.iter().copied());
-        moved.extend(drivers);
-        c.out.mismatched.retain(|mismatch| {
-            c.kernel.id(&mismatch.label).is_none_or(|id| {
-                !moved.contains(&id) && (!later.contains(&id) || differs(&c.kernel, id))
-            })
-        });
+        c.kernel.check_locus_driver_places(
+            &drivers,
+            &c.out.locus_readers,
+            fits,
+            |kernel, readers| {
+                c.out.mismatched.retain(|mismatch| {
+                    kernel.id(&mismatch.label).is_none_or(|id| {
+                        !(later.contains(&id) || readers.contains(&id)) || !fits(kernel, id)
+                    })
+                });
+            },
+        );
     }
     for (address, input) in doc.spreadsheet_cells {
         if doc.archive_spreadsheet_cells.contains(&address) {
@@ -4682,6 +4684,29 @@ fn cross_check(
                         .flatten();
                 }
                 _ => {}
+            }
+        }
+    }
+    // A finite circle far out on a hyperbola can overflow just the
+    // constant term in the unscaled XML matrix. A radius cannot be
+    // recovered from it, but the centre and the sign are still known.
+    if let Value::Circle { cx, cy, r } = value {
+        if let Some([xx, yy, constant, xy, x, y]) = &el.matrix {
+            let term = cx * cx + cy * cy - r * r;
+            if el.kind == "conic"
+                && value.is_defined()
+                && cx.is_finite()
+                && cy.is_finite()
+                && r.is_finite()
+                && term.is_infinite()
+                && saved_infinity(constant) == Some(term)
+                && num(xx) == Some(1.0)
+                && num(yy) == Some(1.0)
+                && num(xy) == Some(0.0)
+                && num(x).is_some_and(|x| close(x, -cx))
+                && num(y).is_some_and(|y| close(y, -cy))
+            {
+                return None;
             }
         }
     }
