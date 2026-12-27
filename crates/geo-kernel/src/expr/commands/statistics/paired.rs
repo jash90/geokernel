@@ -2,6 +2,8 @@
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/statistics/AlgoStats2D.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/CmdOneOrTwoListsFunction.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/statistics/CmdMeanX.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/statistics/CmdMeanY.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
@@ -22,7 +24,18 @@ impl ListOp {
     }
 
     pub(super) fn is_paired_statistic(self) -> bool {
-        self.takes_paired_lists() || matches!(self, Self::Syy | Self::SigmaYy)
+        self.takes_paired_lists()
+            || matches!(
+                self,
+                Self::Syy
+                    | Self::SigmaYy
+                    | Self::MeanX
+                    | Self::MeanY
+                    | Self::SdX
+                    | Self::SdY
+                    | Self::SampleSdX
+                    | Self::SampleSdY
+            )
     }
 }
 
@@ -33,6 +46,12 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
         "SXY" | "Sxy" => ListOp::Sxy,
         "SigmaXY" => ListOp::SigmaXy,
         "Spearman" => ListOp::Spearman,
+        "MeanX" => ListOp::MeanX,
+        "MeanY" => ListOp::MeanY,
+        "SDX" => ListOp::SdX,
+        "SDY" => ListOp::SdY,
+        "SampleSDX" => ListOp::SampleSdX,
+        "SampleSDY" => ListOp::SampleSdY,
         "SYY" | "Syy" => ListOp::Syy,
         "SigmaYY" => ListOp::SigmaYy,
         _ => return Ok(None),
@@ -43,10 +62,12 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             [(x, Some(Ty::List(_)), _), (y, Some(Ty::List(_)), _)] if op.takes_paired_lists() => {
                 (x, y)
             }
+            // CmdMeanX and CmdMeanY only accept one list.
             _ if args.len() >= 2
-                && args
-                    .iter()
-                    .all(|&(_, ty, vector)| ty == Some(Ty::Vec) && !vector) =>
+                && !matches!(op, ListOp::MeanX | ListOp::MeanY)
+                && args.iter().all(|&(_, ty, vector)| {
+                    matches!(ty, Some(Ty::Vec | Ty::Complex)) && !vector
+                }) =>
             {
                 let points: Vec<_> = args.iter().map(|&(root, _, _)| root).collect();
                 (p.wrap_list(&points), NONE)
@@ -76,7 +97,9 @@ impl<const M: bool> Ctx<'_, M> {
                 let second = lists.read(self.c, second + k);
                 Some([magnitude_sample(first)?, magnitude_sample(second)?])
             } else if first.kind == Kind::Point {
-                let Val::V(x, y) = slot_val(&first) else {
+                // Complex numbers are also GeoPoints. A vector with the
+                // same coordinates is excluded by the kind check above.
+                let (Val::V(x, y) | Val::C(x, y)) = slot_val(&first) else {
                     return None;
                 };
                 Some([x, y])
@@ -126,6 +149,14 @@ impl<const M: bool> Ctx<'_, M> {
             ListOp::SigmaXy => xy,
             ListOp::Syy => yy - y * y / n,
             ListOp::SigmaYy => yy,
+            ListOp::MeanX => x / n,
+            ListOp::MeanY => y / n,
+            // Keep the order of the products and divisions in AlgoStats2D.
+            // A negative variance from cancellation stays undefined.
+            ListOp::SdX => ((xx - x * x / n) / n).sqrt(),
+            ListOp::SdY => ((yy - y * y / n) / n).sqrt(),
+            ListOp::SampleSdX => ((xx - x * x / n) / (n - 1.)).sqrt(),
+            ListOp::SampleSdY => ((yy - y * y / n) / (n - 1.)).sqrt(),
             _ => unreachable!(),
         })
     }
@@ -167,6 +198,56 @@ fn spearman(rows: &mut [[f64; 2]]) -> f64 {
 mod tests {
     use crate::expr::with_evaluation_budget;
     use crate::{script, Value};
+
+    #[test]
+    fn coordinate_statistics_charge_the_entire_point_list() {
+        let mut c = script::load("S = Sequence((k, 2 k), k, 1, 128)").unwrap();
+        for command in ["MeanX", "MeanY", "SDX", "SDY", "SampleSDX", "SampleSDY"] {
+            let line = format!("a = {command}(S)");
+            let id = with_evaluation_budget(96, || script::exec(&mut c, &line))
+                .unwrap()
+                .unwrap();
+            assert_eq!(c.value(id), Value::Undefined, "{command}");
+            let id = script::exec(&mut c, &line).unwrap().unwrap();
+            assert!(c.number(id).is_some_and(f64::is_finite), "{command}");
+        }
+    }
+
+    #[test]
+    fn coordinate_statistics_distinguish_bad_arguments_and_undefined_samples() {
+        let mut c = script::load("A=(1,2)\nB=(3,6)\nS={A,B}\nv = Vector(A)").unwrap();
+        for (command, value) in [
+            ("MeanX", 2.),
+            ("MeanY", 4.),
+            ("SDX", 1.),
+            ("SDY", 2.),
+            ("SampleSDX", 2_f64.sqrt()),
+            ("SampleSDY", 8_f64.sqrt()),
+        ] {
+            for source in ["S", "{(1,2),(3,6)}"] {
+                let id = script::exec(&mut c, &format!("a = {command}({source})"))
+                    .unwrap()
+                    .unwrap();
+                assert_eq!(c.number(id), Some(value), "{command}({source})");
+            }
+            for source in ["A", "A,v", "A,2", "S,S", "{1,2},{3,4}"] {
+                assert!(
+                    script::exec(&mut c, &format!("a = {command}({source})")).is_err(),
+                    "{command}({source})"
+                );
+            }
+            for source in ["{A,1}", "{v,A}", "{1,2}", "{}"] {
+                let id = script::exec(&mut c, &format!("a = {command}({source})"))
+                    .unwrap()
+                    .unwrap();
+                assert_eq!(c.kind(id), crate::Kind::Number);
+                assert_eq!(c.value(id), Value::Undefined, "{command}({source})");
+            }
+        }
+        for command in ["MeanX", "MeanY"] {
+            assert!(script::exec(&mut c, &format!("a = {command}(A,B)")).is_err());
+        }
+    }
 
     #[test]
     fn paired_statistics_charge_both_samples_and_rank_sorts() {
