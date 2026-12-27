@@ -1548,6 +1548,7 @@ fn a_thousand_canvas_input_boxes_fit_the_frame_budget() {
                 style: InputBoxStyle {
                     position: [12 + 28 * (i % 32), 24 + 23 * (i / 32)],
                     length: 2,
+                    ..InputBoxStyle::default()
                 },
             }
         )

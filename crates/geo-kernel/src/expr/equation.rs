@@ -2571,6 +2571,167 @@ mod tests {
     }
 
     #[test]
+    fn parametric_line_redefines_x_when_that_label_already_exists() {
+        for initial in ["X=(2,3)", "X=1"] {
+            let mut c = load(&format!("Q=(3,4)\n{initial}")).unwrap();
+            let x = c.id("X").unwrap();
+            let count = c.len();
+            assert_eq!(exec(&mut c, "X = (x(Q) + 1, M)").unwrap(), Some(x));
+            assert_eq!(c.len(), count);
+            assert!(c.id("M").is_none() && c.id("eq1").is_none());
+            assert!(c.is_parametric_line(x));
+            assert_eq!(line(&c, "X"), (-1., 0., 4.));
+            exec(&mut c, "Q=(5,4)").unwrap();
+            assert_eq!(line(&c, "X"), (-1., 0., 6.));
+            assert_eq!(exec(&mut c, "X=(1,t)").unwrap(), Some(x));
+            assert_eq!(line(&c, "X"), (-1., 0., 1.));
+            assert_eq!(c.len(), count);
+            exec(&mut c, "t=2").unwrap();
+            assert_eq!(exec(&mut c, "X=(t,4)").unwrap(), Some(x));
+            assert_eq!(c.value(x), Value::Point { x: 2., y: 4. });
+            assert!(!c.is_parametric_line(x));
+        }
+    }
+
+    #[test]
+    fn parametric_line_replacement_preserves_other_equations_and_rolls_back_invalid_dependents() {
+        let mut c = load("X=(2,3)\ng: y=2x+1\nA=X+(1,1)").unwrap();
+        let x = c.id("X").unwrap();
+        let a = c.id("A").unwrap();
+        let g = line(&c, "g");
+        assert!(exec(&mut c, "X=(1,t)").is_err());
+        assert_eq!(c.value(x), Value::Point { x: 2., y: 3. });
+        assert_eq!(c.value(a), Value::Point { x: 3., y: 4. });
+        assert!(c.id("eq1").is_none());
+        assert_eq!(line(&c, "g"), g);
+
+        let mut c = load("X=(2,3)\ng: y=2x+1").unwrap();
+        let x = c.id("X").unwrap();
+        for n in 1..=4 {
+            exec(&mut c, &format!("X=({n},t)")).unwrap();
+            assert_eq!(line(&c, "X"), (-1., 0., n as f64));
+            assert_eq!(c.equation_form(x), Some(&EquationForm::User));
+            let checkpoint = c.checkpoint();
+            exec(&mut c, "h: x+y=2").unwrap();
+            c.discard_since(checkpoint);
+            assert_eq!(line(&c, "g"), g);
+            assert_eq!(line(&c, "X"), (-1., 0., n as f64));
+            exec(&mut c, "X=(2,3)").unwrap();
+            assert_eq!(c.equation_form(x), None);
+            assert_eq!(c.equations.len(), 2);
+        }
+    }
+
+    #[test]
+    fn a_missing_coordinate_in_the_file_is_not_a_free_parameter() {
+        let mut c = Construction::new();
+        c.set_file_labels(true);
+        assert!(exec(&mut c, "X=(1,t)").is_err());
+        assert_eq!(c.len(), 0);
+        c.end_file_slots();
+        let line = exec(&mut c, "X=(1,t)").unwrap().unwrap();
+        assert_eq!(c.id("eq1"), Some(line));
+        assert!(c.is_parametric_line(line));
+    }
+
+    #[test]
+    fn parametric_line_replacements_keep_the_line_form_and_live_dependents() {
+        for (initial, form) in [
+            ("X: y = 2x+1", EquationForm::User),
+            ("X = Line(A, B)", EquationForm::Implicit),
+        ] {
+            let mut c = load(&format!("A=(0,0)\nB=(1,1)\n{initial}\np=x(X)\ng: y=3x+1")).unwrap();
+            let x = c.id("X").unwrap();
+            let p = c.id("p").unwrap();
+            let g = line(&c, "g");
+            for (edit, abc, parametric) in [
+                ("X = (1,t)", (-1., 0., 1.), true),
+                ("X: y=2x+1", (-2., 1., -1.), false),
+                ("X = (2t,3t+1)", (-3., 2., -2.), true),
+                ("X = Line(A,B)", (-1., 1., 0.), false),
+                ("X = (1,t)", (-1., 0., 1.), true),
+                ("X = Line((0,0),(1,1))", (-1., 1., 0.), false),
+            ] {
+                assert_eq!(
+                    exec(&mut c, edit).unwrap_or_else(|e| panic!("{initial} then {edit}: {e}")),
+                    Some(x)
+                );
+                assert_eq!(line(&c, "X"), abc, "{edit}");
+                assert_eq!(c.value(p), Value::Number(abc.0), "{edit}");
+                assert_eq!(c.equation_form(x), Some(&form), "{edit}");
+                assert_eq!(c.is_parametric_line(x), parametric, "{edit}");
+                assert_eq!(line(&c, "g"), g);
+                assert!(c.id("eq1").is_none());
+                assert_eq!(c.equations.len(), 2);
+            }
+        }
+    }
+
+    #[test]
+    fn parametric_line_cycles_preserve_the_old_equation_and_its_readers() {
+        let mut c = load("A=(0,0)\nB=(1,1)\nX=Line(A,B)\ng: y=2x+1\na=3").unwrap();
+        let x = c.id("X").unwrap();
+        let g = line(&c, "g");
+        let checkpoint = c.checkpoint();
+        exec(&mut c, "X=(a,t)").unwrap();
+        assert!(c.rollback(checkpoint).is_err());
+        let q = exec(&mut c, "Q=(x(X),0)").unwrap().unwrap();
+        let count = c.len();
+        let before = c.equation_coefficients(x).unwrap();
+        assert!(exec(&mut c, "X=(x(Q),t)").is_err());
+        assert_eq!(c.equation_coefficients(x).as_ref(), Some(&before));
+        assert_eq!(c.len(), count);
+        assert_eq!(line(&c, "X"), (-1., 0., 3.));
+        assert_eq!(c.value(q), Value::Point { x: -1., y: 0. });
+        assert_eq!(c.equation_form(x), Some(&EquationForm::Implicit));
+        exec(&mut c, "X=Line(A,B)").unwrap();
+        assert!(c.equation_coefficients(x).is_none());
+        c.set_number(c.id("a").unwrap(), 4.).unwrap();
+        assert_eq!(line(&c, "X"), (-1., 1., 0.));
+        let at = c.checkpoint();
+        exec(&mut c, "h: y=3x+1").unwrap();
+        c.rollback(at).unwrap();
+        exec(&mut c, "X=(2t,3t+1)").unwrap();
+        assert_eq!(line(&c, "X"), (-3., 2., -2.));
+        assert_eq!(c.value(q), Value::Point { x: -3., y: 0. });
+        assert_eq!(line(&c, "g"), g);
+        assert_eq!(c.equations.len(), 2);
+    }
+
+    // A reduced mutation of locusdriver. The new input Q follows X
+    // in the original construction, so changing X also changes its rank.
+    #[test]
+    fn parametric_line_can_read_a_later_point_on_a_locus() {
+        let mut c = load(
+            "A=(1,1)\nB=(4,2)\nc=Circle(A,2)\nE=Point(c)\nF=Midpoint(E,B)\n\
+             f=Locus(F,E)\nP=Point(f,0.0004)\nX=(x(P)+1,y(P))\nQ=Point(f,0.9996)",
+        )
+        .unwrap();
+        let id = c.id("X").unwrap();
+        let n = c.len();
+        let q = c.id("Q").unwrap();
+        let Value::Point { x, .. } = c.value(q) else {
+            panic!("Q must be a point")
+        };
+        assert_eq!(exec(&mut c, "X = (x(Q) + 1, M)").unwrap(), Some(id));
+        assert_eq!(c.len(), n);
+        assert!(c.id("eq1").is_none() && c.id("M").is_none());
+        assert!(c.is_parametric_line(id));
+        assert_eq!(line(&c, "X"), (-1., 0., x + 1.));
+    }
+
+    #[test]
+    fn parametric_line_cannot_replace_x_with_its_own_coordinate() {
+        let mut c = load("X=(2,3)").unwrap();
+        let x = c.id("X").unwrap();
+        let count = c.len();
+        assert!(exec(&mut c, "X=(x(X), t)").is_err());
+        assert_eq!(c.len(), count);
+        assert!(c.id("eq1").is_none() && c.id("t").is_none());
+        assert_eq!(c.value(x), Value::Point { x: 2., y: 3. });
+    }
+
+    #[test]
     fn parametric_line_keeps_its_user_form_and_intersects_inline() {
         use crate::kernel::text::ValueTemplate;
         let c = load("X=(s,2s)\nA=Intersect[X=(s,s),x+y=2]").unwrap();

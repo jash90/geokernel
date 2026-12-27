@@ -756,6 +756,11 @@ enum Change<'a> {
     Condition(&'a str),
 }
 
+enum Picture<'a> {
+    File(Vec<u8>),
+    Preset(Option<&'a crate::fill::PresetImage>),
+}
+
 impl Workbench {
     /// FillingModel.applyImage sets the same picture and full opacity on
     /// the selection, or the picture alone on one bar or slice of its charts
@@ -765,6 +770,25 @@ impl Workbench {
         labels: &[String],
         part: usize,
         bytes: Vec<u8>,
+    ) -> Result<(), EditError> {
+        self.set_fill_picture(labels, part, Picture::File(bytes))
+    }
+
+    /// The empty entry in the preset menu clears the current picture.
+    pub fn set_fill_preset(
+        &mut self,
+        labels: &[String],
+        part: usize,
+        icon: Option<&crate::fill::PresetImage>,
+    ) -> Result<(), EditError> {
+        self.set_fill_picture(labels, part, Picture::Preset(icon))
+    }
+
+    fn set_fill_picture(
+        &mut self,
+        labels: &[String],
+        part: usize,
+        picture: Picture<'_>,
     ) -> Result<(), EditError> {
         use EditError::*;
         if labels.len() > MAX_EDIT_TARGETS {
@@ -777,15 +801,20 @@ impl Workbench {
             self.cancel_tool_use();
         }
         let c = self.construction();
-        let existing = c.image_asset_name_for_bytes(&bytes);
-        let name = match existing {
-            Some(name) => name.to_owned(),
-            None if c.image_asset_count() >= geo_import::export::MAX_INSERTED_IMAGE_ASSETS => {
-                return Err(SelectionTooLarge);
-            }
-            None => crate::labels::next_numbered("fill", |key| {
-                c.has_image_asset(key) || c.id(key).is_some()
-            }),
+        let (name, new_asset) = match picture {
+            Picture::Preset(icon) => (icon.map_or("", |icon| icon.path).to_owned(), None),
+            Picture::File(bytes) => match c.image_asset_name_for_bytes(&bytes) {
+                Some(name) => (name.to_owned(), None),
+                None if c.image_asset_count() >= geo_import::export::MAX_INSERTED_IMAGE_ASSETS => {
+                    return Err(SelectionTooLarge);
+                }
+                None => {
+                    let name = crate::labels::next_numbered("fill", |key| {
+                        c.has_image_asset(key) || c.id(key).is_some()
+                    });
+                    (name, Some(bytes))
+                }
+            },
         };
         let mut changes = Vec::with_capacity(labels.len());
         for label in labels {
@@ -806,10 +835,10 @@ impl Workbench {
             })?;
             if part == 0 {
                 style.fill = Some(if c.kind(id) == Kind::Button {
+                    // FillingModel.setImage leaves the button's pattern alone.
                     FillStyle {
-                        pattern: FillStyle::IMAGE,
                         image: Some(name.clone()),
-                        ..Default::default()
+                        ..style.fill.clone().unwrap_or_default()
                     }
                 } else {
                     let mut fill = crate::fill::fill(c, saved, id).ok_or(InvalidValue)?;
@@ -817,7 +846,7 @@ impl Workbench {
                     fill.image_name = Some(name.clone());
                     fill_record(&fill)
                 });
-                style.fill_opacity = Some(1.0);
+                style.fill_opacity = Some(if name.is_empty() { 0.0 } else { 1.0 });
             }
             if *style == *c.appearance(id) {
                 continue;
@@ -832,7 +861,7 @@ impl Workbench {
             return Ok(());
         }
         let before = self.state(self.copy(&self.log));
-        if existing.is_none() {
+        if let Some(bytes) = new_asset {
             let name: std::sync::Arc<str> = name.into();
             self.construction
                 .reserve_image_input(bytes.len() as u64)

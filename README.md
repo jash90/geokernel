@@ -55,8 +55,13 @@ Rules that follow from this choice:
 
 - Only files that carry the EUPL 1.2 header are used as a source.
 - Translation files (`.properties`) and artwork from the GeoGebra repository
-  are not copied; they are under a non-commercial licence. Command names in
-  other languages and all icons are our own work.
+  stay outside the port under their separate non-commercial licence.
+  The project supplies its own translated command names.
+- The 25 preset fill and button icons come from
+  [Google Material Icons](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src).
+  They use the [Apache License 2.0](tools/release/licenses/material-icons/LICENSE).
+  See the [icon sources](crates/geo-import/assets/material-icons/README.md)
+  for the mapping from Desktop resource names.
 - Deliberate differences from GeoGebra are recorded in
   [DIFFERENCES.md](DIFFERENCES.md).
 

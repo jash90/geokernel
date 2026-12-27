@@ -897,6 +897,15 @@ case("export-limits", [
     {"action": "bar_image", "label": "pie", "file": "slice.jpg"},
 ], archive=True)
 
+# Internal resources outside FillingPanelD's button menu. There are no
+# pictures in this archive: a widget keeps the name of the resource itself.
+case("export-limits", [], [load_xml(
+    '<element type="button" label="b"><show object="true" label="true"/>'
+    '<file name="/org/geogebra/common/icons/svg/web/toolIcons/mode_point.svg"/></element>'
+    '<element type="textfield" label="field"><show object="true" label="true"/>'
+    '<file name="/org/geogebra/common/icons/svg/web/matDesignIcons/fontawesome/copy.svg"/></element>'
+)], typed_snapshot=True)
+
 # The first asset stays in the archive for the image tool to insert separately.
 case("export-raster-budget", ["bars = BarChart({2, 3, 4}, {2, 3, 4})"], [
     {"action": "bar_image", "label": "bars", "file": "candidate.jpg", "large": True},
