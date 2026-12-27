@@ -71,7 +71,7 @@ pub(super) fn record(
     }
     if creating {
         place(c, &path, trace);
-        c.install_locus_list_driver(trace.p, trace.owner, trace.state);
+        c.install_locus_driver(trace.p, trace.owner, trace.state);
     }
     locus_from_points(points)
 }

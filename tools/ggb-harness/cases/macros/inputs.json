@@ -4051,5 +4051,115 @@
    ]
   ],
   "save": true
+ },
+ {
+  "id": "macro-locus-driver-point",
+  "tools": [
+   {
+    "name": "Moving",
+    "build": [
+     "A = (1, 1)",
+     "B = (4, 2)",
+     "f = Hyperbola(A, B, 1)",
+     "P = Point(f, 0.0004)",
+     "X = (x(P) + 1, y(P))",
+     "L = Locus(X, P)",
+     "Q = Point(L, 0.3)",
+     "Y = (x(P) + 2, 1)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "P",
+     "Q"
+    ]
+   }
+  ],
+  "script": [
+   "C = (1, 1)",
+   "D = (4, 2)",
+   "Moving(C, D)"
+  ],
+  "steps": [
+   [
+    "move",
+    "C",
+    0.5,
+    1.25
+   ],
+   [
+    "move",
+    "C",
+    1,
+    1
+   ],
+   [
+    "undo"
+   ],
+   [
+    "redo"
+   ],
+   [
+    "reload"
+   ]
+  ],
+  "save": true
+ },
+ {
+  "id": "macro-locus-driver-reader",
+  "tools": [
+   {
+    "name": "Moving",
+    "build": [
+     "A = (1, 1)",
+     "B = (4, 2)",
+     "f = Hyperbola(A, B, 1)",
+     "P = Point(f, 0.0004)",
+     "X = (x(P) + 1, y(P))",
+     "L = Locus(X, P)",
+     "Q = Point(L, 0.3)",
+     "Y = (x(P) + 2, 1)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "Q",
+     "Y"
+    ]
+   }
+  ],
+  "script": [
+   "C = (1, 1)",
+   "D = (4, 2)",
+   "Moving(C, D)"
+  ],
+  "steps": [
+   [
+    "move",
+    "C",
+    0.5,
+    1.25
+   ],
+   [
+    "move",
+    "C",
+    1,
+    1
+   ],
+   [
+    "undo"
+   ],
+   [
+    "redo"
+   ],
+   [
+    "reload"
+   ]
+  ],
+  "save": true
  }
 ]

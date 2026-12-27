@@ -20445,6 +20445,720 @@
       ],
       "macro_xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggt.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a<macro cmdName=\"Old\" toolName=\"Old\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"false\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"x(B) / 8\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a</geogebra>\u000a",
       "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggb.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a<gui>\u000a\u0009<window width=\"800\" height=\"600\"/>\u000a\u0009<labelingStyle val=\"3\"/>\u000a\u0009<font size=\"12\"/>\u000a</gui>\u000a<euclidianView>\u000a\u0009<viewNumber viewNo=\"1\"/>\u000a\u0009<size width=\"800\" height=\"600\"/>\u000a\u0009<coordSystem xZero=\"215\" yZero=\"315\" scale=\"50\" yscale=\"50\"/>\u000a\u0009<evSettings axes=\"true\" grid=\"false\" gridIsBold=\"false\" pointCapturing=\"3\" rightAngleStyle=\"1\" checkboxSize=\"26\" gridType=\"3\"/>\u000a\u0009<bgColor r=\"255\" g=\"255\" b=\"255\"/>\u000a\u0009<axesColor r=\"28\" g=\"28\" b=\"31\"/>\u000a\u0009<gridColor r=\"180\" g=\"179\" b=\"186\"/>\u000a\u0009<lineStyle axes=\"1\" grid=\"0\"/>\u000a\u0009<axis id=\"0\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a\u0009<axis id=\"1\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a</euclidianView>\u000a<algebraView>\u000a\u0009<mode val=\"1\"/>\u000a</algebraView>\u000a<kernel>\u000a\u0009<continuous val=\"false\"/>\u000a\u0009<usePathAndRegionParameters val=\"true\"/>\u000a\u0009<decimals val=\"2\"/>\u000a\u0009<angleUnit val=\"degree\"/>\u000a\u0009<algebraStyle val=\"0\" spreadsheet=\"0\"/>\u000a\u0009<coordStyle val=\"0\"/>\u000a</kernel>\u000a<tableview min=\"0\" max=\"0\" step=\"0\"/>\u000a<scripting blocked=\"false\" disabled=\"false\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"8\" y=\"3\" z=\"1\"/>\u000a</element>\u000a<command name=\"Old\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"M\"/>\u000a</command>\u000a<element type=\"point\" label=\"M\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"0.5\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"1.5\" z=\"1\"/>\u000a</element>\u000a<command name=\"Old\">\u000a\u0009<input a0=\"A\" a1=\"(2, 2)\"/>\u000a\u0009<output a0=\"N\"/>\u000a</command>\u000a<element type=\"point\" label=\"N\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"1\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"1\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</geogebra>\u000a"
+    },
+    {
+      "id": "macro-locus-driver-point",
+      "tools": [
+        {
+          "name": "Moving",
+          "build": [
+            "A = (1, 1)",
+            "B = (4, 2)",
+            "f = Hyperbola(A, B, 1)",
+            "P = Point(f, 0.0004)",
+            "X = (x(P) + 1, y(P))",
+            "L = Locus(X, P)",
+            "Q = Point(L, 0.3)",
+            "Y = (x(P) + 2, 1)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "P",
+            "Q"
+          ],
+          "offered_inputs": [
+            "f",
+            "L",
+            "A",
+            "B",
+            "P",
+            "X"
+          ],
+          "offered_outputs": [
+            "f",
+            "L",
+            "P",
+            "Q",
+            "X",
+            "Y"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "P",
+            "Q"
+          ],
+          "needed": "Point, Point",
+          "text": "Moving[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Moving\" toolName=\"Moving\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"P\" a1=\"Q\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(1, 1)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"1\" y=\"1\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Hyperbola\">\u000a\u0009<input a0=\"A\" a1=\"B\" a2=\"1\"/>\u000a\u0009<output a0=\"f\"/>\u000a</command>\u000a<element type=\"conic\" label=\"f\">\u000a\u0009<show object=\"true\" label=\"false\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<lineStyle thickness=\"5\" type=\"0\" typeHidden=\"1\" opacity=\"178\"/>\u000a\u0009<eqnStyle style=\"implicit\"/>\u000a\u0009<eigenvectors x0=\"0.9486832980505138\" y0=\"0.31622776601683794\" z0=\"1\" x1=\"-0.31622776601683794\" y1=\"0.9486832980505138\" z1=\"1\"/>\u000a\u0009<matrix A0=\"-20\" A1=\"12\" A2=\"-164\" A3=\"-12\" A4=\"68\" A5=\"12\"/>\u000a</element>\u000a<command name=\"Point\">\u000a\u0009<input a0=\"f\" a1=\"0.0004\"/>\u000a\u0009<output a0=\"P\"/>\u000a</command>\u000a<element type=\"point\" label=\"P\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"125\" g=\"125\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"3.448683298050514\" y=\"1.816227766016838\" z=\"1\"/>\u000a</element>\u000a<expression label=\"X\" exp=\"(x(P) + 1, y(P))\" type=\"point\"/>\u000a<element type=\"point\" label=\"X\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"6.676167117679657E270\" y=\"-4.225968132895445E270\" z=\"1\"/>\u000a</element>\u000a<command name=\"Locus\">\u000a\u0009<input a0=\"X\" a1=\"P\"/>\u000a\u0009<output a0=\"L\"/>\u000a</command>\u000a<element type=\"locus\" label=\"L\">\u000a\u0009<show object=\"true\" label=\"false\" ev=\"4\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<auxiliary val=\"false\"/>\u000a\u0009<lineStyle thickness=\"5\" type=\"0\" typeHidden=\"1\" opacity=\"178\"/>\u000a</element>\u000a<command name=\"Point\">\u000a\u0009<input a0=\"L\" a1=\"0.3\"/>\u000a\u0009<output a0=\"Q\"/>\u000a</command>\u000a<element type=\"point\" label=\"Q\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"125\" g=\"125\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4.4893900121895935\" y=\"3.2665696289884956\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "C = (1, 1)"
+        ],
+        [
+          "run",
+          "D = (4, 2)"
+        ],
+        [
+          "run",
+          "Moving(C, D)"
+        ],
+        [
+          "move",
+          "C",
+          0.5,
+          1.25
+        ],
+        [
+          "move",
+          "C",
+          1,
+          1
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "reload"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "C": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(1, 1)"
+            },
+            "D": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.400725564596666, "y": 2.800480991895932 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            }
+          },
+          "tools": [
+            "Moving"
+          ],
+          "after": 2
+        },
+        {
+          "objects": {
+            "C": {
+              "value": { "type": "point", "defined": true, "x": 0.5, "y": 1.25 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "D": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 6.440415677971933E270, "y": -6.205602419433938E270 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.235961028161256, "y": 2.9578567573684458 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            }
+          },
+          "tools": [
+            "Moving"
+          ],
+          "after": 3
+        },
+        {
+          "objects": {
+            "C": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "D": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.400725564596666, "y": 2.800480991895932 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            }
+          },
+          "tools": [
+            "Moving"
+          ],
+          "after": 4
+        },
+        {
+          "objects": {
+            "C": {
+              "value": { "type": "point", "defined": true, "x": 0.5, "y": 1.25 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "D": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 6.440415677971933E270, "y": -6.205602419433938E270 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.235961028161256, "y": 2.9578567573684458 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            }
+          },
+          "tools": [
+            "Moving"
+          ],
+          "after": 5
+        },
+        {
+          "objects": {
+            "C": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "D": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.400725564596666, "y": 2.800480991895932 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            }
+          },
+          "tools": [
+            "Moving"
+          ],
+          "after": 6
+        },
+        {
+          "objects": {
+            "C": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "D": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": -4.225968132895445E270 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.400725564596666, "y": 2.800480991895932 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            }
+          },
+          "tools": [
+            "Moving"
+          ],
+          "after": 7
+        }
+      ],
+      "macro_xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggt.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a<macro cmdName=\"Moving\" toolName=\"Moving\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"P\" a1=\"Q\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(1, 1)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"1\" y=\"1\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Hyperbola\">\u000a\u0009<input a0=\"A\" a1=\"B\" a2=\"1\"/>\u000a\u0009<output a0=\"f\"/>\u000a</command>\u000a<element type=\"conic\" label=\"f\">\u000a\u0009<show object=\"true\" label=\"false\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<lineStyle thickness=\"5\" type=\"0\" typeHidden=\"1\" opacity=\"178\"/>\u000a\u0009<eqnStyle style=\"implicit\"/>\u000a\u0009<eigenvectors x0=\"0.9486832980505138\" y0=\"0.31622776601683794\" z0=\"1\" x1=\"-0.31622776601683794\" y1=\"0.9486832980505138\" z1=\"1\"/>\u000a\u0009<matrix A0=\"-20\" A1=\"12\" A2=\"-164\" A3=\"-12\" A4=\"68\" A5=\"12\"/>\u000a</element>\u000a<command name=\"Point\">\u000a\u0009<input a0=\"f\" a1=\"0.0004\"/>\u000a\u0009<output a0=\"P\"/>\u000a</command>\u000a<element type=\"point\" label=\"P\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"125\" g=\"125\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"3.448683298050514\" y=\"1.816227766016838\" z=\"1\"/>\u000a</element>\u000a<expression label=\"X\" exp=\"(x(P) + 1, y(P))\" type=\"point\"/>\u000a<element type=\"point\" label=\"X\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"6.676167117679657E270\" y=\"-4.225968132895445E270\" z=\"1\"/>\u000a</element>\u000a<command name=\"Locus\">\u000a\u0009<input a0=\"X\" a1=\"P\"/>\u000a\u0009<output a0=\"L\"/>\u000a</command>\u000a<element type=\"locus\" label=\"L\">\u000a\u0009<show object=\"true\" label=\"false\" ev=\"4\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<auxiliary val=\"false\"/>\u000a\u0009<lineStyle thickness=\"5\" type=\"0\" typeHidden=\"1\" opacity=\"178\"/>\u000a</element>\u000a<command name=\"Point\">\u000a\u0009<input a0=\"L\" a1=\"0.3\"/>\u000a\u0009<output a0=\"Q\"/>\u000a</command>\u000a<element type=\"point\" label=\"Q\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"125\" g=\"125\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4.489390012189593\" y=\"3.266569628988494\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a</geogebra>\u000a",
+      "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggb.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a<gui>\u000a\u0009<window width=\"800\" height=\"600\"/>\u000a\u0009<labelingStyle val=\"3\"/>\u000a\u0009<font size=\"12\"/>\u000a</gui>\u000a<euclidianView>\u000a\u0009<viewNumber viewNo=\"1\"/>\u000a\u0009<size width=\"800\" height=\"600\"/>\u000a\u0009<coordSystem xZero=\"215\" yZero=\"315\" scale=\"50\" yscale=\"50\"/>\u000a\u0009<evSettings axes=\"true\" grid=\"false\" gridIsBold=\"false\" pointCapturing=\"3\" rightAngleStyle=\"1\" checkboxSize=\"26\" gridType=\"3\"/>\u000a\u0009<bgColor r=\"255\" g=\"255\" b=\"255\"/>\u000a\u0009<axesColor r=\"28\" g=\"28\" b=\"31\"/>\u000a\u0009<gridColor r=\"180\" g=\"179\" b=\"186\"/>\u000a\u0009<lineStyle axes=\"1\" grid=\"0\"/>\u000a\u0009<axis id=\"0\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a\u0009<axis id=\"1\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a</euclidianView>\u000a<algebraView>\u000a\u0009<mode val=\"1\"/>\u000a</algebraView>\u000a<kernel>\u000a\u0009<continuous val=\"false\"/>\u000a\u0009<usePathAndRegionParameters val=\"true\"/>\u000a\u0009<decimals val=\"2\"/>\u000a\u0009<angleUnit val=\"degree\"/>\u000a\u0009<algebraStyle val=\"0\" spreadsheet=\"0\"/>\u000a\u0009<coordStyle val=\"0\"/>\u000a</kernel>\u000a<tableview min=\"0\" max=\"0\" step=\"0\"/>\u000a<scripting blocked=\"false\" disabled=\"false\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"1\" y=\"1\" z=\"1\"/>\u000a</element>\u000a<expression label=\"D\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"D\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Moving\">\u000a\u0009<input a0=\"C\" a1=\"D\"/>\u000a\u0009<output a0=\"A\" a1=\"B\"/>\u000a</command>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"125\" g=\"125\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"6.676167117679657E270\" y=\"-4.225968132895445E270\" z=\"1\"/>\u000a</element>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"125\" g=\"125\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4.400725564596666\" y=\"2.800480991895932\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</geogebra>\u000a"
+    },
+    {
+      "id": "macro-locus-driver-reader",
+      "tools": [
+        {
+          "name": "Moving",
+          "build": [
+            "A = (1, 1)",
+            "B = (4, 2)",
+            "f = Hyperbola(A, B, 1)",
+            "P = Point(f, 0.0004)",
+            "X = (x(P) + 1, y(P))",
+            "L = Locus(X, P)",
+            "Q = Point(L, 0.3)",
+            "Y = (x(P) + 2, 1)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "Q",
+            "Y"
+          ],
+          "offered_inputs": [
+            "f",
+            "L",
+            "A",
+            "B",
+            "P",
+            "X"
+          ],
+          "offered_outputs": [
+            "f",
+            "L",
+            "P",
+            "Q",
+            "X",
+            "Y"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "Q",
+            "Y"
+          ],
+          "needed": "Point, Point",
+          "text": "Moving[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Moving\" toolName=\"Moving\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"Q\" a1=\"Y\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(1, 1)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"1\" y=\"1\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Hyperbola\">\u000a\u0009<input a0=\"A\" a1=\"B\" a2=\"1\"/>\u000a\u0009<output a0=\"f\"/>\u000a</command>\u000a<element type=\"conic\" label=\"f\">\u000a\u0009<show object=\"true\" label=\"false\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<lineStyle thickness=\"5\" type=\"0\" typeHidden=\"1\" opacity=\"178\"/>\u000a\u0009<eqnStyle style=\"implicit\"/>\u000a\u0009<eigenvectors x0=\"0.9486832980505138\" y0=\"0.31622776601683794\" z0=\"1\" x1=\"-0.31622776601683794\" y1=\"0.9486832980505138\" z1=\"1\"/>\u000a\u0009<matrix A0=\"-20\" A1=\"12\" A2=\"-164\" A3=\"-12\" A4=\"68\" A5=\"12\"/>\u000a</element>\u000a<command name=\"Point\">\u000a\u0009<input a0=\"f\" a1=\"0.0004\"/>\u000a\u0009<output a0=\"P\"/>\u000a</command>\u000a<element type=\"point\" label=\"P\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"125\" g=\"125\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"3.448683298050514\" y=\"1.816227766016838\" z=\"1\"/>\u000a</element>\u000a<expression label=\"X\" exp=\"(x(P) + 1, y(P))\" type=\"point\"/>\u000a<element type=\"point\" label=\"X\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"6.676167117679657E270\" y=\"-4.225968132895445E270\" z=\"1\"/>\u000a</element>\u000a<command name=\"Locus\">\u000a\u0009<input a0=\"X\" a1=\"P\"/>\u000a\u0009<output a0=\"L\"/>\u000a</command>\u000a<element type=\"locus\" label=\"L\">\u000a\u0009<show object=\"true\" label=\"false\" ev=\"4\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<auxiliary val=\"false\"/>\u000a\u0009<lineStyle thickness=\"5\" type=\"0\" typeHidden=\"1\" opacity=\"178\"/>\u000a</element>\u000a<command name=\"Point\">\u000a\u0009<input a0=\"L\" a1=\"0.3\"/>\u000a\u0009<output a0=\"Q\"/>\u000a</command>\u000a<element type=\"point\" label=\"Q\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"125\" g=\"125\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4.4893900121895935\" y=\"3.2665696289884956\" z=\"1\"/>\u000a</element>\u000a<expression label=\"Y\" exp=\"(x(P) + 2, 1)\" type=\"point\"/>\u000a<element type=\"point\" label=\"Y\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"5.448683298050514\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "C = (1, 1)"
+        ],
+        [
+          "run",
+          "D = (4, 2)"
+        ],
+        [
+          "run",
+          "Moving(C, D)"
+        ],
+        [
+          "move",
+          "C",
+          0.5,
+          1.25
+        ],
+        [
+          "move",
+          "C",
+          1,
+          1
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "reload"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "C": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(1, 1)"
+            },
+            "D": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 4.400725564596666, "y": 2.800480991895932 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            }
+          },
+          "tools": [
+            "Moving"
+          ],
+          "after": 2
+        },
+        {
+          "objects": {
+            "C": {
+              "value": { "type": "point", "defined": true, "x": 0.5, "y": 1.25 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "D": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 4.235961028161256, "y": 2.9578567573684458 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 6.440415677971933E270, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            }
+          },
+          "tools": [
+            "Moving"
+          ],
+          "after": 3
+        },
+        {
+          "objects": {
+            "C": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "D": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 4.400725564596666, "y": 2.800480991895932 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            }
+          },
+          "tools": [
+            "Moving"
+          ],
+          "after": 4
+        },
+        {
+          "objects": {
+            "C": {
+              "value": { "type": "point", "defined": true, "x": 0.5, "y": 1.25 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "D": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 4.235961028161256, "y": 2.9578567573684458 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 6.440415677971933E270, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            }
+          },
+          "tools": [
+            "Moving"
+          ],
+          "after": 5
+        },
+        {
+          "objects": {
+            "C": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "D": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 4.400725564596666, "y": 2.800480991895932 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            }
+          },
+          "tools": [
+            "Moving"
+          ],
+          "after": 6
+        },
+        {
+          "objects": {
+            "C": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "D": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 4.400725564596666, "y": 2.800480991895932 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 6.676167117679657E270, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Moving(C, D)"
+            }
+          },
+          "tools": [
+            "Moving"
+          ],
+          "after": 7
+        }
+      ],
+      "macro_xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggt.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a<macro cmdName=\"Moving\" toolName=\"Moving\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"Q\" a1=\"Y\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(1, 1)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"1\" y=\"1\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Hyperbola\">\u000a\u0009<input a0=\"A\" a1=\"B\" a2=\"1\"/>\u000a\u0009<output a0=\"f\"/>\u000a</command>\u000a<element type=\"conic\" label=\"f\">\u000a\u0009<show object=\"true\" label=\"false\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<lineStyle thickness=\"5\" type=\"0\" typeHidden=\"1\" opacity=\"178\"/>\u000a\u0009<eqnStyle style=\"implicit\"/>\u000a\u0009<eigenvectors x0=\"0.9486832980505138\" y0=\"0.31622776601683794\" z0=\"1\" x1=\"-0.31622776601683794\" y1=\"0.9486832980505138\" z1=\"1\"/>\u000a\u0009<matrix A0=\"-20\" A1=\"12\" A2=\"-164\" A3=\"-12\" A4=\"68\" A5=\"12\"/>\u000a</element>\u000a<command name=\"Point\">\u000a\u0009<input a0=\"f\" a1=\"0.0004\"/>\u000a\u0009<output a0=\"P\"/>\u000a</command>\u000a<element type=\"point\" label=\"P\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"125\" g=\"125\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"3.448683298050514\" y=\"1.816227766016838\" z=\"1\"/>\u000a</element>\u000a<expression label=\"X\" exp=\"(x(P) + 1, y(P))\" type=\"point\"/>\u000a<element type=\"point\" label=\"X\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"6.676167117679657E270\" y=\"-4.225968132895445E270\" z=\"1\"/>\u000a</element>\u000a<command name=\"Locus\">\u000a\u0009<input a0=\"X\" a1=\"P\"/>\u000a\u0009<output a0=\"L\"/>\u000a</command>\u000a<element type=\"locus\" label=\"L\">\u000a\u0009<show object=\"true\" label=\"false\" ev=\"4\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<auxiliary val=\"false\"/>\u000a\u0009<lineStyle thickness=\"5\" type=\"0\" typeHidden=\"1\" opacity=\"178\"/>\u000a</element>\u000a<command name=\"Point\">\u000a\u0009<input a0=\"L\" a1=\"0.3\"/>\u000a\u0009<output a0=\"Q\"/>\u000a</command>\u000a<element type=\"point\" label=\"Q\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"125\" g=\"125\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4.489390012189593\" y=\"3.266569628988494\" z=\"1\"/>\u000a</element>\u000a<expression label=\"Y\" exp=\"(x(P) + 2, 1)\" type=\"point\"/>\u000a<element type=\"point\" label=\"Y\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"5.448683298050514\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a</geogebra>\u000a",
+      "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggb.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a<gui>\u000a\u0009<window width=\"800\" height=\"600\"/>\u000a\u0009<labelingStyle val=\"3\"/>\u000a\u0009<font size=\"12\"/>\u000a</gui>\u000a<euclidianView>\u000a\u0009<viewNumber viewNo=\"1\"/>\u000a\u0009<size width=\"800\" height=\"600\"/>\u000a\u0009<coordSystem xZero=\"215\" yZero=\"315\" scale=\"50\" yscale=\"50\"/>\u000a\u0009<evSettings axes=\"true\" grid=\"false\" gridIsBold=\"false\" pointCapturing=\"3\" rightAngleStyle=\"1\" checkboxSize=\"26\" gridType=\"3\"/>\u000a\u0009<bgColor r=\"255\" g=\"255\" b=\"255\"/>\u000a\u0009<axesColor r=\"28\" g=\"28\" b=\"31\"/>\u000a\u0009<gridColor r=\"180\" g=\"179\" b=\"186\"/>\u000a\u0009<lineStyle axes=\"1\" grid=\"0\"/>\u000a\u0009<axis id=\"0\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a\u0009<axis id=\"1\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a</euclidianView>\u000a<algebraView>\u000a\u0009<mode val=\"1\"/>\u000a</algebraView>\u000a<kernel>\u000a\u0009<continuous val=\"false\"/>\u000a\u0009<usePathAndRegionParameters val=\"true\"/>\u000a\u0009<decimals val=\"2\"/>\u000a\u0009<angleUnit val=\"degree\"/>\u000a\u0009<algebraStyle val=\"0\" spreadsheet=\"0\"/>\u000a\u0009<coordStyle val=\"0\"/>\u000a</kernel>\u000a<tableview min=\"0\" max=\"0\" step=\"0\"/>\u000a<scripting blocked=\"false\" disabled=\"false\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"1\" y=\"1\" z=\"1\"/>\u000a</element>\u000a<expression label=\"D\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"D\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Moving\">\u000a\u0009<input a0=\"C\" a1=\"D\"/>\u000a\u0009<output a0=\"A\" a1=\"B\"/>\u000a</command>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"125\" g=\"125\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4.400725564596666\" y=\"2.800480991895932\" z=\"1\"/>\u000a</element>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"6.676167117679657E270\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</geogebra>\u000a"
     }
   ]
 }

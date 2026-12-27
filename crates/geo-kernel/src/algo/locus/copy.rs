@@ -12,8 +12,9 @@
 use super::super::{TangentDef, TangentState};
 use super::{is_ancestor, Branches, LocusDef};
 use crate::algo::path::PathState;
+use crate::kernel::tangent_pairs::Names;
 use crate::kernel::{Construction, Def, DirtySet, Id, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The locus and the number of the list element it samples, zero without one.
 pub(crate) type CopyKey = (usize, usize);
@@ -192,13 +193,15 @@ impl Construction {
     pub(crate) fn carry_locus_copies_from(
         &mut self,
         old: &Construction,
+        names: &Names,
         slots: &BTreeMap<usize, usize>,
     ) {
-        let renamed = self.len() == old.len();
+        let in_order = self.len() == old.len();
         let mut owners = Vec::new();
-        for (&(owner, part), copy) in &mut self.locus_copies {
-            let was = old.id(&self.labels[owner]).map(|id| id.0);
-            let was = was.or(renamed.then_some(owner));
+        let mut copies = std::mem::take(&mut self.locus_copies);
+        for (&(owner, part), copy) in &mut copies {
+            let was = self.counterpart(owner, old, names).map(|id| id.0);
+            let was = was.or(in_order.then_some(owner));
             let Some(kept) = was.and_then(|was| old.locus_copies.get(&(was, part))) else {
                 continue;
             };
@@ -213,13 +216,14 @@ impl Construction {
                 owners.push(owner);
             }
         }
+        self.locus_copies = copies;
         if !owners.is_empty() {
             let dirty = self.dirty_loci(owners);
             self.resample_loci(dirty);
         }
     }
 
-    fn dirty_loci(&mut self, owners: impl IntoIterator<Item = usize>) -> DirtySet {
+    pub(crate) fn dirty_loci(&mut self, owners: impl IntoIterator<Item = usize>) -> DirtySet {
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
         for owner in owners {
@@ -254,8 +258,8 @@ impl Construction {
         self.recalculate_loci(|_| |_| true)
     }
 
-    /// The point that the locus `owner` with a copy follows.
-    fn copied_point(&self, owner: usize) -> Option<Id> {
+    /// The point that the locus `owner` samples.
+    pub(crate) fn sampled_point(&self, owner: usize) -> Option<Id> {
         match self.defs[owner] {
             Def::Locus(LocusDef::Slider { point, .. } | LocusDef::Path { point, .. }) => {
                 Some(point)
@@ -264,22 +268,41 @@ impl Construction {
         }
     }
 
+    /// Whether reading the document from a file can change a locus or the
+    /// point that a new one moved.
     pub fn has_locus_copies(&self) -> bool {
-        !self.locus_copies.is_empty()
+        !self.locus_copies.is_empty() || !self.moved_locus_drivers().is_empty()
     }
 
-    /// Whether `id` is the point of a locus through tangents, which has no
-    /// edge from it.
+    /// The loci that sample `id`. A locus has no edge from its point.
+    pub(crate) fn loci_sampling(&self, id: Id) -> impl Iterator<Item = Id> + '_ {
+        let loci = self.loci.iter().map(|&(owner, _)| owner);
+        loci.filter(move |&owner| self.sampled_point(owner) == Some(id))
+            .map(Id)
+    }
+
+    /// What reads one of `ids`, directly or not, or samples a point that does.
+    pub fn everything_below(&self, ids: impl IntoIterator<Item = Id>) -> BTreeSet<Id> {
+        let mut pending: Vec<_> = ids.into_iter().collect();
+        let mut found = BTreeSet::new();
+        while let Some(id) = pending.pop() {
+            let below = self.children(id).chain(self.loci_sampling(id));
+            pending.extend(below.filter(|&child| found.insert(child)));
+        }
+        found
+    }
+
+    /// Whether a new definition of `id` reads such a document again, as a
+    /// locus samples the object.
     pub(crate) fn is_copied_point(&self, id: Id) -> bool {
-        let mut owners = self.locus_copies.keys();
-        owners.any(|&(owner, _)| self.copied_point(owner) == Some(id))
+        self.has_locus_copies() && self.loci_sampling(id).next().is_some()
     }
 
     /// `updateCascade` of the locus `id`, or of those that sample `id`.
     pub fn recalculate_loci_over(&mut self, id: Id) {
         self.recalculate_loci(|c| {
             let over = |&owner: &usize| {
-                let point = c.copied_point(owner);
+                let point = c.sampled_point(owner);
                 owner == id.0 || point.is_some_and(|q| q == id || is_ancestor(c, id, q))
             };
             let owners = c.locus_copies.keys().map(|&(owner, _)| owner);
@@ -298,11 +321,14 @@ impl Construction {
     }
 
     /// The reference reads the document from a file, which makes the copies
-    /// anew and recalculates each locus three times.
+    /// anew and recalculates each locus three times. A point that a new locus
+    /// moved is at its parameter again.
     pub fn restart_locus_copies(&mut self) {
         let copies = std::mem::take(&mut self.locus_copies);
-        if !copies.is_empty() {
-            let dirty = self.dirty_loci(copies.into_keys().map(|(owner, _)| owner));
+        let mut changed: Vec<_> = copies.into_keys().map(|(owner, _)| owner).collect();
+        changed.extend(self.locus_driver_updates());
+        if !changed.is_empty() {
+            let dirty = self.dirty_loci(changed);
             self.propagate_dirty(dirty, 0);
             for _ in 0..3 {
                 self.recalculate_all_loci();

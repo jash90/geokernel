@@ -254,6 +254,16 @@ case("old-condition-false", [OLD_CONDITION], ["A = (2, 0)", "B = (4, 2)", "M = O
 case("old-dynamic-color", [OLD_COLOR], AB + ["M = Old(A, B)"], ("move", "B", 8, 3),
      ("run", "N = Old(A, (2, 2))"), ("reload",), save=True)
 
+# A locus puts its moving point on the path again, but the tool computes all of
+# its algorithms once more. A tool holds only what its outputs need.
+MOVING = ["A = (1, 1)", "B = (4, 2)", "f = Hyperbola(A, B, 1)", "P = Point(f, 0.0004)",
+          "X = (x(P) + 1, y(P))", "L = Locus(X, P)", "Q = Point(L, 0.3)",
+          "Y = (x(P) + 2, 1)"]
+for name, outputs in (("point", ["P", "Q"]), ("reader", ["Q", "Y"])):
+    case(f"locus-driver-{name}", [tool("Moving", MOVING, ["A", "B"], outputs)],
+         ["C = (1, 1)", "D = (4, 2)", "Moving(C, D)"], ("move", "C", 0.5, 1.25), ("move", "C", 1, 1),
+         ("undo",), ("redo",), ("reload",), save=True)
+
 OUT = Path(__file__).parent / "macros" / "inputs.json"
 OUT.parent.mkdir(exist_ok=True)
 OUT.write_text(json.dumps(CASES, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

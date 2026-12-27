@@ -147,6 +147,38 @@ fn waiting_lines(c: &Construction, entry: &Entry) -> Option<Entry> {
     (stated.labels == entry.labels && stated.line != entry.line).then_some(stated)
 }
 
+/// `entry` with its outputs in their slots, when they read a point where a new
+/// locus put it: a replay makes them with the point at its parameter, where
+/// others of them can be defined.
+fn moved_slots(c: &Construction, entry: &Entry) -> Option<Entry> {
+    let first = c.id(entry.labels.first()?)?;
+    if !c.everything_below(c.moved_locus_drivers()).contains(&first) {
+        return None;
+    }
+    if let Some(slots) = c.output_slots(first) {
+        let stated = slot_entry(c, entry, &slots);
+        return (stated.labels == entry.labels).then_some(stated);
+    }
+    let filled = geo_kernel::script::made_output_slots(c, &command(entry), first)?;
+    filled_entry(entry, filled)
+}
+
+/// `entry` with its labels in the slots that are `filled`.
+fn filled_entry(entry: &Entry, filled: Vec<bool>) -> Option<Entry> {
+    if filled.iter().filter(|&&made| made).count() != entry.labels.len() {
+        return None;
+    }
+    let mut labels = entry.labels.iter();
+    let slots = filled
+        .iter()
+        .map(|&made| made.then(|| labels.next()).flatten());
+    let slots = slots.map(|label| label.map_or("", String::as_str));
+    Some(Entry {
+        line: slot_line(entry, slots),
+        labels: entry.labels.clone(),
+    })
+}
+
 /// `entry` with the labels stated that its line leaves to the kernel;
 /// `None` when it states them already.
 fn stated_entry(c: &Construction, entry: &Entry) -> Option<Entry> {
@@ -214,21 +246,13 @@ pub(super) fn replay_labels(
         let filled = slots
             .map(|slots| slots.iter().map(|id| made.contains(id)).collect())
             .or_else(|| geo_kernel::script::initial_output_slots(c, &command(entry)))
-            .filter(|slots: &Vec<bool>| slots.iter().filter(|&&made| made).count() == made.len());
-        let line = match filled {
-            Some(slots) => {
-                let mut labels = entry.labels.iter();
-                let slot = |made: &bool| made.then(|| labels.next()).flatten();
-                slot_line(
-                    entry,
-                    slots.iter().map(slot).map(|l| l.map_or("", String::as_str)),
-                )
-            }
-            None => stated_line(entry, &BTreeSet::new())?,
-        };
-        let stated = Entry {
-            line,
-            labels: entry.labels.clone(),
+            .and_then(|filled| filled_entry(entry, filled));
+        let stated = match filled {
+            Some(stated) => stated,
+            None => Entry {
+                line: stated_line(entry, &BTreeSet::new())?,
+                labels: entry.labels.clone(),
+            },
         };
         let first = stated.replay(c).ok()?;
         states(c, first).then_some((stated, first))
@@ -589,12 +613,13 @@ impl Log {
         self.stating(c, groups(c, outputs.copied()), &changes.published, true)
     }
 
-    /// The command of the last line just ran: see [`waiting_lines`].
+    /// The command of the last line just ran: see [`waiting_lines`] and
+    /// [`moved_slots`].
     pub(crate) fn state_last_line(&mut self, c: &Construction) {
         let Some(Op::Define(entry)) = self.ops.last() else {
             return;
         };
-        if let Some(stated) = waiting_lines(c, entry) {
+        if let Some(stated) = waiting_lines(c, entry).or_else(|| moved_slots(c, entry)) {
             let typed = entry.clone();
             self.ops.replace_last(Op::Define(stated));
             self.record_cell_input(&typed);

@@ -316,6 +316,12 @@ impl Window {
                 "rules": rules, "sidebar": false
             }),
         )?;
+        // A window that opens with an object out of view fits the view to it.
+        call(
+            &mut server,
+            "set_view",
+            json!({"cx": 0, "cy": 0, "scale": SCALE}),
+        )?;
         let st = call(&mut server, "state", json!({"verbose": true}))?;
         let [gx, gy, gw, gh] = graphics(&st)?;
         assert_eq!((gw, gh), VIEW, "the graphics view of the replay window");
@@ -1397,6 +1403,7 @@ fn compare_tool_objects(reference: &Value, state: &Value, when: &str, diffs: &mu
     let reference = reference.as_object().unwrap();
     let mut expected: Vec<_> = reference
         .keys()
+        .filter(|name| *name != "$object_count")
         .map(|name| match name.as_str() {
             "loc1" => "locus1",
             label => label,
@@ -1404,6 +1411,16 @@ fn compare_tool_objects(reference: &Value, state: &Value, when: &str, diffs: &mu
         .collect();
     expected.sort_unstable();
     let mut actual = scenario_labels(state);
+    // Some scenarios record a few objects only, and the number of all.
+    if let Some(count) = reference.get("$object_count") {
+        if *count != actual.len() {
+            diffs.push(format!(
+                "{when}: {} objects, reference {count}",
+                actual.len()
+            ));
+        }
+        actual.retain(|name| reference.contains_key(name));
+    }
     actual.sort_unstable();
     if actual != expected {
         diffs.push(format!(
@@ -1910,6 +1927,28 @@ fn a_locus_through_tangents_follows_the_recorded_events() {
         }
     }
     assert_eq!(replayed, 63);
+    assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
+}
+
+/// A new locus puts its moving point on the path again.
+#[test]
+fn the_moving_point_of_a_new_locus_follows_the_recorded_events() {
+    let capture: Value = serde_json::from_str(PARITY_CAPTURE).unwrap();
+    let mut mismatches = Vec::new();
+    let mut replayed = 0;
+    for case in capture["scenarios"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        if !name.starts_with("locus_driver_") {
+            continue;
+        }
+        replayed += 1;
+        for idle in [false, true] {
+            let out = replay(case, idle, "ours").unwrap_or_else(|error| panic!("{name}: {error}"));
+            let diffs = compare_parity_capture(case, &out);
+            mismatches.extend(diffs.into_iter().map(|diff| format!("{name}: {diff}")));
+        }
+    }
+    assert_eq!(replayed, 21);
     assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
 }
 

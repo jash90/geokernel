@@ -741,35 +741,47 @@ pub(crate) fn convert_tool(
     }
     // A spreadsheet lookup can acquire its value when the XML defines a
     // cell later in the construction. Recheck those results after loading.
-    let mut spreadsheet_readers = BTreeSet::new();
-    if !c.out.mismatched.is_empty() {
-        let mut pending: Vec<_> = c.kernel.spreadsheet_cells().map(|(_, id)| id).collect();
-        while let Some(id) = pending.pop() {
-            for child in c.kernel.direct_dependents(id) {
-                if spreadsheet_readers.insert(child) {
-                    pending.push(child);
-                }
-            }
+    c.out.locus_readers = c.kernel.locus_reader_positions(|label| {
+        let el = elements.get(label)?;
+        if el.kind != "point" {
+            return None;
         }
-    }
-    c.out.mismatched.retain(|mismatch| {
-        let Some(id) = c.kernel.id(&mismatch.label) else {
-            return true;
-        };
-        if !spreadsheet_readers.contains(&id) {
-            return true;
-        }
-        elements.get(mismatch.label.as_str()).is_none_or(|element| {
-            cross_check(
-                element,
-                &c.kernel,
-                id,
-                c.expressions.get(&mismatch.label).map(String::as_str),
-                None,
-            )
-            .is_some()
-        })
+        let [x, y, z] = coords3(el)?;
+        let point = [x / z, y / z];
+        point.iter().all(|n| n.is_finite()).then_some(point)
     });
+    // The moving point of a locus can be saved where one of its loci put it,
+    // or where reading the file does, and so can what reads the point.
+    if !c.out.mismatched.is_empty() {
+        let mut drivers = c.kernel.placed_locus_drivers();
+        let cells = c.kernel.spreadsheet_cells().map(|(_, id)| id);
+        let mut later = c
+            .kernel
+            .everything_below(cells.chain(drivers.iter().copied()));
+        later.extend(&drivers);
+        // A locus that moved a point can be deleted before the file is saved.
+        let mismatched = c.out.mismatched.iter();
+        drivers.extend(mismatched.filter_map(|mismatch| c.kernel.id(&mismatch.label)));
+        let fits = |kernel: &Construction, id: Id| {
+            let label = kernel.label(id);
+            let expression = c.expressions.get(label).map(String::as_str);
+            elements
+                .get(label)
+                .is_some_and(|el| cross_check(el, kernel, id, expression, None).is_none())
+        };
+        c.kernel.check_locus_driver_places(
+            &drivers,
+            &c.out.locus_readers,
+            fits,
+            |kernel, readers| {
+                c.out.mismatched.retain(|mismatch| {
+                    kernel.id(&mismatch.label).is_none_or(|id| {
+                        !(later.contains(&id) || readers.contains(&id)) || !fits(kernel, id)
+                    })
+                });
+            },
+        );
+    }
     for (address, input) in doc.spreadsheet_cells {
         if doc.archive_spreadsheet_cells.contains(&address) {
             if let Some(id) = c.kernel.spreadsheet_cell(address) {
@@ -4672,6 +4684,29 @@ fn cross_check(
                         .flatten();
                 }
                 _ => {}
+            }
+        }
+    }
+    // A finite circle far out on a hyperbola can overflow just the
+    // constant term in the unscaled XML matrix. A radius cannot be
+    // recovered from it, but the centre and the sign are still known.
+    if let Value::Circle { cx, cy, r } = value {
+        if let Some([xx, yy, constant, xy, x, y]) = &el.matrix {
+            let term = cx * cx + cy * cy - r * r;
+            if el.kind == "conic"
+                && value.is_defined()
+                && cx.is_finite()
+                && cy.is_finite()
+                && r.is_finite()
+                && term.is_infinite()
+                && saved_infinity(constant) == Some(term)
+                && num(xx) == Some(1.0)
+                && num(yy) == Some(1.0)
+                && num(xy) == Some(0.0)
+                && num(x).is_some_and(|x| close(x, -cx))
+                && num(y).is_some_and(|y| close(y, -cy))
+            {
+                return None;
             }
         }
     }

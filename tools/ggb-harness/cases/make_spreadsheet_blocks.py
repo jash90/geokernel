@@ -61,6 +61,26 @@ def slider_end(zero, unit, deletion):
     ]
 
 
+# A new locus moves its point.
+HYPERBOLA = [command(line) for line in ("A = (1, 1)", "B = (4, 2)", "f = Hyperbola(A, B, 1)", "s = 0.0004", "t = 0.9996")]
+FIRST = [command("C2 = Point(f, s)"), command("X = (x(C2) + 1, y(C2))"), command("L = Locus(X, C2)", "X")]
+SECOND = [command("C3 = Point(f, t)"), command("Y = (x(C3) + 1, y(C3))"), command("M = Locus(Y, C3)", "Y")]
+# The older locus follows `C2`, and not the point that the newer one moved.
+OLDER = [
+    command(line)
+    for line in (
+        "A = (1, 1)", "B = (4, 2)", "C1 = Hyperbola(A, B, 1)", "C2 = 1", "s = 0.0004", "P = Point(C1, s)",
+        "X = (x(P) + 1, y(P))", "J = (0, 0)", "j = Circle(J, 1)", "S = Point(j)", "R = S + (x(P), C2)",
+        "O = Locus(R, S)", "L = Locus(X, P)",
+    )
+]
+CONDITION = [command("Z = (5, 5)"), command("SetConditionToShowObject(Z, x(C2) < 5)")]
+# The tangents were undefined when the file was read.
+TANGENTS = [
+    command(line)
+    for line in ("N = (0, 0)", "c = Circle(N, 1)", "C1 = (2, 0.5)", "g = Tangent(C1, c)", "SetCoords(C1, 0, 0.5)")
+] + [{"action": "reload"}]
+
 CASES = {
     # the fill handle
     "fill-down": FORMULAS + edits(A2="10", A3="20") + [fill("B1", "C1", "B2", "C3"), *edits(A2="11"), UNDO, UNDO, REDO],
@@ -194,6 +214,22 @@ CASES = {
     "import-fixed": edits(A1="9", B1="8", C5="7") + [fix("B1"), imported("1,2\n3,4")],
     "import-quotes": [imported('name,"x, y"\n"c",0.5\n')],
     "import-empty": edits(A1="9") + [imported("\n")],
+    # The points that a locus moved stay where they are when their cells get other names.
+    "insert-moved-points": HYPERBOLA + FIRST + SECOND + [block("insert_above", "C1")],
+    "insert-moved-first": HYPERBOLA + FIRST + SECOND[:2] + [block("insert_above", "C1")],
+    "insert-older-locus": OLDER + [block("insert_above", "C1"), command("Q = X", "O", "Q")],
+    "insert-tangents": TANGENTS
+    + [command("SetCoords(C1, 2, 0.5)"), block("insert_above", "C1"), command("SetCoords(C2, -2, 0.5)", "g_{1}", "g_{2}")],
+    # Only `F1` moves, and the condition keeps what it was.
+    "insert-condition-before": HYPERBOLA + FIRST[:2] + CONDITION + FIRST[2:] + edits(F1="3") + [block("insert_left", "F1")],
+    "insert-condition-after": HYPERBOLA + FIRST + CONDITION
+    + [command("SetCoords(A, 0.5, 1.25)")] + edits(F1="3") + [block("insert_left", "F1")],
+    "insert-condition-renamed": HYPERBOLA + FIRST[:2] + CONDITION + FIRST[2:]
+    + [command('Rename(Z, "W")')] + edits(F1="3") + [block("insert_left", "F1")],
+    # Two cells of one row: the locus is drawn after the hyperbola got its name.
+    "insert-older-row": [{**step, "input": step["input"].replace("C2", "D1")} for step in OLDER]
+    + [block("insert_above", "C1"), command("Q = X", "O", "Q")],
+    "remove-moved-points": HYPERBOLA + FIRST + SECOND + [block("delete_rows", "C1")],
 }
 
 cases = []
