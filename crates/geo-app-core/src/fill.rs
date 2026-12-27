@@ -173,15 +173,22 @@ pub fn image(c: &Construction, saved: Option<&ObjectStyle>, id: Id) -> Option<Fi
     }
 }
 
-/// A button may carry only a file tag, without an object colour image.
+/// A widget or turtle may carry only a file tag. Keep the kind check
+/// when a construction reuses a label after a redefinition.
 pub(crate) fn saved_image(style: &ObjectStyle, kind: Kind) -> Option<FillImage> {
-    if kind == Kind::Button {
-        if let Some((Kind::Button, name)) = &style.widget_icon_path {
-            return Some(FillImage::Internal(name.clone()));
-        }
-        if let Some((Kind::Button, asset)) = &style.widget_icon {
-            return Some(FillImage::Raster(asset.clone()));
-        }
+    if let Some((_, name)) = style
+        .widget_icon_path
+        .as_ref()
+        .filter(|(owner, _)| *owner == kind)
+    {
+        return Some(FillImage::Internal(name.clone()));
+    }
+    if let Some((_, asset)) = style
+        .widget_icon
+        .as_ref()
+        .filter(|(owner, _)| *owner == kind)
+    {
+        return Some(FillImage::Raster(asset.clone()));
     }
     style.fill.as_ref()?.image.clone()
 }

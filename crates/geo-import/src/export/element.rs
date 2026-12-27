@@ -124,7 +124,9 @@ impl<'a> Writer<'a> {
         let saved = self.presentation.object_styles.get(label).copied();
         if let Some((_, name)) = saved
             .and_then(|style| style.widget_icon_path.as_ref())
-            .filter(|(owner_kind, _)| *owner_kind == object_kind)
+            .filter(|(owner_kind, name)| {
+                *owner_kind == object_kind && crate::widget_icons::resource_name(name)
+            })
         {
             self.xml.tag("file", &[("name", name)])?;
         } else if let Some((_, icon)) = saved
@@ -763,9 +765,9 @@ impl<'a> Writer<'a> {
             }
             attrs.extend([("type", mode.as_str()), ("playing", flag(a.playing))]);
             self.xml.tag("animation", &attrs)?;
-        } else if object_kind == Kind::InputBox {
-            // An input box is never moved: it writes no animation tag
-            // (`GeoElement.needsAnimationAttributes`), whatever its file had.
+        } else if object_kind == Kind::InputBox && !c.input_box_style(id).independent {
+            // Only a box made by an algorithm omits these attributes,
+            // including the result of a command with no arguments.
         } else if let Some(animation) = animation {
             self.animation(id, animation, true)?;
         } else if matches!(c.def(id), Def::Number(_)) || free_number {
@@ -782,7 +784,7 @@ impl<'a> Writer<'a> {
                     | PathDef::RigidEndpoint { .. }
                     | PathDef::RigidCopyEndpoint { .. },
                 ) => Some(("0.1", "1")),
-                Def::Button | Def::Image(_) => Some(("0.1", "0")),
+                Def::Button | Def::Image(_) | Def::InputBox(None) => Some(("0.1", "0")),
                 // `isIndependent`: typed without another object
                 _ if made
                     && self.defined_by_expression.contains(&id)
@@ -1156,6 +1158,9 @@ impl<'a> Writer<'a> {
                     FillImage::Internal(name) => name.clone(),
                 };
                 attrs.push(("image", name));
+            } else if fill.pattern == Fill::IMAGE_PATTERN && fill.image_name.as_deref() == Some("")
+            {
+                attrs.push(("image", String::new()));
             } else {
                 if fill.pattern != 0 || fill.hatch.is_some() {
                     attrs.push(("fillType", fill.pattern.to_string()));

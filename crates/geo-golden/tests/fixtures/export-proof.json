@@ -647,6 +647,25 @@
       ],
       "without": null
     },
+    "file": {
+      "export": [
+        {
+          "name": "/org/geogebra/common/icons/svg/web/toolIcons/mode_point.svg"
+        }
+      ],
+      "fixture": "saved-export-limits-004",
+      "label": "b",
+      "reload": [
+        {
+          "name": "/org/geogebra/common/icons/svg/web/toolIcons/mode_point.svg"
+        }
+      ],
+      "source": [
+        {
+          "name": "/org/geogebra/common/icons/svg/web/toolIcons/mode_point.svg"
+        }
+      ]
+    },
     "fixed": {
       "fixture": "saved-styles-007",
       "label": "run",
@@ -3619,6 +3638,25 @@
       "label": "significantDigits",
       "saved": 5,
       "without": -1
+    },
+    "file": {
+      "export": [
+        {
+          "name": "/org/geogebra/common/icons/svg/web/matDesignIcons/fontawesome/copy.svg"
+        }
+      ],
+      "fixture": "saved-export-limits-004",
+      "label": "field",
+      "reload": [
+        {
+          "name": "/org/geogebra/common/icons/svg/web/matDesignIcons/fontawesome/copy.svg"
+        }
+      ],
+      "source": [
+        {
+          "name": "/org/geogebra/common/icons/svg/web/matDesignIcons/fontawesome/copy.svg"
+        }
+      ]
     },
     "fixed": {
       "fixture": "saved-styles-007",

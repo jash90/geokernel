@@ -24,13 +24,17 @@ pub struct Icon {
 
 impl Icon {
     pub fn asset(&self) -> Option<Arc<RasterAsset>> {
+        self.raster().cloned()
+    }
+
+    fn raster(&self) -> Option<&Arc<RasterAsset>> {
         self.asset
             .get_or_init(|| {
                 RasterAsset::decode_icon(self.svg.to_vec())
                     .ok()
                     .map(Arc::new)
             })
-            .clone()
+            .as_ref()
     }
 }
 
@@ -74,8 +78,36 @@ pub static ICONS: [Icon; 25] = [
     icon!("settings", "common/settings", "settings"),
 ];
 
+/// Resource metadata for a widget from another construction. Desktop can
+/// save images outside the preset menu. Keep the name, never fetch or open
+/// it. Only a listed preset can supply pixels.
+pub(crate) fn resource_name(path: &str) -> bool {
+    let Some(relative) = path.strip_prefix("/org/geogebra/") else {
+        return false;
+    };
+    (relative.starts_with("common/") || relative.starts_with("desktop/"))
+        && [".svg", ".png", ".gif", ".jpg"]
+            .iter()
+            .any(|suffix| relative.ends_with(suffix))
+        && relative.split('/').all(|part| {
+            !part.is_empty()
+                && !part.starts_with('.')
+                && part
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b'&'))
+        })
+}
+
+pub fn find(path: &str) -> Option<&'static Icon> {
+    ICONS.iter().find(|icon| icon.path == path)
+}
+
+pub fn raster(path: &str) -> Option<&'static Arc<RasterAsset>> {
+    find(path)?.raster()
+}
+
 pub(crate) fn asset(path: &str) -> Option<Arc<RasterAsset>> {
-    ICONS.iter().find(|icon| icon.path == path)?.asset()
+    raster(path).cloned()
 }
 
 #[cfg(test)]
@@ -118,7 +150,13 @@ mod tests {
             assert_eq!(image.size(), [24, 24]);
             let painted = image.button_svg_pixels([23, 118, 219]).expect(path);
             let mut opaque = false;
-            for (plain, pixel) in image.rgba().chunks_exact(4).zip(painted.chunks_exact(4)) {
+            for (plain, pixel) in image
+                .rgba()
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(painted.as_chunks::<4>().0)
+            {
                 assert_eq!(plain[3], pixel[3], "{path}");
                 if pixel[3] == 255 {
                     opaque = true;
@@ -130,6 +168,25 @@ mod tests {
         }
         let play = asset("/org/geogebra/common/icons/svg/common/play.svg").unwrap();
         assert_eq!(play.rgba()[(12 * 24 + 11) * 4 + 3], 255);
+    }
+
+    #[test]
+    fn other_resource_names_are_passive_metadata_only() {
+        let path = "/org/geogebra/common/icons/svg/web/toolIcons/mode_point.svg";
+        assert!(resource_name(path));
+        assert!(asset(path).is_none());
+        assert!(ICONS.iter().all(|icon| resource_name(icon.path)));
+        for path in [
+            "/org/geogebra/common/../other.svg",
+            "/org/geogebra/common//other.svg",
+            "/org/geogebra/common/other.svg?x",
+            "/org/geogebra/common/other.html",
+            "/org/geogebra/common/images/%2e%2e/item.svg",
+            "/org/geogebra.local/common/icons/test.svg",
+            "https://example.org/test.svg",
+        ] {
+            assert!(!resource_name(path), "{path}");
+        }
     }
 
     #[test]

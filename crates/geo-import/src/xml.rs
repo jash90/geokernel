@@ -1465,6 +1465,15 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                         if !read_fill(&mut el.object_style, e, read_alpha)? {
                             el.reader_stops.push("objColor");
                         }
+                        // Both tags target the same graphics adapter. A later
+                        // objColor can change the name set by a file tag.
+                        if matches!(el.kind.as_str(), "button" | "textfield" | "turtle") {
+                            if let Some(FillImage::Internal(name)) =
+                                el.object_style.fill.as_ref().and_then(|f| f.image.as_ref())
+                            {
+                                el.widget_icon = Some(name.clone());
+                            }
+                        }
                     }
                 }
                 "linkedGeo" if element.as_ref().is_some_and(|el| el.kind == "textfield") => {
@@ -1506,7 +1515,18 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     }) =>
                 {
                     charge(&mut doc, 1)?;
-                    element.as_mut().expect("checked above").widget_icon = attr(e, "name")?;
+                    let el = element.as_mut().expect("checked above");
+                    if let Some(name) = attr(e, "name")? {
+                        if let Some(fill) = el
+                            .object_style
+                            .fill
+                            .as_mut()
+                            .filter(|fill| fill.pattern == Fill::IMAGE_PATTERN)
+                        {
+                            fill.image = Some(FillImage::Internal(name.clone()));
+                        }
+                        el.widget_icon = Some(name);
+                    }
                 }
                 "strokeBezierCoords"
                     if element.as_ref().is_some_and(|el| el.kind == "penstroke") =>
