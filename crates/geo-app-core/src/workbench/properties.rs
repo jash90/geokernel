@@ -1096,6 +1096,7 @@ impl Workbench {
             } else {
                 // the colour it has, chosen now, counts (`setObjColor`)
                 self.property_value(id, field) != raw
+                    || (field == StartPoint && self.construction.has_start_point_placement(id))
                     || (field == Color
                         && (self.construction.keeps_template_color(id)
                             || self.has_uncoloured_slider(id)))
@@ -1849,6 +1850,10 @@ impl Workbench {
             // StartPointModel.applyChanges evaluates a point expression.
             // Keep its source so that edits of the inputs move the anchor.
             StartPoint => {
+                if c.has_start_point_placement(id) {
+                    let revision = appearance.start_point_revision.unwrap_or_default();
+                    appearance.start_point_revision = Some(revision.wrapping_add(1));
+                }
                 if raw.is_empty() {
                     set_tag("startPoint", &[]);
                 } else {

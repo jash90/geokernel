@@ -542,7 +542,7 @@ fn assignment(line: &str) -> Option<(&str, &str, bool)> {
 /// built-in function. The English command spelling `circle` is also
 /// accepted. The left side of definitions, texts and object names keep
 /// their spelling.
-fn normalize_calls(c: &Construction, line: &str) -> Option<String> {
+pub(crate) fn normalize_calls(c: &Construction, line: &str) -> Option<String> {
     if !line.contains('[') && !line.contains("circle") {
         return None;
     }
@@ -3602,7 +3602,12 @@ fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id
                     return define_after_label(c, name, &format!("Point({path})"))?
                         .ok_or_else(|| "invalid saved coordinate list".into());
                 }
-                let (x, y) = (parse_number(x)?, parse_number(y)?);
+                let x = parse_number(x)?;
+                let y = if *y == "NaN" && c.conditional_graph(id) {
+                    f64::NAN
+                } else {
+                    parse_number(y)?
+                };
                 let bounds = match bounds {
                     [] => None,
                     [min, max] => Some([parse_number(min)?, parse_number(max)?]),

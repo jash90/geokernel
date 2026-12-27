@@ -915,6 +915,14 @@ pub(crate) fn convert_tool(
     // the file is known. A newly visible slot must not take the name
     // of an object that follows the Tangent command.
     c.out.script.extend(c.contact_orders);
+    if c.read_path_projections && c.kernel.reset_path_projections() {
+        c.out
+            .script
+            .push(Property::ResetPathProjections.to_string());
+    }
+    if c.kernel.reset_graph_guards() {
+        c.out.script.push(Property::ResetGraphGuards.to_string());
+    }
     // Desktop constructs dependent function bodies before it updates
     // the direct numeric readers. A script runs in declaration order.
     if c.kernel.function_calls_out_of_order()
@@ -1223,6 +1231,7 @@ struct SavedCheck<'a> {
 struct Converter {
     out: Imported,
     contact_orders: Vec<String>,
+    read_path_projections: bool,
     /// The scratch construction every accepted line was run on.
     kernel: Construction,
     /// The inputs when the construction is that of a custom tool.
@@ -2014,9 +2023,23 @@ impl Converter {
                     || path.starts_with("$arg({"),
                     |id| geo_kernel::algo::path::list_is_path(&self.kernel, id),
                 );
-                if let Some([x, y, z]) = coords3(el).filter(|_| kind != Kind::List || list_path) {
+                // GeoPoint saves the attempted x even if a conditional
+                // graph gave it an undefined ordinate. Validate that
+                // position first. The reader later restarts at x=0.
+                let saved = coords3(el).or_else(|| {
+                    raw_coords3(el).filter(|&[x, y, z]| {
+                        x.is_finite()
+                            && y.is_nan()
+                            && z == 1.
+                            && self
+                                .kernel
+                                .id(path)
+                                .is_some_and(|id| self.kernel.conditional_graph(id))
+                    })
+                });
+                if let Some([x, y, z]) = saved.filter(|_| kind != Kind::List || list_path) {
                     let (x, y) = (x / z, y / z);
-                    if x.is_finite() && y.is_finite() {
+                    if x.is_finite() && !y.is_infinite() {
                         let bounds = self
                             .function_path_bounds
                             .filter(|_| kind == Kind::Function)
@@ -2694,7 +2717,10 @@ impl Converter {
             defined?;
         }
         if el.kind == "point" {
-            self.restore_closest_circle_angle(el)?;
+            self.restore_projection(el)?;
+            self.read_path_projections |= raw_coords3(el).is_some_and(|[_,y,_]|y.is_nan())
+                && self.kernel.id(&el.label).is_some_and(|id| matches!(self.kernel.def(id),
+                     Def::Path(geo_kernel::algo::path::PathDef::On {path}) if self.kernel.conditional_graph(path)));
         } else if el.kind == "line" {
             self.restore_tangent_order(el)?;
         } else if el.kind == "turtle" {
@@ -2832,14 +2858,26 @@ impl Converter {
         Ok(())
     }
 
-    fn restore_closest_circle_angle(&mut self, el: &Element) -> Result<(), ImportError> {
+    fn restore_projection(&mut self, el: &Element) -> Result<(), ImportError> {
         let Some(id) = self.kernel.id(&el.label) else {
             return Ok(());
         };
         let Some([x, y, z]) = coords3(el).filter(|&[_, _, z]| z != 0.0) else {
             return Ok(());
         };
-        if let Some(angle) = self.kernel.saved_closest_circle_angle(id, x / z, y / z) {
+        if self.kernel.curve_projection(id) && (x / z).is_finite() && (y / z).is_finite() {
+            let property = Property::CurveProjection {
+                label: el.label.clone(),
+                x: x / z,
+                y: y / z,
+            };
+            // Reject invalid positions through the normal cross-check.
+            // Their dependents must never be evaluated at those coordinates.
+            if property.apply(&mut self.kernel).is_ok() {
+                self.read_path_projections = true;
+                self.out.script.push(property.to_string());
+            }
+        } else if let Some(angle) = self.kernel.saved_closest_circle_angle(id, x / z, y / z) {
             let property = Property::ClosestCircleAngle {
                 label: el.label.clone(),
                 angle,
