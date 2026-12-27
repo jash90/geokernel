@@ -102,7 +102,16 @@ pub(crate) fn length(c: &Construction, id: Id, a: f64, b: f64) -> Option<f64> {
 
 /// Search for stationary points of squared distance in the interval that
 /// can improve on the point at the source's x coordinate.
-pub(crate) fn closest(c: &Construction, id: Id, (px, py): (f64, f64)) -> Option<(f64, f64)> {
+pub(crate) fn closest(c: &Construction, id: Id, point: (f64, f64)) -> Option<(f64, f64)> {
+    closest_graph(c, id, point, false)
+}
+
+pub(crate) fn closest_graph(
+    c: &Construction,
+    id: Id,
+    (px, py): (f64, f64),
+    anchor: bool,
+) -> Option<(f64, f64)> {
     let f = |x| c.function_value(id, x).unwrap_or(f64::NAN);
     let squared = |x: f64| (x - px).powi(2) + (f(x) - py).powi(2);
     // AlgoDistancePointObject first solves the polynomial equation for
@@ -114,7 +123,8 @@ pub(crate) fn closest(c: &Construction, id: Id, (px, py): (f64, f64)) -> Option<
         return (x.is_finite() && y.is_finite()).then_some((x, y));
     }
     let mut best = px;
-    let mut distance = squared(px);
+    let mut best_y = f(px);
+    let mut distance = (best_y - py).powi(2);
     if !distance.is_finite() {
         let boundary = |sign: f64| {
             let mut offset = sign * 0.1;
@@ -142,6 +152,7 @@ pub(crate) fn closest(c: &Construction, id: Id, (px, py): (f64, f64)) -> Option<
         } else {
             right
         };
+        best_y = f(best);
     } else if distance > 0.0 && !crate::expr::is_sampled_function(c, id) {
         // The fast derivative of a sampled function is undefined, so the
         // reference has no stationary roots to replace the point at px.
@@ -156,8 +167,32 @@ pub(crate) fn closest(c: &Construction, id: Id, (px, py): (f64, f64)) -> Option<
         // AlgoDistancePointObject builds the derivative of squared distance
         // and passes its roots through AlgoRoots' residual and hole checks.
         let samples = work.restricted_samples(c, id);
-        let analytic = FunctionDerivative::new(c, id);
-        let derivative = |x| {
+        let direct = if anchor { work.elementary(c, id) } else { None };
+        let analytic = std::cell::LazyCell::new(|| FunctionDerivative::new(c, id));
+        // The bracket solver resamples the two grid endpoints and checks
+        // the residual at the returned root. Keep the last four elementary
+        // samples within this solve. Signed zero matters at a pole.
+        let recent = std::cell::Cell::new([(f64::NAN.to_bits(), (f64::NAN, f64::NAN)); 4]);
+        let derivative = |x: f64| {
+            if let Some(graph) = &direct {
+                let mut values = recent.get();
+                let (y, dy) =
+                    if let Some((_, pair)) = values.iter().find(|(t, _)| *t == x.to_bits()) {
+                        if !work.charge(1) {
+                            return f64::NAN;
+                        }
+                        *pair
+                    } else {
+                        let pair = graph.sample::<true>(&work, x);
+                        values.rotate_right(1);
+                        values[0] = (x.to_bits(), pair);
+                        recent.set(values);
+                        pair
+                    };
+                if y.is_nan() || dy.is_finite() {
+                    return 2.0 * (x - px) + 2.0 * ((y - py) * dy);
+                }
+            }
             if let Some(sample) = &samples {
                 let (y, dy) = sample(x);
                 return 2.0 * (x - px) + 2.0 * ((y - py) * dy);
@@ -176,9 +211,17 @@ pub(crate) fn closest(c: &Construction, id: Id, (px, py): (f64, f64)) -> Option<
             steps,
             exhausted,
         ) {
-            let value = squared(root);
+            // The horizontal component alone can rule out a better foot.
+            // Retain the winning ordinate instead of sampling it twice.
+            let dx2 = (root - px).powi(2);
+            if distance <= dx2 + STANDARD_PRECISION {
+                continue;
+            }
+            let y = f(root);
+            let value = dx2 + (y - py).powi(2);
             if distance > value + STANDARD_PRECISION {
                 best = root;
+                best_y = y;
                 distance = value;
             }
         }
@@ -186,8 +229,7 @@ pub(crate) fn closest(c: &Construction, id: Id, (px, py): (f64, f64)) -> Option<
             return None;
         }
     }
-    let y = f(best);
-    (best.is_finite() && y.is_finite()).then_some((best, y))
+    (best.is_finite() && best_y.is_finite()).then_some((best, best_y))
 }
 
 /// A Cartesian curve evaluated with a shared work limit across coordinates.
@@ -1485,4 +1527,16 @@ fn calculus_sample(c: &Construction, id: Id, t: f64) -> (f64, f64) {
 /// search fails.
 fn minimum(left: f64, right: f64, f: impl Fn(f64) -> f64) -> f64 {
     super::optimize::local_min(left, right, crate::tol::MIN_PRECISION, f).unwrap_or(f64::NAN)
+}
+
+#[test]
+fn tangent_stationary_search_stays_within_the_presentation_allowance() {
+    let c = crate::script::load("f(x) = tan(x)").unwrap();
+    let f = c.id("f").unwrap();
+    let before = crate::expr::work_done();
+    let (x, y) = closest_graph(&c, f, (2., 7.), true).unwrap();
+    let used = crate::expr::work_done() - before;
+    assert!(used <= 2048, "used {used} for ({x}, {y})");
+    assert!((x - 4.5694413091133965).abs() <= 1e-9);
+    assert!((y - 6.947852655541505).abs() <= 1e-9);
 }

@@ -142,6 +142,7 @@ mod eval;
 pub(crate) mod evaluatable;
 mod exact_count;
 pub(crate) mod fraction;
+mod graph_samples;
 pub(crate) mod inequality;
 pub(crate) mod inline;
 mod inverse;
@@ -4616,8 +4617,20 @@ fn arithmetic_point(c: &Construction, text: &str) -> Option<Parsed> {
     // Point(list) may denote coordinates instead of a path. The path
     // evaluator in point_anchor distinguishes both without a list scan
     // during dependency discovery.
-    if let Some(("Point", args)) = crate::script::split_call(text) {
-        if matches!(args.as_slice(), [name] if c.id(name).is_some_and(|id|c.kind(id)==Kind::List)) {
+    if let Some((name, args)) = crate::script::split_call(text) {
+        if name == "Point"
+            && matches!(args.as_slice(), [arg] if c.id(arg).is_some_and(|id|c.kind(id)==Kind::List))
+        {
+            return None;
+        }
+        // Use the metered graph solver for both a named function and
+        // an inline derivative in a start-point expression.
+        if name == "ClosestPoint"
+            && args.len() == 2
+            && args
+                .iter()
+                .any(|arg| c.id(arg).is_some_and(|id| c.kind(id) == Kind::Function))
+        {
             return None;
         }
     }

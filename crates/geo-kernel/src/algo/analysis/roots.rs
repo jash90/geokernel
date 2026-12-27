@@ -64,7 +64,9 @@ impl Mode<f64> {
             .first()
             .copied()
         {
-            Some((x, y)) if x.is_finite() && y.is_finite() => crate::Value::Point { x, y },
+            // The start point retains a pole in XML. Its vector is
+            // hidden and a drop-down still uses the Java pixel cast.
+            Some((x, y)) if !x.is_nan() && !y.is_nan() => crate::Value::Point { x, y },
             _ => crate::Value::Undefined,
         }
     }
@@ -91,7 +93,15 @@ fn solve_with<N: Copy>(
     file_loading: bool,
 ) -> Vec<Point> {
     let work = IntersectionWork::new();
-    let f = |x| work.sample(c, function, x);
+    let samples = if file_loading && matches!(mode, Mode::Extremum(_)) {
+        work.elementary(c, function)
+    } else {
+        None
+    };
+    let f = |x| match &samples {
+        Some(samples) => samples.sample::<false>(&work, x).0,
+        None => work.sample(c, function, x),
+    };
     let derivative = |x| work.derivative(c, function, x).unwrap_or(f64::NAN);
     let view = c.locus_view().unwrap_or(HEADLESS_VIEW);
     // AlgoGeoPointsFunction counts pixels in graphics view 1, including

@@ -616,7 +616,13 @@ impl Anchor<'_> {
         if !intersect && c.kind(path) == Kind::Curve {
             return Some(self.paths.project(crate::algo::path::geom(c, path), p));
         }
-        let closest = closest_coords(c, path, p);
+        let closest = if c.kind(path) == Kind::Function
+            && super::inequality::line_inequality(c, path).is_none()
+        {
+            crate::algo::curve::closest_graph(c, path, p, true)
+        } else {
+            closest_coords(c, path, p)
+        };
         if intersect && !points_equal(closest, Some(p)) {
             return Some(Value::Undefined);
         }

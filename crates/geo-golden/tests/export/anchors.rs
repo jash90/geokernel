@@ -52,6 +52,19 @@ const ANCHORS: &[(&str, &str, &str)] = &[
     ("vbg", "VBG", "Point[Reverse[m],0.5]"),
     ("vbh", "VBH", "Point[Reverse[l],0.5]"),
     ("vbi", "VBI", "Point[Function[x,x(A),x(B)],0.5]"),
+    ("vbj", "VBJ", "ClosestPoint[j1,A]"),
+    ("vbk", "VBK", "ClosestPoint[j2,A]"),
+    ("vbl", "VBL", "ClosestPoint[j3,A]"),
+    ("vbm", "VBM", "ClosestPoint[j4,A]"),
+    ("vbn", "VBN", "ClosestPoint[j5,A]"),
+    ("vbo", "VBO", "ClosestPoint[j6,A]"),
+    ("vbp", "VBP", "ClosestPoint[j7,A]"),
+    ("vbq", "VBQ", "ClosestPoint[NDerivative[j1],A]"),
+    ("vbr", "VBR", "ClosestPoint[NDerivative[j5],A]"),
+    ("vbs", "VBS", "ClosestPoint[NDerivative[j6],A]"),
+    ("vbt", "VBT", "ClosestPoint[NDerivative[j7],A]"),
+    ("vbu", "VBU", "Extremum[NDerivative[j1]]"),
+    ("vbv", "VBV", "Extremum[j5]"),
 ];
 
 fn anchored() -> Workbench {
@@ -61,7 +74,10 @@ fn anchored() -> Workbench {
     for (v, list, _) in ANCHORS {
         writeln!(script, "{v}=(2,3)\n{list}={{1,2}}").unwrap();
     }
-    script.push_str("p=Polygon(A,B,(0,0))\n");
+    script.push_str(
+        "p=Polygon(A,B,(0,0))\nj1(x)=cos(x)\nj2(x)=exp(x)\nj3(x)=tan(x)\n\
+        j4(x)=cos(x)+a\nj5(x)=x^2+sin(x)\nj6(x)=1/x\nj7(x)=sqrt(x)\n",
+    );
     let mut wb = Workbench::from_script(&script).unwrap();
     let count = wb.construction().len();
     for &(vector, list, expression) in ANCHORS {
@@ -560,4 +576,55 @@ fn a_native_snapshot_replays_the_live_curve_before_a_ggb_read() {
     projected(&next, (0.27472066973118325, 0.9615240785453322));
     let ggb = read_all(&next.export_ggb(None).unwrap()).unwrap();
     projected(&ggb, (0.2747215855012505, 0.9615238168967418));
+}
+
+#[test]
+fn derivative_poles_keep_the_sign_in_the_saved_anchor() {
+    for (expr, sign, pixel) in [
+        ("Point[f]", 1., i32::MAX),
+        ("Point[NDerivative[f]]", -1., i32::MIN),
+        ("Extremum[NDerivative[f]]", -1., i32::MIN),
+        ("Point[NDerivative[g]]", 1., i32::MAX),
+    ] {
+        let mut wb = Workbench::from_script("f(x)=1/x\ng(x)=sqrt(x)\nv=(2,3)\nL={1,2}").unwrap();
+        wb.edit_property(&["v".into(), "L".into()], StartPoint, expr, None)
+            .unwrap();
+        for doc in [&wb, &review_workbench(&wb.export_ggb(None).unwrap())] {
+            let c = doc.construction();
+            let id = c.id("v").unwrap();
+            let tags = geo_app_core::properties::file_tags(c, None, id);
+            assert_eq!(c.vector_anchor(id), Some(None), "{expr}");
+            assert_eq!(
+                start_point::drop_down(c, c.id("L").unwrap()),
+                Some((0., f64::from(pixel))),
+                "{expr}"
+            );
+            assert_eq!(
+                c.resolve_object_start_point(id, |key| tags.attr("startPoint", key)),
+                Some(Some([0., sign * f64::INFINITY, 1.])),
+                "{expr}"
+            );
+        }
+    }
+}
+
+#[test]
+fn tangent_projection_keeps_the_desktop_grid_after_moving_the_source() {
+    let mut wb = Workbench::from_script("f(x)=tan(x)\nA=(1,3)\nv=(2,3)\nL={1,2}").unwrap();
+    wb.edit_property(
+        &["v".into(), "L".into()],
+        StartPoint,
+        "ClosestPoint[f,A]",
+        None,
+    )
+    .unwrap();
+    let (a, _) = coordinates(&wb, "v", "L");
+    assert!(numbers_agree(a.0, 1.0) && numbers_agree(a.1, 1.5574077246549023));
+    assert!(wb.move_point(wb.construction().id("A").unwrap(), 2., 7.));
+    let before = geo_kernel::expr::work_done();
+    let c = wb.construction();
+    let actual = c.vector_anchor(c.id("v").unwrap()).unwrap();
+    assert!(geo_kernel::expr::work_done() - before <= 2048);
+    let (x, y) = actual.unwrap();
+    assert!(numbers_agree(x, 4.5694413091133965) && numbers_agree(y, 6.947852655541505));
 }
