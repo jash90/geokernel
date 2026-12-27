@@ -235,16 +235,33 @@ fn a_picture_has_every_region() {
 /// The kernel draws new numbers without a new definition.
 #[test]
 fn a_region_with_random_numbers_follows_a_recomputation() {
-    for script in [
-        "r(x, y) = y > sin(x) + 5 random()",
-        "f(x) = sin(x) + 5 random()\nr(x, y) = y > f(x)",
-        "p = RandomPolynomial(1, 1, 90)\nr(x, y) = y > sin(x) + p(1) / 90",
-        "f(x) = x + 5 random()",
+    // Two fresh draws can land in the same raster cells. Seed before
+    // building the expressions and sample each region between its two edges.
+    for (script, sample_y) in [
+        ("r(x, y) = y > sin(x) + 5 random()", Some(1.5)),
+        ("f(x) = sin(x) + 5 random()\nr(x, y) = y > f(x)", Some(3.0)),
+        (
+            "p = RandomPolynomial(1, 1, 90)\nr(x, y) = y > sin(x) + p(1) / 90",
+            Some(0.65),
+        ),
+        ("f(x) = x + 5 random()", None),
     ] {
-        let mut w = Window::new(Workbench::from_script(script).unwrap());
+        let mut wb = Workbench::default();
+        wb.set_random_seed(1);
+        for line in script.lines() {
+            wb.run_line(line).unwrap();
+        }
+        let mut w = Window::new(wb);
         let before = w.settled();
         assert!(w.app.wb.recompute_construction());
         let kept = w.settled();
+        if let Some(y) = sample_y {
+            assert_ne!(
+                w.fills(&before, 0.01, y),
+                w.fills(&kept, 0.01, y),
+                "{script}"
+            );
+        }
         assert!(kept == w.afresh(), "{script}");
         assert!(kept != before, "{script}: no new number");
     }
