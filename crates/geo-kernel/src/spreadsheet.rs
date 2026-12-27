@@ -290,6 +290,14 @@ impl Construction {
         if body == label || reads_name(body, label) {
             return Err(CIRCULAR.into());
         }
+        // A bare name of an undefined line or ray leaves text. In
+        // particular a tangent that gets its label later must not take
+        // over that cell (spreadsheet-textname).
+        if self.id(body).is_some_and(|id| {
+            matches!(self.kind(id), Kind::Line | Kind::Ray) && !self.value(id).is_defined()
+        }) {
+            return script::exec(self, &format!("{label} = {}", quoted(body))).map(|_| ());
+        }
         match script::exec(self, &format!("{label} = {body}")) {
             Ok(_) => Ok(()),
             Err(error) if is_refusal(&error) => Err(error),

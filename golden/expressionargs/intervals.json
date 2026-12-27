@@ -1,0 +1,3718 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "expressionargs-intervals-001",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "l = Line(A, B)",
+        "f(x) = x^2 - 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = IntegralBetween(f, l, 0, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "l": { "type": "line", "defined": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-002",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "l = Line(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Integral(l, 0, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": -5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "l": { "type": "line", "defined": false },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-003",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "r = Ray(A, B)",
+        "f(x) = x^2 - 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = IntegralBetween(f, r, 0, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "r": { "type": "ray", "defined": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-004",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "r = Ray(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Integral(r, 0, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -1.0, "b": 3.0, "c": -5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "r": { "type": "ray", "defined": false },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-005",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "s = Segment(A, B)",
+        "f(x) = x^2 - 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = IntegralBetween(f, s, 0, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-006",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Integral(s, 0, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-007",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "q = PolyLine(A, B, C)",
+        "f(x) = x^2 - 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = IntegralBetween(f, q, 0, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 3.0],
+              [0.0, 6.0]
+            ],
+            "length": 8.16227766016838
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 3.0],
+              [0.0, 6.0]
+            ],
+            "length": 8.16227766016838
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [5.0, 1.0],
+              [0.0, 6.0]
+            ],
+            "length": 11.194173437483137
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [1.0, 2.0],
+              [0.0, 6.0]
+            ],
+            "length": 4.123105625617661
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [5.0, 1.0],
+              [0.0, 6.0]
+            ],
+            "length": 11.194173437483137
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [5.0, 1.0],
+              [0.0, 6.0]
+            ],
+            "length": 11.194173437483137
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-008",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "q = PolyLine(A, B, C)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Integral(q, 0, 0)", "reported": true, "message": "Command Integral:\u000aIllegal argument: Polyline q\u000a\u000aSyntax:\u000aIntegral( <Function> )\u000aIntegral( <Function>, <Variable> )\u000aIntegral( <Function>, <Start x-Value>, <End x-Value> )\u000aIntegral( <Function>, <Start x-Value>, <End x-Value>, <Boolean Evaluate> )" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 3.0],
+              [0.0, 6.0]
+            ],
+            "length": 8.16227766016838
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 3.0],
+              [0.0, 6.0]
+            ],
+            "length": 8.16227766016838
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [5.0, 1.0],
+              [0.0, 6.0]
+            ],
+            "length": 11.194173437483137
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [1.0, 2.0],
+              [0.0, 6.0]
+            ],
+            "length": 4.123105625617661
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [5.0, 1.0],
+              [0.0, 6.0]
+            ],
+            "length": 11.194173437483137
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [5.0, 1.0],
+              [0.0, 6.0]
+            ],
+            "length": 11.194173437483137
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-009",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "e = CircularSector(A, B, C)",
+        "f(x) = x^2 - 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = IntegralBetween(f, e, 0, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "e": {
+            "type": "sector",
+            "defined": true,
+            "value": 7.470122177625594,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.32175055439664224,
+            "end": 1.8157749899217608,
+            "arc_length": 4.724520096206756,
+            "area": 7.470122177625594,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [3.1622776601683795, 3.1622776601683795],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "e": {
+            "type": "sector",
+            "defined": true,
+            "value": 7.470122177625594,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.32175055439664224,
+            "end": 1.8157749899217608,
+            "arc_length": 4.724520096206756,
+            "area": 7.470122177625594,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [3.1622776601683795, 3.1622776601683795],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "e": {
+            "type": "sector",
+            "defined": true,
+            "value": 17.51640605091331,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 6.038206644052722,
+            "end": 1.8157749899217608,
+            "arc_length": 8.496704979896931,
+            "area": 17.51640605091331,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [4.123105625617661, 4.123105625617661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "e": { "type": "sector", "defined": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "e": {
+            "type": "sector",
+            "defined": true,
+            "value": 17.51640605091331,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 6.038206644052722,
+            "end": 1.8157749899217608,
+            "arc_length": 8.496704979896931,
+            "area": 17.51640605091331,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [4.123105625617661, 4.123105625617661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "e": {
+            "type": "sector",
+            "defined": true,
+            "value": 17.51640605091331,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 6.038206644052722,
+            "end": 1.8157749899217608,
+            "arc_length": 8.496704979896931,
+            "area": 17.51640605091331,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [4.123105625617661, 4.123105625617661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-010",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "e = CircularSector(A, B, C)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Integral(e, 0, 0)", "reported": true, "message": "Command Integral:\u000aIllegal argument: Sector e\u000a\u000aSyntax:\u000aIntegral( <Function> )\u000aIntegral( <Function>, <Variable> )\u000aIntegral( <Function>, <Start x-Value>, <End x-Value> )\u000aIntegral( <Function>, <Start x-Value>, <End x-Value>, <Boolean Evaluate> )" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "e": {
+            "type": "sector",
+            "defined": true,
+            "value": 7.470122177625594,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.32175055439664224,
+            "end": 1.8157749899217608,
+            "arc_length": 4.724520096206756,
+            "area": 7.470122177625594,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [3.1622776601683795, 3.1622776601683795],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "e": {
+            "type": "sector",
+            "defined": true,
+            "value": 7.470122177625594,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.32175055439664224,
+            "end": 1.8157749899217608,
+            "arc_length": 4.724520096206756,
+            "area": 7.470122177625594,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [3.1622776601683795, 3.1622776601683795],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "e": {
+            "type": "sector",
+            "defined": true,
+            "value": 17.51640605091331,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 6.038206644052722,
+            "end": 1.8157749899217608,
+            "arc_length": 8.496704979896931,
+            "area": 17.51640605091331,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [4.123105625617661, 4.123105625617661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "e": { "type": "sector", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "e": {
+            "type": "sector",
+            "defined": true,
+            "value": 17.51640605091331,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 6.038206644052722,
+            "end": 1.8157749899217608,
+            "arc_length": 8.496704979896931,
+            "area": 17.51640605091331,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [4.123105625617661, 4.123105625617661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "e": {
+            "type": "sector",
+            "defined": true,
+            "value": 17.51640605091331,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 6.038206644052722,
+            "end": 1.8157749899217608,
+            "arc_length": 8.496704979896931,
+            "area": 17.51640605091331,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [4.123105625617661, 4.123105625617661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-011",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "p = Polygon(A, B, C)",
+        "f(x) = x^2 - 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = IntegralBetween(f, p, 0, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 3.0],
+              [0.0, 6.0]
+            ],
+            "area": 6.5,
+            "signed_area": 6.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "a": { "type": "segment", "defined": true, "x1": 4.0, "y1": 3.0, "x2": 0.0, "y2": 6.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 6.0, "x2": 1.0, "y2": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 3.0],
+              [0.0, 6.0]
+            ],
+            "area": 6.5,
+            "signed_area": 6.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "a": { "type": "segment", "defined": true, "x1": 4.0, "y1": 3.0, "x2": 0.0, "y2": 6.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 6.0, "x2": 1.0, "y2": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [5.0, 1.0],
+              [0.0, 6.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 0.0, "y2": 6.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 6.0, "x2": 1.0, "y2": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [1.0, 2.0],
+              [0.0, 6.0]
+            ],
+            "area": 0.0,
+            "signed_area": 0.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 0.0, "y2": 6.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 6.0, "x2": 1.0, "y2": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 0.0],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [5.0, 1.0],
+              [0.0, 6.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 0.0, "y2": 6.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 6.0, "x2": 1.0, "y2": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [5.0, 1.0],
+              [0.0, 6.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 0.0, "y2": 6.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 6.0, "x2": 1.0, "y2": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-012",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "p = Polygon(A, B, C)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Integral(p, 0, 0)", "reported": true, "message": "Command Integral:\u000aIllegal argument: Triangle p\u000a\u000aSyntax:\u000aIntegral( <Function> )\u000aIntegral( <Function>, <Variable> )\u000aIntegral( <Function>, <Start x-Value>, <End x-Value> )\u000aIntegral( <Function>, <Start x-Value>, <End x-Value>, <Boolean Evaluate> )" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 3.0],
+              [0.0, 6.0]
+            ],
+            "area": 6.5,
+            "signed_area": 6.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "a": { "type": "segment", "defined": true, "x1": 4.0, "y1": 3.0, "x2": 0.0, "y2": 6.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 6.0, "x2": 1.0, "y2": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 3.0],
+              [0.0, 6.0]
+            ],
+            "area": 6.5,
+            "signed_area": 6.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "a": { "type": "segment", "defined": true, "x1": 4.0, "y1": 3.0, "x2": 0.0, "y2": 6.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 6.0, "x2": 1.0, "y2": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [5.0, 1.0],
+              [0.0, 6.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 0.0, "y2": 6.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 6.0, "x2": 1.0, "y2": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [1.0, 2.0],
+              [0.0, 6.0]
+            ],
+            "area": 0.0,
+            "signed_area": 0.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 0.0, "y2": 6.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 6.0, "x2": 1.0, "y2": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [5.0, 1.0],
+              [0.0, 6.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 0.0, "y2": 6.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 6.0, "x2": 1.0, "y2": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [5.0, 1.0],
+              [0.0, 6.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 0.0, "y2": 6.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 6.0, "x2": 1.0, "y2": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-013",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "d = CircularArc(A, B, C)",
+        "f(x) = x^2 - 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = IntegralBetween(f, d, 0, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "d": {
+            "type": "arc",
+            "defined": true,
+            "value": 4.724520096206756,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.32175055439664224,
+            "end": 1.8157749899217608,
+            "arc_length": 4.724520096206756,
+            "area": 2.484849750117686,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [3.1622776601683795, 3.1622776601683795],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "d": {
+            "type": "arc",
+            "defined": true,
+            "value": 4.724520096206756,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.32175055439664224,
+            "end": 1.8157749899217608,
+            "arc_length": 4.724520096206756,
+            "area": 2.484849750117686,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [3.1622776601683795, 3.1622776601683795],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "d": {
+            "type": "arc",
+            "defined": true,
+            "value": 8.496704979896931,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 6.038206644052722,
+            "end": 1.8157749899217608,
+            "arc_length": 8.496704979896931,
+            "area": 10.016406050913313,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [4.123105625617661, 4.123105625617661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "d": { "type": "arc", "defined": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "d": {
+            "type": "arc",
+            "defined": true,
+            "value": 8.496704979896931,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 6.038206644052722,
+            "end": 1.8157749899217608,
+            "arc_length": 8.496704979896931,
+            "area": 10.016406050913313,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [4.123105625617661, 4.123105625617661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "d": {
+            "type": "arc",
+            "defined": true,
+            "value": 8.496704979896931,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 6.038206644052722,
+            "end": 1.8157749899217608,
+            "arc_length": 8.496704979896931,
+            "area": 10.016406050913313,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [4.123105625617661, 4.123105625617661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-014",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "d = CircularArc(A, B, C)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Integral(d, 0, 0)", "reported": true, "message": "Command Integral:\u000aIllegal argument: Arc d\u000a\u000aSyntax:\u000aIntegral( <Function> )\u000aIntegral( <Function>, <Variable> )\u000aIntegral( <Function>, <Start x-Value>, <End x-Value> )\u000aIntegral( <Function>, <Start x-Value>, <End x-Value>, <Boolean Evaluate> )" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "d": {
+            "type": "arc",
+            "defined": true,
+            "value": 4.724520096206756,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.32175055439664224,
+            "end": 1.8157749899217608,
+            "arc_length": 4.724520096206756,
+            "area": 2.484849750117686,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [3.1622776601683795, 3.1622776601683795],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "d": {
+            "type": "arc",
+            "defined": true,
+            "value": 4.724520096206756,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.32175055439664224,
+            "end": 1.8157749899217608,
+            "arc_length": 4.724520096206756,
+            "area": 2.484849750117686,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [3.1622776601683795, 3.1622776601683795],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "d": {
+            "type": "arc",
+            "defined": true,
+            "value": 8.496704979896931,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 6.038206644052722,
+            "end": 1.8157749899217608,
+            "arc_length": 8.496704979896931,
+            "area": 10.016406050913313,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [4.123105625617661, 4.123105625617661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "d": { "type": "arc", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "d": {
+            "type": "arc",
+            "defined": true,
+            "value": 8.496704979896931,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 6.038206644052722,
+            "end": 1.8157749899217608,
+            "arc_length": 8.496704979896931,
+            "area": 10.016406050913313,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [4.123105625617661, 4.123105625617661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "d": {
+            "type": "arc",
+            "defined": true,
+            "value": 8.496704979896931,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 6.038206644052722,
+            "end": 1.8157749899217608,
+            "arc_length": 8.496704979896931,
+            "area": 10.016406050913313,
+            "midpoint": [1.0, 2.0],
+            "half_axes": [4.123105625617661, 4.123105625617661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-015",
+      "group": "expressionargs",
+      "script": [
+        "Z = (7, 7)",
+        "b = true",
+        "f(x) = x^2 - 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = IntegralBetween(f, b, 0, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "Z", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "Z", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-016",
+      "group": "expressionargs",
+      "script": [
+        "Z = (7, 7)",
+        "b = true"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Integral(b, 0, 0)", "reported": true, "message": "Command Integral:\u000aIllegal argument: Boolean Value b\u000a\u000aSyntax:\u000aIntegral( <Function> )\u000aIntegral( <Function>, <Variable> )\u000aIntegral( <Function>, <Start x-Value>, <End x-Value> )\u000aIntegral( <Function>, <Start x-Value>, <End x-Value>, <Boolean Evaluate> )" },
+        { "action": "move", "label": "Z", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "Z", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-017",
+      "group": "expressionargs",
+      "script": [
+        "Z = (7, 7)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "v(x) = x^2 - 4", "reported": false, "message": null },
+        { "action": "run", "line": "u = Root(v, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "Z", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "Z", "x": 1.0, "y": 5.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-018",
+      "group": "expressionargs",
+      "script": [
+        "Z = (7, 7)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "v(x) = x^3 - 8", "reported": false, "message": null },
+        { "action": "run", "line": "u = Root(v, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "Z", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "Z", "x": 1.0, "y": 5.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -520.0],
+              [-4.0, -72.0],
+              [-2.0, -16.0],
+              [-1.0, -9.0],
+              [-0.5, -8.125],
+              [0.0, -8.0],
+              [0.5, -7.875],
+              [1.0, -7.0],
+              [2.0, 0.0],
+              [4.0, 56.0],
+              [8.0, 504.0]
+            ]
+          }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -520.0],
+              [-4.0, -72.0],
+              [-2.0, -16.0],
+              [-1.0, -9.0],
+              [-0.5, -8.125],
+              [0.0, -8.0],
+              [0.5, -7.875],
+              [1.0, -7.0],
+              [2.0, 0.0],
+              [4.0, 56.0],
+              [8.0, 504.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -520.0],
+              [-4.0, -72.0],
+              [-2.0, -16.0],
+              [-1.0, -9.0],
+              [-0.5, -8.125],
+              [0.0, -8.0],
+              [0.5, -7.875],
+              [1.0, -7.0],
+              [2.0, 0.0],
+              [4.0, 56.0],
+              [8.0, 504.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -520.0],
+              [-4.0, -72.0],
+              [-2.0, -16.0],
+              [-1.0, -9.0],
+              [-0.5, -8.125],
+              [0.0, -8.0],
+              [0.5, -7.875],
+              [1.0, -7.0],
+              [2.0, 0.0],
+              [4.0, 56.0],
+              [8.0, 504.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -520.0],
+              [-4.0, -72.0],
+              [-2.0, -16.0],
+              [-1.0, -9.0],
+              [-0.5, -8.125],
+              [0.0, -8.0],
+              [0.5, -7.875],
+              [1.0, -7.0],
+              [2.0, 0.0],
+              [4.0, 56.0],
+              [8.0, 504.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -520.0],
+              [-4.0, -72.0],
+              [-2.0, -16.0],
+              [-1.0, -9.0],
+              [-0.5, -8.125],
+              [0.0, -8.0],
+              [0.5, -7.875],
+              [1.0, -7.0],
+              [2.0, 0.0],
+              [4.0, 56.0],
+              [8.0, 504.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-019",
+      "group": "expressionargs",
+      "script": [
+        "Z = (7, 7)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "v(x) = x^3 + 8", "reported": false, "message": null },
+        { "action": "run", "line": "u = Root(v, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "Z", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "Z", "x": 1.0, "y": 5.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -504.0],
+              [-4.0, -56.0],
+              [-2.0, 0.0],
+              [-1.0, 7.0],
+              [-0.5, 7.875],
+              [0.0, 8.0],
+              [0.5, 8.125],
+              [1.0, 9.0],
+              [2.0, 16.0],
+              [4.0, 72.0],
+              [8.0, 520.0]
+            ]
+          }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -504.0],
+              [-4.0, -56.0],
+              [-2.0, 0.0],
+              [-1.0, 7.0],
+              [-0.5, 7.875],
+              [0.0, 8.0],
+              [0.5, 8.125],
+              [1.0, 9.0],
+              [2.0, 16.0],
+              [4.0, 72.0],
+              [8.0, 520.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -504.0],
+              [-4.0, -56.0],
+              [-2.0, 0.0],
+              [-1.0, 7.0],
+              [-0.5, 7.875],
+              [0.0, 8.0],
+              [0.5, 8.125],
+              [1.0, 9.0],
+              [2.0, 16.0],
+              [4.0, 72.0],
+              [8.0, 520.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -504.0],
+              [-4.0, -56.0],
+              [-2.0, 0.0],
+              [-1.0, 7.0],
+              [-0.5, 7.875],
+              [0.0, 8.0],
+              [0.5, 8.125],
+              [1.0, 9.0],
+              [2.0, 16.0],
+              [4.0, 72.0],
+              [8.0, 520.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -504.0],
+              [-4.0, -56.0],
+              [-2.0, 0.0],
+              [-1.0, 7.0],
+              [-0.5, 7.875],
+              [0.0, 8.0],
+              [0.5, 8.125],
+              [1.0, 9.0],
+              [2.0, 16.0],
+              [4.0, 72.0],
+              [8.0, 520.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -504.0],
+              [-4.0, -56.0],
+              [-2.0, 0.0],
+              [-1.0, 7.0],
+              [-0.5, 7.875],
+              [0.0, 8.0],
+              [0.5, 8.125],
+              [1.0, 9.0],
+              [2.0, 16.0],
+              [4.0, 72.0],
+              [8.0, 520.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-020",
+      "group": "expressionargs",
+      "script": [
+        "Z = (7, 7)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "v(x) = x^4 - 16", "reported": false, "message": null },
+        { "action": "run", "line": "u = Root(v, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "Z", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "Z", "x": 1.0, "y": 5.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4080.0],
+              [-4.0, 240.0],
+              [-2.0, 0.0],
+              [-1.0, -15.0],
+              [-0.5, -15.9375],
+              [0.0, -16.0],
+              [0.5, -15.9375],
+              [1.0, -15.0],
+              [2.0, 0.0],
+              [4.0, 240.0],
+              [8.0, 4080.0]
+            ]
+          }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4080.0],
+              [-4.0, 240.0],
+              [-2.0, 0.0],
+              [-1.0, -15.0],
+              [-0.5, -15.9375],
+              [0.0, -16.0],
+              [0.5, -15.9375],
+              [1.0, -15.0],
+              [2.0, 0.0],
+              [4.0, 240.0],
+              [8.0, 4080.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4080.0],
+              [-4.0, 240.0],
+              [-2.0, 0.0],
+              [-1.0, -15.0],
+              [-0.5, -15.9375],
+              [0.0, -16.0],
+              [0.5, -15.9375],
+              [1.0, -15.0],
+              [2.0, 0.0],
+              [4.0, 240.0],
+              [8.0, 4080.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4080.0],
+              [-4.0, 240.0],
+              [-2.0, 0.0],
+              [-1.0, -15.0],
+              [-0.5, -15.9375],
+              [0.0, -16.0],
+              [0.5, -15.9375],
+              [1.0, -15.0],
+              [2.0, 0.0],
+              [4.0, 240.0],
+              [8.0, 4080.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4080.0],
+              [-4.0, 240.0],
+              [-2.0, 0.0],
+              [-1.0, -15.0],
+              [-0.5, -15.9375],
+              [0.0, -16.0],
+              [0.5, -15.9375],
+              [1.0, -15.0],
+              [2.0, 0.0],
+              [4.0, 240.0],
+              [8.0, 4080.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4080.0],
+              [-4.0, 240.0],
+              [-2.0, 0.0],
+              [-1.0, -15.0],
+              [-0.5, -15.9375],
+              [0.0, -16.0],
+              [0.5, -15.9375],
+              [1.0, -15.0],
+              [2.0, 0.0],
+              [4.0, 240.0],
+              [8.0, 4080.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-021",
+      "group": "expressionargs",
+      "script": [
+        "Z = (7, 7)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "v(x) = x^2 + 4", "reported": false, "message": null },
+        { "action": "run", "line": "u = Root(v, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "Z", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "Z", "x": 1.0, "y": 5.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 68.0],
+              [-4.0, 20.0],
+              [-2.0, 8.0],
+              [-1.0, 5.0],
+              [-0.5, 4.25],
+              [0.0, 4.0],
+              [0.5, 4.25],
+              [1.0, 5.0],
+              [2.0, 8.0],
+              [4.0, 20.0],
+              [8.0, 68.0]
+            ]
+          }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 68.0],
+              [-4.0, 20.0],
+              [-2.0, 8.0],
+              [-1.0, 5.0],
+              [-0.5, 4.25],
+              [0.0, 4.0],
+              [0.5, 4.25],
+              [1.0, 5.0],
+              [2.0, 8.0],
+              [4.0, 20.0],
+              [8.0, 68.0]
+            ]
+          },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 68.0],
+              [-4.0, 20.0],
+              [-2.0, 8.0],
+              [-1.0, 5.0],
+              [-0.5, 4.25],
+              [0.0, 4.0],
+              [0.5, 4.25],
+              [1.0, 5.0],
+              [2.0, 8.0],
+              [4.0, 20.0],
+              [8.0, 68.0]
+            ]
+          },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 68.0],
+              [-4.0, 20.0],
+              [-2.0, 8.0],
+              [-1.0, 5.0],
+              [-0.5, 4.25],
+              [0.0, 4.0],
+              [0.5, 4.25],
+              [1.0, 5.0],
+              [2.0, 8.0],
+              [4.0, 20.0],
+              [8.0, 68.0]
+            ]
+          },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 68.0],
+              [-4.0, 20.0],
+              [-2.0, 8.0],
+              [-1.0, 5.0],
+              [-0.5, 4.25],
+              [0.0, 4.0],
+              [0.5, 4.25],
+              [1.0, 5.0],
+              [2.0, 8.0],
+              [4.0, 20.0],
+              [8.0, 68.0]
+            ]
+          },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 68.0],
+              [-4.0, 20.0],
+              [-2.0, 8.0],
+              [-1.0, 5.0],
+              [-0.5, 4.25],
+              [0.0, 4.0],
+              [0.5, 4.25],
+              [1.0, 5.0],
+              [2.0, 8.0],
+              [4.0, 20.0],
+              [8.0, 68.0]
+            ]
+          },
+          "u": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-022",
+      "group": "expressionargs",
+      "script": [
+        "Z = (7, 7)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "v(x) = x^2 - 1", "reported": false, "message": null },
+        { "action": "run", "line": "u = Root(v, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "Z", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "Z", "x": 1.0, "y": 5.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 63.0],
+              [-4.0, 15.0],
+              [-2.0, 3.0],
+              [-1.0, 0.0],
+              [-0.5, -0.75],
+              [0.0, -1.0],
+              [0.5, -0.75],
+              [1.0, 0.0],
+              [2.0, 3.0],
+              [4.0, 15.0],
+              [8.0, 63.0]
+            ]
+          }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 63.0],
+              [-4.0, 15.0],
+              [-2.0, 3.0],
+              [-1.0, 0.0],
+              [-0.5, -0.75],
+              [0.0, -1.0],
+              [0.5, -0.75],
+              [1.0, 0.0],
+              [2.0, 3.0],
+              [4.0, 15.0],
+              [8.0, 63.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 63.0],
+              [-4.0, 15.0],
+              [-2.0, 3.0],
+              [-1.0, 0.0],
+              [-0.5, -0.75],
+              [0.0, -1.0],
+              [0.5, -0.75],
+              [1.0, 0.0],
+              [2.0, 3.0],
+              [4.0, 15.0],
+              [8.0, 63.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 63.0],
+              [-4.0, 15.0],
+              [-2.0, 3.0],
+              [-1.0, 0.0],
+              [-0.5, -0.75],
+              [0.0, -1.0],
+              [0.5, -0.75],
+              [1.0, 0.0],
+              [2.0, 3.0],
+              [4.0, 15.0],
+              [8.0, 63.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 63.0],
+              [-4.0, 15.0],
+              [-2.0, 3.0],
+              [-1.0, 0.0],
+              [-0.5, -0.75],
+              [0.0, -1.0],
+              [0.5, -0.75],
+              [1.0, 0.0],
+              [2.0, 3.0],
+              [4.0, 15.0],
+              [8.0, 63.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 63.0],
+              [-4.0, 15.0],
+              [-2.0, 3.0],
+              [-1.0, 0.0],
+              [-0.5, -0.75],
+              [0.0, -1.0],
+              [0.5, -0.75],
+              [1.0, 0.0],
+              [2.0, 3.0],
+              [4.0, 15.0],
+              [8.0, 63.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-intervals-023",
+      "group": "expressionargs",
+      "script": [
+        "B = (4, 3)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "v(x) = x^2 - x(B)", "reported": false, "message": null },
+        { "action": "run", "line": "u = Root(v, 0)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 5.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 60.0],
+              [-4.0, 12.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -3.75],
+              [0.0, -4.0],
+              [0.5, -3.75],
+              [1.0, -3.0],
+              [2.0, 0.0],
+              [4.0, 12.0],
+              [8.0, 60.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 59.0],
+              [-4.0, 11.0],
+              [-2.0, -1.0],
+              [-1.0, -4.0],
+              [-0.5, -4.75],
+              [0.0, -5.0],
+              [0.5, -4.75],
+              [1.0, -4.0],
+              [2.0, -1.0],
+              [4.0, 11.0],
+              [8.0, 59.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.23606797749979, "y": 0.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 63.0],
+              [-4.0, 15.0],
+              [-2.0, 3.0],
+              [-1.0, 0.0],
+              [-0.5, -0.75],
+              [0.0, -1.0],
+              [0.5, -0.75],
+              [1.0, 0.0],
+              [2.0, 3.0],
+              [4.0, 15.0],
+              [8.0, 63.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 59.0],
+              [-4.0, 11.0],
+              [-2.0, -1.0],
+              [-1.0, -4.0],
+              [-0.5, -4.75],
+              [0.0, -5.0],
+              [0.5, -4.75],
+              [1.0, -4.0],
+              [2.0, -1.0],
+              [4.0, 11.0],
+              [8.0, 59.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.23606797749979, "y": 0.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 59.0],
+              [-4.0, 11.0],
+              [-2.0, -1.0],
+              [-1.0, -4.0],
+              [-0.5, -4.75],
+              [0.0, -5.0],
+              [0.5, -4.75],
+              [1.0, -4.0],
+              [2.0, -1.0],
+              [4.0, 11.0],
+              [8.0, 59.0]
+            ]
+          },
+          "u": { "type": "point", "defined": true, "x": 2.23606797749979, "y": 0.0 }
+        }
+      ]
+    }
+  ]
+}
