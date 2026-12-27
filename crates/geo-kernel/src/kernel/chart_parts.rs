@@ -163,13 +163,13 @@ mod tests {
         let [one, two, three] = [Some(1), Some(2), Some(3)];
         assert_eq!(
             parts(&c, "stick"),
-            (3, vec![one, None, two, None, three, None])
+            (3, vec![one, two, three, None, None, None])
         );
         assert_eq!(parts(&c, "step"), (3, vec![one, two]));
         assert_eq!(parts(&c, "join"), (3, vec![one, one, two, two]));
-        let rows = [one, one, None, two, two, None, None, None, None];
+        let rows = [one, one, two, two, None, None, None, None, None];
         assert_eq!(parts(&c, "both"), (3, rows.to_vec()));
-        assert_eq!(parts(&c, "right"), (3, vec![one, None, two, None]));
+        assert_eq!(parts(&c, "right"), (3, vec![one, two, None, None]));
     }
 
     #[test]
