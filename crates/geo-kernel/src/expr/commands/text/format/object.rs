@@ -30,7 +30,7 @@ pub(in crate::expr) fn conic_index_equation(c: &Construction, slot: &Slot) -> Op
         own: true,
     }));
     if let Some(id) = slot.object_id() {
-        return format.equation::<false>(c, id, None);
+        return format.standalone_equation(c, id);
     }
     if let Value::Circle { cx, cy, r } = slot.value {
         if r.abs() >= STANDARD_PRECISION {
@@ -191,7 +191,7 @@ impl Construction {
 
     /// A line, ray or conic equation in the object's current display form.
     pub fn formatted_equation(&self, id: Id) -> Option<String> {
-        Format::new(false).equation::<false>(self, id, None)
+        Format::new(false).standalone_equation(self, id)
     }
 
     /// `formatted_equation` in the rounding of the document, as the algebra
@@ -200,7 +200,7 @@ impl Construction {
     pub fn displayed_equation(&self, id: Id) -> Option<String> {
         Format::new(false)
             .rounded(self.document_text_rounding())
-            .equation::<false>(self, id, None)
+            .standalone_equation(self, id)
     }
 
     /// The default equation of a ray generated inside a list.
@@ -223,7 +223,7 @@ impl Construction {
                 expr::entry(self, def)
             }
             Def::Calculus(d) if d.has_record() => expr::function_object_entry(self, id)?,
-            _ => return format.equation::<false>(self, id, None),
+            _ => return format.standalone_equation(self, id),
         };
         let meter = Lists::new(Vec::new());
         let ctx = Ctx {
@@ -349,7 +349,7 @@ impl Construction {
             Kind::Line | Kind::Ray | Kind::Circle | Kind::Conic | Kind::ImplicitCurve
                 if template == ValueTemplate::Xml =>
             {
-                format.equation::<false>(self, id, None)
+                format.standalone_equation(self, id)
             }
             Kind::Curve if template == ValueTemplate::Xml => {
                 let meter = Lists::new(Vec::new());
@@ -360,9 +360,7 @@ impl Construction {
                 format.locus_definition(self, id, &mut remaining)
             }
             // `testTemplate` prints a line as the XML template does
-            Kind::Line if template == ValueTemplate::Test => {
-                format.equation::<false>(self, id, None)
-            }
+            Kind::Line if template == ValueTemplate::Test => format.standalone_equation(self, id),
             _ => None,
         }
     }
@@ -843,7 +841,7 @@ impl Format {
             kind @ (Kind::Point | Kind::Number | Kind::Angle | Kind::Boolean) => {
                 Some(self.shown(kind, c.value(id)))
             }
-            _ => self.equation::<false>(c, id, None),
+            _ => self.standalone_equation(c, id),
         }
     }
 
@@ -916,7 +914,9 @@ impl Format {
             Def::Calculus(CalculusDef::EmptyData | CalculusDef::Data { .. }) => {
                 Some(Self::data_operation("x", self.latex))
             }
-            Def::Calculus(d) if d.has_record() => {
+            Def::Calculus(d)
+                if d.has_record() && matches!(value, Value::Function | Value::FunctionNVar) =>
+            {
                 let simplify = ctx.c.simplifies_coefficients(id);
                 let format = Self {
                     simplify_coefficients: !self.xml && simplify,
@@ -1166,10 +1166,18 @@ impl Format {
         substitute: bool,
     ) -> Option<String> {
         let ctx = Ctx {
+            lists: meter,
             meter,
             ..Ctx::new(c, entry, &Env::None)
         };
         self.expression::<M>(&ctx, entry.root, substitute, 0)
+    }
+
+    /// The sides of a user equation may evaluate anonymous list commands.
+    /// Use the same bounded scratch space as a text inside the construction.
+    fn standalone_equation(self, c: &Construction, id: Id) -> Option<String> {
+        let meter = Lists::new(Vec::new());
+        self.equation::<true>(c, id, Some(&meter))
     }
 
     fn equation<const M: bool>(
@@ -1182,7 +1190,8 @@ impl Format {
         if kind == Kind::ImplicitCurve {
             if c.is_expression_implicit(id) {
                 return if c.value(id).is_defined() {
-                    self.user_equation::<M>(c, id, meter, true)
+                    let user = c.equation_form(id) == Some(&EquationForm::User);
+                    self.user_equation::<M>(c, id, meter, user)
                 } else {
                     Some("?".into())
                 };
@@ -1202,7 +1211,9 @@ impl Format {
                 if let Some(text) = expr::equation::implicit::giac_equation(c, id) {
                     return Some(text.to_owned());
                 }
-                if let Some(text) = self.user_equation::<M>(c, id, meter, false) {
+                let expanded = matches!(c.def(id), Def::ImplicitCurve(index)
+                    if c.implicit_curves[index as usize].1.expanded_residual);
+                if let Some(text) = self.user_equation::<M>(c, id, meter, expanded) {
                     return Some(text);
                 }
             }

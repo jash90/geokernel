@@ -8,6 +8,7 @@ use geo_kernel::expr::{self, point_increment_value};
 impl Workbench {
     pub(super) fn restore_after_removal(&mut self, log: Log) -> Result<(), String> {
         self.restore_accepted(log, false, None, &[], None, |w, c, kept| {
+            c.keep_function_calls_on_delete(&w.construction);
             expr::with_evaluation_budget(expr::MAX_EVALUATION_WORK, || {
                 w.detach_point_steps(c, kept)
             });

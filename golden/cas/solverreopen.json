@@ -1,0 +1,2259 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "cas-solverreopen-001",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solve(t^2 = b, t)",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": false },
+              { "type": "line", "defined": false }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": false },
+              { "type": "line", "defined": false }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": false },
+              { "type": "line", "defined": false }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": false },
+              { "type": "line", "defined": false }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": false },
+              { "type": "line", "defined": false }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": false },
+              { "type": "line", "defined": false }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-002",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solve(x^2 = b, x)",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 2.0 },
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -2.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 2.0 },
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -2.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 3.0 },
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 3.0 },
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 4.0 },
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -4.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 4.0 },
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -4.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-003",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solve({x+y=b, x-y=2}, {x, y})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-004",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solve({x+y=b, x-y=2}, {y, x})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-005",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solve({x + y = 2b, x - y = b}, {x, y})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -6.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -6.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -13.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -13.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -24.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -8.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -24.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -8.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-006",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solutions(t^2 = b, t)",
+        "n = Element(r, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -3.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -3.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -4.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -4.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-007",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solutions(x^2 = b, x)",
+        "n = Element(r, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -3.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": -3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -3.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": -3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -4.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": -4.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -4.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": -4.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-008",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solutions({x+y=b, x-y=2}, {x, y})",
+        "n = Element(r, 1, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 5.5 },
+                  { "type": "number", "defined": true, "value": 3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 5.5 },
+                  { "type": "number", "defined": true, "value": 3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 9.0 },
+                  { "type": "number", "defined": true, "value": 7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 9.0 },
+                  { "type": "number", "defined": true, "value": 7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-009",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solutions({x+y=b, x-y=2}, {y, x})",
+        "n = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 5.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 5.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-010",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solutions({x + y = 2b, x - y = b}, {x, y})",
+        "n = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 13.5 },
+                  { "type": "number", "defined": true, "value": 4.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 4.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 13.5 },
+                  { "type": "number", "defined": true, "value": 4.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 4.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 24.0 },
+                  { "type": "number", "defined": true, "value": 8.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 24.0 },
+                  { "type": "number", "defined": true, "value": 8.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 8.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-011",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolve(t^2 = b, t)",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": false },
+              { "type": "line", "defined": false }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": false },
+              { "type": "line", "defined": false }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": false },
+              { "type": "line", "defined": false }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": false },
+              { "type": "line", "defined": false }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": false },
+              { "type": "line", "defined": false }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": false },
+              { "type": "line", "defined": false }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-012",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolve(x^2 = b, x)",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 2.0 },
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -2.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 2.0 },
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -2.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 3.0 },
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 3.0 },
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 4.0 },
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -4.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 4.0 },
+              { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -4.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-013",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolve({x+y=b, x-y=2}, {x, y})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-014",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolve({x+y=b, x-y=2}, {y, x})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-015",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolve({x + y = 2b, x - y = b}, {x, y})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -6.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -6.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -13.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -13.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -24.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -8.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -24.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -8.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-016",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolutions(t^2 = b, t)",
+        "n = Element(r, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -3.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -3.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -4.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -4.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-017",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolutions(x^2 = b, x)",
+        "n = Element(r, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -3.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": -3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -3.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": -3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -4.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": -4.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -4.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": -4.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-018",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolutions({x+y=b, x-y=2}, {x, y})",
+        "n = Element(r, 1, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 5.5 },
+                  { "type": "number", "defined": true, "value": 3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 5.5 },
+                  { "type": "number", "defined": true, "value": 3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 9.0 },
+                  { "type": "number", "defined": true, "value": 7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 9.0 },
+                  { "type": "number", "defined": true, "value": 7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-019",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolutions({x+y=b, x-y=2}, {y, x})",
+        "n = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 5.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 5.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solverreopen-020",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolutions({x + y = 2b, x - y = b}, {x, y})",
+        "n = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 13.5 },
+                  { "type": "number", "defined": true, "value": 4.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 4.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 13.5 },
+                  { "type": "number", "defined": true, "value": 4.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 4.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 24.0 },
+                  { "type": "number", "defined": true, "value": 8.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 24.0 },
+                  { "type": "number", "defined": true, "value": 8.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 8.0 }
+        }
+      ]
+    }
+  ]
+}

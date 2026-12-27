@@ -15,9 +15,15 @@ use std::sync::Arc;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Property {
+    /// The saved XML type of a variable-degree equation.
+    EquationType {
+        label: String,
+        kind: Kind,
+    },
     ResetCircleRecords,
     SettleConicIntersections,
     ResetArcRecords,
+    ResetCommandVariables,
     ResetTransposeFlags,
     ResetTransformOutputs,
     RestoreEmptyOutputLabels,
@@ -217,6 +223,7 @@ impl Property {
             | Self::EquationForm { label, .. }
             | Self::TextRounding { label, .. }
             | Self::ClosestCircleAngle { label, .. }
+            | Self::EquationType { label, .. }
             | Self::ListType { label, .. }
             | Self::FirstTangent { label, .. }
             | Self::CommonTangents { label, .. }
@@ -253,6 +260,7 @@ impl Property {
             | Self::ResetCircleRecords
             | Self::SettleConicIntersections
             | Self::ResetArcRecords
+            | Self::ResetCommandVariables
             | Self::ResetTransposeFlags
             | Self::ResetTransformOutputs
             | Self::RestoreEmptyOutputLabels
@@ -298,6 +306,7 @@ impl Property {
                 c.reset_arc_records();
                 Ok(())
             }
+            Self::ResetCommandVariables => c.reset_command_variables().map(drop),
             Self::ResetTransposeFlags => {
                 c.reset_transpose_flags();
                 Ok(())
@@ -365,6 +374,14 @@ impl Property {
             Self::ClosestCircleAngle { label, angle } => c
                 .restore_closest_circle_angle(object(c, label)?, *angle)
                 .map_err(|e| e.to_string()),
+            Self::EquationType { label, kind } => {
+                let id = object(c, label)?;
+                if c.restore_equation_type(id, *kind) || c.kind(id) == *kind {
+                    Ok(())
+                } else {
+                    Err("the saved type does not match the equation".to_owned())
+                }
+            }
             Self::ListType { label, kind } => {
                 let id = object(c, label)?;
                 if c.kind(id) != Kind::List {
@@ -598,6 +615,7 @@ impl fmt::Display for Property {
             Self::ResetCircleRecords => f.write_str("$resetCircleRecords()"),
             Self::SettleConicIntersections => f.write_str("$settleConicIntersections()"),
             Self::ResetArcRecords => f.write_str("$resetArcRecords()"),
+            Self::ResetCommandVariables => f.write_str("$resetCommandVariables()"),
             Self::CasSymbol {
                 label,
                 parameter,
@@ -737,6 +755,15 @@ impl fmt::Display for Property {
             }
             Self::FreedListPoint { label } => {
                 write!(f, "$freedListPoint({})", encode_text(label))
+            }
+            Self::EquationType { label, kind } => {
+                let name = match kind {
+                    Kind::Line => "line",
+                    Kind::Conic => "conic",
+                    Kind::ImplicitCurve => "implicitpoly",
+                    _ => return Err(fmt::Error),
+                };
+                write!(f, "$equationType({}, {name})", encode_text(label))
             }
             Self::UndefinedValue { label } => write!(f, "$undefinedValue({})", encode_text(label)),
             Self::OutlyingIntersections { label, allowed } => {
@@ -928,6 +955,9 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     if line == "$resetArcRecords()" {
         return Some(Ok(Property::ResetArcRecords));
     }
+    if line == "$resetCommandVariables()" {
+        return Some(Ok(Property::ResetCommandVariables));
+    }
     if line == "$resetTransposeFlags()" {
         return Some(Ok(Property::ResetTransposeFlags));
     }
@@ -966,6 +996,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$objectScripts(")
         && !line.starts_with("$drawingStyle(")
         && !line.starts_with("$objectAppearance(")
+        && !line.starts_with("$equationType(")
         && !line.starts_with("$equationForm(")
         && !line.starts_with("$cellInput(")
         && !line.starts_with("$closestCircleAngle(")
@@ -1156,6 +1187,15 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
             }),
             ("$freedListPoint", [label]) => Ok(Property::FreedListPoint {
                 label: decode_text(label)?,
+            }),
+            ("$equationType", [label, kind]) => Ok(Property::EquationType {
+                label: decode_text(label)?,
+                kind: match *kind {
+                    "line" => Kind::Line,
+                    "conic" => Kind::Conic,
+                    "implicitpoly" => Kind::ImplicitCurve,
+                    _ => return Err("invalid equation type".to_owned()),
+                },
             }),
             ("$undefinedValue", [label]) => Ok(Property::UndefinedValue {
                 label: decode_text(label)?,

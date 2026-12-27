@@ -1611,13 +1611,6 @@ mismatches = ["0:script line 3"]
 failure = "expected up to three distinct solving variables"
 
 [[gap]]
-id = "cas-name-004"
-phase = 2
-phase_step = "4"
-reason = "Forced: phase-2 scope (CAS compatibility). The Giac build agrees. Same as main: main's solver answers this input and its answer is kept unchanged, so that no input main answers changes; GeoGebra answers differently here. A follow-up for main's solver."
-mismatches = ["0:r1", "0:r2"]
-
-[[gap]]
 id = "cas-name-005"
 phase = 2
 phase_step = "4"
@@ -2990,13 +2983,6 @@ mismatches = ["0:script line 5"]
 failure = "invalid arguments to `Simplify`"
 
 [[gap]]
-id = "cas-solve-013"
-phase = 2
-phase_step = "4"
-reason = "Forced: phase-2 scope (CAS compatibility). The Giac build agrees. Same as main: main's solver answers this input and its answer is kept unchanged, so that no input main answers changes; GeoGebra answers differently here. A follow-up for main's solver."
-mismatches = ["0:result"]
-
-[[gap]]
 id = "cas-solve-040"
 phase = 2
 phase_step = "4"
@@ -3545,11 +3531,6 @@ reason = "Forced: phase-2 scope (CAS compatibility). The reference solves symbol
 mismatches = ["0:g", "0:h", "1:step"]
 
 # funcrest
-[[gap]]
-id = "funcrest-derivative-004"
-reason = "Forced: no JVM. The 260-point spline system is solved with the reference elimination. Its y inputs come from MyDouble.sin, which calls Math.sin; on the recording JVM (HotSpot x86_64, OpenJDK 17) that call runs the libm intrinsic stub, which differs by one ulp from StrictMath (fdlibm, the kernel's algorithm) for k = 18, 24, 26, 62, 89, 131, 202 and 233 in 1..260. The ill-conditioned 260-piece monomial system amplifies these ulps to a relative 1.5e-9 in y(0.875). Black-box check: substituting the intrinsic's Math.sin values for those inputs makes the case agree, and with -XX:-UseLibmIntrinsic the JVM's Math.sin equals StrictMath.sin. The stub is HotSpot assembly under GPLv2 with no EUPL or published description, so the kernel does not port it."
-mismatches = ["1:s"]
-
 [[gap]]
 id = "funcrest-splinelong-003"
 reason = "Forced: no JVM. Platform rounding of Math.pow in the spline matrix. The kernel computes the integer powers of the knots correctly rounded; the recording JVM (HotSpot x86_64, OpenJDK 17) runs Math.pow as its libm intrinsic stub, which is off by one ulp from that for 24 entries of this 120-point quartic system (for example (1/119)^3). The ill-conditioned system amplifies those ulps beyond 1e-9 in the curve and its derivative. Black-box check: substituting the intrinsic's Math.pow values for all 3963 powers the kernel's spline code asks for makes the case agree. The stub is HotSpot assembly under GPLv2 with no EUPL or published description, so the kernel does not port it. The later steps, including the stale point-count check, agree."

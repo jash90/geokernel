@@ -285,6 +285,7 @@ pub(super) fn is_command(node: &Node) -> bool {
         | Node::FunctionObject(_)
         | Node::Apply(..)
         | Node::Apply2(..)
+        | Node::ApplyN(..)
         | Node::Side(..)
         | Node::CellItem(_)
         | Node::CellWatch(_) => false,

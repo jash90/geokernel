@@ -443,7 +443,7 @@ impl Walker<'_> {
             | Node::Range(..)
             | Node::Seq(..)
             | Node::Local(..)
-            | Node::Apply2(..)
+            | Node::Apply2(..) | Node::ApplyN(..)
             | Node::Side(..)
             | Node::Relation { .. }
             | Node::Text

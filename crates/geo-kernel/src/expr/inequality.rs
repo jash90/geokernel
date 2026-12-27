@@ -211,6 +211,7 @@ fn inline_calls(c: &Construction, builder: &mut Builder, i: u32) -> Result<u32, 
     let body = match node {
         Node::Apply(f, x) => builder.inline_function(c, f, x)?,
         Node::Apply2(f, x, y) => builder.inline_plane_function(c, f, x, y)?,
+        Node::ApplyN(f, first, len) => builder.inline_full_call(c, f, first, len)?,
         _ => {
             let node =
                 builder.with_children(node, &|builder, i| builder.node(i), &mut |builder, i| {

@@ -145,11 +145,44 @@ pub(super) fn parse_parameter(c: &Construction, src: &str, name: &str) -> Result
 
 /// The body of a function of `name`: no other variable is free in it.
 pub(super) fn parse_variable(c: &Construction, src: &str, name: &str) -> Result<Parsed, String> {
-    parse_in(c, src, Mode::Variable(name))
+    bound_function(parse_in(c, src, Mode::Variable(name, false))?)
+}
+
+/// Only the named function builder runs the extra binding pass for
+/// function-valued sums. Other callers, e.g. parametric coordinates,
+/// cannot use a placeholder as an already bound variable.
+pub(super) fn named_body(c: &Construction, src: &str, name: &str) -> Result<Parsed, String> {
+    parse_in(
+        c,
+        src,
+        if name == "x" {
+            Mode::Function
+        } else {
+            Mode::Variable(name, false)
+        },
+    )
+}
+
+fn bound_function(parsed: Parsed) -> Result<Parsed, String> {
+    if parsed
+        .lits
+        .iter()
+        .any(|lit| matches!(lit, Lit::FoldParameter(_)))
+    {
+        Err("unbound variable in a list expression".into())
+    } else {
+        Ok(parsed)
+    }
+}
+
+/// An XML expression can contain an explicit variable left over from
+/// the previous heading of a function sum. The binding pass verifies it.
+pub(super) fn saved_variable(c: &Construction, src: &str, name: &str) -> Result<Parsed, String> {
+    parse_in(c, src, Mode::Variable(name, true))
 }
 
 pub(super) fn parse_function(c: &Construction, src: &str) -> Result<Parsed, String> {
-    parse_in(c, src, Mode::Function)
+    bound_function(parse_in(c, src, Mode::Function)?)
 }
 
 pub(super) fn parse_system(
@@ -191,7 +224,7 @@ enum Mode<'a> {
     Equation,
     EquationLeft,
     Parameter(&'a str),
-    Variable(&'a str),
+    Variable(&'a str, bool),
     System(&'a [&'a str]),
     ScopedEquation(&'a [&'a str]),
 }
@@ -231,6 +264,57 @@ fn parse_in_with_work(
             parse_once(c, src, mode, work, share_cell_work, false)
         }
         result => result,
+    }
+}
+
+/// A complete command argument and a member of a literal list stay
+/// function objects in XML. Extra parentheses do not change this.
+/// In contrast, scalar builtins like sin apply their argument to x.
+pub(super) fn whole_object_argument(tokens: &[Token], at: usize) -> bool {
+    let (mut begin, mut end) = (at, at + 1);
+    while begin > 0
+        && matches!(tokens[begin - 1].tok, Tok::LParen)
+        && tokens
+            .get(end)
+            .is_some_and(|t| matches!(t.tok, Tok::RParen))
+    {
+        if let Some(Tok::Name { text, call: true }) = begin
+            .checked_sub(2)
+            .and_then(|i| tokens.get(i))
+            .map(|t| &t.tok)
+        {
+            return unary_builtin(text).is_none();
+        }
+        begin -= 1;
+        end += 1;
+    }
+    begin > 0
+        && matches!(
+            tokens[begin - 1].tok,
+            Tok::Comma | Tok::LParen | Tok::LBrace
+        )
+        && tokens
+            .get(end)
+            .is_some_and(|t| matches!(t.tok, Tok::Comma | Tok::RParen | Tok::RBrace))
+}
+
+/// Parentheses and scalar builtins leave a bare function at the
+/// variable. A command argument, for example g in Derivative(g), is
+/// the function object itself.
+fn wrapped_operand(tokens: &[Token], at: usize) -> bool {
+    if at == 0
+        || !matches!(tokens[at - 1].tok, Tok::LParen)
+        || !matches!(tokens.get(at + 1).map(|t| &t.tok), Some(Tok::RParen))
+    {
+        return false;
+    }
+    match at
+        .checked_sub(2)
+        .and_then(|i| tokens.get(i))
+        .map(|t| &t.tok)
+    {
+        Some(Tok::Name { text, call: true }) => unary_builtin(text).is_some(),
+        _ => true,
     }
 }
 
@@ -283,7 +367,7 @@ fn parse_once(
         split_names: equation && !whole_name,
         inline_argument: mode == Mode::Argument || point_increment,
         only_parameter: match mode {
-            Mode::Variable(_) => true,
+            Mode::Variable(..) => true,
             Mode::System(names) => !names.contains(&"x"),
             _ => false,
         },
@@ -291,13 +375,14 @@ fn parse_once(
             Mode::System(names) => names.len() as u8,
             _ => 0,
         },
+        saved_variable: matches!(mode, Mode::Variable(_, true)),
         function_body: false,
         function_operands: function_operands && !point_increment,
         expanded_function: false,
         expanded_nvar: false,
         literal_y: false,
         coordinate_products: Vec::new(),
-        parameter: if let Mode::Parameter(name) | Mode::Variable(name) = mode {
+        parameter: if let Mode::Parameter(name) | Mode::Variable(name, _) = mode {
             Some(name)
         } else {
             None
@@ -322,8 +407,7 @@ fn parse_once(
     }
     // a lone function in the argument of a command that binds a variable
     // stays the function (`Curve(f, t, t, 0, 1)` is refused)
-    p.function_body =
-        p.toks.len() == 1 && matches!(mode, Mode::Function | Mode::Variable(_) | Mode::System(_));
+    p.function_body = matches!(mode, Mode::Function | Mode::Variable(..) | Mode::System(_));
     let root = p.expression();
     // `value, condition[, condition...]` is `Operation.IF_SHORT`: the value
     // where every condition holds, otherwise undefined
@@ -331,7 +415,7 @@ fn parse_once(
         Ok(value)
             if matches!(
                 mode,
-                Mode::Expression | Mode::Function | Mode::Variable(_) | Mode::Parameter(_)
+                Mode::Expression | Mode::Function | Mode::Variable(..) | Mode::Parameter(_)
             ) && matches!(
                 p.toks.get(p.pos),
                 Some(Token {
@@ -368,7 +452,7 @@ fn parse_once(
         || equation
         || matches!(
             mode,
-            Mode::Function | Mode::Parameter(_) | Mode::Variable(_) | Mode::System(_)
+            Mode::Function | Mode::Parameter(_) | Mode::Variable(..) | Mode::System(_)
         );
     let (tys, depth, cost, vars) =
         super::types::check_line_calls(c, &p.nodes, root, expand_line_calls)?;
@@ -434,6 +518,7 @@ pub(super) struct Parser<'a> {
     /// function of another variable, but in the arguments of a command
     /// that binds it.
     pub(super) only_parameter: bool,
+    saved_variable: bool,
     /// How many parameters the function of several variables being parsed
     /// has; its first locals are they.
     system_parameters: u8,
@@ -901,6 +986,14 @@ impl Parser<'_> {
         // Juxtaposition has no operator token for function_operand to
         // detect. Once a product is certain, read its function factor
         // at the variables just as for an explicit multiplication.
+        let left = match self.node(left) {
+            Node::FunctionObject(id)
+                if self.function_operands && self.c.kind(id) == Kind::Function =>
+            {
+                self.function_at_variable(id)
+            }
+            _ => left,
+        };
         let right = match self.node(right) {
             Node::FunctionObject(id) if self.function_operands => match self.c.kind(id) {
                 Kind::Function => self.function_at_variable(id),
@@ -1651,7 +1744,11 @@ impl Parser<'_> {
             .checked_sub(2)
             .and_then(|i| self.toks.get(i))
             .map(|t| &t.tok);
-        self.function_operands && (self.function_body || operator(next) || operator(previous))
+        self.function_operands
+            && (operator(next)
+                || operator(previous)
+                || self.function_body
+                    && (self.toks.len() == 1 || wrapped_operand(&self.toks, self.pos - 1)))
     }
 
     /// The node of the first `count` variables of the function being
@@ -1678,7 +1775,9 @@ impl Parser<'_> {
     fn function_at_variable(&mut self, id: Id) -> u32 {
         self.expanded_function = true;
         let x = self.variable_nodes(1)[0];
-        self.push(Node::Apply(id, x))
+        let result = self.push(Node::Apply(id, x));
+        self.lits[result as usize] = Lit::FunctionOperand;
+        result
     }
 
     /// The function `id` of two variables read at the variables.
@@ -1724,8 +1823,12 @@ impl Parser<'_> {
             return Ok(variable);
         }
         // the variable of a `Sequence` hides an object of the same name
-        if let Some(depth) = self.locals.iter().rposition(|(name, _)| name == text) {
-            return self.local_name(text, call, depth);
+        // A formal has already been resolved to a FunctionVariable
+        // before a command such as Sum or Sequence binds a local name.
+        if self.parameter != Some(text) || !self.only_parameter {
+            if let Some(depth) = self.locals.iter().rposition(|(name, _)| name == text) {
+                return self.local_name(text, call, depth);
+            }
         }
         if self.parameter == Some(text) {
             self.uses_var = true;
@@ -1741,6 +1844,21 @@ impl Parser<'_> {
             return Ok(self.push(Node::Bin(Bin::Mul, variable, arg)));
         }
         let free = |s: &str| self.c.id(s).is_none();
+        // A sum can introduce a variable of its own. Confirm that it
+        // belongs to a function fold once the surrounding call is typed.
+        if self.function_body
+            && self.system_parameters == 0
+            && !call
+            && (!self.locals.is_empty() || self.saved_variable)
+            && matches!(text, "x" | "t")
+            && free(text)
+            && (text != "x" || self.only_parameter)
+        {
+            self.uses_var = true;
+            let index = self.push(Node::Var);
+            self.lits[index as usize] = Lit::FoldParameter(if text == "x" { "x" } else { "t" });
+            return Ok(index);
+        }
         // `Parser.numVecVariable`: `i` is the imaginary unit when no object
         // and no variable of an enclosing `Sequence` has the label (those
         // were found above); an object labelled `i` stays an object
@@ -1893,6 +2011,8 @@ impl Parser<'_> {
 
     fn local_name(&mut self, text: &str, call: bool, depth: usize) -> Result<u32, String> {
         let local = self.push(Node::Local(depth as u32, self.locals[depth].1));
+        // Text(f, false) keeps the binder inside a numeric fold in f.
+        self.lits[local as usize] = Lit::Variables(text.into());
         if !call {
             return Ok(local);
         }
@@ -1967,7 +2087,19 @@ impl Parser<'_> {
                 }
                 return Ok(self.push(Node::FunctionObject(id)));
             }
-            return match self.arguments()?[..] {
+            let args = self.arguments()?;
+            let arity = super::system_arity(self.c, id);
+            if arity > 2 {
+                if args.len() != arity || arity > 17 {
+                    return Err(format!("the function `{text}` takes {arity} arguments"));
+                }
+                let first = self.nodes.len() as u32;
+                for root in args {
+                    self.push(Node::Item(root));
+                }
+                return Ok(self.push(Node::ApplyN(id, first, arity as u32)));
+            }
+            return match args[..] {
                 [a, b] => Ok(self.push(Node::Apply2(id, a, b))),
                 // `f(A)`: the function at the coordinates of a point
                 // (`FunctionNVar.evaluate` of a `VectorValue`)

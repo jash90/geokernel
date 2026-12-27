@@ -21,6 +21,11 @@ pub(crate) const MAX_DEGREE: u32 = 32;
 #[derive(Debug)]
 pub(crate) struct Record {
     source: Source,
+    // Equation.preferredDegree is set by the XML expression type.
+    pub(crate) preferred_kind: Option<Kind>,
+    /// setExpanded retains the evaluated residual when an exponent
+    /// becomes integral again. The next XML load builds a fresh curve.
+    pub(crate) expanded_residual: bool,
     pub(crate) kind: Kind,
     pub(crate) coefficients: Coefficients,
     pub(crate) conic: Option<ConicData>,
@@ -82,9 +87,18 @@ impl Source {
 }
 
 impl Record {
+    pub(crate) fn accepts_equation_type(&self) -> bool {
+        matches!(
+            self.source,
+            Source::Equation(_) | Source::DynamicResidual(_)
+        )
+    }
+
     fn new(source: Source) -> Self {
         Self {
             source,
+            preferred_kind: None,
+            expanded_residual: false,
             kind: Kind::ImplicitCurve,
             coefficients: Vec::new(),
             conic: None,
@@ -687,21 +701,28 @@ pub(crate) fn update(c: &mut Construction, index: u32) -> Value {
                         .iter()
                         .all(|e| residual::supports_side(e.depth, &e.nodes)) =>
                 {
-                    if record.kind != Kind::ImplicitCurve && c.children(owner).next().is_some() {
-                        return Value::Undefined;
+                    if record.kind != Kind::ImplicitCurve {
+                        if c.children(owner).next().is_some() {
+                            return Value::Undefined;
+                        }
+                        if c.exists(owner) {
+                            c.set_equation_form(owner, crate::kernel::EquationForm::Implicit)
+                                .ok();
+                        }
                     }
                     let record = &mut c.implicit_curves[index as usize].1;
+                    record.expanded_residual = record.kind == Kind::ImplicitCurve;
                     record.source = Source::DynamicResidual(sides);
                     return record.update_residual();
                 }
                 Err(_) => return Value::Undefined,
             };
             let [left, right] = sides;
-            let kind = match degree {
+            let kind = record.preferred_kind.unwrap_or(match degree {
                 1 => Kind::Line,
                 2 => Kind::Conic,
                 _ => Kind::ImplicitCurve,
-            };
+            });
             let factored = (kind == Kind::ImplicitCurve)
                 .then(|| {
                     factored(
