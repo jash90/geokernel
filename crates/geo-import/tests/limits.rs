@@ -585,8 +585,15 @@ fn point_list_increments_charge_list_evaluation_to_the_style_budget() {
             .unwrap()
             .is_nan());
     }
+    // Mismatched frequency counts produce a live undefined
+    // value. Both list references survive XML export.
+    let (saved, inputs) = expressions.point_increment(&c, "Sum[L, B]").unwrap();
+    assert_eq!(saved, "Sum[L, B]");
+    assert_eq!(inputs, [c.id("L").unwrap(), c.id("B").unwrap()]);
+    assert!(geo_kernel::expr::point_increment_value(&c, &saved)
+        .unwrap()
+        .is_nan());
     for unsupported in [
-        "Sum[L, B]",
         "Sum[{\"a\", 1}]",
         "Product[{\"a\", 1}]",
         "Sum[Sequence(k, k, 1, 1000000)]",
@@ -628,7 +635,17 @@ fn point_list_increment_sum_with_shadow_requires_explicit_command_brackets() {
             Some(expected)
         );
     }
-    for unsupported in ["Sum(L)", "Sum [L]", "Sum[Sum]", "Sum[L, B]"] {
+    assert_eq!(
+        expressions.point_increment(&c, "Sum(L)").unwrap(),
+        ("NaN".to_owned(), Vec::new())
+    );
+    let (saved, inputs) = expressions.point_increment(&c, "Sum[L, B]").unwrap();
+    assert_eq!(saved, "Sum[L, B]");
+    assert_eq!(inputs, [c.id("L").unwrap(), c.id("B").unwrap()]);
+    assert!(geo_kernel::expr::point_increment_value(&c, &saved)
+        .unwrap()
+        .is_nan());
+    for unsupported in ["Sum [L]", "Sum[Sum]"] {
         assert!(
             expressions.point_increment(&c, unsupported).is_err(),
             "{unsupported}"
@@ -663,7 +680,14 @@ fn shadowed_point_list_length_arithmetic_spends_the_style_budget() {
     assert!(exact.point_increment(&c, length).is_err());
 
     let mut expressions = StyleExpressions::default();
-    assert!(expressions.point_increment(&c, "Length(L) + 1").is_err());
+    for src in ["Length(L) + 1", "Length(L)"] {
+        assert_eq!(
+            expressions.point_increment(&c, src).unwrap(),
+            ("NaN".to_owned(), Vec::new()),
+            "{src}"
+        );
+    }
+    assert!(expressions.point_increment(&c, "Length [L] + 1").is_err());
     assert!(expressions.number(&c, "Length[L] + 1").is_err());
     assert!(c.arithmetic_value("Length(L) + 1").is_none());
 }
@@ -1389,6 +1413,164 @@ fn mixed_list_steps_choose_a_new_result_type_only_on_file_read() {
         assert!(
             expressions.point_increment(&c, invalid).is_err(),
             "{invalid}"
+        );
+    }
+}
+
+#[test]
+fn explicit_command_brackets_only_invoke_named_functions_inside_zip() {
+    let c = geo_kernel::script::load("n = 2\nL = {2,n,8}\nf(x) = x^2+n\nA = (0,0)").unwrap();
+    let mut expressions = geo_import::convert::StyleExpressions::default();
+    // Desktop omits the entire tag, including for a nested invalid
+    // command. Sequence and Zip do not bind the same way.
+    for src in [
+        "f[n]",
+        "L[n]",
+        "Length[f[L]]",
+        "Sum[f[L]]",
+        "If[IsDefined[f[x]],1,2]",
+        "Length[Sequence[f[k], k, 1, 3]]",
+        "Sum(Sequence(f[k], k, 1, n))",
+        "Length(Sequence(f[k], k, 1, n))",
+        "Length[w*L]",
+        "Length[q*L]",
+        "If[IsDefined[w],n,1]",
+    ] {
+        assert!(expressions.point_increment(&c, src).is_err(), "{src}");
+    }
+    for (src, want) in [
+        ("f(n)", 6.0),
+        ("L(n)", 2.0),
+        ("Element[L,n]", 2.0),
+        ("Length[Zip[f[k], k, L]]", 3.0),
+        ("Sum[Zip[f[k], k, L]]", 78.0),
+        ("Length[Zip[f(k), k, L]]", 3.0),
+        ("Length(Sequence(f(k), k, 1, n))", 2.0),
+        ("Length[f(L)]", 3.0),
+    ] {
+        let (saved, _) = expressions
+            .point_increment(&c, src)
+            .unwrap_or_else(|e| panic!("{src}: {e}"));
+        assert_eq!(
+            geo_kernel::expr::point_increment_value(&c, &saved),
+            Some(want),
+            "{src}"
+        );
+    }
+}
+
+#[test]
+fn the_fold_of_a_list_in_a_point_step_keeps_its_class_until_the_next_read() {
+    use geo_import::convert::StyleExpressions;
+    use geo_kernel::expr::{validate_live_point_increment, PointIncrement};
+    // The pinned Desktop reader saw L = {2,n,8} first at n = 2.
+    // The second read was at n = 1, when the other branch won.
+    const NA: f64 = f64::NAN;
+    for (src, want, freeze) in [
+        ("Sum(If(n>1,L,x*L))", [12., NA, NA, NA], true),
+        ("Sum(If(n>1,L,x^0*L))", [12., NA, NA, NA], true),
+        ("Sum(If(n>1,L,x^0+L))", [12., NA, NA, NA], true),
+        ("Sum(If(n>1,L,f*L))", [12., NA, NA, NA], true),
+        ("Sum(If(n>1,L,x*L))^0", [1., NA, NA, NA], true),
+        ("IsDefined(Sum(If(n>1,L,x*L)))", [1., 0., 1., 1.], false),
+        ("IsDefined(Sum(If(n>1,x*L,L)))", [1., 1., 1., 0.], false),
+        ("Mean(If(n>1,L,x*L))", [4., NA, NA, 13. / 3.], false),
+        ("Length(If(n>1,L,x*L))", [3.; 4], false),
+        ("If(n>1,3,Mean(x*L))", [3., NA, NA, 3.], false),
+        ("Mean(x^0*L)", [NA; 4], false),
+    ] {
+        let mut c =
+            geo_kernel::script::load("n = 2\nL = {2,n,8}\nf(x) = x^2+n\nA = (0,0)").unwrap();
+        let a = c.id("A").unwrap();
+        let n = c.id("n").unwrap();
+        let mut reader = StyleExpressions::default();
+        let (mut saved, inputs) = reader
+            .point_increment(&c, src)
+            .unwrap_or_else(|e| panic!("{src} {e}"));
+        assert_eq!(saved, src);
+        assert!(inputs.contains(&c.id("L").unwrap()));
+        for (i, want) in want.into_iter().enumerate() {
+            if i == 1 || i == 3 {
+                c.set_number(n, if i == 1 { 1. } else { 3. }).unwrap();
+            }
+            if i == 2 {
+                assert!(
+                    matches!(validate_live_point_increment(&c,src,2048),Ok(Some(PointIncrement::ListExpression(ref ids))) if *ids==inputs),
+                    "{src}"
+                );
+                let after = reader.point_increment(&c, src).unwrap();
+                assert_eq!(
+                    after,
+                    if freeze {
+                        ("NaN".to_owned(), Vec::new())
+                    } else {
+                        (src.to_owned(), inputs.clone())
+                    },
+                    "{src}"
+                );
+                saved = after.0;
+            }
+            if i == 0 || i == 2 {
+                let mut style = c.appearance(a).clone();
+                style
+                    .file_tags
+                    .insert("incrementY".into(), vec![("val".into(), saved.clone())]);
+                c.set_appearance(a, style).unwrap();
+                c.reload_anonymous_placements();
+            }
+            let got = c.vertical_increment(a, &saved);
+            assert!(
+                got.is_some_and(|x| (x - want).abs() <= 1e-9 || (x.is_nan() && want.is_nan())),
+                "{src} at {i}: expected {want} got {got:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn weighted_steps_keep_incompatible_operands_and_charge_their_reads() {
+    let c = geo_kernel::script::load("L = Sequence(1,256)\nB = {true,false}").unwrap();
+    let mut reader = geo_import::convert::StyleExpressions::default();
+    for op in [
+        "Mean",
+        "SD",
+        "SampleSD",
+        "Variance",
+        "SampleVariance",
+        "MAD",
+        "Median",
+        "Min",
+        "Max",
+        "SigmaXX",
+        "Product",
+        "Q1",
+        "Q3",
+    ] {
+        let src = format!("{op}[L,B]");
+        let (saved, inputs) = reader.point_increment(&c, &src).unwrap();
+        assert_eq!(inputs, [c.id("L").unwrap(), c.id("B").unwrap()]);
+        assert_eq!(saved, src);
+        let got = geo_kernel::expr::point_increment_value(&c, &src).unwrap();
+        if matches!(op, "Q1" | "Q3") {
+            assert_eq!(got, 0.0, "{src}");
+        } else {
+            assert!(got.is_nan(), "{src} {got}");
+        }
+    }
+    for src in [
+        r#"Sum[L, {"a","b"}]"#,
+        r#"Product[L,{"a","b"}]"#,
+        r#"Sum[L, {1, "b"}]"#,
+        "Sum[L, {(1,2), (3,4)}]",
+    ] {
+        let (saved, inputs) = reader.point_increment(&c, src).unwrap();
+        assert_eq!(saved, src);
+        assert_eq!(inputs, [c.id("L").unwrap()]);
+        assert!(
+            geo_kernel::expr::point_increment_value(&c, src)
+                .unwrap()
+                .is_nan(),
+            "{src}"
         );
     }
 }

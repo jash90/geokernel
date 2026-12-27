@@ -377,9 +377,26 @@ fn parse_once(
                 ..
             }]
         );
+    // A coordinate applied to a scalar is multiplication only if
+    // the same letter occurs as a formal of this expression, possibly
+    // after the call. A different free coordinate does not qualify.
+    let mut step_formals = [false; 3];
+    if point_increment {
+        for token in &toks {
+            if let Tok::Name { text, call: false } = &token.tok {
+                match text.as_str() {
+                    "x" => step_formals[0] = true,
+                    "y" if c.id("y").is_none() => step_formals[1] = true,
+                    "z" if c.id("z").is_none() => step_formals[2] = true,
+                    _ => {}
+                }
+            }
+        }
+    }
     let mut p = Parser {
         c,
         src,
+        step_formals,
         toks,
         pos: 0,
         nodes: Vec::new(),
@@ -502,7 +519,7 @@ fn parse_once(
     if cost[r] > MAX_COST {
         return Err("the expression is too large to evaluate".into());
     }
-    Ok(Parsed {
+    let mut result = Parsed {
         root,
         depth: depth[r],
         cost: cost[r],
@@ -514,7 +531,16 @@ fn parse_once(
         inputs: p.inputs,
         uses_var: p.uses_var,
         uses_y: p.uses_y,
-    })
+    };
+    if point_increment {
+        super::point_increment::bind_formals(
+            c,
+            &mut result,
+            p.step_paths.element_classes,
+            &p.coordinate_products,
+        )?;
+    }
+    Ok(result)
 }
 
 pub(super) struct Parser<'a> {
@@ -548,6 +574,7 @@ pub(super) struct Parser<'a> {
     /// by a command is accepted there.
     line_operand: u32,
     point_increment: bool,
+    step_formals: [bool; 3],
     step_paths: super::point_anchor::Paths<'a>,
     inline_argument: bool,
     parameter: Option<&'a str>,
@@ -1641,15 +1668,15 @@ impl Parser<'_> {
             ..
         }, Token {
             tok: Tok::RParen, ..
-        }, rest @ ..] = &self.toks[self.pos..]
+        }, ..] = &self.toks[self.pos..]
         else {
             return None;
         };
         // Explicit saved calls take precedence over objects with the same
-        // name. Keep the existing standalone Length(L) for an exact label.
+        // name. Parentheses after that object mean a product.
         let bracketed = self.src.as_bytes()[*start] == b'[';
         let id = match op {
-            ListOp::Length if bracketed || (self.pos == 1 && rest.is_empty()) => self.c.id(text)?,
+            ListOp::Length if bracketed => self.c.id(text)?,
             ListOp::Sum if bracketed => self.lookup(text)?,
             _ => return None,
         };
@@ -1950,6 +1977,11 @@ impl Parser<'_> {
         if text == "rad" && free("rad") {
             return Ok(self.angle_literal(1.0, "rad".into()));
         }
+        if self.point_increment && text == "t" && call && free(text) {
+            let time = self.push_var();
+            let argument = self.element()?;
+            return Ok(self.push(Node::Bin(Bin::Mul, time, argument)));
+        }
         let coordinate = match text {
             "x" | "xcoord" => Some(Un::X),
             "y" | "ycoord" => Some(Un::Y),
@@ -1984,14 +2016,15 @@ impl Parser<'_> {
             if let Some(id) = self.lookup(text) {
                 if self.point_increment
                     && call
-                    && self.locals.is_empty()
+                    && !matches!(self.locals.last(), Some((_, Elem::List)))
                     && self
                         .toks
                         .get(self.pos)
                         .is_some_and(|tok| self.src.as_bytes()[tok.start] == b'[')
                 {
-                    // A top-level square call must name a command. An
-                    // iterator can resolve an application to its local.
+                    // A square call must name a command. Zip delays
+                    // typing its list locals and resolves applications
+                    // in the body. A numeric Sequence local does not.
                     return Err(format!("unknown command `{text}`"));
                 }
                 return self.object_name(text, call, id);
@@ -2094,13 +2127,23 @@ impl Parser<'_> {
                 // y = x² + x and `x(y) = 1` the hyperbola xy = 1
                 // `FunctionNVar.fixStructure` does the same for `x(x+1)`
                 // in a function of `x`
-                let multiplies = op != Un::Z
-                    && !self.is_coordinate_operand(a)
-                    && (self.equation && (op == Un::X || self.c.id("y").is_none())
-                        || op == Un::X && self.uses_var && !self.only_parameter);
+                let multiplies = if self.point_increment {
+                    let formal = match text {
+                        "x" => self.step_formals[0],
+                        "y" => self.step_formals[1],
+                        "z" => self.step_formals[2],
+                        _ => false,
+                    };
+                    formal && !self.is_coordinate_operand(a)
+                } else {
+                    op != Un::Z
+                        && !self.is_coordinate_operand(a)
+                        && (self.equation && (op == Un::X || self.c.id("y").is_none())
+                            || op == Un::X && self.uses_var && !self.only_parameter)
+                };
                 if multiplies {
                     let var = match op {
-                        Un::Y => {
+                        Un::Y if !self.point_increment => {
                             self.uses_y = true;
                             self.push(Node::VarY)
                         }

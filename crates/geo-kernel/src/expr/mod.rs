@@ -5027,7 +5027,7 @@ pub enum PointIncrement {
     Scalar,
     ListLength(Id),
     ListExpression(Vec<Id>),
-    /// A valid list command with a nonnumeric result at XML read time.
+    /// A valid expression with a nonnumeric result at XML read time.
     ConstantNaN,
 }
 
@@ -5077,8 +5077,7 @@ fn validated_step(
         return Ok(None);
     };
     let non_numeric = point_increment::non_numeric_result(&parsed);
-    if parsed.uses_var
-        || parsed.uses_y
+    if parsed.uses_y
         || (!non_numeric && !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool))
     {
         return Ok(None);
@@ -5097,12 +5096,15 @@ fn validated_step(
         _ if remaining == 0 => return Ok(None),
         PointIncrement::Scalar => {
             let entry = Entry::new(c, parsed, false);
-            let step = if initial && non_numeric {
-                PointIncrement::ConstantNaN
-            } else {
-                increment
-            };
-            return Ok(evaluate_presentation(c, &entry, remaining).map(|_| step));
+            if initial && non_numeric {
+                let lists = eval::Lists::new(Vec::new());
+                eval::root(c, &entry, Some(&lists));
+                if lists.over() {
+                    return Err("the point increment exceeds the style evaluation budget");
+                }
+                return Ok(Some(PointIncrement::ConstantNaN));
+            }
+            return Ok(evaluate_presentation(c, &entry, remaining).map(|_| increment));
         }
         PointIncrement::ListExpression(_) => {}
         PointIncrement::ConstantNaN => return Ok(Some(increment)),
@@ -5142,7 +5144,7 @@ fn current_step(c: &Construction, text: &str) -> Option<f64> {
 }
 
 fn parsed_step_value(c: &Construction, parsed: parse::Parsed) -> Option<f64> {
-    if parsed.uses_var || parsed.uses_y {
+    if parsed.uses_y {
         return None;
     }
     if point_increment::non_numeric_result(&parsed) {
@@ -5150,7 +5152,8 @@ fn parsed_step_value(c: &Construction, parsed: parse::Parsed) -> Option<f64> {
         // element and can recover after the next index change.
         point_list_increment(c, &parsed)?;
         let lists = eval::Lists::new(Vec::new());
-        let conditional = matches!(parsed.nodes[parsed.root as usize], Node::If(..));
+        let conditional =
+            !parsed.uses_var && matches!(parsed.nodes[parsed.root as usize], Node::If(..));
         let value = eval::root(c, &Entry::new(c, parsed, false), Some(&lists)).0;
         return (!lists.over()).then_some(match value {
             Raw::Num(n) if conditional => n,

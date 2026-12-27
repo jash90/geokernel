@@ -32,6 +32,9 @@ impl parse::Parser<'_> {
                     | ListOp::ObjectIndex(Some(Kind::Function)),
                     ..,
                 ) => true,
+                Node::ListOp(ListOp::Sum | ListOp::Product, list, _) => {
+                    self.list_element_type(list) == Some(Elem::Function)
+                }
                 Node::If(_, _, yes, _) => matches!(
                     self.node(yes),
                     Node::FunctionObject(_) | Node::Call(CallOp::FunctionShape, ..)
@@ -108,6 +111,23 @@ impl<const M: bool> super::eval::Ctx<'_, M> {
     }
 
     pub(in crate::expr) fn function_shape_defined(&self, i: u32) -> Option<bool> {
+        if let Node::ListOp(ListOp::Sum | ListOp::Product, list, limit) = self.node(i) {
+            if self.e.tys[list as usize] == Ty::List(Elem::Function) {
+                return Some(
+                    self.function_fold_terms(list, limit)
+                        .is_some_and(|terms| terms.iter().all(|term| term.value.is_defined())),
+                );
+            }
+            if self.e.tys[i as usize] == Ty::Function {
+                let len = self.shape_length(list)?;
+                let used = if limit == NONE {
+                    len
+                } else {
+                    self.full_number(limit) as u32
+                };
+                return Some(used > 0 && used <= len && !self.stop(u64::from(used)));
+            }
+        }
         if let Some((f, _)) = self.function_shape(i) {
             if self.stop(1) {
                 return None;
@@ -174,6 +194,122 @@ pub(super) fn accepts_statistic(op: ListOp, elem: Elem, count: u32) -> bool {
         )
 }
 
+/// An XML step has no value for a formal x. A function-valued
+/// expression becomes a literal NaN, but Length and the statistics
+/// consuming a list of functions can still return live numbers.
+/// Sum and Product instead choose their fold from the initial rows.
+pub(super) fn bind_formals(
+    c: &Construction,
+    parsed: &mut parse::Parsed,
+    saved: &[(u32, Kind)],
+    products: &[u32],
+) -> Result<(), String> {
+    use super::eval::{Ctx, Env, Lists};
+    if !parsed.uses_var
+        && !parsed.nodes.iter().any(|node| {
+            matches!(
+                node,
+                Node::Var | Node::ListOp(ListOp::Sum | ListOp::Product, ..)
+            )
+        })
+    {
+        return Ok(());
+    }
+    let mut formal = vec![false; parsed.nodes.len()];
+    // A coordinate interpreted as multiplication cannot supply
+    // its own formal. The variable must occur in another operand
+    // and survive any command that consumes a function.
+    let mut inserted = vec![false; parsed.nodes.len()];
+    for &product in products {
+        if let Node::Bin(Bin::Mul, left, _) = parsed.nodes[product as usize] {
+            inserted[left as usize] = true;
+        }
+    }
+    let mut entry = None;
+    let lists = Lists::new(Vec::new());
+    for i in 0..parsed.nodes.len() {
+        let node = parsed.nodes[i];
+        let depends = |arg: u32| arg != NONE && formal[arg as usize];
+        let function = match node {
+            Node::Var => !inserted[i],
+            Node::Call(CallOp::FunctionShape, ..) => true,
+            Node::Iteration { initial, count, .. } => depends(initial) || depends(count),
+            Node::Range(a, b, d) | Node::Seq(_, a, b, d, _)
+                if depends(a) || depends(b) || depends(d) =>
+            {
+                return Err("the bounds of Sequence must be numbers".into());
+            }
+            Node::ListOp(_, _, index)
+                if depends(index) && !matches!(parsed.tys[index as usize], Ty::List(_)) =>
+            {
+                return Err("the index must be a number".into());
+            }
+            Node::ListOp(ListOp::Length, ..) => false,
+            Node::ListOp(ListOp::Sum | ListOp::Product, list, _) => {
+                depends(list) || parsed.tys[list as usize] == Ty::List(Elem::Function)
+            }
+            Node::ListOp(
+                ListOp::Mean
+                | ListOp::Median
+                | ListOp::Min
+                | ListOp::Max
+                | ListOp::Sd
+                | ListOp::SampleSd
+                | ListOp::Variance
+                | ListOp::SampleVariance
+                | ListOp::SigmaXX { .. }
+                | ListOp::Q1
+                | ListOp::Q3
+                | ListOp::Mad,
+                ..,
+            ) => false,
+            Node::If(_, _, yes, no)
+                if matches!(parsed.tys[i], Ty::List(_)) && depends(yes) != depends(no) =>
+            {
+                // A list-valued If copies only the chosen rows. Its
+                // condition must share the enclosing evaluation budget.
+                let e = entry.get_or_insert_with(|| super::Entry::new(c, parsed.clone(), false));
+                let ctx = Ctx::<true> {
+                    lists: Some(&lists),
+                    meter: Some(&lists),
+                    ..Ctx::new(c, e, &Env::None)
+                };
+                let chosen = ctx.if_alternative(i as u32);
+                if lists.over() {
+                    return Err("the point increment exceeds the style evaluation budget".into());
+                }
+                chosen.is_some_and(depends)
+            }
+            Node::Defined(arg, _) => {
+                let bound = saved
+                    .binary_search_by_key(&(i as u32), |&(j, _)| j)
+                    .map_or_else(|_| depends(arg), |k| saved[k].1 == Kind::Function);
+                let a = arg as usize;
+                match parsed.nodes[a] {
+                    Node::Call(CallOp::FunctionShape, ..) => {}
+                    Node::ListOp(ListOp::Sum | ListOp::Product, list, _)
+                        if bound && parsed.tys[list as usize] != Ty::List(Elem::Function) =>
+                    {
+                        // This anonymous fold has no named Function
+                        // slots. Defined checks how many rows it uses.
+                        parsed.tys[a] = Ty::Function;
+                        parsed.nodes[i] = Node::Defined(arg, false);
+                    }
+                    _ => parsed.nodes[i] = Node::Defined(arg, bound),
+                }
+                false
+            }
+            _ => super::children(&node).any(depends),
+        };
+        formal[i] = function;
+    }
+    if !formal[parsed.root as usize] && products.iter().any(|&i| !formal[i as usize]) {
+        return Err("a coordinate needs a point, vector or line".into());
+    }
+    parsed.uses_var = formal[parsed.root as usize];
+    Ok(())
+}
+
 pub(super) fn reads_step_list(c: &Construction, parsed: &parse::Parsed) -> bool {
     super::reads_list(&parsed.nodes, &parsed.tys)
         || parsed.inputs.iter().any(|&id| c.kind(id) == Kind::List)
@@ -184,6 +320,17 @@ pub(super) fn reads_step_list(c: &Construction, parsed: &parse::Parsed) -> bool 
 /// the enclosing operations, even for an unselected If branch.
 pub(super) fn element_classes(parsed: &parse::Parsed) -> impl Iterator<Item = (u32, Kind)> + '_ {
     parsed.nodes.iter().enumerate().filter_map(|(i, node)| {
+        if let Node::Defined(arg, function) = *node {
+            let function = function || parsed.tys[arg as usize] == Ty::Function;
+            return Some((
+                i as u32,
+                if function {
+                    Kind::Function
+                } else {
+                    Kind::Number
+                },
+            ));
+        }
         let Node::ListOp(ListOp::Element(kind) | ListOp::ObjectIndex(kind), ..) = *node else {
             return None;
         };
@@ -204,6 +351,14 @@ pub(super) fn element_classes(parsed: &parse::Parsed) -> impl Iterator<Item = (u
 /// the constant NaN when the XML reader asks for a numeric increment.
 pub(super) fn non_numeric_result(parsed: &parse::Parsed) -> bool {
     let i = parsed.root as usize;
+    if parsed.uses_var
+        || matches!(
+            parsed.tys[i],
+            Ty::List(_) | Ty::Function | Ty::Text | Ty::Vec
+        )
+    {
+        return true;
+    }
     match parsed.nodes[i] {
         Node::Call(CallOp::FunctionShape, ..) => parsed.tys[i] == Ty::Function,
         Node::TextCmd(super::commands::text::TextOp::Sum, _, 1) => true,
@@ -337,24 +492,6 @@ pub(super) fn point_list_increment(
             Ty::List(Elem::Num | Elem::Bool | Elem::Empty | Elem::Any)
         )
     };
-    let length_hint = |arg: u32| match parsed.nodes[arg as usize] {
-        Node::Obj(id) => c.elements(id).map(|items| items.len()),
-        Node::List(_, len) => Some(len as usize),
-        _ => None,
-    };
-    let frequencies = |data: u32, weights: u32| {
-        if !numeric_list(weights) {
-            return false;
-        }
-        // Boolean weights are 0 or 1. A list with one more item
-        // than the weights supplies the class boundaries.
-        if parsed.tys[weights as usize] == Ty::List(Elem::Bool) {
-            if let (Some(items), Some(count)) = (length_hint(data), length_hint(weights)) {
-                return items == count || items == count + 1;
-            }
-        }
-        true
-    };
     let list = |arg: u32| matches!(parsed.tys[arg as usize], Ty::List(_));
     let scalar_or_list = |arg| numeric(arg) || list(arg);
     let branch = |arg: u32| {
@@ -466,7 +603,7 @@ pub(super) fn point_list_increment(
                 | ListOp::SampleSd
                 | ListOp::Variance
                 | ListOp::SampleVariance
-                    if count == NONE || frequencies(arg, count) => {}
+                    if count == NONE || list(count) => {}
                 _ => return None,
             },
             Node::If(_, condition, yes, no)

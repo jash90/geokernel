@@ -4548,10 +4548,13 @@ fn normalized_expression_line(
                 if !name.starts_with(|ch: char| ch.is_ascii_alphabetic()) {
                     return Err("a square bracket must follow a command or function name".into());
                 }
-                // The saved point increment parser needs the explicit command brackets.
-                let keep = preserve_point_increment_brackets
-                    && matches!(name, "Length" | "Sum")
-                    && end == out.len();
+                // Keep the spelling until the step parser can distinguish
+                // a command from a named function or a list index. This
+                // matters for nested calls and the body of Zip as well.
+                if preserve_point_increment_brackets && end != out.len() {
+                    return Err("a command name must touch its square bracket".into());
+                }
+                let keep = preserve_point_increment_brackets;
                 out.truncate(end);
                 closers.push((']', if keep { ']' } else { ')' }));
                 if keep {

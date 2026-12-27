@@ -40,8 +40,7 @@ fn list_steps_check_all_branches_and_limit_work() {
     for source in [
         "If[true, Length[L], SetValue(n, 7)]",
         "If[L == L, Length[L], n]",
-        "Sum[L, {false, true}]",
-        "Product[L, {false, true}]",
+        "If[true, Length[L], Delete(L)]",
     ] {
         assert!(
             validate_point_increment(&c, source, 2048)
@@ -50,6 +49,16 @@ fn list_steps_check_all_branches_and_limit_work() {
             "{source}"
         );
         assert_eq!(point_increment_value(&c, source), None);
+    }
+    for source in ["Sum[L, {false, true}]", "Product[L, {false, true}]"] {
+        assert!(
+            matches!(validate_point_increment(&c, source, 2048), Ok(Some(PointIncrement::ListExpression(ref ids))) if *ids == [c.id("L").unwrap()]),
+            "{source}"
+        );
+        assert!(
+            point_increment_value(&c, source).unwrap().is_nan(),
+            "{source}"
+        );
     }
     assert!(validate_point_increment(&c, "Mean[L]", 128).is_err());
     assert_eq!(
@@ -490,10 +499,11 @@ fn mapping_charges_the_body_for_each_element() {
 #[test]
 fn free_variable_is_not_a_mapped_step() {
     let c = load("L = Sequence(1, 3)\nf(x) = x^2").unwrap();
-    assert!(!matches!(
+    assert!(matches!(
         validate_point_increment(&c, "Sum[f(L)] + x", 2048),
-        Ok(Some(_))
+        Ok(Some(PointIncrement::ConstantNaN))
     ));
+    assert_eq!(point_increment_value(&c, "Sum[f(L)]"), Some(14.0));
 }
 
 #[test]
@@ -723,6 +733,8 @@ fn explicit_command_brackets_do_not_invoke_named_functions_or_lists() {
     ] {
         assert!(point_increment_value(&c, text).is_none(), "{text}");
     }
+    // A free formal is distinct from an unknown command. The reader
+    // writes a literal NaN in all four cases, never a live step.
     for text in [
         "Length[x*L]+x",
         "x+Length[x*L]",
@@ -730,7 +742,10 @@ fn explicit_command_brackets_do_not_invoke_named_functions_or_lists() {
         "Sum[f(x)*L]",
     ] {
         assert!(
-            !matches!(validate_point_increment(&c, text, 2048), Ok(Some(_))),
+            matches!(
+                validate_point_increment(&c, text, 2048),
+                Ok(Some(PointIncrement::ConstantNaN))
+            ),
             "{text}"
         );
     }
@@ -1530,4 +1545,175 @@ fn the_copy_of_a_list_element_in_an_if_keeps_its_type_until_an_xml_read() {
     c.reload_anonymous_placements();
     c.set_number(n, 1.).unwrap();
     assert!(c.vertical_increment(a, source).unwrap().is_nan());
+}
+
+#[test]
+fn a_formal_parameter_is_a_function_unless_its_command_consumes_it() {
+    let c = load("n = 2\nL = {2,n,8}\nf(x) = x^2+n\nA = (0,0)").unwrap();
+    for src in [
+        "x",
+        "y",
+        "z",
+        "t",
+        "x+y",
+        "x+z",
+        "x*t",
+        "x + n",
+        "x - x + n",
+        "x^2+sin(x)",
+        "x(x)",
+        "x(n+x)",
+        "x(x+y)",
+        "x(t*x)",
+        "y(y)",
+        "z(z)",
+        "t(t)",
+        "x(x^2)",
+        "x(1)+x",
+        "x+x(n)",
+        "x(f(x))",
+        "y(1)+y",
+        "y(x)+y",
+        "y(n+y)",
+        "z(x)+z",
+        "t(1)",
+        "t(x)",
+        "x(1)+sin(x)",
+        "x(y)+x",
+        "x(x(A))+x",
+        "Length(L)+f",
+        "If(n>1,L,x)",
+        "f",
+        "f(x)",
+        "If(n>1,3,f)",
+        "If(n>1,3,f(x))",
+        "If(n>1,x,n)",
+        "If(n>1,n,x)",
+        "If(n>1,3,x^0)",
+        "If(x>0,n,0)",
+        "f(L)",
+        "x*L",
+        "L",
+        "L+1",
+        "{1,2}",
+        "A",
+        "(1,2)",
+        r#""abc""#,
+        "If(n>1,L,L)",
+        "If(n>1,f,f)",
+        "Sum(L+x)",
+        "Sum(x^0*L)",
+        "Sum(Sequence(x,k,1,3))",
+        "If(n>1,3,Sum(x*L))",
+        "If(n>1,3,Element(x*L,n))",
+        "Element(x*L,1)",
+        "Sum(If(n>1,x*L,L))",
+        "x(Sum(x*L))",
+        "Zip[f[k], k, L]",
+    ] {
+        assert!(
+            matches!(
+                validate_point_increment(&c, src, 2048),
+                Ok(Some(PointIncrement::ConstantNaN))
+            ),
+            "{src}"
+        );
+    }
+    for src in [
+        "w",
+        "y(x)",
+        "x(y)",
+        "x(z)",
+        "x(t)",
+        "x(1)",
+        "y(n)",
+        "x(n)",
+        "x(x(A))",
+        "x(y+1)",
+        "x(n+y)",
+        "x(f(n))",
+        "x(f(L))",
+        "x(Sum(L))",
+        "x(Sum(If(n>1,L,x*L)))",
+        "x(x(A))+y",
+        "x(y)*y",
+        "y(x)*x",
+        "y(f(x))",
+        "y(f)",
+        "y(t)",
+        "Sum(L,x)",
+        "Sum(f(L),x)",
+        "Sum(L,x+1)",
+        "Sum(L,f)",
+        "Sum(L,f(x))",
+        "Sum(L,x^0)",
+        "Sum(L,If(n>1,n,x))",
+        "Mean(L,x)",
+        "Element(L,x)",
+        "Element(L,x+1)",
+        "Sum(Sequence(k,k,1,x))",
+        "Length(Sequence(k,k,1,x))",
+        "Length(x)",
+        "Sum(x)",
+    ] {
+        assert!(
+            matches!(validate_point_increment(&c, src, 2048), Ok(None)),
+            "{src}"
+        );
+    }
+    let live = "Sum(If(n>1,L,x*L))";
+    for budget in 0..200 {
+        assert!(
+            !matches!(
+                validate_point_increment(&c, live, budget),
+                Ok(Some(PointIncrement::ConstantNaN))
+            ),
+            "budget {budget}"
+        );
+    }
+}
+
+#[test]
+fn defined_checks_the_initial_function_fold_and_its_live_row_count() {
+    let mut c =
+        load("n = 2\nL = {2,n,8}\nf(x) = x^2+n\nU = {x,x^2,n x}\nV = {1,0/0,3}\nF = {n,x^2,3}")
+            .unwrap();
+    // A selected function can have a pole without the function
+    // itself being undefined. An empty fold or an excessive count
+    // makes the function undefined.
+    const NA: f64 = f64::NAN;
+    for (i, n) in [2., 1., 3.].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for (src, want) in [
+            ("IsDefined(Sum(x*L))", [1.; 3]),
+            ("IsDefined(Product(x*L))", [1.; 3]),
+            ("IsDefined(Sum(x^0*L))", [1.; 3]),
+            ("IsDefined(Product((x+1)*V))", [1.; 3]),
+            ("IsDefined(Sum((x+1)*V))", [1.; 3]),
+            ("IsDefined(Sum(x*L,0))", [0.; 3]),
+            ("IsDefined(Sum(x*L,n+1))", [1., 1., 0.]),
+            ("IsDefined(Sum(U,n+1))", [1., 1., 0.]),
+            ("IsDefined(Sum(U,0))", [0.; 3]),
+            ("IsDefined(Sum(U))", [1.; 3]),
+            ("IsDefined(Product(U))", [1.; 3]),
+            ("IsDefined(Sum(F))", [1.; 3]),
+            ("IsDefined(Product(F))", [1.; 3]),
+            ("IsDefined(x(f))", [1.; 3]),
+            ("IsDefined(x(f)*L)", [1.; 3]),
+            ("IsDefined(f*L)", [1.; 3]),
+            ("IsDefined(f+n)", [1.; 3]),
+            ("IsDefined(x(Sum(U)))", [1.; 3]),
+            ("Sum(If(n>1,L,x*L))", [12., NA, 13.]),
+            ("Sum(If(n>1,L,f(L)))", [12., 72., 13.]),
+            ("Sum(L,Length(x*L))", [12., 11., 13.]),
+            ("Sum(f(L))", [78., 72., 86.]),
+        ] {
+            let got = point_increment_value(&c, src);
+            let want = want[i];
+            assert!(
+                got.is_some_and(|x| (x - want).abs() <= 1e-9 || (x.is_nan() && want.is_nan())),
+                "{src} at {n}: expected {want} got {got:?}"
+            );
+        }
+    }
 }
