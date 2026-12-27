@@ -45,6 +45,10 @@ mod equation_redefinition_tests;
 pub mod image;
 #[path = "algo/locus.rs"]
 pub mod locus;
+#[cfg(test)]
+mod locus_driver_tests;
+mod locus_drivers;
+pub use locus_drivers::LocusReader;
 pub mod output_labels;
 mod parsed_inputs;
 mod protocol;
@@ -1143,7 +1147,12 @@ enum Propagation<'a> {
     Reload,
     RecordProtocol(&'a mut BTreeMap<usize, ProtocolRecord>),
     RestoreProtocol(&'a [usize]),
+    /// `Live`, with a call before each object that tells whether this has
+    /// already set it.
+    Prepared(PrepareObject<'a>),
 }
+
+type PrepareObject<'a> = &'a mut dyn FnMut(&mut Construction, usize, &mut DirtySet) -> bool;
 
 type CircleRecord = (f64, f64, f64);
 
@@ -3334,17 +3343,7 @@ impl Construction {
             self.paths.pop();
         }
         self.list_paths.discard_since(at.len);
-        while let Some(&(owner, driver, state)) = self.list_paths.placements.last() {
-            if owner.0 < at.len {
-                break;
-            }
-            self.list_paths.placements.pop();
-            if let Some(slot) = self.path_slot(driver.0) {
-                self.paths[slot].1 = state;
-                self.values[driver.0] =
-                    self.store_point_coordinates(driver.0, PathDef::value(&state));
-            }
-        }
+        self.take_back_locus_drivers(at.len);
         self.circle_records.truncate(
             self.circle_records
                 .partition_point(|&(owner, _)| owner < at.len),
@@ -3914,6 +3913,7 @@ impl Construction {
             self.parsed_inputs.insert(id, inputs);
         }
         self.values[id.0] = self.store_point_coordinates(id.0, value);
+        self.list_paths.mark_seen(id.0);
         if let Some(locus) = locus {
             self.update_locus(id.0, |_| locus);
         }
@@ -4669,16 +4669,16 @@ impl Construction {
                 value
             }
             Def::Locus(d) => {
-                let ordered_driver = match d {
+                let driver = match d {
                     LocusDef::Path { mover, .. } => self
-                        .register_locus_list_path(mover, id)
+                        .register_locus_path(mover, id)
                         .map(|path| (path, mover)),
                     _ => None,
                 };
                 self.forget_locus_copy(id);
                 let data = locus::record(self, d, id);
-                if let Some((path, mover)) = ordered_driver {
-                    self.reproject_locus_list_driver(path, mover, id);
+                if let Some((path, mover)) = driver {
+                    self.reproject_locus_driver(path, mover, id);
                 }
                 self.store_locus(id, data)
             }
@@ -5200,6 +5200,11 @@ impl Construction {
             }
         }
         // The points that stayed where they were run their cascade too.
+        for &(id, ..) in points {
+            if self.enqueue_below_moved_drivers(id, &mut dirty) {
+                first = first.min(self.evaluation_rank(id));
+            }
+        }
         let cascade = self.enqueue_armed_distributions(&unchanged, None, &mut dirty, &mut first);
         let recomputed = self.propagate_dirty(dirty, first);
         if cascade {
@@ -5578,6 +5583,7 @@ impl Construction {
         let mut transient = DirtySet::default();
         let clamped_slider =
             self.enqueue_updated_children(start, &mut dirty, false, Some(&mut transient));
+        self.enqueue_below_moved_drivers(start, &mut dirty);
         let transient_count = if transient.len != 0 {
             self.propagate_dirty_with(transient, 0, Propagation::SliderTransient)
         } else {
@@ -5977,6 +5983,11 @@ impl Construction {
         mut mode: Propagation<'_>,
         within_budget: &mut dyn FnMut() -> bool,
     ) -> Option<usize> {
+        let mut prepare = None;
+        if let Propagation::Prepared(call) = mode {
+            prepare = Some(call);
+            mode = Propagation::Live;
+        }
         let rebuild_records = matches!(
             mode,
             Propagation::Redefinition {
@@ -6030,6 +6041,12 @@ impl Construction {
             {
                 continue;
             }
+            if prepare
+                .as_mut()
+                .is_some_and(|prepare| prepare(self, i, &mut dirty))
+            {
+                continue;
+            }
             let mut def = self.defs[i];
             if self.function_values.contains_key(&Id(i)) && expr::replaces_function_value(self, def)
             {
@@ -6063,6 +6080,7 @@ impl Construction {
                 _ => false,
             };
             recomputed += 1;
+            self.list_paths.mark_seen(i);
             self.forget_symbolic_resolution(Id(i));
             if let Some(children) = self.self_circle_updates.get(&Id(i)) {
                 for &child in children {
@@ -7536,25 +7554,38 @@ impl Construction {
         }
     }
 
-    fn reproject_locus_list_driver(&mut self, path: Id, driver: Id, owner: Id) {
-        if let Some(previous) = self.path_state(driver) {
-            let state = self.project_ordered_list_driver(path, previous);
-            self.install_locus_list_driver(driver, owner, state);
+    fn reproject_locus_driver(&mut self, path: Id, driver: Id, owner: Id) {
+        // shortcut: a point stays where the view that traced its curve anew
+        // left it, until that view computes it too
+        let near = self.is_near_parameter(driver);
+        if let Some(previous) = self.path_state(driver).filter(|_| near) {
+            let state = self.project_locus_driver(path, previous);
+            self.install_locus_driver(driver, owner, state);
         }
     }
 
-    fn install_locus_list_driver(&mut self, driver: Id, owner: Id, state: PathState) {
+    fn put_path_state(&mut self, id: Id, slot: usize, state: PathState) {
+        self.paths[slot].1 = state;
+        self.values[id.0] = self.store_point_coordinates(id.0, PathDef::value(&state));
+    }
+
+    fn install_locus_driver(&mut self, driver: Id, owner: Id, state: PathState) {
         let Some(slot) = self.path_slot(driver.0) else {
             return;
         };
         let previous = self.paths[slot].1;
         if state != previous {
+            let len = self.len().max(owner.0 + 1);
+            let paths = &mut self.list_paths;
             if state.coords() != previous.coords() {
-                self.list_paths.place_driver(driver, owner);
+                paths.place_driver(driver, owner);
             }
-            self.list_paths.placements.push((owner, driver, previous));
-            self.paths[slot].1 = state;
-            self.values[driver.0] = self.store_point_coordinates(driver.0, PathDef::value(&state));
+            if paths.seen.len() < len {
+                paths.seen.resize(len, paths.placements.len());
+            }
+            paths.placements.push((owner, driver, previous));
+            self.put_path_state(driver, slot, state);
+            self.refresh_driver_members(driver);
         }
     }
 

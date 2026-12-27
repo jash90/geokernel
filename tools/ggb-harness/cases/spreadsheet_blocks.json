@@ -4439,6 +4439,697 @@
           "csv": true
         }
       ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (4, 2)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "f = Hyperbola(A, B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "s = 0.0004",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = 0.9996",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "C2 = Point(f, s)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "X = (x(C2) + 1, y(C2))",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "L = Locus(X, C2)",
+          "observe": [
+            "X"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "C3 = Point(f, t)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "Y = (x(C3) + 1, y(C3))",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "M = Locus(Y, C3)",
+          "observe": [
+            "Y"
+          ]
+        },
+        {
+          "action": "insert_above",
+          "cell": "C1",
+          "target": "C1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (4, 2)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "f = Hyperbola(A, B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "s = 0.0004",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = 0.9996",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "C2 = Point(f, s)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "X = (x(C2) + 1, y(C2))",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "L = Locus(X, C2)",
+          "observe": [
+            "X"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "C3 = Point(f, t)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "Y = (x(C3) + 1, y(C3))",
+          "observe": []
+        },
+        {
+          "action": "insert_above",
+          "cell": "C1",
+          "target": "C1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (4, 2)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "C1 = Hyperbola(A, B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "C2 = 1",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "s = 0.0004",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "P = Point(C1, s)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "X = (x(P) + 1, y(P))",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "J = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "j = Circle(J, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "S = Point(j)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "R = S + (x(P), C2)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "O = Locus(R, S)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "L = Locus(X, P)",
+          "observe": []
+        },
+        {
+          "action": "insert_above",
+          "cell": "C1",
+          "target": "C1"
+        },
+        {
+          "action": "command",
+          "input": "Q = X",
+          "observe": [
+            "O",
+            "Q"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "N = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(N, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "C1 = (2, 0.5)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "g = Tangent(C1, c)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(C1, 0, 0.5)",
+          "observe": []
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(C1, 2, 0.5)",
+          "observe": []
+        },
+        {
+          "action": "insert_above",
+          "cell": "C1",
+          "target": "C1"
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(C2, -2, 0.5)",
+          "observe": [
+            "g_{1}",
+            "g_{2}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-021",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (4, 2)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "f = Hyperbola(A, B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "s = 0.0004",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = 0.9996",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "C2 = Point(f, s)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "X = (x(C2) + 1, y(C2))",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "Z = (5, 5)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "SetConditionToShowObject(Z, x(C2) < 5)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "L = Locus(X, C2)",
+          "observe": [
+            "X"
+          ]
+        },
+        {
+          "action": "edit",
+          "cell": "F1",
+          "input": "3"
+        },
+        {
+          "action": "insert_left",
+          "cell": "F1",
+          "target": "F1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-022",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (4, 2)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "f = Hyperbola(A, B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "s = 0.0004",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = 0.9996",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "C2 = Point(f, s)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "X = (x(C2) + 1, y(C2))",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "L = Locus(X, C2)",
+          "observe": [
+            "X"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "Z = (5, 5)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "SetConditionToShowObject(Z, x(C2) < 5)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(A, 0.5, 1.25)",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "F1",
+          "input": "3"
+        },
+        {
+          "action": "insert_left",
+          "cell": "F1",
+          "target": "F1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-023",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (4, 2)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "f = Hyperbola(A, B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "s = 0.0004",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = 0.9996",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "C2 = Point(f, s)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "X = (x(C2) + 1, y(C2))",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "Z = (5, 5)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "SetConditionToShowObject(Z, x(C2) < 5)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "L = Locus(X, C2)",
+          "observe": [
+            "X"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "Rename(Z, \"W\")",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "F1",
+          "input": "3"
+        },
+        {
+          "action": "insert_left",
+          "cell": "F1",
+          "target": "F1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-024",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (4, 2)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "C1 = Hyperbola(A, B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "D1 = 1",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "s = 0.0004",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "P = Point(C1, s)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "X = (x(P) + 1, y(P))",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "J = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "j = Circle(J, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "S = Point(j)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "R = S + (x(P), D1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "O = Locus(R, S)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "L = Locus(X, P)",
+          "observe": []
+        },
+        {
+          "action": "insert_above",
+          "cell": "C1",
+          "target": "C1"
+        },
+        {
+          "action": "command",
+          "input": "Q = X",
+          "observe": [
+            "O",
+            "Q"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockremove-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (4, 2)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "f = Hyperbola(A, B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "s = 0.0004",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = 0.9996",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "C2 = Point(f, s)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "X = (x(C2) + 1, y(C2))",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "L = Locus(X, C2)",
+          "observe": [
+            "X"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "C3 = Point(f, t)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "Y = (x(C3) + 1, y(C3))",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "M = Locus(Y, C3)",
+          "observe": [
+            "Y"
+          ]
+        },
+        {
+          "action": "delete_rows",
+          "cell": "C1",
+          "target": "C1"
+        }
+      ]
     }
   ]
 }

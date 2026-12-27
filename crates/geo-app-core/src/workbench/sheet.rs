@@ -270,7 +270,7 @@ impl Workbench {
             cells.sort_by_key(|a| (a.column, a.row));
             let mut taken: BTreeSet<Address> = BTreeSet::new();
             if shift.by < 0 {
-                for address in cells {
+                for &address in &cells {
                     match shift.to(address) {
                         Some(to) if !taken.contains(&to) => {}
                         _ => {
@@ -289,7 +289,20 @@ impl Workbench {
                 .iter()
                 .map(|(label, style)| (moved(label, &to).into(), style.clone()))
                 .collect();
-            w.restore_state(next, false, Some(Arc::new(styles)))?;
+            // `CellRangeProcessor` starts at the end where there is room, and
+            // every new name comes with an `updateCascade`.
+            let along = |a: &Address| i32::from(if shift.columns { a.column } else { a.row });
+            cells.sort_by_key(|a| if shift.by > 0 { -along(a) } else { along(a) });
+            let pairs = cells
+                .iter()
+                .filter_map(|&cell| Some((cell.label(), to(cell)?.label())));
+            let pairs: Vec<_> = pairs.collect();
+            w.restore_renamed(next, false, Some(Arc::new(styles)), &pairs, None)?;
+            for (_, label) in &pairs {
+                if let Some(id) = w.construction.id(label) {
+                    w.construction.settle_tangents(id);
+                }
+            }
             if let Some(tool_use) = &mut w.tool_use {
                 tool_use.changed = true;
             }

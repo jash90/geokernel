@@ -177,11 +177,7 @@ impl Workbench {
             self.set_locus_view(view);
             // The journal of the file can have set this view before its
             // objects: the roots that it does not show still lose their labels.
-            let log = &mut self.log;
-            if log.grow_after_sampling_view(&mut self.construction, &mut self.boundary_outputs) {
-                self.objects_changed();
-                self.version += 1;
-            }
+            self.grow_after_sampling_view();
         }
         if self.shows_view(ViewId::Second) {
             self.publish_views(second.and_then(transform));

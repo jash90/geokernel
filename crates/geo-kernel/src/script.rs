@@ -4938,6 +4938,17 @@ pub fn initial_output_slots(c: &Construction, rhs: &str) -> Option<Vec<bool>> {
     Some(slots)
 }
 
+/// [`initial_output_slots`] of the command `rhs`, which made `id` from operands
+/// that can have no name.
+pub fn made_output_slots(c: &Construction, rhs: &str, id: Id) -> Option<Vec<bool>> {
+    initial_output_slots(c, rhs).or_else(|| {
+        let operands = c.def(id).parents();
+        let operands: Vec<_> = operands.as_slice().iter().map(|&id| c.label(id)).collect();
+        let command = split_call(rhs)?.0;
+        initial_output_slots(c, &format!("{command}({})", operands.join(", ")))
+    })
+}
+
 /// Whether `rhs` is a command of several lines of which none is defined: it is
 /// not listed until an update defines one ([`Construction::awaits_first_label`]).
 pub fn has_no_defined_line(c: &Construction, rhs: &str) -> bool {
