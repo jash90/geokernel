@@ -233,8 +233,9 @@ impl Copier<'_> {
         self.push(Node::Bin(Bin::Add, linear, constant), Lit::default())
     }
 
-    /// Copies `len` items from `first` on, one after the other; where the
-    /// first one is.
+    /// Copy the children before appending the run itself. An argument
+    /// can expand to several nodes. The evaluator indexes the argument
+    /// roots by offset, so they must still be contiguous.
     fn copy_run(
         &mut self,
         source: &Entry,
@@ -243,15 +244,32 @@ impl Copier<'_> {
         argument: Subst,
         depth: u32,
     ) -> Option<u32> {
-        let start = self.nodes.len() as u32;
+        if len as usize > MAX_EXPANDED_NODES.saturating_sub(self.nodes.len()) {
+            return None;
+        }
+        let mut run = Vec::with_capacity(len as usize);
         for item in first..first + len {
-            self.copy(source, item, argument, depth + 1)?;
+            let at = self.nodes.len();
+            let index = self.copy(source, item, argument, depth + 1)? as usize;
+            if index >= at && index + 1 == self.nodes.len() {
+                run.push((self.nodes.pop()?, self.lits.pop()?));
+            } else {
+                // A substituted argument may refer to an earlier node.
+                run.push((self.nodes[index], self.lits[index].clone()));
+            }
+        }
+        let start = self.nodes.len() as u32;
+        for (node, lit) in run {
+            self.push(node, lit)?;
         }
         Some(start)
     }
 
     /// Adds a node over its copied children.
     fn push(&mut self, node: Node, lit: Lit) -> Option<u32> {
+        if self.nodes.len() >= MAX_EXPANDED_NODES {
+            return None;
+        }
         let index = self.nodes.len() as u32;
         self.nodes.push(node);
         self.lits.push(lit);

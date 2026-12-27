@@ -512,7 +512,11 @@ What the importer reads, and where GeoGebra writes it (`MyXMLHandler`,
 
 An `implicit` object records the polynomial coefficient matrix in ascending
 powers of x (rows) and y (columns), its equation text, and whether the input
-form is selected.
+form is selected. A defined equation without a polynomial matrix records
+`residual` instead of `coefficients`. Its five values are the implicit
+function at (−1, 0), (0, 0), (1, 1), (2.25, −1) and (4, 2), using the
+signed sample encoding. Equation text and input form are checked in both
+representations.
 For `LocusEquation` and `Envelope` the replay accepts the equation with every
 sign changed: it is the same curve, and the reference's sign depends on
 hash-set order.

@@ -1,0 +1,245 @@
+"""Commands returning numbers as coefficients in value and definition text."""
+
+from caselib import Cases, mv, setn
+
+cases = Cases("coefficienttext")
+reload = {"action": "reload_ggb"}
+history = [{"action": "undo"}, {"action": "redo"}, reload]
+change = {"action": "redefine", "line": "l = {3, 5}"}
+plane = ["A = (1, 2)", "B = (4, 1)", "C = (2, 5)", "n = 3", "l = {2, 1, 4}",
+         "g(x) = x^3 - x", "q1 = Polygon(A, B, C)"]
+edits = [mv("A", 3, -1), setn("n", 5), change, reload, mv("B", 0, 3)]
+
+# Anonymous, named, and literal coefficients in the plain algebra text.
+for line in ["f = Element(l, 1) x^2", "f: y = Length(l) x^3", "f = l(1) x^2 + x",
+             "f(t) = Length(l) t", "f(t) = Derivative(g) + 1", "f(t) = l(1) t^2",
+             "f(x) = Element(l, 1) x^2", "f(x) = l(2) x", "f(x) = Max(l) x",
+             "f(x) = Element(l, 1) x^2 + Element(l, 2) x", "f(x) = Slope(Line(A, B)) x + 1",
+             "f(x) = Length({x, 1}) x", "f(x) = x UpperSum(g, 0, 1, n)",
+             "f(x) = If(Area(q1) > 2, x, -x)", "f(x) = Max(l) - Min(l) x",
+             "f(x) = n x^2", "f(x) = 2 x^2", "f(t) = n t", "f(t) = 3 t"]:
+    cases.case("value", plane + [line, "u = f(2)", 's = "" + f'], edits)
+for line in ["f(x, y) = Length(l) x + y", "f(x, y) = Element(l, 1) x y + Area(q1)",
+             "f(a, b) = Length(l) a + b", "f(a, b) = n a + b"]:
+    cases.case("value", plane + [line, "u = f(2, 3)", 's = "" + f'], edits)
+
+for body in ["x^Length(l) + y = 1", "y^2 = Length(l) x^3",
+             "Length({1, 2}) x^3 + y^3 = 1", "Sum({1, -1}) x^3 + y = 1",
+             "Length(l) x^3 + y^3 = 1", "n x^3 + y^3 = 1", "Element(l, 1) x^3 + y^3 = 1",
+             "Max(l) x^3 + y^3 = 1", "x^3 + y^3 = Sum(l)"]:
+    lines = ["n = 3", "l = {2, 1, 4}", "d: " + body]
+    cases.case("equation", lines, [change, setn("n", 1)] + history)
+    cases.case("equationtext", lines + ["v = Text(d)", "p = FormulaText(d)",
+                                      "r = FormulaText(d, false)", "q = Text(d, false)"],
+               [change, setn("n", 1)] + history)
+
+for coefficient in ["Length(l)", "Element(l, 1)", "Max(l)", "n", "a", "2", "Sum(l)"]:
+    for term in ["x", "x^2", "(x + 1)", "sin(x)", "2 x"]:
+        cases.case("texts", ["n = 3", "l = {2, 1, 4}", "a = Length(l)",
+                             f"f(x) = {coefficient} {term}", "v = Text(f)",
+                             "d = Text(f, false)", "p = FormulaText(f)",
+                             "r = FormulaText(f, false)"],
+                   [change, setn("n", 2)] + history)
+# The variable of a function-valued operand survives arithmetic unless
+# the expression uses its own formal parameter.
+for body in ["g + 1", "g + t", "Derivative(g) + 1", "Derivative(g) + t",
+             "h + 1", "h + t", "Derivative(h) + 1", "Derivative(h) + t",
+             "NDerivative(g) + 1", "Integral(g) + 1", "2g", "3 + g",
+             "g(2) + 1", "g(t) + 1", "If(n > 1, g, g) + 1"]:
+    cases.case("parameters", ["n = 2", "g(x) = n x^3 - x", "h(u) = n u^2 + 1",
+                              f"f(t) = {body}", "a = f(2)", 's = "" + f'],
+               [setn("n", 4), setn("n", 1)] + history)
+
+# A dependent equation may lose its defined value while preserving
+# its type and definition across an exponent change.
+for power in ["n", "Length(l)"]:
+    for exponent in [1, 2, 3, 4]:
+        update = setn("n", exponent) if power == "n" else {
+            "action": "redefine", "line": "l = {" + ", ".join(["2"] * exponent) + "}"}
+        for readers in [[], ["v = Text(d)", "r = FormulaText(d, false)"]]:
+            cases.case("powers", ["n = 3", "m = 0", "l = {1, 2, 3}",
+                                  f"d: x^{power} + y = 1"] + readers,
+                       [update, setn("m", 1)] + history + [setn("n", 4),
+                       {"action": "redefine", "line": "l = {1, 2, 3, 4}"}, reload])
+# The expression type in an opened file also affects later edits.
+for first in [1, 2, 3, 4]:
+    for rhs in ["x^n + y = 1", "x^n + y^2 = 1", "x^n + Length(l) y = 2"]:
+        start = [f"n = {first}", "l = {1, 2, 3}", "d: " + rhs]
+        for extra in [[], ["v = Text(d)", "p = FormulaText(d, false)"]]:
+            cases.case("reopened", start + extra, [reload, setn("n", 4), setn("n", 2),
+                       setn("n", 1), setn("n", 0), setn("n", 3)] + history)
+    for extra in [[], ["v = Text(d)", "p = FormulaText(d, false)"]]:
+        cases.case("reopened", [f"n = {first}", "d: x^n + y = 1"] + extra, [
+                   reload, setn("n", 0.5), setn("n", 3), reload, setn("n", 1)])
+        # The reference can replace a line or conic with an implicit
+        # curve and put a new object under the same label.
+        cases.cases[-1]["track_live_labels"] = True
+# Variable names are tokens, even after a number, before a superscript
+# or next to a different dummy variable in a nested command.
+for expr in ["f(t) = g + 2t", "f(t) = g + t²", "f(t) = g + 2t^2",
+             "f(x) = h + 2x", "f(a_{1}) = g + a_{1}",
+             "f(t) = g + Sum(Sequence(t, t, 1, 3))",
+             "f(t) = g + Sum(Sequence(s, s, 1, 3))",
+             "f(t) = g + 2(t - 1)", "f(t) = g + 2π t", "f(t) = Derivative(h) + 2t"]:
+    cases.case("tokens", ["n = 2", "g(x) = n x^3 - x", "h(u) = n u^2 + 1"],
+               [{"action": "run", "line": line} for line in [expr, "a = f(2)", 's = "" + f']]
+               + [setn("n", 4), setn("n", 1)] + history)
+    cases.cases[-1]["track_live_labels"] = True
+for expr in ["If(n > 1, 2, 3) x", "2 If(n > 1, x + 1, x)", "Element(m, 1, 2) x",
+             "Max(n, 2) x", "Sum(k, k, 1, 3) x", "Sum(l, 2) x", "Min(l) x + 3x",
+             "Max(l) (x + 1)", "If(n > 1, n, Length(l)) x"]:
+    cases.case("tokens", ["n = 2", "l = {2, 3, 5}", "m = {{1, 2}, {3, 4}}"],
+               [{"action": "run", "line": line} for line in ["f(x) = " + expr,
+                 "v = Text(f)", "w = Text(f, false)", "p = FormulaText(f)", "q = FormulaText(f, false)"]]
+               + [setn("n", 1), setn("n", 4)] + history)
+    cases.cases[-1]["track_live_labels"] = True
+for value in ["g + 1", "Derivative(g) + 1", "g + t"]:
+    cases.case("tokens", ["g(x) = x^3", "f(t) = " + value, 's = "" + f'],
+               [{"action": "redefine", "line": "g(u) = u^2"}] + history)
+for first in [1, 2, 3]:
+    for reader in ['s = "" + d', "p = FormulaText(d, false)"]:
+        cases.case("tokens", [f"n = {first}", "d: x^n + y = 1", reader],
+                   [reload, setn("n", 2), {"action": "run", "line": 'Rename(d, "j")'},
+                    reload, setn("n", 4)] + history)
+        cases.cases[-1]["track_live_labels"] = True
+    cases.case("tokens", [f"n = {first}", "d: x^n + y = 1"],
+               [reload, setn("n", 2), {"action": "run", "line": "d: x^n + y^2 = 1"},
+                setn("n", 3)] + history)
+# GeoFunction.applyNumberSymb distinguishes the parameter itself from
+# an expression in the parameter. Explicit applications keep their argument.
+for expr in [
+    "f(x) = g + 2x", "f(u) = h + 2u", "f(t) = g + (t + t)", "f(t) = (g + t) t",
+    "f(t) = g * 2 + t", "f(t) = g + t - t", "f(t) = 2(g + t)", "f(t) = g * (t + 1)",
+    "f(t) = g(t) + 2t", "f(t) = h(t) + t^2", "f(t) = g(t) + h + 2t",
+    "f(t) = g + h(t)", "f(t) = g + h(t) + t", "f(t) = g + h(t) + 2t",
+    "f(t) = g + (2 + 3)", "f(t) = g + Sum(Sequence(t^2, t, 1, 3))",
+    "f(t) = g + Sum(t, t, 1, 3)", "f(t) = g + Sum(k t, k, 1, 3)",
+    "f(t) = g + sin(t)", "f(t) = 2t + g", "f(t) = t^2 + g",
+    "f(t) = g + t t", "f(t) = g t", "f(t) = g + 1t", "f(t) = t + g",
+    "f(t) = Derivative(g) + t", "f(t) = Derivative(g) + t^2", "f(t) = g",
+    "f(t) = g + t / 2", "f(t) = sin(g) + 2t", "f(t) = sin(g(t)) + 2t",
+]:
+    cases.case("formals", ["n = 2", "g(x) = n x^3 - x", "h(u) = n u^2 + 1"],
+               [{"action": "run", "line": line} for line in [expr, "a = f(2)", 's = "" + f']]
+               + [setn("n", 4), setn("n", 1)] + history)
+    cases.cases[-1]["track_live_labels"] = True
+for expr in ["Min(n, 2)", "Max(3, n)", "Sum(j^2, j, 1, n)", "Product(j + 1, j, 1, n)",
+             "Sum(Sum(i + j, i, 1, 3), j, 1, n)", "Element({{n, 3}, {4, n}}, 2, 2)"]:
+    cases.case("formals", ["n = 2", "f(x) = " + expr + " x", "v = Text(f)",
+                           "w = Text(f, false)", "p = FormulaText(f)", "q = FormulaText(f, false)"],
+               [setn("n", 1), setn("n", 4)] + history)
+# A nested function command is evaluated at its own parameter on file
+# read. While editing, a change of branch keeps the original parameter.
+for value in [
+    "If(n > 1, g, g) + 1", "If(n > 1, h, g) + 1", "If(n > 1, g, h) + 1",
+    "If(n > 1, g, h) + t", "If(n > 1, g(t), h(t)) + 1", "2 If(n > 1, g, h)",
+    "Derivative(g) + t", "Derivative(g) + 1", "Derivative(h) + 2",
+    "Derivative(g) - 2", "g + 1", "g(t) + 1",
+]:
+    for first in [1, 2]:
+        cases.case("commandvariables",
+                   [f"n = {first}", "g(x) = x^3", "h(v) = v^4",
+                    "f(t) = " + value, 's = "" + f', "a = f(2)"],
+                   [setn("n", 3 - first), {"action": "redefine", "line": "g(u) = u^2"}]
+                   + history + [setn("n", first), reload])
+        cases.cases[-1]["track_live_labels"] = True
+# Parentheses and scalar functions keep explicit applications. A command
+# can still choose its own parameter on the next read, even in a sum.
+for command in [
+    "f(t) = sin(g) + 1", "f(t) = (g) + 1", "f(t) = 2(g) + 1", "f(t) = cos(g) + 1",
+    "f(x) = sin(g) + x^2", "f(x) = Derivative(g) + x^2",
+    "f(t) = If(n > 5, g) + 1", "f(t) = If(n > 5, If(n > 2,g,h), h) + 1",
+    "f(t) = If(n > 5, h, If(n > 2,g,h)) + 1", "f = g + 1",
+    "f(t) = w + Sum(k t,k,1,3)", "f(t) = g + Derivative(g)",
+    "f(t) = sin(g) + Derivative(g)", "f(t) = g + If(n > 5, g, g)",
+    "f(t) = (g - 1) + 1",
+]:
+    cases.case("wrapped",
+               ["g(x) = x^3", "h(v) = v^4", "w(k) = k^3", "n = 3", command,
+                's = "" + f', "a = f(3)"],
+               [setn("n", 6), {"action": "redefine", "line": "g(u) = u^2"}]
+               + history + [setn("n", 2), reload])
+    cases.cases[-1]["track_live_labels"] = True
+# The selected function has a different parameter at n=3.
+cases.case("wrapped", ["g(x) = x^3", "h(v) = v^4", "n = 3"],
+           [{"action": "run", "line": "f(x) = g(x) + If(n > 5, g, h)"},
+            setn("n", 6), {"action": "run", "line": "f(x) = g(x) + If(n > 5, g, h)"},
+            {"action": "run", "line": 's = "" + f'}] + history)
+cases.cases[-1]["track_live_labels"] = True
+# The variable of a sequence of functions can be distinct from both
+# the first function and the local index, including on the next read.
+for command in [
+    "f(t) = w + Sum(k t,k,1,3)", "f(t) = w + Sum(j t,j,1,3)",
+    "f(t) = h + Sum(k t,k,1,3)", "f(x) = h + Sum(k x,k,1,3)",
+    "f(t) = g + Sum(k t,k,1,3)", "f(t) = w + Sum(j t,j,1,3) + t",
+    "f(k) = w(k) + Sum(k t,k,1,3)", "f(t) = h + Sum(Sequence(k t,k,1,3))",
+    "f(t) = h + Sum(k t^2,k,1,3)", "f(t) = h + Sum(t,k,1,3)",
+    "f(v) = h(v) + Sum(k v,k,1,3)", "f(v) = h(v) + Sum(k t,k,1,3)",
+    "f(x) = h(v) + Sum(k t,k,1,3)", "f(t) = Sum(k t,k,1,3)",
+    "f(t) = Sum(k t,k,1,3) + h", "f(t) = h + Sum(v t,v,1,3)",
+]:
+    cases.case("foldnames", ["g(x) = x^3", "h(v) = v^4", "w(k) = k^3", "n = 3"],
+               [{"action": "run", "line": line} for line in
+                [command, 's = "" + f', "a = f(3)"]] +
+               [reload, reload, setn("n", 4), *history])
+    cases.cases[-1]["track_live_labels"] = True
+
+# A read straight after changing the parameter can detach the old
+# variable before any other edit has stored a new undo point.
+for command in [
+    "f(x) = Derivative(g) + x^2", "f(t) = g + Derivative(g)",
+    "f(t) = sin(g) + Derivative(g)", "f(t) = g + If(n > 5, g, g)",
+    "f(t) = g + 1", "f(x) = Derivative(g) + g(x)",
+]:
+    cases.case("readcommand", ["g(x) = x^3", "n = 3", command,
+                               's = "" + f', "a = f(3)"],
+               [{"action": "redefine", "line": "g(u) = u^2"}, reload, reload,
+                {"action": "redefine", "line": "g(x) = x^4"}] + history)
+    cases.cases[-1]["track_live_labels"] = True
+# The variable of a sum of functions can be chosen independently
+# of the index and the surrounding parameter. Capture both reads.
+def sum_read(source, command, topic="sumletters"):
+    cases.case(topic, source + ["n = 3"],
+               [{"action": "run", "line": line} for line in
+                [command, 's1 = "" + f', "a1 = f(3)"]] +
+               [reload, reload, setn("n", 4), *history])
+    cases.cases[-1]["track_live_labels"] = True
+
+
+for letter in ["a", "k", "q", "s", "u", "v", "w"]:
+    sum_read([f"p({letter}) = {letter}^3"],
+             f"f({letter}) = p({letter}) + Sum({letter} t,{letter},1,3)")
+for command in [
+    "f(x) = g(x) + Sum(k t,k,1,3)", "f(x) = Sum(k t,k,1,3)",
+    "f(t) = Sum(k t,k,1,3) + t", "f(t) = Sum(t,t,1,3)",
+    "f(t) = t^2 + Sum(k t,k,1,3)", "f(t) = Sum(Sequence(k t,k,1,3))",
+    "f(t) = Sum(k t,k,1,3) + g(t)", "f(t) = h + Sum(t,t,1,3)",
+    "f(t) = h + Sum(Sequence(t,t,1,3))", "f(t) = g + Sum(k t,k,1,3) + t",
+    "f(x) = h + Sum(k x,k,1,3) + x", "f(t) = Sum(k x,k,1,3)",
+    "f(t) = 2t + Sum(k t,k,1,3)", "f(x) = g(x) + Sum(k x,k,1,3)",
+]:
+    sum_read(["g(x) = x^3", "h(v) = v^4"], command)
+
+# Distinguish an enclosing function parameter from a local index.
+for command in [
+    "f(k) = k^2 + Sum(k^2,k,1,3)", "f(k) = Sum(k^2,k,1,3)",
+    "f(k) = k + Length(Sequence(k,k,1,3))",
+    "f(k) = k + Product(k,k,1,3)", "f(k) = Product(k,k,1,3)",
+    "f(t) = Sum(k t,k,1,3) + t + 1", "f(t) = t + Sum(k t,k,1,3) + 1",
+    "f(t) = t + (Sum(k t,k,1,3) + 1)", "f(t) = t^2 + Sum(k t,k,1,3) + t",
+    "f(u) = Sum(k u + x + t,k,1,3)", "f(u) = Sum(k u + t + x,k,1,3)",
+    "f(u) = Sum(k x + t,k,1,3)", "f(u) = Sum(k t + x,k,1,3)",
+    "f = Sum(g(k) t,k,1,3)", "f(t) = Sum(g(k) t,k,1,3)",
+    "f(x) = h + Sum(k x,k,1,3) + 1", "f(x) = h + Sum(k x,k,1,3) + 2x",
+    "f(x) = h + Sum(k x,k,1,3) + x^2", "f(x) = h + Sum(k x,k,1,3) + x + 1",
+    "f(x) = g + Derivative((g))", "f(x) = g + Element({g, h},1)",
+    "f(t) = Sum(Sequence(t,t,1,3))", "f(t) = Sum(t^2,t,1,3)",
+    "f(x) = Sum(x,x,1,3)", "f(x) = Sum(x^2,x,1,3)",
+    "f(x) = Sum(k,k,1,3)", "f(t) = Sum(k,k,1,3)",
+    "f(t) = Sum(k^2,k,1,3)", "f(t) = Sum(Sequence(k^2,k,1,3))",
+    "f(v) = h(v) + Sum(t,t,1,3)", "f(v) = h(v) + Sum(Sequence(t,t,1,3))",
+    "f(t) = Sum(Sequence(k t,k,1,3)) + t", "f(t) = Sum(k t,k,1,3)",
+]:
+    sum_read(["g(x) = x^3", "h(v) = v^4"], command, "sumscopes")
+
+cases.write()

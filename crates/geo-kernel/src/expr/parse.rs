@@ -234,6 +234,26 @@ fn parse_in_with_work(
     }
 }
 
+/// Parentheses and scalar builtins leave a bare function at the
+/// variable. A command argument, for example g in Derivative(g), is
+/// the function object itself.
+pub(super) fn wrapped_operand(tokens: &[Token], at: usize) -> bool {
+    if at == 0
+        || !matches!(tokens[at - 1].tok, Tok::LParen)
+        || !matches!(tokens.get(at + 1).map(|t| &t.tok), Some(Tok::RParen))
+    {
+        return false;
+    }
+    match at
+        .checked_sub(2)
+        .and_then(|i| tokens.get(i))
+        .map(|t| &t.tok)
+    {
+        Some(Tok::Name { text, call: true }) => unary_builtin(text).is_some(),
+        _ => true,
+    }
+}
+
 fn parse_once(
     c: &Construction,
     src: &str,
@@ -321,8 +341,7 @@ fn parse_once(
     }
     // a lone function in the argument of a command that binds a variable
     // stays the function (`Curve(f, t, t, 0, 1)` is refused)
-    p.function_body =
-        p.toks.len() == 1 && matches!(mode, Mode::Function | Mode::Variable(_) | Mode::System(_));
+    p.function_body = matches!(mode, Mode::Function | Mode::Variable(_) | Mode::System(_));
     let root = p.expression();
     // `value, condition[, condition...]` is `Operation.IF_SHORT`: the value
     // where every condition holds, otherwise undefined
@@ -892,6 +911,14 @@ impl Parser<'_> {
         // Juxtaposition has no operator token for function_operand to
         // detect. Once a product is certain, read its function factor
         // at the variables just as for an explicit multiplication.
+        let left = match self.node(left) {
+            Node::FunctionObject(id)
+                if self.function_operands && self.c.kind(id) == Kind::Function =>
+            {
+                self.function_at_variable(id)
+            }
+            _ => left,
+        };
         let right = match self.node(right) {
             Node::FunctionObject(id) if self.function_operands => match self.c.kind(id) {
                 Kind::Function => self.function_at_variable(id),
@@ -1639,7 +1666,11 @@ impl Parser<'_> {
             .checked_sub(2)
             .and_then(|i| self.toks.get(i))
             .map(|t| &t.tok);
-        self.function_operands && (self.function_body || operator(next) || operator(previous))
+        self.function_operands
+            && (operator(next)
+                || operator(previous)
+                || self.function_body
+                    && (self.toks.len() == 1 || wrapped_operand(&self.toks, self.pos - 1)))
     }
 
     /// The node of the first `count` variables of the function being
@@ -1666,7 +1697,9 @@ impl Parser<'_> {
     fn function_at_variable(&mut self, id: Id) -> u32 {
         self.expanded_function = true;
         let x = self.variable_nodes(1)[0];
-        self.push(Node::Apply(id, x))
+        let result = self.push(Node::Apply(id, x));
+        self.lits[result as usize] = Lit::FunctionOperand;
+        result
     }
 
     /// The function `id` of two variables read at the variables.
@@ -1702,8 +1735,12 @@ impl Parser<'_> {
             return Ok(variable);
         }
         // the variable of a `Sequence` hides an object of the same name
-        if let Some(depth) = self.locals.iter().rposition(|(name, _)| name == text) {
-            return self.local_name(text, call, depth);
+        // A formal has already been resolved to a FunctionVariable
+        // before a command such as Sum or Sequence binds a local name.
+        if self.parameter != Some(text) || !self.only_parameter {
+            if let Some(depth) = self.locals.iter().rposition(|(name, _)| name == text) {
+                return self.local_name(text, call, depth);
+            }
         }
         if self.parameter == Some(text) {
             self.uses_var = true;
@@ -1719,6 +1756,21 @@ impl Parser<'_> {
             return Ok(self.push(Node::Bin(Bin::Mul, variable, arg)));
         }
         let free = |s: &str| self.c.id(s).is_none();
+        // A sum can introduce a variable of its own. Confirm that it
+        // belongs to a function fold once the surrounding call is typed.
+        if self.function_body
+            && self.system_parameters == 0
+            && !call
+            && !self.locals.is_empty()
+            && matches!(text, "x" | "t")
+            && free(text)
+            && (text != "x" || self.only_parameter)
+        {
+            self.uses_var = true;
+            let index = self.push(Node::Var);
+            self.lits[index as usize] = Lit::FoldParameter(if text == "x" { "x" } else { "t" });
+            return Ok(index);
+        }
         // `Parser.numVecVariable`: `i` is the imaginary unit when no object
         // and no variable of an enclosing `Sequence` has the label (those
         // were found above); an object labelled `i` stays an object
@@ -1837,6 +1889,8 @@ impl Parser<'_> {
 
     fn local_name(&mut self, text: &str, call: bool, depth: usize) -> Result<u32, String> {
         let local = self.push(Node::Local(depth as u32, self.locals[depth].1));
+        // Text(f, false) keeps the binder inside a numeric fold in f.
+        self.lits[local as usize] = Lit::Variables(text.into());
         if !call {
             return Ok(local);
         }

@@ -1088,7 +1088,51 @@ impl Workbench {
                 .iter()
                 .map(|(&label, style)| (label, style)),
         );
+        self.saved_command_values(&mut presentation)?;
         export::ggb(c, definitions, &presentation)
+    }
+
+    /// Readers of a function can have a different value when a command
+    /// adopts the current spelling of its parameter. Cache the reopened
+    /// values in the file while leaving the live document untouched.
+    fn saved_command_values(
+        &self,
+        presentation: &mut Presentation<'_>,
+    ) -> Result<(), export::ExportError> {
+        let c = self.construction();
+        let mut pending = c
+            .rebound_command_readers()
+            .map_err(export::ExportError::replay)?;
+        if pending.is_empty() {
+            return Ok(());
+        }
+        let mut readers = std::collections::BTreeSet::new();
+        while let Some(id) = pending.pop() {
+            for child in c.direct_dependents(id) {
+                if readers.insert(child) {
+                    pending.push(child);
+                }
+            }
+        }
+        let mut log = self
+            .log
+            .with_saved_functions(c)
+            .unwrap_or_else(|| self.log.clone());
+        log.record_random_values(c);
+        let (mut copy, _) = self.replay(&log).map_err(export::ExportError::replay)?;
+        copy.reset_command_variables()
+            .map_err(export::ExportError::replay)?;
+        for id in readers {
+            if let Some(other) = copy
+                .id(c.label(id))
+                .filter(|&other| copy.kind(other) == c.kind(id))
+            {
+                presentation
+                    .rebuilt_values
+                    .insert(id, copy.stored_value(other));
+            }
+        }
+        Ok(())
     }
 
     /// The style a saved file would give the object, the edits included.

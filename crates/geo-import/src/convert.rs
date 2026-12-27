@@ -260,12 +260,21 @@ pub(crate) fn convert_tool(
     };
     for item in &doc.items {
         match item {
-            Item::Expression { label, exp } => {
+            Item::Expression {
+                label,
+                exp,
+                equation_type,
+            } => {
                 if !elements
                     .get(label.as_str())
                     .is_some_and(|el| el.export_helper)
                 {
                     c.expressions.insert(label.clone(), exp.clone());
+                    if let Some(kind) = equation_type {
+                        c.equation_types.insert(label.clone(), *kind);
+                    } else {
+                        c.equation_types.remove(label);
+                    }
                 }
             }
             Item::Command {
@@ -1193,6 +1202,7 @@ struct Converter {
     skipped: BTreeMap<String, String>,
     /// `<expression>` texts waiting for their element.
     expressions: BTreeMap<String, String>,
+    equation_types: BTreeMap<String, Kind>,
     /// Literals loaded from their element at the full saved precision.
     literal_expressions: BTreeSet<String>,
     function_path_bounds: Option<[f64; 2]>,
@@ -3605,6 +3615,7 @@ impl Converter {
             .id(label)
             .filter(|&id| self.kernel.is_blank_cell(id));
         let mut checkpoint = Some(self.kernel.checkpoint());
+        let mut equation_type = None;
         let result = line.and_then(|(line, kind)| {
             let rhs = line.split_once('=').map_or("", |(_, rhs)| rhs.trim_start());
             let rhs = rhs
@@ -3619,7 +3630,39 @@ impl Converter {
                     return Err(format!("depends on the skipped object `{}`", quote(name)));
                 }
             }
-            let id = exec(&mut self.kernel, &line).map_err(|error| {
+            let mut line = line;
+            let mut result = exec(&mut self.kernel, &line);
+            // The input bar disallows mismatched variables. XML can contain
+            // an older explicit variable after the command source was edited.
+            if result.is_err() && self.kernel.len() == before && saved_type == "function" {
+                if let Some((head, body)) = line.split_once('=') {
+                    if head.trim_end().ends_with(')')
+                        && (body.contains("Derivative(")
+                            || body.contains("If(")
+                            || body.contains("Sum("))
+                    {
+                        let mut parameters = vec![head.trim_end().to_owned()];
+                        if self.kernel.id("x").is_none()
+                            && !head.trim_end().ends_with("(x)")
+                            && geo_kernel::expr::expression_names(body).contains(&"x")
+                        {
+                            parameters.push(format!("{label}(x)"));
+                        }
+                        for parameter in parameters {
+                            let saved = format!("{parameter} = $commandParameter({})", body.trim());
+                            if let Ok(id) = exec(&mut self.kernel, &saved) {
+                                result = Ok(id);
+                                line = saved;
+                                break;
+                            }
+                            if self.kernel.len() != before {
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            let id = result.map_err(|error| {
                 for prefix in ["unknown object `", "unknown command `"] {
                     if let Some(name) = error.strip_prefix(prefix).and_then(|e| e.strip_suffix('`'))
                     {
@@ -3644,6 +3687,14 @@ impl Converter {
                     "the expression must create exactly one object with the saved label".into(),
                 );
             };
+            if let Some(&preferred) = self.equation_types.get(label) {
+                if kind == Some(preferred) && self.kernel.restore_equation_type(id, preferred) {
+                    equation_type = Some(Property::EquationType {
+                        label: label.to_owned(),
+                        kind: preferred,
+                    });
+                }
+            }
             let actual = self.kernel.kind(id);
             // a saved conic is a circle when its expression makes one
             if let Some(kind) = kind
@@ -3676,7 +3727,12 @@ impl Converter {
             Ok(line)
         });
         match result {
-            Ok(line) => self.out.script.push(line),
+            Ok(line) => {
+                self.out.script.push(line);
+                if let Some(property) = equation_type {
+                    self.out.script.push(property.to_string());
+                }
+            }
             Err(reason) => {
                 if self.kernel.len() != before {
                     self.kernel
@@ -4960,7 +5016,9 @@ mod tests {
             doc.items
                 .iter()
                 .find_map(|item| match item {
-                    Item::Expression { label: name, exp } if name == label => Some(exp.as_str()),
+                    Item::Expression {
+                        label: name, exp, ..
+                    } if name == label => Some(exp.as_str()),
                     _ => None,
                 })
                 .unwrap(),
@@ -5004,7 +5062,7 @@ mod tests {
         };
         let exp = |label| {
             doc.items.iter().find_map(|item| match item {
-                Item::Expression { label: l, exp } if l == label => Some(exp.as_str()),
+                Item::Expression { label: l, exp, .. } if l == label => Some(exp.as_str()),
                 _ => None,
             })
         };

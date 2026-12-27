@@ -84,7 +84,7 @@ fn public_call<'a>(c: &Construction, id: Id, call: &'a str, depth: usize) -> Cow
         format!("{name}({})", args.join(", ")).into()
     };
     match (name, args.as_slice()) {
-        ("$arg" | "$point", [expression])
+        ("$arg" | "$commandParameter" | "$point", [expression])
         | ("$saved", [_, expression])
         | ("$clip", [expression, ..])
         | ("$slider", [expression, ..]) => rewrite(c, id, expression, depth),
@@ -169,6 +169,7 @@ mod tests {
             (r#"$cell("=A1 + 1")"#, "A1 + 1"),
             ("$checkBox(true)", "(1, 2)"),
             ("$clip(Union(a, b), 1, 8, 8)", "Union(a, b)"),
+            ("$commandParameter(g(x) + Derivative(g))", "g(x) + Derivative(g)"),
             ("$frozenArc(0)", "(1, 2)"),
             ("$frozenLocus(0)", "(1, 2)"),
             ("$functionInterval(f, 1, 2)", "Function(f, 1, 2)"),
@@ -205,6 +206,7 @@ mod tests {
                 "$coordStyle",
                 "$drawingStyle",
                 "$equationCoefficients",
+                "$equationType",
                 "$imageAsset",
                 "$imageCorners",
                 "$keptLabels",
@@ -215,6 +217,7 @@ mod tests {
                 "$outlyingIntersections",
                 "$protocolOrder",
                 "$refreshInequalityHelpers",
+                "$resetCommandVariables",
                 "$resetInequalityHelpers",
                 "$resetTextBoxes",
                 "$resetTransformOutputs",

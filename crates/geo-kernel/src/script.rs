@@ -658,6 +658,18 @@ fn define_assignment_after_derivatives(
             return Err(format!("`{f}` is not a valid object name"));
         }
         check_label(f)?;
+        if let Some(("$commandParameter", args)) = split_call(rhs) {
+            let [body] = args.as_slice() else {
+                return Err("invalid saved function".into());
+            };
+            let id = define_body(c, body, &[variable], |c, lowered| {
+                crate::expr::saved_command_function(c, f, lowered, variable)
+            })?;
+            if let Some(id) = id {
+                c.remember_construction_source(id, body);
+            }
+            return Ok(id);
+        }
         if !of_y && (tools::is_call(c, rhs) || single_image::names_image(c, rhs)) {
             return define_after_label(c, f, rhs);
         }

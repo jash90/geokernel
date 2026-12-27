@@ -1434,7 +1434,7 @@ impl Workbench {
         };
         let mut published = Vec::new();
         if snapshot {
-            if let Some(frozen) = kept.with_frozen_data_functions(&c) {
+            if let Some(frozen) = kept.with_saved_functions(&c) {
                 if let Ok((replayed, journal)) = self.replay(&frozen) {
                     c = replayed;
                     kept = journal;
@@ -1449,7 +1449,7 @@ impl Workbench {
             for trace in Arc::make_mut(&mut kept.traces).values_mut() {
                 trace.needs_reset = false;
             }
-            published = kept.reset_snapshot_records(&mut c);
+            published = kept.reset_snapshot_records(&mut c)?;
             kept.reset_inequality_helpers(&mut c);
             // An undo step loads the construction again (empty cells show).
             c.forget_blank_cells();

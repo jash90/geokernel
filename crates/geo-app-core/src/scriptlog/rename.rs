@@ -286,6 +286,7 @@ fn move_property(
         | Property::EquationForm { label, .. }
         | Property::TextRounding { label, .. }
         | Property::ClosestCircleAngle { label, .. }
+        | Property::EquationType { label, .. }
         | Property::FirstTangent { label, .. }
         | Property::OutlyingIntersections { label, .. }
         | Property::ArbitraryConstant { label }
@@ -311,6 +312,7 @@ fn move_property(
         | Property::ResetCircleRecords
         | Property::SettleConicIntersections
         | Property::ResetArcRecords
+        | Property::ResetCommandVariables
         | Property::ResetTransposeFlags
         | Property::ResetTransformOutputs
         | Property::RestoreEmptyOutputLabels

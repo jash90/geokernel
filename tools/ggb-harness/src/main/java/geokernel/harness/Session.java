@@ -3108,13 +3108,20 @@ final class Session {
                 GeoImplicitCurve curve = (GeoImplicitCurve) geo;
                 double[][] coefficients = curve.getCoeff();
                 if (coefficients == null) {
-                    return null;
+                    // A non-polynomial equation can still be defined.
+                    // Preserve both its display string and its residual.
+                    List<Object> residual = new ArrayList<>();
+                    for (double[] xy : new double[][] {{-1, 0}, {0, 0}, {1, 1}, {2.25, -1}, {4, 2}}) {
+                        residual.add(sample(curve.evaluateImplicitCurve(xy[0], xy[1])));
+                    }
+                    f.put("residual", residual);
+                } else {
+                    List<List<Double>> rows = new ArrayList<>();
+                    for (double[] row : coefficients) {
+                        rows.add(Arrays.stream(row).boxed().toList());
+                    }
+                    f.put("coefficients", rows);
                 }
-                List<List<Double>> rows = new ArrayList<>();
-                for (double[] row : coefficients) {
-                    rows.add(Arrays.stream(row).boxed().toList());
-                }
-                f.put("coefficients", rows);
                 f.put("equation", curve.toValueString(curve.isInputForm()
                         ? StringTemplate.xmlTemplate : StringTemplate.defaultTemplate));
                 f.put("input_form", curve.isInputForm());

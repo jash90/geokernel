@@ -135,6 +135,21 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             .iter()
             .map(|&(_, ty, _)| matches!(ty, Some(Ty::List(_))))
             .collect();
+        // Sum(Sequence(t^2, t, 1, 3)) in a function of t is a sum
+        // of functions. Reuse the same bounded evaluation as the
+        // four-argument Sum. A step or limit needs a different range.
+        if op == ListOp::Sum && p.only_parameter && args.len() == 1 {
+            let first = args[0];
+            if let Node::Seq(body, from, to, NONE, depth) = p.node(first) {
+                if first as usize + 1 == p.nodes.len() && p.reads_function_variable(body) {
+                    p.nodes[first as usize] = Node::Item(body);
+                    p.push(Node::Local(depth, Elem::Num));
+                    p.push(Node::Item(from));
+                    p.push(Node::Item(to));
+                    return Ok(Some(Node::Call(crate::expr::CallOp::SumFold, first, 4)));
+                }
+            }
+        }
         if op == ListOp::Sum
             && matches!(
                 arguments,

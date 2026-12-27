@@ -677,6 +677,10 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
             label: name(label),
             angle: *angle,
         },
+        Property::EquationType { label, kind } => Property::EquationType {
+            label: name(label),
+            kind: *kind,
+        },
         Property::FirstTangent { label, line } => Property::FirstTangent {
             label: name(label),
             line: *line,
@@ -1630,7 +1634,10 @@ impl Log {
 
     /// Returns the outputs that got a label: a file has no name for an
     /// output without one, which then takes a default name once it shows.
-    pub(crate) fn reset_snapshot_records(&mut self, c: &mut Construction) -> Vec<Id> {
+    pub(crate) fn reset_snapshot_records(
+        &mut self,
+        c: &mut Construction,
+    ) -> Result<Vec<Id>, String> {
         if c.restore_empty_output_labels() {
             *self = self.with_forgotten_names();
             if !matches!(self.ops.last(), Some(Op::SavedProperty(p)) if **p == Property::RestoreEmptyOutputLabels)
@@ -1649,6 +1656,19 @@ impl Log {
             self.ops
                 .push(Op::SavedProperty(Box::new(Property::ResetArcRecords)));
         }
+        for (id, kind) in c.unsaved_equation_types() {
+            if c.restore_equation_type(id, kind) {
+                self.record_saved_property(Property::EquationType {
+                    label: c.label(id).to_owned(),
+                    kind,
+                });
+            }
+        }
+        // A no-op needs neither a replay marker nor a debit against
+        // the budget for saved reset instructions.
+        if !c.rebound_command_readers()?.is_empty() && c.reset_command_variables()? {
+            self.record_saved_property(Property::ResetCommandVariables);
+        }
         if c.reset_transpose_flags() {
             self.ops
                 .push(Op::SavedProperty(Box::new(Property::ResetTransposeFlags)));
@@ -1663,7 +1683,7 @@ impl Log {
         }
         self.reset_distribution_caches(c);
         self.reset_text_boxes(c);
-        published
+        Ok(published)
     }
 
     /// The reference draws every text anew when it reloads a construction.
@@ -2623,8 +2643,9 @@ impl Log {
         }
     }
 
-    /// The reference writes the current data cells as list literals for undo.
-    pub(crate) fn with_frozen_data_functions(&self, c: &Construction) -> Option<Log> {
+    /// Undo reloads the resolved function headings and the current data
+    /// cells of DataFunction as list literals.
+    pub(crate) fn with_saved_functions(&self, c: &Construction) -> Option<Log> {
         use geo_kernel::algo::calculus::CalculusDef;
         let mut remaining = 8_192;
         let mut lines = std::collections::BTreeMap::new();
@@ -2633,6 +2654,20 @@ impl Log {
                 continue;
             };
             let Some(id) = c.id(label) else { continue };
+            if c.kind(id) == Kind::Function && matches!(c.def(id), Def::Expr(_)) {
+                let body = split_comment(&entry.line).0;
+                if let Some((head, rhs)) = body.split_once('=') {
+                    if let Some(resolved) = geo_kernel::expr::saved_function_replay(
+                        c,
+                        id,
+                        head.trim().trim_end_matches(':').trim_end(),
+                        rhs.trim(),
+                    ) {
+                        lines.insert(label.clone(), resolved);
+                    }
+                }
+                continue;
+            }
             if !matches!(c.def(id), Def::Calculus(CalculusDef::Data { .. })) {
                 continue;
             }
@@ -2805,6 +2840,7 @@ impl Log {
                         Property::RandomValues { label: owner, .. }
                         | Property::FunctionValue { label: owner, .. }
                         | Property::CellInput { label: owner, .. }
+                        | Property::EquationType { label: owner, .. }
                         | Property::UndefinedValue { label: owner }
                         if owner == label) => {}
                 Op::MovePoints(points) => {

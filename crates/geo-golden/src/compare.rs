@@ -502,14 +502,39 @@ pub(crate) fn compare_extra(c: &Construction, id: Id, expected: &Expected) -> Re
                 return Err(format!("expected {expected:?}, got {actual:?}"));
             }
         }
-        Some(ExpectedData::Implicit { .. }) => {
+        Some(ExpectedData::Implicit { .. } | ExpectedData::Residual { .. }) => {
+            let user = c.equation_form(id) == Some(&geo_kernel::kernel::EquationForm::User);
+            // Session records user input with StringTemplate.xmlTemplate.
+            // A computed equation uses the default algebra template.
+            let actual = if user {
+                c.template_value_string(id, geo_kernel::kernel::text::ValueTemplate::Xml)
+            } else {
+                c.formatted_equation(id)
+            }
+            .ok_or("missing implicit equation text")?;
+            if let Some(ExpectedData::Residual {
+                samples,
+                equation,
+                input_form,
+            }) = &expected.data
+            {
+                if !c.is_expression_implicit(id) || *input_form != user || *equation != actual {
+                    return Err(format!("expected residual {equation:?} (input form {input_form}), got {actual:?} (input form {user})"));
+                }
+                let points = [(-1., 0.), (0., 0.), (1., 1.), (2.25, -1.), (4., 2.)];
+                for (&want, (x, y)) in samples.iter().zip(points) {
+                    let got = c.implicit_value(id, x, y);
+                    if !samples_agree(want, got) {
+                        return Err(format!(
+                            "residual at ({x}, {y}): expected {want:?}, got {got:?}"
+                        ));
+                    }
+                }
+                return Ok(Sign::NotApplicable);
+            }
             let matrix = c
                 .implicit_coefficients(id)
                 .ok_or("missing implicit coefficients")?;
-            let user = c.equation_form(id) == Some(&geo_kernel::kernel::EquationForm::User);
-            let actual = c
-                .formatted_equation(id)
-                .ok_or("missing implicit equation text")?;
             return compare_implicit(expected, matrix, user, &actual, c.is_locus_equation(id));
         }
         Some(ExpectedData::Curve { .. }) => {

@@ -131,8 +131,14 @@ impl Format {
         b: u32,
     ) -> Option<Option<&'static str>> {
         let value = match ctx.node(a) {
+            Node::Num(_) if matches!(ctx.e.lits[a as usize], Lit::DetachedParameter(_)) => {
+                return Some(None)
+            }
             Node::Num(value) => value,
             Node::MinusOne => -1.0,
+            Node::Local(depth, _) if self.local.is_some_and(|(local, _)| local == depth) => {
+                self.local?.1
+            }
             Node::Obj(id) => match ctx.c.value(id) {
                 crate::Value::Number(value) => value,
                 _ => return Some(None),
@@ -211,6 +217,7 @@ impl Format {
                 }
             }
             Node::Num(x) => match &ctx.e.lits[i as usize] {
+                Lit::DetachedParameter(name) => Self::label(name, self.latex),
                 Lit::Special(_, Some(spelling))
                     if self.style_xml
                         && spelling.contains('.')
@@ -273,6 +280,28 @@ impl Format {
                 let name = Self::label(named_list(ctx, list)?, self.latex);
                 self.function(&name, &[term(index, 0)?])
             }
+            // The evaluator walks an Element command one index at a
+            // time. Its definition keeps every index in the same call.
+            Node::ListOp(expr::ListOp::Element(_), mut list, index) if !substitute => {
+                let mut args = vec![term(index, 0)?];
+                while let Node::ListOp(expr::ListOp::ElementRow, row, n) = ctx.node(list) {
+                    if ctx.stop(1) {
+                        return None;
+                    }
+                    args.push(term(n, 0)?);
+                    list = row;
+                }
+                args.push(term(list, 0)?);
+                args.reverse();
+                self.command("Element", &args)
+            }
+            Node::ListOp(op, list, index) if !substitute && list_command(op).is_some() => {
+                let mut args = vec![term(list, 0)?];
+                if index != NONE {
+                    args.push(term(index, 0)?);
+                }
+                self.command(list_command(op)?, &args)
+            }
             Node::ItemObject(id) if substitute => self.object_value(ctx, id)?,
             Node::ItemObject(id) => Self::label(ctx.c.label(id), self.latex),
             Node::Tuple(x, y) => self.pair(&term(x, 0)?, &term(y, 0)?),
@@ -283,6 +312,11 @@ impl Format {
             Node::Bin(Bin::And, a, b) if matches!(ctx.e.lits[i as usize], Lit::Chain) => {
                 let chain = self.chain(ctx, a, b, substitute)?;
                 return self.finish(chain, COMPARISON, outer);
+            }
+            Node::Bin(Bin::Min | Bin::Max, ..)
+                if substitute && ctx.e.vars > 0 && !reads_function_variable(ctx, i)? =>
+            {
+                self.value(ctx, i)?
             }
             Node::Bin(op, a, b) => return self.binary(ctx, op, a, b, substitute, outer),
             // `BETA_INCOMPLETE` and `BETA_INCOMPLETE_REGULARIZED`
@@ -362,6 +396,11 @@ impl Format {
                     _ => self.function(&label, &[term(a, 0)?, term(b, 0)?]),
                 }
             }
+            Node::If(expr::IfMode::Algo, ..)
+                if substitute && ctx.e.vars > 0 && ctx.if_alternative(i).is_some() =>
+            {
+                return term(ctx.if_alternative(i)?, outer);
+            }
             Node::If(mode, cond, a, b) => {
                 let mut args = vec![term(cond, 0)?, term(a, 0)?];
                 // `IF_LIST`: the further conditions and values in one call
@@ -404,6 +443,27 @@ impl Format {
                     && reads_function_variable(ctx, first)? =>
             {
                 return self.function_sum(ctx, first, substitute, outer);
+            }
+            Node::Call(op @ (expr::CallOp::SumFold | expr::CallOp::Fold), first, 4)
+                if !substitute && matches!(ctx.e.lits[i as usize], Lit::Variables(_)) =>
+            {
+                let Lit::Variables(name) = &ctx.e.lits[i as usize] else {
+                    unreachable!()
+                };
+                let command = if op == expr::CallOp::SumFold {
+                    "Sum"
+                } else {
+                    "Product"
+                };
+                self.command(
+                    command,
+                    &[
+                        term(first, 0)?,
+                        Self::label(name, self.latex),
+                        term(first + 2, 0)?,
+                        term(first + 3, 0)?,
+                    ],
+                )
             }
             Node::ListOp(expr::ListOp::Sum, list, limit)
                 if ctx.e.tys[list as usize] == expr::Ty::List(expr::Elem::Function) =>
@@ -1067,6 +1127,10 @@ impl Format {
             Node::Local(depth, _) if system_parameter(ctx, depth).is_some() => {
                 system_parameter(ctx, depth)?.to_owned()
             }
+            Node::Local(..) if !substitute => match &ctx.e.lits[i as usize] {
+                Lit::Variables(name) => Self::label(name, self.latex),
+                _ => self.value(ctx, i)?,
+            },
             _ => self.value(ctx, i)?,
         };
         Some(text)
@@ -1294,7 +1358,11 @@ impl Format {
                 if self.simplify_unit_factors
                     || substitute
                         && self.simplify_coefficients
-                        && matches!(ctx.node(a), Node::Bin(..))
+                        && matches!(
+                            ctx.node(a),
+                            Node::Bin(..)
+                                | Node::Call(expr::CallOp::SumFold | expr::CallOp::Fold, ..)
+                        )
                 {
                     match left.as_str() {
                         "1" => return term(b, 50),
@@ -1313,7 +1381,7 @@ impl Format {
                 // a product or a quotient on the right needs no brackets
                 // (`requiresBrackets`), a negative one does: `2(-b)`
                 let right = term(b, 50)?;
-                let sep = product_separator(self, ctx, a, b, &left, &right);
+                let sep = product_separator(self, ctx, a, b, &left, &right, substitute);
                 let right = if right.starts_with('-') {
                     self.parenthesize(right)
                 } else {
@@ -1792,6 +1860,9 @@ fn reads_function_variable<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bo
         }
         match ctx.node(i) {
             Node::Var => return Some(true),
+            Node::Num(_) if matches!(ctx.e.lits[i as usize], Lit::DetachedParameter(_)) => {
+                return Some(true)
+            }
             node => stack.extend(expr::children(&node)),
         }
     }
@@ -1852,20 +1923,48 @@ fn before_quotient(node: Node) -> bool {
     product_brackets(node) || matches!(node, Node::Bin(Bin::Mul, ..))
 }
 
+fn list_command(op: expr::ListOp) -> Option<&'static str> {
+    use expr::ListOp;
+    match op {
+        ListOp::Length => Some("Length"),
+        ListOp::Sum => Some("Sum"),
+        ListOp::Product => Some("Product"),
+        ListOp::Min => Some("Min"),
+        ListOp::Max => Some("Max"),
+        _ => None,
+    }
+}
+
 /// `ExpressionNode.endsInNumber`: a number written in digits (not `π` or
 /// `ℯ`), or a product that ends in one (`2x`).
-fn ends_in_number<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
+fn ends_in_number<const M: bool>(ctx: &Ctx<'_, M>, i: u32, substitute: bool) -> bool {
     match ctx.node(i) {
         Node::MinusOne => true,
         Node::Num(x) => {
             x.is_finite()
                 && x != std::f64::consts::PI
                 && x != std::f64::consts::E
-                && !matches!(ctx.e.lits[i as usize], Lit::NondigitNumber)
+                && !matches!(ctx.e.lits[i as usize], Lit::NondigitNumber | Lit::DetachedParameter(_))
                 // MySpecialDouble tests the first character of its spelling.
                 && !(x.is_sign_negative() && ctx.e.lits[i as usize].special())
         }
-        Node::Bin(Bin::Mul, _, right) => ends_in_number(ctx, right),
+        Node::Bin(Bin::Mul, _, right) => ends_in_number(ctx, right, substitute),
+        // A numeric command stands for an unlabelled GeoNumeric. A slider
+        // keeps its space even when a value replaces its label.
+        Node::Obj(id) if substitute => {
+            ctx.c.kind(id).is_number() && ctx.c.label(id).starts_with('\0')
+        }
+        Node::If(expr::IfMode::Algo, ..) if substitute && ctx.e.vars > 0 => ctx
+            .if_alternative(i)
+            .is_some_and(|active| ends_in_number(ctx, active, substitute)),
+        Node::ListOp(..)
+        | Node::Cmd(..)
+        | Node::Bin(Bin::Min | Bin::Max, ..)
+        | Node::Call(expr::CallOp::SumFold | expr::CallOp::Fold, ..)
+            if substitute =>
+        {
+            matches!(ctx.e.tys[i as usize], expr::Ty::Num(_))
+        }
         _ => false,
     }
 }
@@ -1883,12 +1982,16 @@ fn product_separator<const M: bool>(
     right_node: u32,
     left: &str,
     right: &str,
+    substitute: bool,
 ) -> &'static str {
     let latex = format.latex;
     let digit = |c: char| c.is_ascii_digit();
     let (last, first) = (left.chars().next_back(), right.chars().next());
     // the call of a secret function binds like the root of its hidden tree
     let right_kind = match (format.expanded, ctx.node(right_node)) {
+        (_, Node::If(expr::IfMode::Algo, ..)) if substitute && ctx.e.vars > 0 => ctx
+            .if_alternative(right_node)
+            .map_or(ctx.node(right_node), |i| ctx.node(i)),
         (true, Node::Apply(id, _)) => ctx
             .c
             .calculus_record(id)
@@ -1897,7 +2000,8 @@ fn product_separator<const M: bool>(
         _ => ctx.node(right_node),
     };
     // `canOmitSpaceBeforeBracket`
-    let coefficient = |node| ends_in_number(ctx, node) || product_brackets(ctx.node(node));
+    let coefficient =
+        |node| ends_in_number(ctx, node, substitute) || product_brackets(ctx.node(node));
     if product_brackets(right_kind) {
         let factor = match ctx.node(left_node) {
             Node::Bin(Bin::Mul, _, last) => last,
@@ -1941,7 +2045,9 @@ fn product_separator<const M: bool>(
         let joined = matches!(right_kind, Node::Degree) || coefficient(left_node) && !call;
         return if joined { "" } else { r" \cdot " };
     }
-    if !latex && ends_in_number(ctx, left_node) {
+    let local = matches!(ctx.node(left_node), Node::Local(depth, _)
+        if format.local.is_some_and(|(active, _)| active == depth));
+    if !latex && (local || ends_in_number(ctx, left_node, substitute)) {
         ""
     } else if latex {
         r" \; "
