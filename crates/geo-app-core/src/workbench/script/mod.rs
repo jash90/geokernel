@@ -103,6 +103,7 @@ impl Consent {
 enum Event {
     Click,
     Update,
+    Change,
     DragEnd,
 }
 
@@ -111,6 +112,7 @@ impl Event {
         match self {
             Self::Click => CLICK,
             Self::Update => UPDATE,
+            Self::Change => CHANGE,
             Self::DragEnd => DRAG_END,
         }
     }
@@ -164,6 +166,8 @@ pub(crate) struct Scripting {
     zoom_started: bool,
     checkpoints: Vec<Checkpoint>,
     input_box_resets: BTreeSet<String>,
+    /// A change script may rename the box currently being edited.
+    editing: Option<String>,
     /// The events of a window frame that holds object ids: they run when
     /// the frame is done ([`Workbench::run_deferred_scripts`]).
     deferred: Option<Vec<Deferred>>,
@@ -194,7 +198,7 @@ enum Deferred {
 }
 
 /// The events one frame keeps.
-const MAX_DEFERRED: usize = 1024;
+pub const MAX_DEFERRED: usize = 1024;
 
 impl Workbench {
     pub fn script_consent(&self) -> Consent {
@@ -275,6 +279,41 @@ impl Workbench {
         let before = (self.version, self.rebuilds);
         self.dispatch(Event::Click, label, argument.as_deref(), false);
         Ok((self.version, self.rebuilds) != before)
+    }
+
+    /// Dispatch an editor key event for the draft, before submission.
+    /// A plain input box only sends the click event on submit.
+    pub fn editor_key(&mut self, label: &str, draft: &str) -> Result<bool, String> {
+        self.editor_key_in_box(&mut label.to_owned(), draft)
+    }
+
+    /// Keep a live editor on its box across a rename by its own script.
+    pub fn editor_key_in_box(&mut self, label: &mut String, draft: &str) -> Result<bool, String> {
+        let c = self.construction();
+        let id = c
+            .id(label)
+            .ok_or_else(|| format!("unknown object `{label}`"))?;
+        if c.kind(id) != Kind::InputBox {
+            return Err("expected an input box".into());
+        }
+        if !c.symbolic_mode(id)
+            || c.editable_input_box_link(id).is_none()
+            || c.ggbscript(label, CHANGE).is_none()
+            || self.scripting.consent != Consent::Allowed
+            || self.scripting.disabled
+            || self.scripting.block_updates
+        {
+            return Ok(false);
+        }
+        // GeoScriptRunner only checkpoints clicks. Typed changes remain
+        // part of the next stored step, normally GeoInputBox.updateLinkedGeo.
+        let before = (self.version, self.rebuilds);
+        let previous = self.scripting.editing.replace(label.clone());
+        self.without_checkpoint(|wb| wb.dispatch(Event::Change, label, Some(draft), false));
+        if let Some(name) = std::mem::replace(&mut self.scripting.editing, previous) {
+            *label = name;
+        }
+        Ok(before != (self.version, self.rebuilds))
     }
 
     /// Runs one line as a script of the document runs it: a scripting
@@ -933,7 +972,7 @@ impl Workbench {
             if event.blocked() {
                 self.scripting.block_updates = true;
             }
-            let ok = self.run_text(text, target, argument);
+            let ok = self.run_text(event, text, target, argument);
             self.leave();
             self.end_group(group);
             // A failed one leaves them blocked.
@@ -1094,9 +1133,22 @@ impl Workbench {
     }
 
     /// `GgbScript.run`: the lines of `text` in order. Whether every line ran.
-    fn run_text(&mut self, text: &str, target: &str, argument: Option<&str>) -> bool {
-        let argument = argument.unwrap_or(target);
-        let Some(source) = substituted(text, "%0", argument) else {
+    fn run_text(&mut self, event: Event, text: &str, target: &str, argument: Option<&str>) -> bool {
+        let source = if event == Event::Change {
+            // GgbScript.substitutePlaceholders uses the field label for
+            // %0, then the preprocessed draft and its validity for %1, %2.
+            substituted(text, "%0", target).and_then(|source| {
+                if !source.contains("%1") && !source.contains("%2") {
+                    return Some(source);
+                }
+                let (content, valid) = self.validate_editor_input(target, argument?).ok()?;
+                let expanded = substituted(&source, "%1", &content)?;
+                substituted(&expanded, "%2", if valid { "true" } else { "false" })
+            })
+        } else {
+            substituted(text, "%0", argument.unwrap_or(target))
+        };
+        let Some(source) = source else {
             self.report("the script is too long to run".into());
             if let Some(run) = self.scripting.run.as_mut() {
                 run.stop = true;
@@ -1498,6 +1550,11 @@ impl Workbench {
             return Err(error);
         }
         self.follow_renames(pairs);
+        if let Some(name) = &mut self.scripting.editing {
+            if let Some((_, new)) = pairs.iter().find(|(old, _)| old == name) {
+                name.clone_from(new);
+            }
+        }
         self.construction.restore_stopped_values(&stopped);
         self.construction.go_to_step(step);
         if let Some(selected) = selected {

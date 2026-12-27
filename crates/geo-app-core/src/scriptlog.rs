@@ -158,6 +158,27 @@ impl Entry {
             .unwrap_or(rhs)
     }
 
+    fn numeric_angle_line(&self, c: &Construction) -> Option<String> {
+        let (name, rhs) = self.line.split_once('=')?;
+        let ("$saved", args) = geo_kernel::script::split_call(rhs.trim())? else {
+            return None;
+        };
+        let [value, definition] = args.as_slice() else {
+            return None;
+        };
+        let number = value.strip_suffix(" rad")?;
+        // A saved undefined angle uses $saved(NaN rad, ?). It has
+        // no expression and must retain the angle class for its readers.
+        if !number.parse::<f64>().ok()?.is_finite() {
+            return None;
+        }
+        c.input_box_number(definition)?;
+        if geo_kernel::expr::is_angle_expression(c, definition) {
+            return None;
+        }
+        Some(format!("{} = $saved({number}, {definition})", name.trim()))
+    }
+
     fn replay(&self, c: &mut Construction) -> Result<Option<Id>, String> {
         let labels = BoundaryOutputs::is_command(self.rhs())
             .then(|| self.labels.iter().map(String::as_str).collect::<Vec<_>>());
@@ -2284,6 +2305,40 @@ impl Log {
                 if matches!(p.as_ref(), Property::DeletedArbitraryConstant { .. }
                     | Property::ArbitraryConstant { detached: true, .. }))
         });
+        self
+    }
+
+    /// GeoElement.set initially copies an independent number into an
+    /// angle. The XML reader builds the object from its expression before
+    /// reading the angle element, so a plain number loses the angle class.
+    pub(crate) fn read_angle_definitions(mut self, c: &Construction) -> Self {
+        // Find actual changes before touching the persistent journal.
+        // A genuine angle near the start must not copy all later edits.
+        let changed: Vec<_> = self
+            .ops
+            .items_rev()
+            .enumerate()
+            .filter_map(|(index, op)| {
+                let Op::Define(entry) = op else { return None };
+                if !entry.line.contains(" rad, ") {
+                    return None;
+                }
+                entry.numeric_angle_line(c).map(|line| (index, line))
+            })
+            .collect();
+        if !changed.is_empty() {
+            let mut changed = changed.into_iter().peekable();
+            let mut index = 0;
+            self.ops.update_tail(|op| {
+                if let Some((_, line)) = changed.next_if(|(at, _)| *at == index) {
+                    if let Op::Define(entry) = op {
+                        entry.line = line;
+                    }
+                }
+                index += 1;
+                (true, changed.peek().is_some())
+            });
+        }
         self
     }
 

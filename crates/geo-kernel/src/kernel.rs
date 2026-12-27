@@ -3649,12 +3649,17 @@ impl Construction {
                 Kind::Circle => Kind::Conic,
                 kind => kind,
             };
-            if self.input_box_replacement == Some(id)
-                && (input_kind(def.kind()) != input_kind(old.kind())
-                    || old.kind() == Kind::Angle
-                        && def.kind() == Kind::Number
-                        && !self.read_ids(&def).is_empty())
-            {
+            // An expression with dependencies in a formula editor can
+            // turn an angle into a number on replacement. A bare name
+            // has already been checked by InputBoxProcessor's class rule.
+            if self.input_box_replacement.is_some_and(|field| {
+                self.input_box_link(field) == Some(id)
+                    && (input_kind(def.kind()) != input_kind(old.kind())
+                        || !self.symbolic_mode(field)
+                            && old.kind() == Kind::Angle
+                            && def.kind() == Kind::Number
+                            && !self.read_ids(&def).is_empty())
+            }) {
                 return Err(refuse("the input box must keep the linked object's kind"));
             }
             let same_algorithm = old == def
@@ -3711,10 +3716,16 @@ impl Construction {
             if !redefinable(def) && !compatible {
                 return Err(refuse("this replacement cannot be installed in place"));
             }
+            // The input box itself accepts either numeric class. Keep
+            // checking any other reader, even during journal replay.
             if def.kind() != old.kind()
-                && self
-                    .children(id)
-                    .any(|child| !self.is_flexible_cell_dependency(child, id))
+                && self.children(id).any(|child| {
+                    let numeric_box = input_kind(old.kind()) == Kind::Number
+                        && input_kind(def.kind()) == Kind::Number
+                        && self.symbolic_mode(child)
+                        && self.input_box_link(child) == Some(id);
+                    !numeric_box && !self.is_flexible_cell_dependency(child, id)
+                })
             {
                 return Err(refuse("a dependent object requires the original kind"));
             }

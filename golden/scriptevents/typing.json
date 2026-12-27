@@ -1,0 +1,993 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptevents-typing-001",
+      "group": "scriptevents",
+      "script": [
+        "a = 3",
+        "b = 2",
+        "T = \"\"",
+        "ok = false",
+        "n = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "field = InputBox(a)", "reported": false, "message": null },
+        { "action": "set_script", "label": "field", "event": "change", "text": "SetValue(T, \"%0:%1\")\u000aSetValue(ok, %2)\u000aSetValue(n, n + 1)" },
+        { "action": "editor_key", "label": "field", "text": "5", "key": "5", "content": "5", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "5+", "key": "+", "content": "5+", "valid": false, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "5+2", "key": "2", "content": "5+2", "valid": true, "reported": false, "message": null },
+        { "action": "editor_submit", "label": "field", "text": "5+2", "valid": true },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:5" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:5+" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:5+2" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 7.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:5+2" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "5 + 2" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 7.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:5+2" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "5 + 2" }
+        }
+      ]
+    },
+    {
+      "id": "scriptevents-typing-002",
+      "group": "scriptevents",
+      "script": [
+        "a = 3",
+        "b = 2",
+        "T = \"\"",
+        "ok = false",
+        "n = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "field = InputBox(a)", "reported": false, "message": null },
+        { "action": "set_script", "label": "field", "event": "change", "text": "SetValue(T, \"%0:%1\")\u000aSetValue(ok, %2)\u000aSetValue(n, n + 1)" },
+        { "action": "editor_key", "label": "field", "text": "5", "key": "5", "content": "5", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "52", "key": "2", "content": "52", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "52", "key": "Left", "content": "52", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "592", "key": "9", "content": "592", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "592", "key": "Right", "content": "592", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "59", "key": "Backspace", "content": "59", "valid": true, "reported": false, "message": null },
+        { "action": "editor_submit", "label": "field", "text": "59", "valid": true },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:5" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:52" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:52" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:592" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:592" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:59" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 59.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:59" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "field": { "type": "input_box", "defined": true, "text": "59" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 59.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:59" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "field": { "type": "input_box", "defined": true, "text": "59" }
+        }
+      ]
+    },
+    {
+      "id": "scriptevents-typing-003",
+      "group": "scriptevents",
+      "script": [
+        "a = 3",
+        "b = 2",
+        "T = \"\"",
+        "ok = false",
+        "n = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "field = InputBox(a)", "reported": false, "message": null },
+        { "action": "set_script", "label": "field", "event": "change", "text": "SetValue(T, \"%0:%1\")\u000aSetValue(ok, %2)\u000aSetValue(n, n + 1)" },
+        { "action": "editor_key", "label": "field", "text": "4", "key": "4", "content": "4", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "", "key": "Backspace", "content": "?", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "2", "key": "2", "content": "2", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "2", "key": "Delete", "content": "2", "valid": true, "reported": false, "message": null },
+        { "action": "editor_submit", "label": "field", "text": "2", "valid": true },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:4" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:?" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:2" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:2" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:2" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "field": { "type": "input_box", "defined": true, "text": "2" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:2" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "field": { "type": "input_box", "defined": true, "text": "2" }
+        }
+      ]
+    },
+    {
+      "id": "scriptevents-typing-004",
+      "group": "scriptevents",
+      "script": [
+        "a = 3",
+        "b = 2",
+        "T = \"\"",
+        "ok = false",
+        "n = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "field = InputBox(a)", "reported": false, "message": null },
+        { "action": "set_script", "label": "field", "event": "change", "text": "SetValue(T, \"%0:%1\")\u000aSetValue(ok, %2)\u000aSetValue(n, n + 1)" },
+        { "action": "editor_key", "label": "field", "text": "2", "key": "2", "content": "2", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "2^()", "key": "^", "content": "2", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "2^(3)", "key": "3", "content": "2^(3)", "valid": true, "reported": false, "message": null },
+        { "action": "editor_submit", "label": "field", "text": "2^(3)", "valid": true },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:2" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:2" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:2^(3)" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 8.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:2^(3)" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "2³" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 8.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:2^(3)" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "2³" }
+        }
+      ]
+    },
+    {
+      "id": "scriptevents-typing-005",
+      "group": "scriptevents",
+      "script": [
+        "a = 3",
+        "b = 2",
+        "T = \"\"",
+        "ok = false",
+        "n = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "field = InputBox(a)", "reported": false, "message": null },
+        { "action": "set_script", "label": "field", "event": "change", "text": "SetValue(T, \"%0:%1\")\u000aSetValue(ok, %2)\u000aSetValue(n, n + 1)" },
+        { "action": "editor_key", "label": "field", "text": "3", "key": "3", "content": "3", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "3/()", "key": "/", "content": "((3)/())", "valid": false, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "3/(2)", "key": "2", "content": "((3)/(2))", "valid": true, "reported": false, "message": null },
+        { "action": "editor_submit", "label": "field", "text": "3/(2)", "valid": true },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:3" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:((3)/())" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:((3)/(2))" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.5 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:((3)/(2))" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3 / 2" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.5 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:((3)/(2))" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3 / 2" }
+        }
+      ]
+    },
+    {
+      "id": "scriptevents-typing-006",
+      "group": "scriptevents",
+      "script": [
+        "a = 30°",
+        "b = 2",
+        "T = \"\"",
+        "ok = false",
+        "n = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "field = InputBox(a)", "reported": false, "message": null },
+        { "action": "set_script", "label": "field", "event": "change", "text": "SetValue(T, \"%0:%1\")\u000aSetValue(ok, %2)\u000aSetValue(n, n + 1)" },
+        { "action": "editor_key", "label": "field", "text": "4", "key": "4", "content": "4°", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "45°", "key": "5", "content": "45°", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "450°", "key": "0", "content": "450°", "valid": true, "reported": false, "message": null },
+        { "action": "editor_submit", "label": "field", "text": "450°", "valid": true },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:4°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:45°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:450°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 7.853981633974483 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:450°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "field": { "type": "input_box", "defined": true, "text": "450°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 7.853981633974483 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:450°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "field": { "type": "input_box", "defined": true, "text": "450°" }
+        }
+      ]
+    },
+    {
+      "id": "scriptevents-typing-007",
+      "group": "scriptevents",
+      "script": [
+        "a = 30°",
+        "b = 2",
+        "T = \"\"",
+        "ok = false",
+        "n = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "field = InputBox(a)", "reported": false, "message": null },
+        { "action": "set_script", "label": "field", "event": "change", "text": "SetValue(T, \"%0:%1\")\u000aSetValue(ok, %2)\u000aSetValue(n, n + 1)" },
+        { "action": "editor_key", "label": "field", "text": "4", "key": "4", "content": "4°", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "4°", "key": "Right", "content": "4°", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "4", "key": "Backspace", "content": "4", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "45", "key": "5", "content": "45°", "valid": true, "reported": false, "message": null },
+        { "action": "editor_submit", "label": "field", "text": "45°", "valid": true },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:4°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:4°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:4" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:45°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:45°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "field": { "type": "input_box", "defined": true, "text": "45°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:45°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "field": { "type": "input_box", "defined": true, "text": "45°" }
+        }
+      ]
+    },
+    {
+      "id": "scriptevents-typing-008",
+      "group": "scriptevents",
+      "script": [
+        "a = 30°",
+        "b = 2",
+        "T = \"\"",
+        "ok = false",
+        "n = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "field = InputBox(a)", "reported": false, "message": null },
+        { "action": "set_script", "label": "field", "event": "change", "text": "SetValue(T, \"%0:%1\")\u000aSetValue(ok, %2)\u000aSetValue(n, n + 1)" },
+        { "action": "editor_key", "label": "field", "text": "-", "key": "-", "content": "-", "valid": false, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "-5", "key": "5", "content": "-5°", "valid": true, "reported": false, "message": null },
+        { "action": "editor_submit", "label": "field", "text": "-5°", "valid": true },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:-" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:-5°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": -0.08726646259971647 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:-5°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "-5°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": -0.08726646259971647 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:-5°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "-5°" }
+        }
+      ]
+    },
+    {
+      "id": "scriptevents-typing-009",
+      "group": "scriptevents",
+      "script": [
+        "a = 30°",
+        "b = 2",
+        "T = \"\"",
+        "ok = false",
+        "n = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "field = InputBox(a)", "reported": false, "message": null },
+        { "action": "set_script", "label": "field", "event": "change", "text": "SetValue(T, \"%0:%1\")\u000aSetValue(ok, %2)\u000aSetValue(n, n + 1)" },
+        { "action": "editor_key", "label": "field", "text": "1", "key": "1", "content": "1°", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "1.°", "key": ".", "content": "1.°", "valid": true, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "1.5°", "key": "5", "content": "1.5°", "valid": true, "reported": false, "message": null },
+        { "action": "editor_submit", "label": "field", "text": "1.5°", "valid": true },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:1°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:1.°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:1.5°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.026179938779914945 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:1.5°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "field": { "type": "input_box", "defined": true, "text": "1.5°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.026179938779914945 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:1.5°" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "field": { "type": "input_box", "defined": true, "text": "1.5°" }
+        }
+      ]
+    },
+    {
+      "id": "scriptevents-typing-010",
+      "group": "scriptevents",
+      "script": [
+        "a = 30°",
+        "b = 2",
+        "T = \"\"",
+        "ok = false",
+        "n = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "field = InputBox(a)", "reported": false, "message": null },
+        { "action": "set_script", "label": "field", "event": "change", "text": "SetValue(T, \"%0:%1\")\u000aSetValue(ok, %2)\u000aSetValue(n, n + 1)" },
+        { "action": "editor_key", "label": "field", "text": "b", "key": "b", "content": "b", "valid": false, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "b+", "key": "+", "content": "b+", "valid": false, "reported": false, "message": null },
+        { "action": "editor_key", "label": "field", "text": "b+2", "key": "2", "content": "b+2", "valid": true, "reported": false, "message": null },
+        { "action": "editor_submit", "label": "field", "text": "b+2", "valid": true },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:b" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:b+" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:b+2" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:b+2" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "b + 2" }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "" },
+          "ok": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "field": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "field:b+2" },
+          "ok": { "type": "boolean", "defined": true, "value": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "b + 2" }
+        }
+      ]
+    }
+  ]
+}

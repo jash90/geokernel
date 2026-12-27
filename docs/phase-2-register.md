@@ -24,7 +24,7 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | docs/script-commands.csv | 0 | 27 |
 | docs/mode-matrix.csv | 0 | 67 |
 | docs/options-matrix.csv | 0 | 15 |
-| docs/property-matrix.csv | 4 | 11 |
+| docs/property-matrix.csv | 5 | 11 |
 | docs/animation-matrix.csv | 0 | 0 |
 | docs/kinds.csv | 7 | 0 |
 | crates/geo-golden/known-gaps.toml | 11 | 535 |
@@ -1286,11 +1286,11 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | --- | --- |
 | DIFFERENCES.md (prose) | [JavaScript listeners](../DIFFERENCES.md?plain=1#L349) |
 | DIFFERENCES.md (prose) | [Running an object's JavaScript event](../DIFFERENCES.md?plain=1#L423) |
-| docs/property-matrix.csv | [script_click / all](property-matrix.csv#L158) |
-| docs/property-matrix.csv | [script_update / all](property-matrix.csv#L159) |
-| docs/property-matrix.csv | [script_drag_end / all](property-matrix.csv#L160) |
-| docs/property-matrix.csv | [script_change / all](property-matrix.csv#L161) |
-| docs/property-matrix.csv | [global_javascript / all](property-matrix.csv#L163) |
+| docs/property-matrix.csv | [javascript_click / all](property-matrix.csv#L162) |
+| docs/property-matrix.csv | [javascript_update / all](property-matrix.csv#L163) |
+| docs/property-matrix.csv | [javascript_drag_end / all](property-matrix.csv#L164) |
+| docs/property-matrix.csv | [javascript_change / all](property-matrix.csv#L165) |
+| docs/property-matrix.csv | [global_javascript / all](property-matrix.csv#L167) |
 
 ## Step 9. Online and Notes
 
@@ -1336,8 +1336,8 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | docs/mode-matrix.csv | [MODE_STICKY_NOTE / 133](mode-matrix.csv#L156) |
 | docs/options-matrix.csv | [Online and account settings](options-matrix.csv#L131) |
 | docs/options-matrix.csv | [Notes (whiteboard tools)](options-matrix.csv#L132) |
-| docs/property-matrix.csv | [inline_text_frame / all](property-matrix.csv#L164) |
-| docs/property-matrix.csv | [media_embedded / all](property-matrix.csv#L165) |
+| docs/property-matrix.csv | [inline_text_frame / all](property-matrix.csv#L168) |
+| docs/property-matrix.csv | [media_embedded / all](property-matrix.csv#L169) |
 | crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4980](../crates/geo-golden/t-pairs-gaps.toml#L1719) |
 
 ## Sound

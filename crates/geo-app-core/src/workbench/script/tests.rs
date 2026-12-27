@@ -54,6 +54,109 @@ fn a_click_script_runs_its_lines_as_one_undo_step() {
 }
 
 #[test]
+fn the_four_object_events_wait_for_consent_each_time_a_file_opens() {
+    let mut source = Workbench::default();
+    allowed(&mut source, "a = 3\nn = 0\nA = (1, 2)");
+    source.run_line("field = InputBox(a)").unwrap();
+    for (label, event, change) in [
+        ("A", CLICK, 1),
+        ("a", UPDATE, 10),
+        ("A", DRAG_END, 100),
+        ("field", CHANGE, 1000),
+    ] {
+        source
+            .attach_script(label, event, &format!("SetValue(n, n + {change})"))
+            .unwrap();
+    }
+    for consent in [Consent::Undecided, Consent::Refused, Consent::Allowed] {
+        let mut wb = saved_and_reopened(&source);
+        assert_eq!(wb.script_consent(), Consent::Undecided);
+        let allowed = consent == Consent::Allowed;
+        if consent != Consent::Undecided {
+            wb.set_scripts_allowed(allowed);
+        }
+        let expected = |v| if allowed { v } else { 0.0 };
+        assert_eq!(wb.click("A", None).unwrap(), allowed);
+        assert_eq!(number(&wb, "n"), expected(1.0));
+        assert!(wb.set_number(wb.construction().id("a").unwrap(), 4.0));
+        assert_eq!(number(&wb, "n"), expected(11.0));
+        wb.begin_gesture();
+        let point = wb.construction().id("A").unwrap();
+        assert!(wb.move_point(point, 3.0, 4.0));
+        wb.end_drag(Some(point), true);
+        assert_eq!(number(&wb, "n"), expected(111.0));
+        let before = wb.undo_depth().0;
+        assert_eq!(wb.editor_key("field", "7 +").unwrap(), allowed);
+        assert_eq!(number(&wb, "n"), expected(1111.0));
+        assert_eq!(number(&wb, "a"), 4.0);
+        assert_eq!(wb.undo_depth().0, before);
+        assert_eq!(wb.script_consent(), consent);
+        if allowed {
+            wb.submit_input_box(wb.construction().id("field").unwrap(), "7")
+                .unwrap();
+            assert_eq!(wb.undo_depth().0, before + 1);
+            assert_eq!(number(&wb, "n"), 1121.0);
+            assert!(wb.undo());
+            assert_eq!(number(&wb, "a"), 4.0);
+            assert_eq!(number(&wb, "n"), 111.0);
+            assert!(wb.redo());
+            assert_eq!(number(&wb, "n"), 1121.0);
+            assert_eq!(wb.script_consent(), consent);
+        }
+        let mut opened = saved_and_reopened(&wb);
+        assert_eq!(opened.script_consent(), Consent::Undecided);
+        assert!(!opened.editor_key("field", "9").unwrap());
+        assert_eq!(number(&opened, "n"), expected(1121.0));
+    }
+}
+
+#[test]
+fn validation_does_not_submit_the_draft_or_change_the_document() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = 3\nb = 2 a\nl = {{1, 2}, {3, 4}}\nEditor0 = 7");
+    wb.run_line("field = InputBox(a)").unwrap();
+    wb.run_line("grid = InputBox(l)").unwrap();
+    let snapshot = wb.snapshot_text();
+    let history = wb.undo_depth();
+    for (label, draft, valid) in [
+        ("field", "b + 1", true),
+        // Variable.acceptLabelInputbox allows one letter and subscripts.
+        ("field", "Editor0 + 1", false),
+        ("field", "3 +", false),
+        ("field", "true", false),
+        ("field", "1\nc = 5", false),
+        ("grid", "{{?,?},{?,?}}", true),
+        ("grid", "{{?,?},{?,?}", false),
+    ] {
+        assert_eq!(
+            wb.validate_editor_input(label, draft).unwrap(),
+            (draft.into(), valid),
+            "{draft}"
+        );
+        assert_eq!(wb.snapshot_text(), snapshot);
+        assert_eq!(wb.undo_depth(), history);
+        assert_eq!(number(&wb, "b"), 6.0);
+        assert_eq!(number(&wb, "Editor0"), 7.0);
+    }
+}
+
+#[test]
+fn only_a_linked_symbolic_box_sends_an_editor_event() {
+    let mut wb = Workbench::default();
+    allowed(
+        &mut wb,
+        "a = 3\nn = 0\nfield = $inputBox(a, _)\nempty = $inputBox(, _)\n$symbolic(empty, true)",
+    );
+    for label in ["empty", "field"] {
+        wb.attach_script(label, CHANGE, "SetValue(n, 5)").unwrap();
+        assert!(!wb.editor_key(label, "123").unwrap());
+    }
+    assert!(wb.editor_key("a", "123").is_err());
+    assert!(wb.editor_key("missing", "123").is_err());
+    assert_eq!(number(&wb, "n"), 0.0);
+}
+
+#[test]
 fn without_consent_a_script_is_data() {
     let mut wb = Workbench::default();
     allowed(&mut wb, "a = 1\nB = (0, 0)");

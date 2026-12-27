@@ -708,14 +708,19 @@ impl Drag {
                 y: (old.1 + sy - start.1).round() as i32,
             },
             Hold::Button { old, start, screen } => {
+                // moveAbsoluteLocatable captures the widget's corner,
+                // preserving the offset of the pointer within the widget.
                 let (x, y) = if *screen {
-                    (sx, sy)
+                    let corner = t.screen_to_world(old.0 + sx - start.0, old.1 + sy - start.1);
+                    let (x, y) = snap.capture(corner, (0.0, 0.0));
+                    t.world_to_screen(x, y)
                 } else {
-                    t.screen_to_world(sx, sy)
+                    let (x, y) = t.screen_to_world(sx, sy);
+                    (old.0 + x - start.0, old.1 + y - start.1)
                 };
                 Step::ButtonPosition {
-                    x: old.0 + x - start.0,
-                    y: old.1 + y - start.1,
+                    x,
+                    y,
                     screen: *screen,
                 }
             }

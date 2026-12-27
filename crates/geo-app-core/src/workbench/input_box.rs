@@ -7,12 +7,164 @@ use geo_kernel::script::{
     find_top_level, is_vector_label, saved::Property, split_list_literal, text::literal,
 };
 
+/// SymbolicEditor.addDegree inserts a second key (before dispatching the
+/// original one) only for a digit typed into a simple numeric angle.
+pub fn editor_add_degree(text: &mut String, key: &str) -> bool {
+    if !matches!(key.as_bytes(), [b'0'..=b'9']) || text.trim().parse::<f64>().is_err() {
+        return false;
+    }
+    text.push('°');
+    true
+}
+
+fn direct_object(c: &geo_kernel::Construction, mut name: &str) -> Option<Id> {
+    loop {
+        if let Some(rest) = name.strip_prefix('+') {
+            name = rest.trim_start();
+        } else if let Some(inside) = name.strip_prefix('(').and_then(|s| s.strip_suffix(')')) {
+            name = inside.trim();
+        } else {
+            return c.resolve_label(name);
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Input {
+    Script,
+    Typed,
+    Formula,
+}
+
 impl Workbench {
+    /// The two values of GeoInputBox.validate for a symbolic edit.
+    /// Only the temporary expression is evaluated. The linked object,
+    /// its dependents and the box retain the submitted value.
+    pub fn validate_editor_input(
+        &mut self,
+        label: &str,
+        draft: &str,
+    ) -> Result<(String, bool), String> {
+        let c = &mut self.construction;
+        let field = c
+            .id(label)
+            .filter(|&id| c.kind(id) == Kind::InputBox && c.symbolic_mode(id))
+            .ok_or("expected a symbolic input box")?;
+        let link = c
+            .editable_input_box_link(field)
+            .ok_or("the input box has no editor")?;
+        let kind = c.kind(link);
+        let old_list = c.elements(link).filter(|list| !list.is_empty());
+        let matrix = old_list.is_some_and(|list| list.is_matrix());
+        let flat_list =
+            kind == Kind::List && !matrix && (old_list.is_none() || c.has_list_editor(link));
+        let edited = if kind == Kind::Text {
+            draft.to_owned()
+        } else {
+            let serialize =
+                |text: &str| geo_kernel::kernel::control::editor_state(text, kind == Kind::Vector);
+            serialize(draft)
+                .or_else(|| serialize(&c.input_box_edit_text(field)))
+                .unwrap_or_else(|| "?".to_owned())
+        };
+        let draft = edited.as_str();
+        let content = if kind == Kind::Line && draft != "?" {
+            if let Some(rhs) = draft.strip_prefix("f(x)=") {
+                format!("y={rhs}")
+            } else if !draft.contains(['=', '[']) {
+                format!("y={draft}")
+            } else {
+                draft.to_owned()
+            }
+        } else if kind == Kind::Point && c.coordinate_mode(link) == Some(CoordMode::Complex) {
+            draft.replace('I', "i")
+        } else {
+            draft.to_owned()
+        };
+        let content = if flat_list {
+            format!("{{{content}}}")
+        } else {
+            content
+        };
+        let parsed = plain_input(&content, !flat_list);
+        if c.input_box_refuses(&parsed, true) || content.contains(['\n', '\r']) {
+            return Ok((content, false));
+        }
+        // evaluateToGeoElement returns an existing object unchanged. Its
+        // class must satisfy RuleCollectionSymbolic before any coercion
+        // from an expression into a point, angle or constant function.
+        if let Some(existing) = direct_object(c, &parsed) {
+            let from = if kind == Kind::Circle {
+                Kind::Conic
+            } else {
+                kind
+            };
+            let to = c.kind(existing);
+            let accepted = from == to
+                || (from == Kind::Conic && to == Kind::Circle)
+                || (from == Kind::Number && to == Kind::Angle);
+            return Ok((content, accepted));
+        }
+        let element_type = old_list.map(element_kind).unwrap_or(Some(Kind::Number));
+        let old_condition = c.is_boolean_function(link);
+        let prefix = if kind == Kind::Vector {
+            "vEditor"
+        } else {
+            "Editor"
+        };
+        let name = (0..=c.len())
+            .map(|n| format!("{prefix}{n}"))
+            .find(|name| c.id(name).is_none())
+            .expect("one free name");
+        let line = match kind {
+            Kind::Function | Kind::FunctionNVar => {
+                let vars = c.function_variable(link).unwrap_or("x");
+                format!("{name}({vars}) = {parsed}")
+            }
+            _ if is_equation(kind) => format!("{name}: {parsed}"),
+            _ => format!("{name} = {parsed}"),
+        };
+        let before = c.checkpoint();
+        let valid =
+            geo_kernel::expr::with_evaluation_budget(geo_kernel::expr::MAX_EVALUATION_WORK, || {
+                let Ok(Some(value)) = geo_kernel::script::exec(c, &line) else {
+                    return false;
+                };
+                let actual = input_kind(c.kind(value));
+                if kind == Kind::Point && actual == Kind::Number {
+                    return true;
+                }
+                if input_kind(kind) != actual || c.is_boolean_function(value) != old_condition {
+                    return false;
+                }
+                if kind != Kind::List {
+                    return true;
+                }
+                if let Some(list) = c.elements(value) {
+                    return list.is_empty() || element_kind(list) == element_type;
+                }
+                // A matrix containing only placeholders evaluates to an
+                // undefined list. The editor still has typed rows, and
+                // RuleCollectionSymbolic compares their type, not values.
+                matrix && blank_matrix(&content)
+            });
+        c.rollback(before)
+            .map_err(|_| "the editor could not discard the preview")?;
+        Ok((content, valid))
+    }
+
     /// Takes the text typed in an input box (`GeoInputBox.updateLinkedGeo`):
     /// it becomes the definition of the linked object, or stays in the box
     /// while the object is undefined.
     pub fn submit_input_box(&mut self, field: Id, source: &str) -> Result<(), String> {
         self.enter_in_input_box(field, source, true)
+    }
+
+    /// The symbolic editor has already handled the individual keys,
+    /// including automatic insertion of a degree sign. Pasting an
+    /// expression into that editor does not simulate typing its digits.
+    pub fn submit_editor(&mut self, field: Id, source: &str) -> Result<(), String> {
+        self.apply_input(field, source, Input::Formula)
     }
 
     /// `typed` text comes from an editor, other text from `SetValue`.
@@ -22,6 +174,14 @@ impl Workbench {
         source: &str,
         typed: bool,
     ) -> Result<(), String> {
+        self.apply_input(
+            field,
+            source,
+            if typed { Input::Typed } else { Input::Script },
+        )
+    }
+
+    fn apply_input(&mut self, field: Id, source: &str, input: Input) -> Result<(), String> {
         self.run_grouped(|w| {
             let c = w.construction();
             let link = c
@@ -53,8 +213,8 @@ impl Workbench {
                 .any(|id| reads_through(c, id, link));
             let kind = c.kind(link);
             // the edit can number the objects anew
-            let formula_editor = typed && c.symbolic_mode(field);
-            let result = w.edit_input_box(field, source, typed);
+            let formula_editor = input != Input::Script && c.symbolic_mode(field);
+            let result = w.edit_input_box(field, source, input);
             // `InputBoxProcessor.makeGeoIndependent` rebuilds a dependent
             // object and with it the box, which saves its text with the
             // formula of the symbolic editor only.
@@ -132,7 +292,8 @@ impl Workbench {
 
     /// Reads the text of an input box as a new definition of the linked
     /// object (`InputBoxProcessor.updateLinkedGeoNoErrorHandling`).
-    fn edit_input_box(&mut self, field: Id, source: &str, typed: bool) -> Result<(), String> {
+    fn edit_input_box(&mut self, field: Id, source: &str, input: Input) -> Result<(), String> {
+        let typed = input != Input::Script;
         let c = self.construction();
         let link = c
             .editable_input_box_link(field)
@@ -187,7 +348,13 @@ impl Workbench {
             self.move_point(link, x, y);
             return Ok(());
         }
-        if kind == Kind::Angle && typed && !source.contains('°') {
+        if kind == Kind::Angle
+            && symbolic
+            && direct_object(c, &source).is_some_and(|id| c.kind(id) == Kind::Number)
+        {
+            return Err("a numeric object cannot replace an angle".into());
+        }
+        if kind == Kind::Angle && input == Input::Typed && !source.contains('°') {
             // `InputFieldKeyListener.keyReleased`, `SymbolicEditor.addDegree`:
             // the first digit gets the sign, and the caret stays before it
             let number = if symbolic {
@@ -463,6 +630,17 @@ fn vector_of_column(source: &str) -> Option<String> {
         .map(|cell| cell.strip_prefix('{')?.strip_suffix('}'))
         .collect();
     Some(format!("({})", cells?.join(", ")))
+}
+
+fn blank_matrix(source: &str) -> bool {
+    split_list_literal(source).is_some_and(|rows| {
+        !rows.is_empty()
+            && rows.into_iter().all(|row| {
+                split_list_literal(row).is_some_and(|cells| {
+                    !cells.is_empty() && cells.iter().all(|&entry| entry == "?")
+                })
+            })
+    })
 }
 
 /// `UserInputConverter`: the empty entries of a point or a matrix are

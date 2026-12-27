@@ -6571,6 +6571,812 @@
       ]
     },
     {
+      "name": "press_script_move",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "press_script_button",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "press_script_delete",
+      "tool_mode": 6,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "press_script_point",
+      "tool_mode": 1,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "press_script_slider",
+      "tool_mode": 25,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "press_script_right",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ],
+          "right_click": true
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            1.37
+          ],
+          "right_click": true
+        }
+      ]
+    },
+    {
+      "name": "press_script_drag",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            -6.5,
+            1.17
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            -6.22,
+            0.97
+          ]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [
+            -6.22,
+            0.97
+          ]
+        }
+      ]
+    },
+    {
+      "name": "press_script_drag_long",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            -6.7,
+            1.2
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            -6.4,
+            1.1
+          ]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_move",
+          "pos": [
+            -5,
+            1
+          ]
+        },
+        {
+          "t": 1800,
+          "type": "mouse_move",
+          "pos": [
+            -4,
+            1
+          ]
+        },
+        {
+          "t": 2100,
+          "type": "mouse_move",
+          "pos": [
+            -3,
+            1
+          ]
+        },
+        {
+          "t": 2400,
+          "type": "mouse_up",
+          "pos": [
+            -3,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "press_script_drag_move",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            -6.5,
+            1.17
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            -6.22,
+            0.97
+          ]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [
+            -6.22,
+            0.97
+          ]
+        }
+      ]
+    },
+    {
+      "name": "press_script_drag_right",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ],
+          "right_click": true
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            -6.5,
+            1.17
+          ],
+          "right_click": true
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            -6.22,
+            0.97
+          ],
+          "right_click": true
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [
+            -6.22,
+            0.97
+          ],
+          "right_click": true
+        }
+      ]
+    },
+    {
+      "name": "press_script_first_motion",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            -6.3,
+            1.07
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_up",
+          "pos": [
+            -6.3,
+            1.07
+          ]
+        }
+      ]
+    },
+    {
+      "name": "press_script_back",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            -6.3,
+            1.07
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_move",
+          "pos": [
+            -6,
+            1
+          ]
+        },
+        {
+          "t": 1800,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "press_script_three",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            -6.3,
+            1.07
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            -6,
+            1
+          ]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_move",
+          "pos": [
+            -5,
+            1
+          ]
+        },
+        {
+          "t": 1800,
+          "type": "mouse_up",
+          "pos": [
+            -5,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "press_script_drag_same",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, 0)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            -6.5,
+            1.17
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            -6.22,
+            0.97
+          ]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [
+            -6.22,
+            0.97
+          ]
+        }
+      ]
+    },
+    {
+      "name": "press_script_remove",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)\nDelete(k)",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "press_script_rename",
+      "tool_mode": 60,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "set_script",
+          "label": "k",
+          "script": "SetValue(a, a + 1)\nRename(k, \"u\")",
+          "on": "CLICK"
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 600,
+          "type": "state",
+          "name": "pressed"
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        }
+      ]
+    },
+    {
       "name": "tangents_circle_of_points_dragged",
       "tool_mode": 0,
       "initial_script": [
