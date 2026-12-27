@@ -1646,8 +1646,9 @@ fn an_element_of_a_literal_list_of_functions_survives_a_saved_file() {
         // past the end: the class of the first element, undefined
         assert_eq!(c.kind(id("g")), Kind::FunctionNVar);
         assert!(!c.value(id("g")).is_defined());
-        // an empty list: the function the definition expects, undefined
-        assert_eq!(c.kind(id("h")), Kind::Function);
+        // An empty list supplies the default numeric output of
+        // AlgoListElement, even with a function head (heads-045).
+        assert_eq!(c.kind(id("h")), Kind::Number);
         assert!(!c.value(id("h")).is_defined());
     };
     check(&wb);
