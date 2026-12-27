@@ -1497,6 +1497,13 @@ impl Writer<'_> {
         } else {
             source
         };
+        // A definition entered as X=(a(t),b(t)) can reach the journal
+        // as a bare pair. A line needs the equation marker in the XML,
+        // even when its label is itself X. A colon-labelled equation
+        // already includes the marker.
+        if self.c.is_parametric_line(id) && source.trim_start().starts_with('(') {
+            return self.file_expression(id, &format!("X = {}", source::literal_texts(source)));
+        }
         self.file_expression(id, &source::literal_texts(source))
     }
 

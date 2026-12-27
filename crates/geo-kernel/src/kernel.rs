@@ -1538,8 +1538,10 @@ pub struct Construction {
     /// The records of the arcs and sectors, with the index of each object,
     /// in creation order.
     arcs: Vec<(usize, ArcData)>,
-    /// The records of the [`Def::Equation`] objects, with the index of each
-    /// object, in creation order (see [`EquationRecord`]).
+    /// Equation records in allocation order. Redefining an earlier object
+    /// can append a record with a smaller owner ID. A successful replacement
+    /// invalidates older checkpoints. The slot stays reserved for that owner
+    /// if it temporarily stops being an equation.
     pub(crate) equations: Vec<(usize, EquationRecord)>,
     pub(crate) implicit_curves: Vec<(usize, expr::equation::implicit::Record)>,
     /// The points of the loci, with the index of each object, in creation
@@ -3695,7 +3697,23 @@ impl Construction {
                         Def::Locus(LocusDef::Numeric(_))
                     )
                 );
-            let compatible = same_algorithm
+            // The input bar can turn X from a point or an ordinary
+            // line into a parametric line and back. Keep the kind and
+            // cycle checks below for every other reader of X.
+            let can_switch = |d| {
+                redefinable(d)
+                    || matches!(
+                        d,
+                        Def::Equation(EquationDef { conic: false, .. })
+                            | Def::Line(..)
+                            | Def::Parallel { .. }
+                            | Def::Perpendicular { .. }
+                    )
+            };
+            let parametric = (self.is_parametric_line(new) && can_switch(old))
+                || (self.is_parametric_line(id) && can_switch(def));
+            let compatible = parametric
+                || same_algorithm
                 || typed_conic
                 || free_equation
                 || image
@@ -3897,6 +3915,8 @@ impl Construction {
         };
         let decimal = expr::free_decimal(self, new).cloned();
         let fraction = expr::free_fraction(self, new);
+        let was_parametric = self.is_parametric_line(id);
+        let is_parametric = self.is_parametric_line(new);
         let equation = match (old, def) {
             (Def::Equation(old), Def::Equation(staged)) => {
                 let conic = self.conic(new);
@@ -3904,6 +3924,22 @@ impl Construction {
                 let record = self.equations[staged.index as usize].1.clone();
                 def = Def::Equation(old);
                 Some((old.index as usize, record, conic))
+            }
+            (_, Def::Equation(staged)) if is_parametric => {
+                // A former point has no equation index. Keep all other
+                // indices stable and reuse this owner's old record if
+                // the input switched between types more than once.
+                let record = self.equations[staged.index as usize].1.clone();
+                let index = self
+                    .equations
+                    .iter()
+                    .position(|(owner, _)| *owner == id.0)
+                    .unwrap_or(staged.index as usize);
+                def = Def::Equation(EquationDef {
+                    index: index as u32,
+                    ..staged
+                });
+                Some((index, record, None))
             }
             _ => None,
         };
@@ -3918,7 +3954,11 @@ impl Construction {
         self.by_label.insert(label, id);
 
         if let Some((index, record, conic)) = equation {
-            self.equations[index].1 = record;
+            if index == self.equations.len() {
+                self.equations.push((id.0, record));
+            } else {
+                self.equations[index].1 = record;
+            }
             if let Some(conic) = conic {
                 let slot = self.conic_slot(id.0).expect("a typed conic has a record");
                 self.conics[slot].1 = conic;
@@ -3974,6 +4014,20 @@ impl Construction {
             };
         }
         self.defs[id.0] = def;
+        if is_parametric && !was_parametric {
+            // A typed equation keeps its chosen display form, as does
+            // a constructed line whose default is implicit. Record that
+            // default explicitly before writing a parametric expression.
+            if old.kind() == Kind::Line {
+                self.equation_forms
+                    .entry(id)
+                    .or_insert((EquationForm::Implicit, 0));
+            } else {
+                self.equation_forms.insert(id, (EquationForm::User, 0));
+            }
+        } else if was_parametric && def.kind() != Kind::Line {
+            self.equation_forms.remove(&id);
+        }
         self.function_values.remove(&id);
         self.cas_symbols.remove(&id);
         self.cas_nan.remove(&id);
