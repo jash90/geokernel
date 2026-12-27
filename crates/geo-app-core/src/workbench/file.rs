@@ -665,10 +665,15 @@ impl Workbench {
             let label = c.label(id);
             // An object from a file keeps the colour and opacity saved there.
             if !self.file_object_styles.contains_key(label) {
-                let color = palette.static_color(id);
-                presentation
-                    .colors
-                    .insert(label, [color.r, color.g, color.b]);
+                // The algebra palette does not set GeoNumeric.isColorSet.
+                // Writing its fallback would turn it into a chosen colour
+                // on the next read (saved-new-look-007).
+                if !c.has_default_number_color(id) {
+                    let color = palette.static_color(id);
+                    presentation
+                        .colors
+                        .insert(label, [color.r, color.g, color.b]);
+                }
                 let opacity = crate::style::fill_opacity(c, id);
                 if opacity != 0.0 {
                     presentation.opacity.insert(label, opacity);

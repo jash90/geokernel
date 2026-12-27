@@ -690,12 +690,68 @@ fn reading(script: &str, reader: Reader, point: &str) -> (Workbench, String, Str
     let text = text.replace('B', point);
     let mut w = edited(script, &["c = Circle((0, 0), 1)", "Q = Point(c)"]);
     edit(&mut w, &["v = Vector((1, 1))", "l = {1, 2}", "A1 = 3"]);
+    // Give the cell an explicit foreground to exercise a channel
+    // serialized by GeoNumeric. The uncoloured case has its own test
+    // below and in saved-new-look-006.
+    if object == "A1" {
+        edit(&mut w, &[r##"SetColor(A1, "#0A6E3C")"##]);
+    }
     match field {
         Some(field) => set(&mut w, object, field, &text),
         None => edit(&mut w, &[&line.replace('B', point)]),
     }
     let saved = format!("{attribute}=\"{text}\"");
     (w, text, saved)
+}
+
+/// If a cell does not have a chosen colour, the channel is absent
+/// from the saved XML. A lost root still blocks that save. Setting
+/// the colour after the root returns must recover the live channel.
+#[test]
+fn a_lost_root_still_blocks_a_channel_with_no_colour_set() {
+    for (script, few) in LOSING {
+        let mut w = edited(script, &["A1 = 3", "SetDynamicColor(A1, x(B) / 10, 0, 0)"]);
+        assert!(!element(&w, "A1").contains("<objColor"));
+        let opened = reopened(&w);
+        let id = opened.construction.id("A1").unwrap();
+        assert!(opened
+            .construction
+            .appearance(id)
+            .dynamic
+            .channels
+            .iter()
+            .all(Option::is_none));
+        edit(&mut w, &[few]);
+        assert_eq!(refusal(&w), unsaved("A1", "x(B) / 10"));
+        edit(&mut w, &["10"]);
+        assert!(!element(&w, "A1").contains("<objColor"));
+        edit(&mut w, &[r##"SetColor(A1, "#0A6E3C")"##]);
+        for doc in [&w, &reopened(&w)] {
+            assert!(element(doc, "A1").contains(r#"dynamicr="x(B) / 10""#));
+        }
+    }
+}
+
+#[test]
+fn a_lost_root_blocks_a_slider_with_an_inherited_colour() {
+    for (script, few) in LOSING {
+        let mut w = edited(
+            script,
+            &[
+                "n = 4",
+                "sl = Slider(0, 5)",
+                "SetDynamicColor(n, x(B) / 10, 0, 0)",
+            ],
+        );
+        let src = w.construction.id("n").unwrap();
+        let slider = w.construction.id("sl").unwrap();
+        w.copy_visual_style(src, slider);
+        w.finish_style_edits();
+        assert!(w.construction.keeps_template_color(slider));
+        assert!(!element(&w, "sl").contains("<objColor"));
+        edit(&mut w, &["SetDynamicColor(n, 0, 0, 0)", few]);
+        assert_eq!(refusal(&w), unsaved("sl", "x(B) / 10"));
+    }
 }
 
 /// Why a document is not saved with the property `text` of `object`.

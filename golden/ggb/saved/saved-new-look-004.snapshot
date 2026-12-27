@@ -1,0 +1,30 @@
+{
+  "schema": 2,
+  "id": "saved-new-look-004",
+  "script": [
+    "n = 4",
+    "m = n + 1",
+    "k = 4",
+    "a = Slider(0, 5)",
+    "b = 45°",
+    "g = b * 2",
+    "w = Angle((1, 0), (0, 0), (0, 1))",
+    "h = BarChart({1, 2, 3}, 1)",
+    "p = 5",
+    "t = 6",
+    "j = 7"
+  ],
+  "objects": {
+    "n": { "type": "number", "defined": true, "value": 4.0 },
+    "m": { "type": "number", "defined": true, "value": 5.0 },
+    "k": { "type": "number", "defined": true, "value": 4.0 },
+    "a": { "type": "number", "defined": true, "value": 0.0 },
+    "b": { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+    "g": { "type": "angle", "defined": true, "value": 1.5707963267948966 },
+    "w": { "type": "angle", "defined": true, "value": 1.5707963267948966 },
+    "h": { "type": "number", "defined": true, "value": 3.0 },
+    "p": { "type": "number", "defined": true, "value": 5.0 },
+    "t": { "type": "number", "defined": true, "value": 6.0 },
+    "j": { "type": "number", "defined": true, "value": 7.0 }
+  }
+}

@@ -1909,6 +1909,21 @@ case("new-look", ["n = 4", "m = n + 1", "a = Slider(0, 5)"], [
     st("a", dynamic_color=["0.25", "0.5", "0.75"]),
 ])
 
+# A dynamic colour is independent of the flag GeoNumeric uses
+# when deciding whether to save any colour at all.
+case("new-look", [
+    "n = 4", "m = n + 1", "k = 4", "a = Slider(0, 5)", "b = 45°",
+    "g = b * 2", "w = Angle((1, 0), (0, 0), (0, 1))",
+    "h = BarChart({1, 2, 3}, 1)", "p = 5", "t = 6", "j = 7",
+], [
+    st("k", color=[10, 110, 60]), st("p", color=[0, 0, 0]),
+] + [
+    st(label, dynamic_color=["0.25", "0.5", "0.75"])
+    for label in ["n", "m", "k", "a", "b", "g", "w", "h", "p", "t", "j"]
+] + [
+    st("t", color=[160, 30, 40]), st("j", alpha=0.5),
+])
+
 # What an object keeps after a template when it is defined again, gets the same
 # colour or another opacity, and the same definitions under the program's styles.
 template = {"action": "apply_template", "file": "saved-template-001.ggb"}
@@ -1917,6 +1932,52 @@ template = {"action": "apply_template", "file": "saved-template-001.ggb"}
 def run(*lines):
     return [{"action": "run", "input": line} for line in lines]
 
+
+case("new-look", [
+    "n = 4", "m = n + 1", "k = 8", "a = Slider(0, 5)", "b = 45°",
+    "p = 10", "q = 6", "s = 12", "t = 15", "w = Slider(0, 5)",
+    "v = 14", "d = 18",
+], run(
+    'SetColor(k, "#0A6E3C")',
+    "SetDynamicColor(n, 0.25, 0.5, 0.75)",
+    "SetDynamicColor(m, 0.25, 0.5, 0.75)",
+    "SetDynamicColor(k, 0.25, 0.5, 0.75)",
+    "SetDynamicColor(a, 0.25, 0.5, 0.75)",
+    "SetDynamicColor(b, 0.25, 0.5, 0.75)",
+    "SetDynamicColor(p, 0.25, 0.5, 0.75)",
+    'SetColor(p, "#0A6E3C")',
+    'SetColor(v, "#0A6E3C")',
+) + copy_styles(("q", "n"), ("s", "k"), ("t", "a"), ("w", "n"), ("v", "m"), ("d", "b")))
+
+case("new-look", [
+    "P = (1, 1)", "b = 10", "f(x) = sin(x)", "Roots(f, 1, b)",
+    "c = Circle((0, 0), 1)", "Q = Point(c)", "v = Vector((1, 1))",
+    "l = {1, 2}", "A1 = 3", "B1 = 3", "D1 = b + 1", "m = 3", "s = b + 1",
+    "n = 4", "k = 5", "w = Slider(0, 5)",
+], run(
+    "SetDynamicColor(A1, x(B) / 10, 0, 0)",
+    "SetDynamicColor(B1, 0.25, 0.5, 0.75)",
+    "SetDynamicColor(D1, x(Q) / 10, 0, 0)",
+    "SetDynamicColor(m, x(B) / 10, 0, 0)",
+    "SetDynamicColor(s, x(Q) / 10, 0, 0)",
+    "SetDynamicColor(n, b / 10, 0, 0)",
+    "SetDynamicColor(k, 1, 0, 0)",
+    "SetDynamicColor(w, x(B) / 10, 0, 0)",
+))
+
+# The colour decision must also survive one XML read before editing.
+case("new-look", [
+    "A1 = 30°", "B1 = 3", "C1 = 4", "D1 = 5", "a = Slider(0, 5)",
+    "s = Slider(0, 5)", "m = 5", "q = 5", "n = 2", "p = 6", "t = 9",
+], [{"action": "reopen"}] + run(
+    "SetDynamicColor(A1, 0.25, 0.5, 0.75)",
+    "SetDynamicColor(B1, 0.25, 0.5, 0.75)",
+    "SetDynamicColor(C1, 0.25, 0.5, 0.75)",
+    'SetColor(C1, "#0A6E3C")',
+    "SetDynamicColor(m, 0.25, 0.5, 0.75)",
+    'SetColor(q, "#1C1C1F")',
+    "SetDynamicColor(q, 0.25, 0.5, 0.75)",
+) + copy_styles(("a", "m"), ("s", "m"), ("s", "q"), ("p", "q")))
 
 redefined = run("p = (1, 2)", "f(x) = x^2", "s = Slider(0, 3)", "u = BarChart({1, 2}, {2, 4}, 1)",
                 "q = (3, 2)", "e = 3", "d = Slider(0, 3)")

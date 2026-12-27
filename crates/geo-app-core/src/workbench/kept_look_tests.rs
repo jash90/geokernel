@@ -106,13 +106,9 @@ fn an_object_defined_again_keeps_the_colour_of_a_template() {
         let mut lines = left(&wb, name, &["objColor"]);
         // GeoGebra hides a chart that was a number, and saves no look of it;
         // the opacity of what has no fill is another one there
-        // a number typed as such has no colour there
-        let typed = |label: &str| name.ends_with("002") && ["n", "e"].contains(&label);
         lines.retain(|line| {
             let label = line.split(' ').next().unwrap();
-            label != "u"
-                && !typed(label)
-                && (!["p", "q", "f"].contains(&label) || line.contains(" None"))
+            label != "u" && (!["p", "q", "f"].contains(&label) || line.contains(" None"))
         });
         assert_eq!(lines, NONE, "{name}");
         let opened = reopened(&wb);
@@ -243,13 +239,136 @@ fn a_curve_taken_out_of_the_first_view_stays_in_the_third() {
 fn a_copied_colour_is_saved_as_recorded() {
     for name in ["saved-copy-look-003", "saved-new-look-003"] {
         let wb = played(Workbench::default(), name, "");
-        let mut lines = left(&wb, name, &["objColor"]);
-        // GeoGebra loses a dynamic colour that is alone, here it is saved
-        let dynamic = |line: &String| line.contains("dynamicr") && line.ends_with(" None");
-        let kept = lines.iter().filter(|line| dynamic(line)).count();
-        assert_eq!(kept, if name.contains("copy") { 0 } else { 2 });
-        lines.retain(|line| !dynamic(line));
+        let lines = left(&wb, name, &["objColor"]);
         assert_eq!(lines, NONE, "{name}");
+    }
+}
+
+/// Copy Visual Style transfers the colour choice with the channels,
+/// even if the target already has an explicit colour or is a slider.
+#[test]
+fn copying_channels_also_copies_whether_the_number_has_a_colour() {
+    let name = "saved-new-look-005";
+    let wb = played(Workbench::default(), name, "");
+    let file = recorded_file(name);
+    let reopened = reopened(&wb);
+    for label in ["n", "m", "k", "a", "b", "p", "q", "s", "t", "w", "v", "d"] {
+        let c = &wb.construction;
+        let x = c.appearance(c.id(label).unwrap()).dynamic.channels.clone();
+        assert!(x[..3].iter().all(Option::is_some), "live {label}");
+        let kept = tags(&file, label).contains_key("objColor");
+        let c = &reopened.construction;
+        let actual = &c.appearance(c.id(label).unwrap()).dynamic.channels;
+        assert_eq!(
+            *actual,
+            if kept { x } else { Default::default() },
+            "reopened {label}"
+        );
+    }
+    assert_eq!(left(&wb, name, &["objColor"]), NONE);
+}
+
+/// Saved numeric cells and algebra numbers use the same foreground
+/// flag. The value of the channel may depend on a point or a number.
+#[test]
+fn the_colour_of_a_cell_follows_the_same_rule_as_an_algebra_number() {
+    let name = "saved-new-look-006";
+    let file = recorded_file(name);
+    let case = case_of(name);
+    let mut wb = Workbench::default();
+    for line in case["script"].as_array().unwrap() {
+        let line = line.as_str().unwrap();
+        // Name the three outputs as recorded. The bare command
+        // in the input bar currently assigns indexed names.
+        if line == "Roots(f, 1, b)" {
+            assert!(file.contains(r#"<output a0="A" a1="B" a2="C""#));
+            wb.run_line(&format!("{{A, B, C}} = {line}")).unwrap();
+        } else {
+            wb.run_line(line).unwrap();
+        }
+    }
+    for action in case["steps"].as_array().unwrap() {
+        step(&mut wb, action);
+    }
+    let output = saved(&wb);
+    let opened = reopened(&wb);
+    for label in ["A1", "B1", "D1", "m", "s", "n", "k", "w"] {
+        let c = &wb.construction;
+        let live = c.appearance(c.id(label).unwrap()).dynamic.channels.clone();
+        assert!(live[..3].iter().all(Option::is_some), "live {label}");
+        let kept = label == "w";
+        assert_eq!(tags(&file, label).contains_key("objColor"), kept);
+        assert_eq!(
+            tags(&output, label).get("objColor"),
+            tags(&file, label).get("objColor"),
+            "{label}"
+        );
+        let c = &opened.construction;
+        let actual = &c.appearance(c.id(label).unwrap()).dynamic.channels;
+        assert_eq!(
+            *actual,
+            if kept { live } else { Default::default() },
+            "reopened {label}"
+        );
+    }
+}
+
+/// The first save cannot turn the palette fallback into an explicit
+/// colour. Copying an explicitly chosen copy of that same RGB can.
+#[test]
+fn an_xml_read_keeps_the_difference_between_default_and_chosen_colours() {
+    let name = "saved-new-look-007";
+    let wb = played(Workbench::default(), name, "");
+    let file = recorded_file(name);
+    let output = saved(&wb);
+    let read = reopened(&wb);
+    for label in ["A1", "B1", "C1", "D1", "a", "s", "m", "q", "n", "p", "t"] {
+        let expected = tags(&file, label);
+        let kept = matches!(label, "A1" | "C1" | "s" | "q" | "p");
+        assert_eq!(expected.contains_key("objColor"), kept, "reference {label}");
+        assert_eq!(
+            tags(&output, label).get("objColor"),
+            expected.get("objColor"),
+            "{label}"
+        );
+        let c = &read.construction;
+        assert_eq!(
+            c.appearance(c.id(label).unwrap()).dynamic.channels[0].is_some(),
+            kept,
+            "reopened {label}"
+        );
+    }
+}
+
+/// Dynamic channels apply in the live construction. GeoNumeric writes
+/// them only with a colour set by the user or by the drawing algorithm.
+#[test]
+fn dynamic_channels_on_a_number_follow_its_static_colour_through_the_file() {
+    let name = "saved-new-look-004";
+    let wb = played(Workbench::default(), name, "");
+    let xml = saved(&wb);
+    let reference = recorded_file(name);
+    let opened = reopened(&wb);
+    let channels = |doc: &Workbench, label: &str| {
+        let c = &doc.construction;
+        c.appearance(c.id(label).unwrap()).dynamic.channels.clone()
+    };
+    for label in ["n", "m", "k", "a", "b", "g", "w", "h", "p", "t", "j"] {
+        let kept = !matches!(label, "n" | "m" | "j");
+        let live = channels(&wb, label);
+        assert!(live[..3].iter().all(Option::is_some), "live {label}");
+        let expected = tags(&reference, label);
+        assert_eq!(expected.contains_key("objColor"), kept, "reference {label}");
+        assert_eq!(
+            tags(&xml, label).get("objColor"),
+            expected.get("objColor"),
+            "file {label}"
+        );
+        assert_eq!(
+            channels(&opened, label),
+            if kept { live } else { Default::default() },
+            "reopened {label}"
+        );
     }
 }
 
