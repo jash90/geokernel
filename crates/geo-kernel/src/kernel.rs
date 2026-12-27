@@ -7110,7 +7110,7 @@ impl Construction {
     /// On a journal rebuild a command whose constants changed continues
     /// on the old contact branches. In particular its first intersection
     /// may have appeared only after a drag, before the constants changed.
-    fn carry_common_tangents_from(&mut self, old: &Construction) {
+    fn carry_common_tangents_from(&mut self, old: &Construction, names: &tangent_pairs::Names) {
         for index in 0..self.common_tangents.len() {
             let owner = Id(self.common_tangents[index].0);
             if self.output_owner(owner).is_some() {
@@ -7124,7 +7124,8 @@ impl Construction {
                 if label.starts_with('\0') {
                     return None;
                 }
-                old.id(label).and_then(|id| old.output_slots(id))
+                self.counterpart(id.0, old, names)
+                    .and_then(|id| old.output_slots(id))
             }) else {
                 continue;
             };
@@ -7138,8 +7139,8 @@ impl Construction {
                         return false;
                     };
                     d.which == saved.which
-                        && old.label(saved.first) == self.label(d.first)
-                        && old.label(saved.second) == self.label(d.second)
+                        && self.counterpart(d.first.0, old, names) == Some(saved.first)
+                        && self.counterpart(d.second.0, old, names) == Some(saved.second)
                 }) else {
                     continue;
                 };

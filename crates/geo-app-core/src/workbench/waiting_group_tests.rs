@@ -150,6 +150,29 @@ fn a_common_tangent_of_touching_circles_can_be_edited() {
     }
 }
 
+#[test]
+fn renaming_a_circle_keeps_the_contact_branches_on_the_next_edit() {
+    for mut wb in documents(CROSSING) {
+        let mut control = Workbench::from_script(CROSSING).unwrap();
+        for target in [&mut wb, &mut control] {
+            place(target, "B", 4.0, 0.0);
+            place(target, "B", 6.0, 0.0);
+        }
+        wb.rename_object("c", "k").unwrap();
+        wb.run_line("k = Circle(A, 2.5)").unwrap();
+        control.run_line("c = Circle(A, 2.5)").unwrap();
+        for x in [6.5, 2.0, 3.5, 5.0] {
+            for target in [&mut wb, &mut control] {
+                place(target, "B", x, 0.0);
+            }
+            assert_eq!(slots(&wb, "t_{1}"), slots(&control, "t_{1}"));
+            for name in slots(&control, "t_{1}") {
+                assert_eq!(value(&wb, &name), value(&control, &name), "{x}: {name}");
+            }
+        }
+    }
+}
+
 /// A rejected batch rolls back in memory. It does not read a saved file
 /// and must not allocate a name for the repeated inner tangent.
 #[test]
@@ -225,6 +248,9 @@ fn a_newly_named_tangent_does_not_remove_the_leading_empty_slot_on_save() {
     assert_eq!(value(&opened, "t_{1}"), value(&wb, "t_{2}"));
     assert_eq!(value(&opened, "t_{2}"), geo_kernel::Value::Undefined);
 
+    let mut baseline = Workbench::default();
+    baseline.load_bytes(xml.as_bytes(), "original.ggb").unwrap();
+    assert_eq!(baseline.file_import_losses(), (0, 0));
     // Every saved line must belong to one and the same contact order.
     // Individually valid lines repeated in two slots are not enough.
     let coords = |label: &str| {
@@ -235,6 +261,29 @@ fn a_newly_named_tangent_does_not_remove_the_leading_empty_slot_on_save() {
         let coords = &coords[coords.find("<coords ").unwrap()..];
         &coords[..coords.find("/>").unwrap() + 2]
     };
+    for name in ["t_{1}", "t_{2}", "t_{3}"] {
+        let start = xml
+            .find(&format!("<element type=\"line\" label=\"{name}\""))
+            .unwrap();
+        let end = start + xml[start..].find("</element>").unwrap() + "</element>".len();
+        for edited in [
+            xml.replacen(&xml[start..end], "", 1),
+            xml.replacen(
+                &xml[start..end],
+                &xml[start..end].replace(coords(name), ""),
+                1,
+            ),
+            xml.replacen(
+                &xml[start..end],
+                &xml[start..end].replace(coords(name), r#"<coords x="1" y="2" z="3"/>"#),
+                1,
+            ),
+        ] {
+            let mut check = Workbench::default();
+            check.load_bytes(edited.as_bytes(), "invalid.ggb").unwrap();
+            assert_ne!(check.file_import_losses().1, 0, "{name}");
+        }
+    }
     for bad in [
         coords("t_{2}"),
         r#"<coords x="1" y="2" z="3"/>"#,

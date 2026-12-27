@@ -582,4 +582,17 @@ for command in ("CircularArc", "CircularSector"):
                     mv("B", -1, 0), {"action": "undo"}, {"action": "redo"}])
         cases.cases[-1]["track_live_labels"] = True
 
+# The very first save of the scripts in commontangents-arc and
+# outlying-commontangent. Check which hidden outputs acquire names,
+# including when a later object has the first default name.
+cases.topic("contactnames")
+for shapes in (["O = (0, 0)", "A = (1, 0)", "B = (0, 1)", "k = CircularArc(O, A, B)",
+                "D = (4, 0)", "r = 1", "d = Circle(D, r)"],
+               ["O = (0, 0)", "A = (4, 0)", "B = (-4, 0)", "k = CircularArc(O, A, B)",
+                "D = (6, 0)", "E = (7, 0)", "d = Circle(D, E)"]):
+    for more in ([], ["f = Line(O, D)"], ["f = 7", "g = Line(O, D)", "p = f + 2"]):
+        cases.case("contactnames", shapes + ["t = Tangent(k, d)"] + more,
+                   [{"action": "reload_ggb"}, {"action": "reload_ggb"}, mv("D", 5, -2)])
+        cases.cases[-1]["track_live_labels"] = True
+
 cases.write()

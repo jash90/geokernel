@@ -875,6 +875,10 @@ pub(crate) fn convert_tool(
                 .is_none_or(|id| !verified.contains(&id) || suspects.binary_search(&id).is_err())
         });
     }
+    // XML restores the common tangent order after the last label in
+    // the file is known. A newly visible slot must not take the name
+    // of an object that follows the Tangent command.
+    c.out.script.extend(c.contact_orders);
     let mut out = c.out;
     out.settings = doc.settings;
     out.cas_rows = doc.cas_rows;
@@ -1171,6 +1175,7 @@ struct SavedCheck<'a> {
 #[derive(Default)]
 struct Converter {
     out: Imported,
+    contact_orders: Vec<String>,
     /// The scratch construction every accepted line was run on.
     kernel: Construction,
     /// The inputs when the construction is that of a custom tool.
@@ -1473,6 +1478,26 @@ impl Converter {
                                     outputs.iter().find(|&output| output == label)?;
                                     raw_coords3(elements.get(label)?)
                                 };
+                                for label in outputs.iter().filter(|label| !label.is_empty()) {
+                                    let Some(slot) = self.kernel.id(label) else {
+                                        continue;
+                                    };
+                                    // Older writers omitted the coordinates of an
+                                    // undefined line. Only allow this if there is
+                                    // an element and the slot really is undefined.
+                                    if saved(label).is_none()
+                                        && elements.get(label.as_str()).is_none_or(|el| {
+                                            el.coords.is_some()
+                                                || self.kernel.value(slot).is_defined()
+                                        })
+                                    {
+                                        self.out.mismatched.push(Mismatch {
+                                            label: label.clone(),
+                                            saved: "missing tangent coordinates".into(),
+                                            computed: format!("{:?}", self.kernel.value(slot)),
+                                        });
+                                    }
+                                }
                                 let order = step
                                     .labels
                                     .first()
@@ -1490,10 +1515,7 @@ impl Converter {
                                             let Some(line) = saved(label) else {
                                                 // A slot omitted from the saved group
                                                 // cannot absorb another slot's contact.
-                                                return outputs
-                                                    .iter()
-                                                    .any(|output| output == label)
-                                                    || matches!(value, Value::Undefined);
+                                                return matches!(value, Value::Undefined);
                                             };
                                             match value {
                                                 Value::Line { a, b, c } => {
@@ -1512,7 +1534,7 @@ impl Converter {
                                             .apply(&mut self.kernel)
                                             .map_err(ImportError::Internal)?;
                                     }
-                                    self.out.script.push(property.to_string());
+                                    self.contact_orders.push(property.to_string());
                                 }
                             }
                         }
