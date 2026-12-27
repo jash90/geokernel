@@ -290,6 +290,9 @@ pub struct CheckboxStyle {
 /// Saved canvas placement and length of an input box.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InputBoxStyle {
+    /// Created by a bare textfield element. Even a Textfield command
+    /// with no input is a dependent GeoInputBox in Desktop.
+    pub independent: bool,
     pub position: [i32; 2],
     pub length: i32,
 }
@@ -297,6 +300,7 @@ pub struct InputBoxStyle {
 impl Default for InputBoxStyle {
     fn default() -> Self {
         Self {
+            independent: false,
             position: [30, 30],
             length: 20,
         }

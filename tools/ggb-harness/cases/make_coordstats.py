@@ -95,4 +95,32 @@ for arg in ["v-(2,1)", "v+(2,1)", "v-v", "v+v", "v+v-v", "2v-(3,n)", "2*v+3*v",
         {"action": "reject", "line": f"q = SDX({arg}, B)"},
         {"action": "reject", "line": f"q = SampleSDY(B, {arg})"}])
 
+# A numeric subexpression can still contain a point. Both operand
+# orders matter when GeoGebra chooses the class of an anonymous pair.
+factors = points_and_vector + ["f(x) = x^2"]
+for factor in ["x(A)", "y(A)", "x((2,1))", "x((n,1))", "x(A-B)", "x(v-A)",
+               "x(A+v)", "x(Element(S,n))", "abs(x(A))", "sin(x(A))",
+               "2+x(A)", "x(A)+2", "n+x(A)", "x(A)^2", "2^x(A)",
+               "f(x(A))", "f(n)", "f(2)", "-x(A)", "x(A)-x(B)", "A*B",
+               "x(A)*0+1"]:
+    for arg in [f"({factor})*(1,2)", f"v*({factor})"]:
+        cases.case("factors", factors + [f"q = SDX({arg}, B)",
+                                        f"r = Covariance({arg}, B)"], steps)
+for factor in ["x(v)", "x(v+v)", "x(v+(1,2))", "Length(v)", "Length(A)",
+               "Distance(A,B)", "If(n>1,x(A),n)", "If(n>1,2,1)",
+               "If(n>1,n,x(A))", "n+2", "sin(n)", "n", "2", "-x(v)", "-2", "v*v"]:
+    cases.case("vfactors", factors, [
+        {"action": "reject", "line": f"q = SDX(({factor})*(1,2), B)"},
+        {"action": "reject", "line": f"q = Covariance(v*({factor}), B)"}])
+
+# Lists also accept vectors, but return undefined for these statistics
+# when the first row is a vector. Check the copied class after a reload.
+for arg in ["v*x(A)", "x(A)*v", "v*x(v)", "v*f(2)", "f(2)*v", "x(A)*(1,2)",
+            "2*(1,2)", "(1,2)*2", "v+2", "v-(2,1)", "v-v", "v+(1,2)",
+            "(2,1)+v", "v*(2+3)", "v/(x(A)+1)", "x(A)*v+v", "v*n", "v", "A",
+            "v-A", "A-v", "v+v", "If(n==2,v,A)", "x(A)*(n,1)", "x(A)*v+(n,2)"]:
+    cases.case("rowfactors", factors + [f"L = {{{arg}, B}}",
+                                         "q = SDX(L)",
+                                         f"r = Covariance({{{arg}, B}})"], steps)
+
 cases.write()

@@ -1269,6 +1269,7 @@ impl Writer<'_> {
             // points
             Def::PenStroke => return self.expression(id, "PenStroke[]"),
             Def::Turtle => return self.command("Turtle", &[], outputs),
+            Def::InputBox(None) if c.input_box_style(id).independent => return Ok(()),
             Def::InputBox(link) => {
                 let args = link.map(|id| c.label(id)).into_iter().collect::<Vec<_>>();
                 return self.command("Textfield", &args, outputs);

@@ -939,6 +939,11 @@ fn application_widget_icon_paths_survive_archive_reload() {
     let b = id(&native, "b");
     let look = crate::widget::Look::of(native.construction(), None, b);
     assert_eq!(look.picture_size, Some([24, 24]));
+    let saved = through_presets(&native);
+    for label in ["b", "t"] {
+        let style = saved.saved_style(label).unwrap();
+        assert_eq!(style.widget_icon_path.as_ref().unwrap().1, ICON);
+    }
 }
 
 /// The hit area follows the filling and the thickness through undo and redo,
@@ -981,4 +986,272 @@ fn the_hit_area_follows_the_filling_and_the_thickness() {
         .unwrap();
     // `load_bytes` does not hand the hit test the opacity of a polygon
     assert!(hits(&again).1);
+}
+
+fn through_presets(w: &Workbench) -> Workbench {
+    let mut native = Workbench::default();
+    assert!(native.restore_text(&w.snapshot_text()).unwrap().is_empty());
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&native.export_ggb(None).unwrap(), "presets.ggb")
+        .unwrap();
+    assert_eq!(reopened.construction().image_asset_count(), 0);
+    reopened
+}
+
+#[test]
+fn preset_buttons_and_regions_share_one_edit_and_clear_without_reviving_a_saved_picture() {
+    use crate::fill::{image, opacity, FillImage, PRESET_IMAGES};
+    let mut w = Workbench::from_script(
+        "A = (0,0)\nk = Circle(A,2)\nb = Button(\"Run\")\np = PieChart({1,3,2})\nh = BarChart({1,2,3}, {1,3,2})",
+    ).unwrap();
+    let targets = ["k".into(), "b".into(), "p".into(), "h".into()];
+    let play = &PRESET_IMAGES[0];
+    let start = w.snapshot_text();
+    let depth = w.undo_depth().0;
+    assert!(w
+        .set_fill_preset(&["b".into(), "A".into()], 0, Some(play))
+        .is_err());
+    assert_eq!(w.snapshot_text(), start);
+    w.set_fill_preset(&targets, 0, Some(play)).unwrap();
+    assert_eq!(w.undo_depth().0, depth + 1);
+    assert!(w.undo());
+    assert_eq!(w.snapshot_text(), start);
+    assert!(w.redo());
+    let check = |doc: &Workbench, set: bool| {
+        let c = doc.construction();
+        assert_eq!(c.image_asset_count(), 0);
+        let bytes = doc.export_ggb(None).unwrap();
+        let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+        for label in &targets {
+            let at = id(doc, label);
+            let saved = doc.saved_style(label);
+            assert_eq!(
+                image(c, saved, at),
+                set.then(|| FillImage::Internal(play.path.into())),
+                "{label}"
+            );
+            assert_eq!(
+                opacity(c, saved, at),
+                if set { 1.0 } else { 0.0 },
+                "{label}"
+            );
+            let start = xml.find(&format!("label=\"{label}\">")).unwrap();
+            let element = xml[start..].split("</element>").next().unwrap();
+            if label == "b" {
+                assert_eq!(element.contains("<file "), set, "{element}");
+                assert!(!element.contains(" image="), "{element}");
+                assert_eq!(
+                    crate::widget::Look::of(c, saved, at).picture_size.is_some(),
+                    set
+                );
+            } else {
+                let name = if set { play.path } else { "" };
+                assert!(element.contains(&format!(" image=\"{name}\"")), "{element}");
+            }
+        }
+    };
+    check(&w, true);
+    let mut archive = through_presets(&w);
+    check(&archive, true);
+    check(&through_presets(&archive), true);
+    archive.set_fill_preset(&targets, 0, None).unwrap();
+    check(&archive, false);
+    assert!(archive.undo());
+    check(&archive, true);
+    assert!(archive.redo());
+    check(&archive, false);
+    check(&through_presets(&archive), false);
+}
+
+#[test]
+fn preset_on_a_bar_or_slice_preserves_other_parts_and_does_not_change_opacity() {
+    use crate::chart_parts::Parts;
+    use crate::fill::{opacity, PRESET_IMAGES};
+    for line in ["p = PieChart({1,3,2})", "p = BarChart({1,2,3}, {1,3,2})"] {
+        let mut w = Workbench::from_script(line).unwrap();
+        let targets = ["p".into()];
+        let alpha = opacity(w.construction(), None, id(&w, "p"));
+        let add = &PRESET_IMAGES[16];
+        let play = &PRESET_IMAGES[0];
+        let check = |doc: &Workbench, set: bool| {
+            let c = doc.construction();
+            let at = id(doc, "p");
+            let saved = doc.saved_style("p");
+            assert!((opacity(c, saved, at) - alpha).abs() <= 1e-9);
+            let parts = Parts::of(c, saved, at);
+            let first = parts.get(1).unwrap();
+            assert_eq!(first.image.cloned(), play.asset());
+            let second = parts.get(2).unwrap();
+            assert_eq!(second.style.fill, Some(9));
+            assert_eq!(second.style.alpha, None);
+            assert_eq!(second.image.cloned(), if set { add.asset() } else { None });
+            assert!(parts.get(3).is_none());
+        };
+        w.set_fill_preset(&targets, 1, Some(play)).unwrap();
+        w.set_fill_preset(&targets, 2, Some(add)).unwrap();
+        check(&w, true);
+        let mut loaded = through_presets(&w);
+        check(&loaded, true);
+        check(&through_presets(&loaded), true);
+        loaded.set_fill_preset(&targets, 2, None).unwrap();
+        check(&loaded, false);
+        let bytes = loaded.export_ggb(None).unwrap();
+        let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+        assert!(
+            xml.contains(r#"key="barImage" barNumber="2" value="""#),
+            "{xml}"
+        );
+        let mut cleared = through_presets(&loaded);
+        check(&cleared, false);
+        let bytes = cleared.export_ggb(None).unwrap();
+        let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+        assert!(!xml.contains(r#"key="barImage" barNumber="2""#));
+        cleared.set_fill_preset(&targets, 0, Some(add)).unwrap();
+        let parts = Parts::of(
+            cleared.construction(),
+            cleared.saved_style("p"),
+            id(&cleared, "p"),
+        );
+        assert!(parts.get(1).is_none() && parts.get(2).is_none());
+    }
+}
+
+#[test]
+fn preset_beyond_the_shortened_chart_returns_with_its_bar() {
+    use crate::chart_parts::Parts;
+    use crate::fill::PRESET_IMAGES;
+    let icon = &PRESET_IMAGES[0];
+    let mut w = Workbench::from_script("n = 3\nh = BarChart(Sequence(i,i,1,n), Sequence(i,i,1,n))")
+        .unwrap();
+    w.set_fill_preset(&["h".into()], 3, Some(icon)).unwrap();
+    let check = |doc: &Workbench, count| {
+        let c = doc.construction();
+        let h = id(doc, "h");
+        assert_eq!(c.chart(h).unwrap().parts(), count);
+        let parts = Parts::of(c, doc.saved_style("h"), h);
+        assert!(parts.get(1).is_none());
+        assert!(parts.get(2).is_none());
+        assert_eq!(parts.get(3).and_then(|p| p.image.cloned()), icon.asset());
+    };
+    check(&w, 3);
+    w.run_line("SetValue(n,2)").unwrap();
+    check(&w, 2);
+    w.run_line("SetValue(n,3)").unwrap();
+    check(&w, 3);
+    check(&through_presets(&w), 3);
+}
+
+#[test]
+fn resource_names_outside_the_button_menu_are_preserved_without_reading_files() {
+    const POINT: &str = "/org/geogebra/common/icons/svg/web/toolIcons/mode_point.svg";
+    const COPY: &str = "/org/geogebra/common/icons/svg/web/matDesignIcons/fontawesome/copy.svg";
+    let mut w = Workbench::default();
+    w.load_bytes(
+        include_bytes!("../../../../golden/ggb/saved/saved-export-limits-004.xml"),
+        "icons.xml",
+    )
+    .unwrap();
+    let check = |doc: &Workbench| {
+        let c = doc.construction();
+        assert_eq!(doc.file_import_losses(), (0, 0));
+        assert_eq!(c.image_asset_count(), 0);
+        let bytes = doc.export_ggb(None).unwrap();
+        let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+        for (label, path) in [("b", POINT), ("field", COPY)] {
+            let at = id(doc, label);
+            let image = crate::fill::image(c, doc.saved_style(label), at)
+                .unwrap_or_else(|| panic!("missing resource for {label}"));
+            assert!(image.widget_raster().is_none());
+            assert_eq!(image, crate::fill::FillImage::Internal(path.into()));
+            let start = xml.find(&format!("label=\"{label}\">")).unwrap();
+            let element = xml[start..].split("</element>").next().unwrap();
+            assert!(
+                element.contains(&format!("<file name=\"{path}\"")),
+                "{element}"
+            );
+            assert!(!element.contains(" image="), "{element}");
+        }
+    };
+    check(&w);
+    let restored = through_presets(&w);
+    check(&restored);
+    check(&through_presets(&restored));
+    w.set_fill_preset(&["b".into()], 0, Some(&crate::fill::PRESET_IMAGES[1]))
+        .unwrap();
+    let bytes = w.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    assert!(xml.contains(COPY) && !xml.contains(POINT));
+    assert!(w.undo());
+    check(&w);
+}
+
+fn widgets_with_pictures(before: &str, color: &str, after: &str) -> Workbench {
+    let mut xml = String::from(r#"<geogebra format="5.0"><construction>"#);
+    for (kind, label) in [("button", "b"), ("textfield", "field"), ("turtle", "T")] {
+        if kind == "turtle" {
+            xml.push_str(r#"<command name="Turtle"><input/><output a0="T"/></command>"#);
+        }
+        xml.push_str(&format!(r#"<element type="{kind}" label="{label}">{before}<objColor r="0" g="0" b="0" alpha="0" {color}/>{after}</element>"#));
+    }
+    xml.push_str("</construction></geogebra>");
+    let mut w = Workbench::default();
+    w.load_bytes(xml.as_bytes(), "pictures.xml").unwrap();
+    assert_eq!(w.file_import_losses(), (0, 0));
+    assert!(w.construction().turtle(id(&w, "T")).is_some());
+    w
+}
+
+#[test]
+fn widget_files_preserve_the_other_fill_attributes_on_save_edit_and_clear() {
+    use crate::fill::PRESET_IMAGES;
+    let pause = format!(r#"<file name="{}"/>"#, PRESET_IMAGES[1].path);
+    for pattern in [
+        r#"fillType="1" hatchAngle="30" hatchDistance="15""#,
+        r#"fillType="8" hatchAngle="45" hatchDistance="10" fillSymbol="S""#,
+    ] {
+        let mut w = widgets_with_pictures("", pattern, &pause);
+        let check = |doc: &Workbench, n| {
+            let bytes = doc.export_ggb(None).unwrap();
+            let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+            assert_eq!(xml.matches(pattern).count(), 3, "{xml}");
+            assert_eq!(xml.matches("<file ").count(), n, "{xml}");
+            assert!(!xml.contains(" image="), "{xml}");
+        };
+        check(&w, 3);
+        check(&through_presets(&w), 3);
+        w.set_fill_preset(&["b".into()], 0, Some(&PRESET_IMAGES[0]))
+            .unwrap();
+        check(&through_presets(&w), 3);
+        w.set_fill_preset(&["b".into()], 0, None).unwrap();
+        check(&through_presets(&w), 2);
+        assert!(w.undo());
+        check(&through_presets(&w), 3);
+    }
+}
+
+#[test]
+fn a_widget_has_one_picture_even_when_two_tags_set_its_name() {
+    use crate::fill::PRESET_IMAGES;
+    let play = PRESET_IMAGES[0].path;
+    let pause = PRESET_IMAGES[1].path;
+    let file = format!(r#"<file name="{pause}"/>"#);
+    let color = format!(r#"image="{play}""#);
+    for (first, last, expected) in [
+        ("", file.as_str(), pause),
+        (file.as_str(), "", play),
+        ("", "", play),
+    ] {
+        let w = widgets_with_pictures(first, &color, last);
+        for doc in [&w, &through_presets(&w)] {
+            let bytes = doc.export_ggb(None).unwrap();
+            let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+            for tag in [
+                format!(r#"image="{expected}""#),
+                format!(r#"<file name="{expected}""#),
+            ] {
+                assert_eq!(xml.matches(&tag).count(), 3, "{xml}");
+            }
+        }
+    }
 }

@@ -811,7 +811,8 @@ public final class SavedExporter {
     /** The golden-file form of an object (only the types the saved cases use). */
     private static Map<String, Object> describe(GeoElement geo, boolean typedSnapshot) {
         // Opt in to the typed forms while keeping the legacy snapshots reproducible.
-        if (typedSnapshot && (geo instanceof GeoRay || geo instanceof GeoFunctionNVar)) {
+        if (typedSnapshot && (geo instanceof GeoRay || geo instanceof GeoFunctionNVar
+                || geo instanceof GeoButton || geo instanceof GeoInputBox)) {
             return Session.describe(geo, Session.typeOf(geo));
         }
         if (geo instanceof org.geogebra.common.kernel.geos.GeoImage image) {

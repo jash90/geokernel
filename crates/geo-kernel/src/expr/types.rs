@@ -1,5 +1,6 @@
 // Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/ExpressionNode.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/MyDouble.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/ExpressionNodeEvaluator.java
 //   source/shared/common/src/main/java/org/geogebra/common/plugin/Operation.java
@@ -1511,33 +1512,74 @@ fn object_type(c: &Construction, id: Id) -> Result<Ty, String> {
     }
 }
 
-/// A coordinate expression keeps the kind of an object or command. Bare
-/// coordinates are points, as are operations that have a point operand;
-/// a complex number is a point whatever its operands (`setForcePoint`).
-pub(super) fn vec_kind(c: &Construction, nodes: &[Node], tys: &[Ty], i: u32) -> Kind {
-    if tys.get(i as usize) == Some(&Ty::Complex) {
-        return Kind::Point;
+// ExpressionNode.shouldEvaluateToGeoVector follows the left side.
+// The right side can veto it, except for a literal pair. Recurse
+// through numeric expressions too: x(A) reads a point, but x(v)
+// reads a vector. A command like Length produces a new number.
+pub(super) fn permits_vector(
+    c: &Construction,
+    nodes: &[Node],
+    node: Node,
+    ty: Ty,
+    read: impl Fn(u32) -> bool,
+) -> bool {
+    match (node, ty) {
+        (Node::Item(arg), _) | (Node::Un(_, arg), Ty::Vec) => read(arg),
+        (Node::CellLookup(_, _, kind), Ty::Vec) => kind == Kind::Vector,
+        (Node::Un(Un::Length, _), Ty::Num(_)) => true,
+        (Node::Un(_, arg), Ty::Num(_)) => read(arg),
+        (Node::Apply(..) | Node::Apply2(..) | Node::ApplyN(..), Ty::Num(_)) => false,
+        (
+            Node::Bin(
+                Bin::Add
+                | Bin::Sub
+                | Bin::Mul
+                | Bin::Div
+                | Bin::Pow
+                | Bin::RootPow
+                | Bin::Atan2
+                | Bin::Atan2D
+                | Bin::LogB
+                | Bin::Round2,
+                a,
+                b,
+            ),
+            Ty::Vec | Ty::Num(_),
+        ) => read(a) && (read(b) || matches!(nodes[b as usize], Node::Tuple(..) | Node::Polar(..))),
+        (_, Ty::Num(_)) => true,
+        (Node::Obj(id), Ty::Vec) => c.kind(id) == Kind::Vector,
+        (Node::Cmd(def, _), Ty::Vec) => def.kind() == Kind::Vector,
+        (Node::Vector(_), Ty::Vec) => true,
+        (Node::ListOp(ListOp::ApplyMatrixCoordinates { vector }, ..), Ty::Vec) => vector,
+        (
+            Node::ListOp(
+                ListOp::Element(Some(Kind::Vector))
+                | ListOp::ObjectIndex(Some(Kind::Vector))
+                | ListOp::SelectedElement(Kind::Vector),
+                ..,
+            ),
+            Ty::Vec,
+        ) => true,
+        (Node::If(_, _, value, _), Ty::Vec) => read(value),
+        _ => false,
     }
-    let kind = |k| if k == Kind::Vector { k } else { Kind::Point };
-    match nodes[i as usize] {
-        Node::Obj(id) => kind(c.kind(id)),
-        Node::CellLookup(_, _, k) => kind(k),
-        Node::Cmd(def, _) => kind(def.kind()),
-        Node::Vector(_) => Kind::Vector,
-        Node::ListOp(ListOp::Element(Some(k)) | ListOp::ObjectIndex(Some(k)), ..) => kind(k),
-        Node::ListOp(ListOp::ApplyMatrixCoordinates { vector: true }, ..) => Kind::Vector,
-        Node::Item(a) | Node::Un(_, a) | Node::If(_, _, a, _) => vec_kind(c, nodes, tys, a),
-        Node::Bin(_, a, b) => {
-            let kinds = [a, b].map(|j| {
-                matches!(tys[j as usize], Ty::Vec | Ty::Complex).then(|| vec_kind(c, nodes, tys, j))
-            });
-            if kinds.contains(&Some(Kind::Point)) || !kinds.contains(&Some(Kind::Vector)) {
-                Kind::Point
-            } else {
-                Kind::Vector
-            }
-        }
-        _ => Kind::Point,
+}
+
+/// A list element and the same expression passed to a command
+/// separately must have the same kind. Keep complex values as points.
+pub(super) fn vec_kind(c: &Construction, nodes: &[Node], tys: &[Ty], i: u32) -> Kind {
+    // Look only at this element during evaluation. Building a prefix
+    // table per row would make literal lists quadratic.
+    fn walk(c: &Construction, nodes: &[Node], tys: &[Ty], i: u32, left: u32) -> bool {
+        left != 0
+            && permits_vector(c, nodes, nodes[i as usize], tys[i as usize], |child| {
+                walk(c, nodes, tys, child, left - 1)
+            })
+    }
+    if tys.get(i as usize) == Some(&Ty::Vec) && walk(c, nodes, tys, i, super::parse::MAX_DEPTH) {
+        Kind::Vector
+    } else {
+        Kind::Point
     }
 }
 
