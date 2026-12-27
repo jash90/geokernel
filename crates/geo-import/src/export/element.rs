@@ -844,6 +844,16 @@ impl<'a> Writer<'a> {
                 },
             )?;
         }
+        if object_kind == Kind::Function {
+            let keys = c.nan_cas_keys(id);
+            if !keys.is_empty() {
+                self.xml.open("casMap", &[])?;
+                for key in keys {
+                    self.xml.tag("entry", &[("key", &key), ("val", "NaN")])?;
+                }
+                self.xml.close("casMap");
+            }
+        }
         let trace = self.presentation.traces.as_ref();
         if let Some(trace) = trace.and_then(|traces| traces.get(c.label(id))) {
             let attributes = trace.attributes();

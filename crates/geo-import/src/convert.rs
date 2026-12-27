@@ -2550,6 +2550,19 @@ impl Converter {
             self.restore_turtle(el)?;
         } else if el.kind == "list" {
             self.restore_list_properties(el)?;
+        } else if el.kind == "function" && !el.nan_cas_keys.is_empty() {
+            if let Some(id) = self.kernel.id(&el.label) {
+                for key in &el.nan_cas_keys {
+                    if self.kernel.remember_nan_cas(id, key, true) {
+                        let property = Property::NanCasResult {
+                            label: el.label.clone(),
+                            key: key.clone(),
+                            restored: true,
+                        };
+                        self.out.script.push(property.to_string());
+                    }
+                }
+            }
         }
         self.apply_text_style(el, font_size);
         self.apply_text_rounding(el);
@@ -4756,6 +4769,19 @@ fn cross_check(
         // The value a distribution showed from the distribution it kept
         // after an invalid edit: the reference loads it as undefined too.
         (false, Some(true)) if c.reads_failed_distribution(id) => return None,
+        // The first file still holds the numerical integral. The next
+        // open sees the saved CAS function and the value becomes NaN.
+        (false, Some(true))
+            if el.kind == "numeric"
+                && el
+                    .value
+                    .as_deref()
+                    .and_then(num)
+                    .zip(c.integral_before_cas_restore(id))
+                    .is_some_and(|(saved, before)| close(saved, before)) =>
+        {
+            return None
+        }
         (false, Some(true)) | (true, Some(false)) => return report(),
         (false, Some(false)) if kind == Kind::Line && el.coords.is_some() => {
             if let Value::UndefinedLine { a, b, c: intercept } = c.stored_value(id) {

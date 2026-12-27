@@ -1852,6 +1852,13 @@ impl Workbench {
         if !next.remove(label, &self.construction) {
             return false;
         }
+        if let Some(source) = self
+            .construction
+            .id(label)
+            .and_then(|id| self.construction.nan_cas_source(id))
+        {
+            next.keep_nan_cas(&self.construction, source);
+        }
         let before = self.state(snapshot);
         let gesture = self.gesture.take();
         let restored = self.restore(next);

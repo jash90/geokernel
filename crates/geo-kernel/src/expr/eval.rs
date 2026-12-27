@@ -3479,14 +3479,26 @@ impl<const M: bool> Ctx<'_, M> {
 
     /// `MyList.apply` of a one-operand operation.
     fn list_unary(&self, op: Un, a: u32) -> Option<(u32, u32)> {
+        self.list_unary_run(op, self.list_for_arithmetic(a)?, super::MAX_DEPTH)
+    }
+
+    fn list_unary_run(&self, op: Un, (s, n): (u32, u32), depth: u32) -> Option<(u32, u32)> {
+        let depth = depth.checked_sub(1)?;
         let lists = self.lists?;
-        let (s, n) = self.list_for_arithmetic(a)?;
         let start = lists.reserve(n)?;
         if !lists.charge(u64::from(n)) {
             return None;
         }
         for k in 0..n {
-            let slot = match slot_val(&lists.read(self.c, s + k)) {
+            let item = lists.read(self.c, s + k);
+            if op == Un::FractionalPart {
+                if let Some(row) = item.run() {
+                    let (at, count) = self.list_unary_run(op, row, depth)?;
+                    lists.set(start + k, Slot::list(at, count));
+                    continue;
+                }
+            }
+            let slot = match slot_val(&item) {
                 Val::B(b, _) if op == Un::Not => Slot::boolean(!b),
                 Val::N(x) if op == Un::Not => Slot::boolean(x == 0.0),
                 Val::B(b, _) => Slot::number(scalar(op, bool_number(b), false)),
@@ -4167,6 +4179,9 @@ pub(super) fn scalar(op: Un, x: f64, deg: bool) -> f64 {
         Un::Abs => x.abs(),
         Un::Length => f64::NAN,
         Un::Sgn => math::sgn(x),
+        // MyDouble.fractionalPart uses the raw value, in radians for
+        // angles. It does not round a value close to an integer.
+        Un::FractionalPart => x - x.trunc(),
         Un::Floor => math::floor(x, deg),
         Un::Ceil => math::ceil(x, deg),
         Un::Round => math::round(x, 0.0, deg),

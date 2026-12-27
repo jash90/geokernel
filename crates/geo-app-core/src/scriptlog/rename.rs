@@ -283,6 +283,7 @@ fn move_property(
             }
         }
         Property::DrawingStyle { label, .. }
+        | Property::NanCasResult { label, .. }
         | Property::EquationForm { label, .. }
         | Property::TextRounding { label, .. }
         | Property::ClosestCircleAngle { label, .. }

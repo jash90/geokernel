@@ -13,7 +13,6 @@
 use super::*;
 use crate::algo::calculus::OdeConstant;
 use crate::expr::parse::Parsed;
-use crate::expr::IfMode;
 use crate::kernel::Id;
 
 /// `SolveODE.1` of `SolveODEGiac`, as `GiacMacro.last` joins it.
@@ -124,9 +123,15 @@ fn read(
     let mut e = solution(text)?;
     let mut object = constant.filter(|_| labelled);
     replace_constants(&mut e, labelled, &mut object, 0);
-    let mut b = crate::expr::equation::Builder::empty();
-    let root = build(&mut b, &e, constant, 0)?;
-    b.finish(c, root).ok()
+    function::read(c, &e, |name| {
+        if name != CONSTANT_OBJECT {
+            return None;
+        }
+        Some(match constant? {
+            OdeConstant::Object(id) => Node::Obj(Id(id as usize)),
+            OdeConstant::Value(v) => Node::Num(v),
+        })
+    })
 }
 
 fn is_constant(e: &Expr) -> bool {
@@ -206,93 +211,6 @@ fn replace_constants(e: &mut Expr, labelled: bool, object: &mut Option<OdeConsta
         }
         _ => {}
     }
-}
-
-/// The tree of the read expression in `x`: what `GeoFunction.set` keeps of
-/// the algebra input's function. `piecewise` is the CAS parser's `If`.
-fn build(
-    b: &mut crate::expr::equation::Builder,
-    e: &Expr,
-    constant: Option<OdeConstant>,
-    depth: usize,
-) -> Option<u32> {
-    if depth > 256 {
-        return None;
-    }
-    let next = depth + 1;
-    let node = match e {
-        Expr::Num(n, _) => Node::Num(*n),
-        Expr::Name(name) => match name.as_str() {
-            "x" => Node::Var,
-            "pi" | "π" => Node::Num(std::f64::consts::PI),
-            "e" | "ℯ" => Node::Num(std::f64::consts::E),
-            "undef" => Node::Num(f64::NAN),
-            CONSTANT_OBJECT => match constant? {
-                OdeConstant::Object(id) => Node::Obj(Id(id as usize)),
-                OdeConstant::Value(v) => Node::Num(v),
-            },
-            _ => return None,
-        },
-        Expr::Neg(a) => {
-            let minus = b.push(Node::MinusOne);
-            Node::Bin(Bin::Mul, minus, build(b, a, constant, next)?)
-        }
-        Expr::Bin(op, l, r) => {
-            let op = match op {
-                b'+' => Bin::Add,
-                b'-' => Bin::Sub,
-                b'*' => Bin::Mul,
-                b'/' => Bin::Div,
-                b'^' => Bin::Pow,
-                b'<' => Bin::Less,
-                b'>' => Bin::Greater,
-                b'L' => Bin::LessEqual,
-                b'G' => Bin::GreaterEqual,
-                b'&' => Bin::And,
-                _ => return None,
-            };
-            Node::Bin(
-                op,
-                build(b, l, constant, next)?,
-                build(b, r, constant, next)?,
-            )
-        }
-        Expr::Call(name, args) if name == "piecewise" && args.len() >= 2 => {
-            // conditions and values in pairs, an odd last one the else value
-            let pairs = args.len() / 2;
-            let mut rest = if args.len() % 2 == 1 {
-                build(b, &args[args.len() - 1], constant, next)?
-            } else {
-                crate::expr::NONE
-            };
-            let mode = if args.len() == 3 {
-                IfMode::Else
-            } else {
-                IfMode::List
-            };
-            for k in (0..pairs).rev() {
-                let condition = build(b, &args[2 * k], constant, next)?;
-                let value = build(b, &args[2 * k + 1], constant, next)?;
-                rest = b.push(Node::If(mode, condition, value, rest));
-            }
-            return Some(rest);
-        }
-        Expr::Call(name, args) if args.len() == 1 => Node::Un(
-            match name.as_str() {
-                "sqrt" => Un::Sqrt,
-                "sin" => Un::Sin,
-                "cos" => Un::Cos,
-                "tan" => Un::Tan,
-                "exp" => Un::Exp,
-                "ln" | "log" => Un::Ln,
-                "abs" => Un::Abs,
-                _ => return None,
-            },
-            build(b, &args[0], constant, next)?,
-        ),
-        _ => return None,
-    };
-    Some(b.push(node))
 }
 
 #[cfg(test)]

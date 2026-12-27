@@ -2603,6 +2603,52 @@ pub fn collect_paths(root: &Path) -> Result<Vec<PathBuf>, String> {
     Ok(paths)
 }
 
+/// In these topics the same commands give different answers in the
+/// two installations of the pinned Desktop. Validate both recordings
+/// even on machines that cannot load the native library.
+fn recorded_file(root: &Path, path: &Path, text: &str, shown: &str) -> Result<File, String> {
+    let file = parse_file(text, shown)?;
+    let relative = match path.strip_prefix(root.join("golden/parsefunctions")) {
+        Ok(p)
+            if matches!(
+                p.to_str(),
+                Some("fractionalcas.json" | "fractionalpart.json" | "casreuse.json")
+            ) =>
+        {
+            p
+        }
+        _ => return Ok(file),
+    };
+    let other = root
+        .join("crates/geo-golden/tests/fixtures/giac/parsefunctions")
+        .join(relative);
+    let native =
+        std::fs::read_to_string(&other).map_err(|e| format!("{}: {e}", other.display()))?;
+    let with_giac = parse_file(&native, &other.display().to_string())?;
+    if recording_inputs(text)? != recording_inputs(&native)? {
+        return Err(format!(
+            "{shown}: recordings with and without Giac have different inputs"
+        ));
+    }
+    Ok(if geo_kernel::giac_backend_active() {
+        with_giac
+    } else {
+        file
+    })
+}
+
+fn recording_inputs(text: &str) -> Result<serde_json::Value, String> {
+    let mut json: serde_json::Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    if let Some(cases) = json["cases"].as_array_mut() {
+        for case in cases {
+            if let Some(fields) = case.as_object_mut() {
+                fields.remove("snapshots");
+            }
+        }
+    }
+    Ok(json)
+}
+
 /// Loads every golden file. Any malformed file or duplicate id is an error;
 /// all problems are reported together.
 pub fn load_all(root: &Path) -> Result<Vec<Case>, String> {
@@ -2622,7 +2668,7 @@ pub fn load_all(root: &Path) -> Result<Vec<Case>, String> {
                 continue;
             }
         };
-        match parse_file(&text, &shown) {
+        match recorded_file(root, &path, &text, &shown) {
             Ok(file) => {
                 let dir = path
                     .parent()

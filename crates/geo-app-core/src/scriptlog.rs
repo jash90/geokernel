@@ -1661,6 +1661,20 @@ impl Log {
             self.ops
                 .push(Op::SavedProperty(Box::new(Property::ResetTransformOutputs)));
         }
+        let functions: Vec<_> = object_ids(c)
+            .filter(|&id| c.kind(id) == Kind::Function)
+            .collect();
+        for id in functions {
+            for key in c.nan_cas_keys(id) {
+                if c.remember_nan_cas(id, &key, true) {
+                    self.record_saved_property(Property::NanCasResult {
+                        label: c.label(id).to_owned(),
+                        key,
+                        restored: true,
+                    });
+                }
+            }
+        }
         self.reset_distribution_caches(c);
         self.reset_text_boxes(c);
         published
@@ -2309,7 +2323,25 @@ impl Log {
             start: 0,
             keep_texts: false,
         };
-        self.renamed_all(c, &HashMap::from([(from, label)]))
+        let mut next = self.renamed_all(c, &HashMap::from([(from, label)]))?;
+        // A live rename does not rewrite the symbolic cache. The old
+        // key is written once and misses when the file is opened.
+        if let Some(id) = c.id(from) {
+            for source in c.direct_dependents(id) {
+                next.keep_nan_cas(c, source);
+            }
+        }
+        Ok(next)
+    }
+
+    pub(crate) fn keep_nan_cas(&mut self, c: &Construction, source: Id) {
+        for key in c.nan_cas_keys(source) {
+            self.record_saved_property(Property::NanCasResult {
+                label: c.label(source).to_owned(),
+                key,
+                restored: false,
+            });
+        }
     }
 
     /// The same for all objects that get a new label at once, by the old ones.

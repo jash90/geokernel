@@ -1268,6 +1268,7 @@ pub struct Construction {
     defs: Vec<Def>,
     values: Vec<Value>,
     function_values: BTreeMap<Id, expr::Entry>,
+    pub(crate) cas_nan: BTreeMap<Id, BTreeMap<algo::calculus::CasOperation, (String, bool)>>,
     labels: Vec<String>,
     output_labels: BTreeMap<Id, output_labels::LateLabel>,
     /// The outputs that still wait at the end of the lines that a replay runs.
@@ -3299,6 +3300,7 @@ impl Construction {
         self.lists.truncate(at.lists.min(self.lists.len()));
         self.exprs.truncate(at.exprs, at.len);
         self.function_values.split_off(&Id(at.len));
+        self.cas_nan.split_off(&Id(at.len));
         self.inequality_helpers.truncate(at.len);
         self.function_roots.clear();
         self.clips.clear();
@@ -3907,6 +3909,7 @@ impl Construction {
         }
         self.defs[id.0] = def;
         self.function_values.remove(&id);
+        self.cas_nan.remove(&id);
         self.record_cell_lookup(id, def);
         self.parsed_inputs.remove(&id);
         if let Some(inputs) = parsed {
@@ -7477,6 +7480,17 @@ impl Construction {
         }
         self.propagate_dirty_with(dirty, 0, Propagation::Reload);
         true
+    }
+
+    pub(crate) fn update_cas_readers(&mut self, source: Id) {
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        for reader in self.children(source) {
+            if matches!(self.def(reader), Def::Calculus(_)) {
+                dirty.insert(self.evaluation_rank(reader));
+            }
+        }
+        self.propagate_dirty(dirty, 0);
     }
 
     /// Reloading an undo snapshot creates Transpose outputs with fresh flags.

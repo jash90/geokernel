@@ -22,6 +22,11 @@ pub enum Property {
     RestoreEmptyOutputLabels,
     ResetDistributionCaches,
     ResetTextBoxes,
+    NanCasResult {
+        label: String,
+        key: String,
+        restored: bool,
+    },
     FunctionValue {
         label: String,
         variable: String,
@@ -216,6 +221,7 @@ impl Property {
             | Self::SliderAnimation { label, .. }
             | Self::SliderRandom { label, .. }
             | Self::RandomValues { label, .. }
+            | Self::NanCasResult { label, .. }
             | Self::FunctionValue { label, .. } => Some(label),
             Self::UndefinedValue { label } => Some(label),
             Self::ImageAsset { .. }
@@ -237,6 +243,15 @@ impl Property {
 
     pub fn apply(&self, c: &mut Construction) -> Result<(), String> {
         match self {
+            Self::NanCasResult {
+                label,
+                key,
+                restored,
+            } => {
+                let id = object(c, label)?;
+                c.remember_nan_cas(id, key, *restored);
+                Ok(())
+            }
             Self::FunctionValue {
                 label,
                 variable,
@@ -545,6 +560,16 @@ impl fmt::Display for Property {
             Self::ResetCircleRecords => f.write_str("$resetCircleRecords()"),
             Self::SettleConicIntersections => f.write_str("$settleConicIntersections()"),
             Self::ResetArcRecords => f.write_str("$resetArcRecords()"),
+            Self::NanCasResult {
+                label,
+                key,
+                restored,
+            } => write!(
+                f,
+                "$nanCasResult({}, {}, {restored})",
+                encode_text(label),
+                encode_text(key)
+            ),
             Self::ResetTransposeFlags => f.write_str("$resetTransposeFlags()"),
             Self::ResetTransformOutputs => f.write_str("$resetTransformOutputs()"),
             Self::RestoreEmptyOutputLabels => f.write_str("$restoreEmptyOutputLabels()"),
@@ -857,6 +882,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         return Some(Ok(Property::ResetTextBoxes));
     }
     if !line.starts_with("$sliderBounds(")
+        && !line.starts_with("$nanCasResult(")
         && !line.starts_with("$functionValue(")
         && !line.starts_with("$sliderAnimation(")
         && !line.starts_with("$sliderRandom(")
@@ -894,6 +920,11 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     Some((|| {
         let (form, args) = split_call(line).ok_or("invalid saved property")?;
         match (form, args.as_slice()) {
+            ("$nanCasResult", [label, key, restored]) => Ok(Property::NanCasResult {
+                label: decode_text(label)?,
+                key: decode_text(key)?,
+                restored: restored.parse().map_err(|_| "invalid CAS cache state")?,
+            }),
             ("$functionValue", [label, variable, body]) => {
                 if variable.len() > 8193 || body.len() > 8193 {
                     return Err("invalid function value".into());
