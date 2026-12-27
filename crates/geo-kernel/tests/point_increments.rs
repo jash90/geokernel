@@ -1443,3 +1443,55 @@ fn point_steps_measure_anonymous_paths_and_fitted_lines() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[test]
+fn increments_deferred_by_a_shared_budget_follow_the_actual_path_on_read() {
+    use geo_kernel::expr::{with_evaluation_budget, work_done};
+    // Desktop with incrementY on a free point. The x coordinate is 2,
+    // then -1 with the same path parameter and 5 after the next edit.
+    for src in [
+        "x(Point(q))+Slope(FitLine(S))",
+        "Slope(FitLine(S))+x(Point(q))",
+    ] {
+        let mut c =
+            load("n = 2\nM = (3*(n - 1),3*(2 - n))\nq = Circle(M,1)\nS = Sequence((k,k^2),k,1,80)")
+                .unwrap();
+        let mut owners = Vec::new();
+        for i in 1..=128 {
+            let id = c
+                .add(
+                    &format!("P{i}"),
+                    geo_kernel::Def::FreePoint { x: 0., y: 0. },
+                )
+                .unwrap();
+            let mut style = c.appearance(id).clone();
+            style
+                .file_tags
+                .insert("incrementY".into(), vec![("val".into(), src.into())]);
+            c.set_appearance(id, style).unwrap();
+            assert!(c.has_path_placement(id));
+            owners.push(id);
+        }
+        let n = c.id("n").unwrap();
+        let before = work_done();
+        with_evaluation_budget(4096, || c.set_number(n, 1.)).unwrap();
+        assert!(work_done() - before <= 4096);
+        for id in &owners {
+            assert_eq!(
+                c.vertical_increment(*id, src),
+                Some(80.),
+                "{} {src}",
+                c.label(*id)
+            );
+        }
+        c.set_number(n, 3.).unwrap();
+        for id in owners {
+            assert_eq!(
+                c.vertical_increment(id, src),
+                Some(86.),
+                "{} {src}",
+                c.label(id)
+            );
+        }
+    }
+}
