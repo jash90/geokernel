@@ -1235,7 +1235,7 @@ fn definite_integral(c: &Construction, d: &CalculusDef) -> Option<Value> {
     };
     let (function, a_id, b_id) = (gid(function), gid(a_id), gid(b_id));
     let evaluate = evaluate.map(gid);
-    if !(c.value(function).is_defined() && c.value(a_id).is_defined() && c.value(b_id).is_defined())
+    if !(integrand_defined(c, function) && c.value(a_id).is_defined() && c.value(b_id).is_defined())
     {
         return None;
     }
@@ -1349,6 +1349,21 @@ fn definite_integral(c: &Construction, d: &CalculusDef) -> Option<Value> {
     adaptive()
 }
 
+/// GeoLine.getFunction returns a function even when the line has
+/// become undefined. Its samples are NaN but an integral over a single
+/// endpoint is still zero. Explicitly undefined functions stay undefined.
+fn integrand_defined(c: &Construction, id: Id) -> bool {
+    if c.value(id).is_defined() {
+        return true;
+    }
+    c.label(id).starts_with('\0')
+        && expr::function_object_entry(c, id).is_some_and(|e| {
+            matches!(e.nodes[e.root as usize], expr::Node::Apply(line, arg)
+            if matches!(c.kind(line), Kind::Line | Kind::Ray | Kind::Segment)
+                && matches!(e.nodes[arg as usize], expr::Node::Var))
+        })
+}
+
 /// `AlgoIntegralFunctions.compute`: the difference of two definite
 /// integrals, each with its own polynomial or numeric path.
 fn integral_functions(c: &Construction, d: &CalculusDef) -> Option<Value> {
@@ -1364,8 +1379,8 @@ fn integral_functions(c: &Construction, d: &CalculusDef) -> Option<Value> {
     };
     let (f_id, g_id, a_id, b_id) = (gid(f_id), gid(g_id), gid(a_id), gid(b_id));
     let evaluate = evaluate.map(gid);
-    if !(c.value(f_id).is_defined()
-        && c.value(g_id).is_defined()
+    if !(integrand_defined(c, f_id)
+        && integrand_defined(c, g_id)
         && c.value(a_id).is_defined()
         && c.value(b_id).is_defined())
     {
@@ -3101,8 +3116,13 @@ fn differentiate_node(c: &Construction, b: &mut Builder, i: u32, depth: u32) -> 
             // GeoGebra materialises the derivative as its own function
             // object; here its tree is cloned into this one, with the
             // argument in place of the function variable.
-            let Some(entry) = source_entry(c, f) else {
-                return b.push(Node::Num(f64::NAN));
+            let entry = source_entry(c, f).or_else(|| expr::evaluatable::typed_body(c, f));
+            let Some(entry) = entry else {
+                if !expr::evaluatable::is_evaluatable(c.kind(f)) || stop_derivative(b, depth) {
+                    return b.push(Node::Num(f64::NAN));
+                }
+                let body = expr::evaluatable::tree(c, f, arg, |node| b.push(node));
+                return differentiate_node(c, b, body, depth + 1);
             };
             expr::charge(entry.nodes.len() as u64);
             if entry.nodes.len() > MAX_RULE_NODES || stop_derivative(b, depth) {

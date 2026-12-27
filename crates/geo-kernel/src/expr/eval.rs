@@ -2215,15 +2215,15 @@ impl<const M: bool> Ctx<'_, M> {
     }
 
     pub(super) fn application_entry(&self, f: Id) -> Option<&Entry> {
-        if self.e.function && matches!(self.c.value(f), Value::Line { .. }) {
-            return super::equation::line_function_entry(self.c, f);
+        if super::evaluatable::is_evaluatable(self.c.kind(f)) {
+            return super::evaluatable::typed_body(self.c, f).filter(|_| self.e.function);
         }
         function_entry(self.c, f)
     }
 
     fn sample_application(&self, source: Id, argument: impl FnOnce() -> f64) -> Option<f64> {
-        if self.c.kind(source) == Kind::Line {
-            let (a, b, c) = self.c.raw_line(source)?;
+        if matches!(self.c.kind(source), Kind::Line | Kind::Ray | Kind::Segment) {
+            let (a, b, c) = self.c.raw_carrier(source)?;
             if self.stop(1) {
                 return None;
             }
@@ -2239,6 +2239,11 @@ impl<const M: bool> Ctx<'_, M> {
                 });
             }
             return (b.abs() >= STANDARD_PRECISION).then(|| (-a * argument() - c) / b);
+        }
+        if self.c.kind(source) == Kind::Conic && !self.stop(1) {
+            let [constant, slope, square] = super::evaluatable::coefficients(self.c, source)?;
+            let x = argument();
+            return Some(square * (x * x) + slope * x + constant);
         }
         if super::is_sampled_function(self.c, source) && !self.stop(32) {
             return super::function_value(self.c, source, argument());

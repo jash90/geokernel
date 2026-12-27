@@ -129,16 +129,9 @@ fn check_line(c: &mut Construction, line: &str) -> Result<bool, Problem> {
     }
     match result {
         Ok(Some(first)) => {
-            // a blank spreadsheet cell the line names (`P1 = V1`) and an
-            // arbitrary constant the line made (`SolveODE`'s `c_1`) are made
-            // before the output
-            let expected = reference.or(replacement).or_else(|| {
-                c.ids().skip(len).find(|&id| {
-                    !c.label(id).starts_with('\0')
-                        && !c.is_blank_cell(id)
-                        && !c.is_arbitrary_constant(id)
-                })
-            });
+            let expected = reference
+                .or(replacement)
+                .or_else(|| first_command_output(c, len));
             if Some(first) != expected {
                 return Err(Problem {
                     key: "Ok(Some(id)) is not the named object or first new output".into(),

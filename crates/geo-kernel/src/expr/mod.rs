@@ -140,6 +140,7 @@ mod element_of;
 /// Equations in `x` and `y` as lines and conics (see the module docs).
 pub(crate) mod equation;
 mod eval;
+pub(crate) mod evaluatable;
 mod exact_count;
 pub(crate) mod fraction;
 pub(crate) mod inequality;
@@ -1380,11 +1381,11 @@ impl Entry {
         let inverts = p.nodes.iter().any(|node| match *node {
             Node::Inverse(_) | Node::Cas(..) | Node::Apply2(..) => true,
             Node::Apply(f, _) => {
-                // A redefined line can acquire a different equation body,
+                // A redefined line or conic can acquire a different equation body,
                 // and the record of a calculus function changes with its
                 // source. Meter their expansion even if the parsed tree
                 // was small.
-                function && c.kind(f) == Kind::Line
+                function && evaluatable::is_evaluatable(c.kind(f))
                     || function_tree_grows(c, f)
                     || matches!(c.def(f), Def::Expr(d) if entry(c, d).inverts)
             }
@@ -2289,7 +2290,9 @@ fn reparse(
                 read(id, true);
             }
             Node::ItemObject(id) => {
-                (id.0 < c.len() && list::object_kind(c.kind(id))).then_some(())?;
+                (id.0 < c.len()
+                    && (list::object_kind(c.kind(id)) || c.kind(id) == Kind::FunctionNVar))
+                    .then_some(())?;
                 read(id, true);
                 for p in list::object_parents(c, id) {
                     read(p, false);
@@ -2326,7 +2329,9 @@ fn reparse(
                 read(f, true);
             }
             Node::Apply(f, _) => {
-                (f.0 < c.len() && matches!(c.kind(f), Kind::Function | Kind::Line)).then_some(())?;
+                (f.0 < c.len()
+                    && (c.kind(f) == Kind::Function || evaluatable::is_evaluatable(c.kind(f))))
+                .then_some(())?;
                 read(f, true);
             }
             Node::Cmd(def, _) => {
@@ -2377,9 +2382,8 @@ fn reparse(
 /// changes whenever its source does; a dependent parsed now is bounded
 /// again at run time (see `eval::Ctx::budget`).
 pub(crate) fn function_metrics(c: &Construction, f: Id) -> (u32, u64, u64) {
-    if c.kind(f) == Kind::Line {
-        return equation::line_function_entry(c, f)
-            .map_or((1, 1, 1), |e| (e.depth, e.cost, e.vars));
+    if evaluatable::is_evaluatable(c.kind(f)) {
+        return evaluatable::typed_body(c, f).map_or((1, 1, 1), |e| (e.depth, e.cost, e.vars));
     }
     match c.def(f) {
         Def::Expr(d) if entry(c, d).copies_element() => copied_function_metrics(c, f),
@@ -3179,6 +3183,7 @@ fn inputs_defined(c: &Construction, e: &Entry) -> bool {
     e.inputs.iter().all(|&id| function_input_defined(c, id))
         && e.nodes.iter().all(|n| match *n {
             Node::Cmd(def, hint) => command_defined(c, def, hint),
+            Node::Apply(id, _) => !evaluatable::is_no_graph(c, id),
             _ => true,
         })
 }
@@ -4209,6 +4214,19 @@ pub(crate) fn is_point_argument(c: &Construction, text: &str) -> bool {
     })
 }
 
+/// Whether the argument supplies an evaluate flag, including comparisons.
+pub(crate) fn is_boolean_argument(c: &Construction, text: &str) -> bool {
+    parse::parse_argument(c, text)
+        .is_ok_and(|parsed| parsed.tys[parsed.root as usize] == Ty::Bool && !parsed.uses_var)
+}
+
+/// Whether `text` is a number typed in place, such as `n + 1`.
+pub(crate) fn is_number_argument(c: &Construction, text: &str) -> bool {
+    parse::parse_argument(c, text).is_ok_and(|parsed| {
+        matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) && !parsed.uses_var
+    })
+}
+
 /// Builds a list from resolved arguments whose hidden labels cannot be written
 /// in an expression.
 pub(crate) fn list_of_objects(
@@ -4824,10 +4842,11 @@ fn define_object(
         }
         _ => vector_label,
     };
-    // A direct conic reference is a dependent copy (AlgoDependentGeoCopy).
-    if let Node::Obj(id) = parsed.nodes[parsed.root as usize] {
+    // A direct reference is a dependent copy (AlgoDependentGeoCopy).
+    // For a function of one variable the argument is supplied below.
+    if let Node::Obj(id) | Node::FunctionObject(id) = parsed.nodes[parsed.root as usize] {
         let kind = c.kind(id);
-        if matches!(kind, Kind::Circle | Kind::Conic) {
+        if list::is_element_object(kind) && kind != Kind::Function && !c.awaits_first_label(id) {
             parsed.nodes[parsed.root as usize] = Node::ItemObject(id);
             return add(c, name, parsed, kind);
         }

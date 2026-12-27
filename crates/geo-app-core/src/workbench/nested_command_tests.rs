@@ -3,6 +3,8 @@
 
 use super::*;
 
+mod shape_operands;
+
 /// The first opening may write a definition in another way, a second does not.
 fn reopened(wb: &Workbench) -> Workbench {
     let open = |wb: &Workbench| {
@@ -36,6 +38,10 @@ fn definition(wb: &Workbench, label: &str) -> String {
 
 /// `line` defines `w` or `W`, and reads the object `input`.
 fn check(script: &str, line: &str, input: &str) {
+    check_saved_definition(script, line, input, None);
+}
+
+fn check_saved_definition(script: &str, line: &str, input: &str, saved: Option<&str>) {
     let label = line.split([' ', '(', ':']).next().unwrap();
     let mut wb = Workbench::from_script(script).unwrap();
     let before = objects(&wb);
@@ -51,7 +57,11 @@ fn check(script: &str, line: &str, input: &str) {
 
     let again = reopened(&wb);
     assert_eq!(objects(&again).last(), after.last(), "opened: {line}");
-    assert_eq!(definition(&again, label), typed, "opened: {line}");
+    assert_eq!(
+        definition(&again, label),
+        saved.unwrap_or(&typed),
+        "opened: {line}"
+    );
     let mut text = Workbench::default();
     assert_eq!(text.restore_text(&wb.snapshot_text()).unwrap(), []);
     assert_eq!(objects(&text), after, "the text of the document: {line}");
