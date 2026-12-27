@@ -172,6 +172,7 @@ impl Workbench {
         // kernel keeps it as a constant expression: setting it then defines
         // it anew as a free object.
         let independent = def.is_free()
+            || self.construction.is_independent_list(id)
             || self.construction.is_movable(id)
             || self.construction.reads(id).is_empty()
                 && matches!(
