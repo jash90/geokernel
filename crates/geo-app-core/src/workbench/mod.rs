@@ -2442,6 +2442,9 @@ impl Workbench {
                         w.give_checkbox_position(id);
                     }
                     w.give_slider_interval(&label);
+                    if let Some(id) = w.construction.id(&label) {
+                        w.initialise_slider_drawing(id);
+                    }
                 } else {
                     w.log.hidden.insert(label);
                 }

@@ -1994,6 +1994,19 @@ case("new-look", [
     "SetDynamicColor(q, 0.25, 0.5, 0.75)",
 ) + copy_styles(("a", "m"), ("s", "m"), ("s", "q"), ("p", "q")))
 
+# The slider has no colour after copying a plain number. Check both
+# a direct choice and what Copy Visual Style does after one XML read.
+case("new-look", [
+    "n = 2", "a = Slider(0, 5)", "b = Slider(0, 5)", "d = Slider(0, 5)",
+    "p = 6", "q = 7", "r = 8", "t = 9", "e = Slider(0, 5)",
+], copy_styles(("a", "n"), ("b", "n"), ("d", "n")) + [
+    {"action": "reopen"},
+] + copy_styles(("p", "a"), ("q", "e")) + run(
+    'SetColor(b, "#1C1C1F")',
+    "SetDynamicColor(b, 0.25, 0.5, 0.75)",
+    "SetDynamicColor(d, 0.25, 0.5, 0.75)",
+) + copy_styles(("r", "b"), ("t", "d")))
+
 redefined = run("p = (1, 2)", "f(x) = x^2", "s = Slider(0, 3)", "u = BarChart({1, 2}, {2, 4}, 1)",
                 "q = (3, 2)", "e = 3", "d = Slider(0, 3)")
 numbers = [f"{name} = 4" for name in ("p", "f", "s", "u", "n")] + [

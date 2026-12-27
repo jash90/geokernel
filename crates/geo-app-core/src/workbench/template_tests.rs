@@ -168,7 +168,44 @@ fn a_template_leaves_every_object_as_recorded() {
             .filter(|line| !left.contains(line) && !not_saved.contains(line))
             .filter(|line| line != old_definition)
             .collect();
-        assert_eq!(live, NOTHING, "before a save");
+        // The XML still has the template stroke. Drawing a visible
+        // slider with no objColor on file read replaces it with 10/100.
+        // Compare both the actual saved stroke and both live values.
+        let labels: &[&str] = match n {
+            "04" => &["a", "a2"],
+            "08" | "18" => &["a"],
+            "12" => &["n", "m"],
+            "13" => &["n"],
+            "16" => &["a1"],
+            _ => &[],
+        };
+        let mut expected = Vec::new();
+        if !labels.is_empty() {
+            use super::saved_tag_tests::{recorded_file, saved, tags};
+            let file = recorded_file(&name);
+            let output = saved(&wb);
+            for &label in labels {
+                let reference = tags(&file, label);
+                assert!(!reference.contains_key("objColor"));
+                let raw = &reference["lineStyle"][0];
+                assert_eq!(raw["thickness"], "12");
+                assert_eq!(raw["opacity"], "204");
+                let written = tags(&output, label);
+                for key in ["thickness", "type", "opacity"] {
+                    assert_eq!(written["lineStyle"][0][key], raw[key], "{name} {label}");
+                }
+                for (field, prior, after) in [
+                    (Field::Thickness, "6", "5"),
+                    (Field::LineOpacity, "80", "39"),
+                ] {
+                    expected.push(format!("{n} {}", line(label, field, prior, after)));
+                }
+            }
+        }
+        let mut live = live;
+        live.sort();
+        expected.sort();
+        assert_eq!(live, expected, "before a save");
     }
     left.sort();
     all.sort();

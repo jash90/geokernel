@@ -439,3 +439,68 @@ impl Workbench {
         }
     }
 }
+
+impl Workbench {
+    /// Copying an unset colour to a slider can leave its element
+    /// without objColor. If it is hidden this lasts until its drawing
+    /// is created or the user explicitly picks a colour.
+    pub(super) fn has_uncoloured_slider(&self, id: Id) -> bool {
+        let c = &self.construction;
+        c.kind(id) == Kind::Number
+            && c.has_slider_bounds(id)
+            && c.drawing_style(id).color.is_none()
+            && self
+                .saved_style(c.label(id))
+                .is_some_and(|style| style.color.is_none())
+    }
+
+    pub(super) fn initialise_slider_drawing(&mut self, id: Id) {
+        if !self.has_uncoloured_slider(id) || !self.is_euclidian_visible(id) {
+            return;
+        }
+        let color = Self::slider_drawing_colour(&self.defaults);
+        self.set_style(id, Field::Color, &color);
+        self.set_style(id, Field::Thickness, "5");
+        self.set_look(id, |look| {
+            look.line_opacity = Some(100);
+            look.line_type = Some(0);
+        });
+    }
+
+    fn slider_drawing_colour(styles: &Defaults) -> String {
+        styles
+            .style(defaults::NUMBER)
+            .and_then(|style| defaults::value(style, Field::Color))
+            .unwrap_or_else(|| "#1C1C1F".into())
+    }
+
+    /// EuclidianDraw takes the colour and stroke when it creates the
+    /// drawing. MyXMLioJre reads the construction before the archive's
+    /// default styles. A slider first shown later sees the new defaults.
+    pub(super) fn draw_imported_sliders(&mut self, opening: &Defaults) {
+        let ids: Vec<_> = self
+            .construction
+            .ids()
+            .filter(|&id| self.has_uncoloured_slider(id) && self.is_euclidian_visible(id))
+            .collect();
+        if ids.is_empty() {
+            return;
+        }
+        let rgb = defaults::hex(&Self::slider_drawing_colour(opening));
+        for id in ids {
+            // As with a literal objColor, this is the imported style.
+            // DrawingStyle.color is reserved for an edit in this document.
+            let label = self.construction.label(id);
+            if let Some(style) = Arc::make_mut(&mut self.file_object_styles).get_mut(label) {
+                let style = Arc::make_mut(style);
+                style.color = rgb;
+                style.alpha = Some(f64::from(0.1_f32));
+                let line = style.line.get_or_insert_with(Default::default);
+                line.kind = 0;
+                line.thickness = Some(10);
+                line.opacity = Some(100);
+            }
+            self.set_style(id, Field::Thickness, "5");
+        }
+    }
+}

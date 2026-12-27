@@ -1557,6 +1557,12 @@ fn a_save_writes_the_animation_and_line_opacity_the_reader_gave() {
          <expression label=\"c\" exp=\"a + b\"/>\
          <element type=\"numeric\" label=\"c\"><value val=\"3\"/>\
          <lineStyle thickness=\"2\" type=\"0\" typeHidden=\"1\"/></element>\
+         <element type=\"numeric\" label=\"d\"><value val=\"2\"/>\
+         <slider min=\"0\" max=\"5\" width=\"200\" x=\"40\" y=\"80\" fixed=\"true\" horizontal=\"true\" showAlgebra=\"true\"/>\
+         <show object=\"true\" label=\"true\"/>\
+         <bgColor r=\"10\" g=\"20\" b=\"30\" alpha=\"64\"/>\
+         <objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"0.1\"/>\
+         <lineStyle thickness=\"10\" type=\"0\" typeHidden=\"1\"/></element>\
          </construction></geogebra>";
     let mut w = Workbench::default();
     w.load_bytes(xml.as_bytes(), "styles.ggb").unwrap();
@@ -1571,9 +1577,17 @@ fn a_save_writes_the_animation_and_line_opacity_the_reader_gave() {
     }
     let b = saved_element(&text, "b");
     assert!(b.contains("speed=\"2\""), "{b}");
+    // GeoGebra 112919f. Drawing the slider sets an opacity of
+    // 100 when it also supplies the missing colour. With an explicit
+    // objColor the opacity imported from the background survives.
     assert!(
-        b.contains("alpha=\"255\"") && b.contains("opacity=\"64\""),
+        b.contains("alpha=\"255\"") && b.contains("opacity=\"100\""),
         "{b}"
+    );
+    let d = saved_element(&text, "d");
+    assert!(
+        d.contains("alpha=\"255\"") && d.contains("opacity=\"64\""),
+        "{d}"
     );
     assert!(saved_element(&text, "a").contains("opacity=\"100\""));
     assert!(saved_element(&text, "c").contains("opacity=\"255\""));

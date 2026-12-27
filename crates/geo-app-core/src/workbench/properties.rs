@@ -1096,7 +1096,9 @@ impl Workbench {
             } else {
                 // the colour it has, chosen now, counts (`setObjColor`)
                 self.property_value(id, field) != raw
-                    || (field == Color && self.construction.keeps_template_color(id))
+                    || (field == Color
+                        && (self.construction.keeps_template_color(id)
+                            || self.has_uncoloured_slider(id)))
             };
             if differs {
                 changes.push((
@@ -1449,6 +1451,7 @@ impl Workbench {
             Change::Visibility(shown) => {
                 if shown {
                     self.log.hidden.remove(label);
+                    self.initialise_slider_drawing(id);
                 } else {
                     self.log.hidden.insert(label.to_owned());
                 }

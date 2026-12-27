@@ -60,6 +60,7 @@ impl Workbench {
                 let label = self.construction.label(id).to_owned();
                 if self.log.hidden.remove(&label) {
                     self.give_checkbox_position(id);
+                    self.initialise_slider_drawing(id);
                 } else {
                     self.log.hidden.insert(label);
                 }
@@ -127,6 +128,11 @@ impl Workbench {
             // a selected object deleted meanwhile is gone
             if c.id(&label).is_some() {
                 self.log.hidden.insert(label);
+            }
+        }
+        for label in &open.shown {
+            if let Some(id) = self.construction.id(label) {
+                self.initialise_slider_drawing(id);
             }
         }
         if let Some(before) = before {

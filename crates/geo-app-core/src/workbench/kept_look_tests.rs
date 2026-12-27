@@ -340,6 +340,114 @@ fn an_xml_read_keeps_the_difference_between_default_and_chosen_colours() {
     }
 }
 
+/// EuclidianDraw sets the default colour on a visible slider when
+/// creating its drawing. Copying that colour now carries it along.
+#[test]
+fn a_reopened_slider_gets_its_colour_when_drawn() {
+    let name = "saved-new-look-008";
+    let wb = played(Workbench::default(), name, "");
+    let file = recorded_file(name);
+    let output = saved(&wb);
+    for label in ["n", "a", "b", "d", "p", "q", "r", "t", "e"] {
+        let expected = tags(&file, label);
+        assert_eq!(
+            expected.contains_key("objColor"),
+            label != "n",
+            "reference {label}"
+        );
+        let actual = tags(&output, label);
+        for key in ["objColor", "lineStyle"] {
+            if key == "objColor" || matches!(label, "a" | "b" | "d") {
+                assert_eq!(actual.get(key), expected.get(key), "{label} {key}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_slider_drawn_after_opening_uses_the_archive_default() {
+    let mut wb = Workbench::from_script("a = Slider(0, 5)\nb = Slider(0, 5)\nn = 5").unwrap();
+    wb.set_default(crate::defaults::NUMBER, Field::Color, "#0A6E3C")
+        .unwrap();
+    wb.toggle_visible(wb.construction.id("b").unwrap());
+    for name in ["a", "b"] {
+        wb.copy_visual_style(
+            wb.construction.id("n").unwrap(),
+            wb.construction.id(name).unwrap(),
+        );
+        wb.finish_style_edits();
+        assert!(!tags(&saved(&wb), name).contains_key("objColor"));
+    }
+    let mut wb = reopened(&wb);
+    let b = wb.construction.id("b").unwrap();
+    assert_eq!(
+        wb.property_value(wb.construction.id("a").unwrap(), Field::Color),
+        "#1C1C1F"
+    );
+    assert!(!tags(&saved(&wb), "b").contains_key("objColor"));
+    wb.edit_property(&["b".into()], Field::Visible, "true", None)
+        .unwrap();
+    assert_eq!(wb.property_value(b, Field::Color), "#0A6E3C");
+    let again = reopened(&wb);
+    assert_eq!(
+        again.property_value(again.construction.id("b").unwrap(), Field::Color),
+        "#0A6E3C"
+    );
+}
+
+#[test]
+fn a_reopened_hidden_slider_can_be_shown_or_given_the_colour_it_displays() {
+    for how in ["visible", "hidden", "window", "show", "copy"] {
+        let mut wb = Workbench::from_script("a = Slider(0, 5)\nn = 5\np = 6").unwrap();
+        let a = wb.construction.id("a").unwrap();
+        if how != "visible" {
+            wb.toggle_visible(a);
+        }
+        wb.copy_visual_style(wb.construction.id("n").unwrap(), a);
+        wb.finish_style_edits();
+        assert!(!tags(&saved(&wb), "a").contains_key("objColor"));
+        let mut wb = reopened(&wb);
+        let a = wb.construction.id("a").unwrap();
+        let rgb = wb.property_value(a, Field::Color);
+        assert_eq!(rgb, "#1C1C1F");
+        assert_eq!(
+            tags(&saved(&wb), "a").contains_key("objColor"),
+            how == "visible",
+            "before {how}"
+        );
+        match how {
+            "visible" | "window" => wb
+                .edit_property(&["a".into()], Field::Color, &rgb, None)
+                .unwrap(),
+            "show" => {
+                wb.toggle_visible(a);
+                wb.toggle_visible(a);
+            }
+            "copy" => {
+                wb.copy_visual_style(a, wb.construction.id("p").unwrap());
+                wb.finish_style_edits();
+                assert!(!tags(&saved(&wb), "p").contains_key("objColor"));
+            }
+            _ => {}
+        }
+        wb.set_scripts_allowed(true);
+        wb.run_command("SetDynamicColor(a,0.25,0.5,0.75)").unwrap();
+        let kept = !matches!(how, "hidden" | "copy");
+        assert_eq!(
+            tags(&saved(&wb), "a").contains_key("objColor"),
+            kept,
+            "after {how}"
+        );
+        let after = reopened(&wb);
+        let c = &after.construction;
+        assert_eq!(
+            c.appearance(c.id("a").unwrap()).dynamic.channels[0].is_some(),
+            kept,
+            "saved {how}"
+        );
+    }
+}
+
 /// Dynamic channels apply in the live construction. GeoNumeric writes
 /// them only with a colour set by the user or by the drawing algorithm.
 #[test]
