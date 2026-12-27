@@ -677,6 +677,10 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
             label: name(label),
             angle: *angle,
         },
+        Property::ListType { label, kind } => Property::ListType {
+            label: name(label),
+            kind: *kind,
+        },
         Property::FirstTangent { label, line } => Property::FirstTangent {
             label: name(label),
             line: *line,

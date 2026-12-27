@@ -454,4 +454,57 @@ for body in ["Integral(t^2)", "Derivative(t^2)", "NDerivative(t^3)", "Integral(g
              "Integral(g, t)"]:
     cases.case("heads", ["n = 2", "g(x) = n x^2", "f(t) = " + body, "u = f(3)", "v = Text(f)"],
                [setn("n", 4)] + history)
+# The remembered element type of a list survives clearing it.
+# ArithmeticTest.sumOfUndefinedFunctionsShouldBeUndefined first
+# creates a function list. A list empty from the start has no type.
+for initial in ["{}", "{x}", "{x^2}", "{3}", "{(1,2)}", "{x y}", "{true}",
+                '{"old"}', "{45°}", "{x, 2}"]:
+    for reload_first in [False, True]:
+        steps = [{"action": "run", "line": "l = {}"}] if initial != "{}" else []
+        if reload_first:
+            steps.append(RELOAD)
+        cases.case("emptytype", ["l = " + initial], steps + [
+            {"action": "run", "line": "f(x) := Element(l, 3)"},
+            {"action": "run", "line": "g = Element(l, 3)"}] + history)
+        cases.cases[-1]["track_live_labels"] = True
+for edits in [["l = {3}", "l = {}"], ["l = {}", "l = {}"], ["SetValue(l, {})"]]:
+    cases.case("emptytype", ["l = {x}"],
+               [{"action": "run", "line": line} for line in edits + ["f(x) := Element(l, 3)"]] + history)
+    cases.cases[-1]["track_live_labels"] = True
+cases.case("emptytype", ["n = 2", "l = Sequence(x^k, k, 1, n)"],
+           [setn("n", 0), {"action": "run", "line": "f(x) := Element(l, 1)"},
+            setn("n", 2), setn("n", 0)] + history)
+cases.cases[-1]["track_live_labels"] = True
+# A free list can be assigned a value in place. A dependent list
+# creates a new object on redefinition and ignores SetValue.
+def element_template(script, steps, reads=None, tail=None):
+    if reads is None:
+        reads = ["f = Element(l, 1)", "g = Element(l, 3)"]
+    changes = [({"action": "run", "line": line} if isinstance(line, str) else line)
+               for line in steps + reads]
+    cases.case("template", script, changes + (history if tail is None else tail))
+    cases.cases[-1]["track_live_labels"] = True
+
+
+for initial in ["{x}", "{x, 2}", "{n x}", "{x, n}", "{h}", "{x, n x}",
+                "Sequence(x^k, k, 1, n)"]:
+    for change in ["l = {}", "SetValue(l, {})"]:
+        element_template(["n = 2", "h(x) = x", "l = " + initial], [change])
+for initial in ["{A}", "{u}", "{(x(A),2)}", "{Circle(A,2)}"]:
+    element_template(["A = (1,2)", "u = (3,4)", "l = " + initial], ["l = {}"])
+for initial in ["{(1,2)}", "{u}", "{true}", "{x y}", "{x, 2}", "{2, x}",
+                "{2 + 3, x}", "{n, x}", "{n + 1, x}"]:
+    element_template(["u = (3,4)", "n = 2", "l = " + initial], [],
+                     ["f = Element(l, 1)", "g = Element(l, 2)", "h = Element(l, 3)"])
+for body in ["(k, k)", "k", "k > 1", "2°", "x^k"]:
+    expression = "l = Sequence(" + body + ", k, 1, n)"
+    for previous in [False, True]:
+        script = ["n = 0", "l = {x}" if previous else expression]
+        element_template(script, [expression] if previous else [],
+                         tail=[setn("n", 2), setn("n", 0)] + history)
+element_template(["l = {x}"], ["l = {}", "l = {3}", {"action": "undo"}])
+element_template(["l = {x}"], ["l = {}", RELOAD, "l = {3}", "l = {}", RELOAD])
+element_template(["n = 1", "l = {true}", "f = Element(l, n)", "g = IsDefined(f)"],
+                 [setn("n", 2), setn("n", 1)], [])
+element_template(["l = {{1,2}}"], ["l = {}"])
 cases.write()

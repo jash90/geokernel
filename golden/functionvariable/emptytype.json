@@ -1,0 +1,2222 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "functionvariable-emptytype-001",
+      "group": "functionvariable",
+      "script": [
+        "l = {}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false },
+          "g": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false },
+          "g": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false },
+          "g": { "type": "number", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-002",
+      "group": "functionvariable",
+      "script": [
+        "l = {}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false },
+          "g": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false },
+          "g": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false },
+          "g": { "type": "number", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-003",
+      "group": "functionvariable",
+      "script": [
+        "l = {x}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-004",
+      "group": "functionvariable",
+      "script": [
+        "l = {x}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-005",
+      "group": "functionvariable",
+      "script": [
+        "l = {x^2}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 64.0],
+                  [-4.0, 16.0],
+                  [-2.0, 4.0],
+                  [-1.0, 1.0],
+                  [-0.5, 0.25],
+                  [0.0, 0.0],
+                  [0.5, 0.25],
+                  [1.0, 1.0],
+                  [2.0, 4.0],
+                  [4.0, 16.0],
+                  [8.0, 64.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-006",
+      "group": "functionvariable",
+      "script": [
+        "l = {x^2}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 64.0],
+                  [-4.0, 16.0],
+                  [-2.0, 4.0],
+                  [-1.0, 1.0],
+                  [-0.5, 0.25],
+                  [0.0, 0.0],
+                  [0.5, 0.25],
+                  [1.0, 1.0],
+                  [2.0, 4.0],
+                  [4.0, 16.0],
+                  [8.0, 64.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-007",
+      "group": "functionvariable",
+      "script": [
+        "l = {3}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false },
+          "g": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false },
+          "g": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false },
+          "g": { "type": "number", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-008",
+      "group": "functionvariable",
+      "script": [
+        "l = {3}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false },
+          "g": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false },
+          "g": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false },
+          "g": { "type": "number", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-009",
+      "group": "functionvariable",
+      "script": [
+        "l = {(1,2)}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "point", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "point", "defined": false },
+          "g": { "type": "point", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "point", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "point", "defined": false },
+          "g": { "type": "point", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "point", "defined": false },
+          "g": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-010",
+      "group": "functionvariable",
+      "script": [
+        "l = {(1,2)}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "point", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "point", "defined": false },
+          "g": { "type": "point", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "point", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "point", "defined": false },
+          "g": { "type": "point", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "point", "defined": false },
+          "g": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-011",
+      "group": "functionvariable",
+      "script": [
+        "l = {x y}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function_nvar",
+                "defined": true,
+                "samples_xy": [
+                  [-8.0, 17.0, -136.0],
+                  [-4.0, 9.0, -36.0],
+                  [-2.0, 5.0, -10.0],
+                  [-1.0, 3.0, -3.0],
+                  [-0.5, 2.0, -1.0],
+                  [0.0, 1.0, 0.0],
+                  [0.5, 0.0, 0.0],
+                  [1.0, -1.0, -1.0],
+                  [2.0, -3.0, -6.0],
+                  [4.0, -7.0, -28.0],
+                  [8.0, -15.0, -120.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function_nvar", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function_nvar", "defined": false },
+          "g": { "type": "function_nvar", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function_nvar", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function_nvar", "defined": false },
+          "g": { "type": "function_nvar", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function_nvar", "defined": false },
+          "g": { "type": "function_nvar", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-012",
+      "group": "functionvariable",
+      "script": [
+        "l = {x y}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function_nvar",
+                "defined": true,
+                "samples_xy": [
+                  [-8.0, 17.0, -136.0],
+                  [-4.0, 9.0, -36.0],
+                  [-2.0, 5.0, -10.0],
+                  [-1.0, 3.0, -3.0],
+                  [-0.5, 2.0, -1.0],
+                  [0.0, 1.0, 0.0],
+                  [0.5, 0.0, 0.0],
+                  [1.0, -1.0, -1.0],
+                  [2.0, -3.0, -6.0],
+                  [4.0, -7.0, -28.0],
+                  [8.0, -15.0, -120.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function_nvar", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function_nvar", "defined": false },
+          "g": { "type": "function_nvar", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function_nvar", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function_nvar", "defined": false },
+          "g": { "type": "function_nvar", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function_nvar", "defined": false },
+          "g": { "type": "function_nvar", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-013",
+      "group": "functionvariable",
+      "script": [
+        "l = {true}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "boolean", "defined": true, "value": false },
+          "g": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "boolean", "defined": true, "value": false },
+          "g": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "boolean", "defined": true, "value": false },
+          "g": { "type": "boolean", "defined": true, "value": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-014",
+      "group": "functionvariable",
+      "script": [
+        "l = {true}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "boolean", "defined": true, "value": false },
+          "g": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "boolean", "defined": true, "value": false },
+          "g": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "boolean", "defined": true, "value": false },
+          "g": { "type": "boolean", "defined": true, "value": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-015",
+      "group": "functionvariable",
+      "script": [
+        "l = {\"old\"}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "old" }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "text", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "text", "defined": false },
+          "g": { "type": "text", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "text", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "text", "defined": false },
+          "g": { "type": "text", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "text", "defined": false },
+          "g": { "type": "text", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-016",
+      "group": "functionvariable",
+      "script": [
+        "l = {\"old\"}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "old" }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "text", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "text", "defined": false },
+          "g": { "type": "text", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "text", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "text", "defined": false },
+          "g": { "type": "text", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "text", "defined": false },
+          "g": { "type": "text", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-017",
+      "group": "functionvariable",
+      "script": [
+        "l = {45°}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "angle", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "angle", "defined": false },
+          "g": { "type": "angle", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "angle", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "angle", "defined": false },
+          "g": { "type": "angle", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "angle", "defined": false },
+          "g": { "type": "angle", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-018",
+      "group": "functionvariable",
+      "script": [
+        "l = {45°}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.7853981633974483 }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "angle", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "angle", "defined": false },
+          "g": { "type": "angle", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "angle", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "angle", "defined": false },
+          "g": { "type": "angle", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "angle", "defined": false },
+          "g": { "type": "angle", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-019",
+      "group": "functionvariable",
+      "script": [
+        "l = {x, 2}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-020",
+      "group": "functionvariable",
+      "script": [
+        "l = {x, 2}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "g = Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-021",
+      "group": "functionvariable",
+      "script": [
+        "l = {x}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {3}", "reported": false, "message": null },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "number", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-022",
+      "group": "functionvariable",
+      "script": [
+        "l = {x}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "run", "line": "l = {}", "reported": false, "message": null },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-023",
+      "group": "functionvariable",
+      "script": [
+        "l = {x}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetValue(l, {})", "reported": false, "message": null },
+        { "action": "run", "line": "f(x) := Element(l, 3)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "functionvariable-emptytype-024",
+      "group": "functionvariable",
+      "script": [
+        "n = 2",
+        "l = Sequence(x^k, k, 1, n)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 0.0 },
+        { "action": "run", "line": "f(x) := Element(l, 1)", "reported": false, "message": null },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "set_number", "label": "n", "value": 0.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 64.0],
+                  [-4.0, 16.0],
+                  [-2.0, 4.0],
+                  [-1.0, 1.0],
+                  [-0.5, 0.25],
+                  [0.0, 0.0],
+                  [0.5, 0.25],
+                  [1.0, 1.0],
+                  [2.0, 4.0],
+                  [4.0, 16.0],
+                  [8.0, 64.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 64.0],
+                  [-4.0, 16.0],
+                  [-2.0, 4.0],
+                  [-1.0, 1.0],
+                  [-0.5, 0.25],
+                  [0.0, 0.0],
+                  [0.5, 0.25],
+                  [1.0, 1.0],
+                  [2.0, 4.0],
+                  [4.0, 16.0],
+                  [8.0, 64.0]
+                ]
+              }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 64.0],
+                  [-4.0, 16.0],
+                  [-2.0, 4.0],
+                  [-1.0, 1.0],
+                  [-0.5, 0.25],
+                  [0.0, 0.0],
+                  [0.5, 0.25],
+                  [1.0, 1.0],
+                  [2.0, 4.0],
+                  [4.0, 16.0],
+                  [8.0, 64.0]
+                ]
+              }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "f": { "type": "function", "defined": false }
+        }
+      ]
+    }
+  ]
+}

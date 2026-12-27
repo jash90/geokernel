@@ -44,6 +44,7 @@ import org.geogebra.common.kernel.RelationNumerical;
 import org.geogebra.common.kernel.Construction;
 import org.geogebra.common.kernel.Kernel;
 import org.geogebra.common.kernel.advanced.AlgoLeftRightSide;
+import org.geogebra.common.kernel.algos.AlgoListElement;
 import org.geogebra.common.kernel.algos.AlgoAttachCopyToView;
 import org.geogebra.common.kernel.algos.AlgoConicPartCircle;
 import org.geogebra.common.kernel.algos.AlgoConicPartCircumcircle;
@@ -2102,7 +2103,10 @@ final class Session {
 
     /** The schema type of a scripted object, including two-variable slopes. */
     private String schemaType(GeoElement geo) {
+        // An Element copies the actual class, even when its source is
+        // empty and its definition has no parameter list.
         if (geo instanceof GeoFunctionNVar
+                && !(geo.getParentAlgorithm() instanceof AlgoListElement)
                 && !(geo.getParentAlgorithm() instanceof AlgoLeftRightSide) && !namedMultivariate.contains(geo)) {
             return "function";
         }

@@ -403,6 +403,14 @@ pub(crate) fn convert_tool(
         // Labels and thickness can be edited on the canvas. The other
         // saved properties still retain their original export representation.
         let mut saved_style = el.object_style.clone();
+        if el.kind == "list"
+            && c.kernel
+                .list_type(id)
+                .and_then(Kind::list_type_name)
+                .is_some()
+        {
+            saved_style.remove_live_list_type();
+        }
         if c.kernel.kind(id) == Kind::PolyLine && saved_style.views.unwrap_or_default() & 12 == 0 {
             // ConsElementXMLHandler initializes polylines as hidden in 3D.
             saved_style.views = Some(saved_style.views.unwrap_or_default() | 8);
@@ -2554,6 +2562,21 @@ impl Converter {
         self.apply_text_style(el, font_size);
         self.apply_text_rounding(el);
         self.apply_coefficient_simplification(el)?;
+        if el.kind == "list" {
+            let saved = el
+                .object_style
+                .preserved_attribute("list", "listType", "val");
+            if let Some(kind) = saved.and_then(Kind::from_list_type) {
+                let property = Property::ListType {
+                    label: el.label.clone(),
+                    kind,
+                };
+                property
+                    .apply(&mut self.kernel)
+                    .map_err(ImportError::Internal)?;
+                self.out.script.push(property.to_string());
+            }
+        }
         self.record_element(el, expression.as_deref());
         if let Some(checks) = deferred_checks {
             checks.push(SavedCheck {
