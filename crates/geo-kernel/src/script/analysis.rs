@@ -272,27 +272,12 @@ fn outputs(
     let function = id(source)
         .filter(|&id| c.kind(id) == Kind::Function)
         .ok_or_else(|| format!("{command} needs a function"))?;
-    let mut number = |arg| {
+    let mode = Mode::parse(command, rest, |arg| {
         let id = id(arg)
             .filter(|&id| c.kind(id).is_number())
             .ok_or_else(|| format!("{command} needs numeric bounds or a seed"))?;
         packed(id)
-    };
-    let mode = match (command, rest) {
-        ("Root", []) => Mode::Polynomial,
-        ("Root", [seed]) => Mode::Seed(number(seed)?),
-        ("Root", [a, b]) => Mode::SingleInterval(number(a)?, number(b)?),
-        ("Roots", []) => Mode::Roots(None),
-        ("Roots", [a, b]) => Mode::Roots(Some((number(a)?, number(b)?))),
-        ("Extremum", []) => Mode::Extremum(None),
-        ("Extremum", [a, b]) => Mode::Extremum(Some((number(a)?, number(b)?))),
-        // `InflectionPoint` is another name of the command
-        // (`Commands.englishToInternal`)
-        ("TurningPoint" | "InflectionPoint", []) => Mode::TurningPoint,
-        ("ComplexRoot", []) => Mode::Complex,
-        ("RemovableDiscontinuity", []) => Mode::Discontinuity,
-        _ => return Err(format!("unsupported {command} arguments")),
-    };
+    })?;
     Ok(AnalysisDef::outputs(c, function, mode))
 }
 

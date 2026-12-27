@@ -21,6 +21,8 @@ pub enum Property {
         kind: Kind,
     },
     ResetCircleRecords,
+    ResetPathProjections,
+    ResetGraphGuards,
     SettleConicIntersections,
     ResetArcRecords,
     ResetCommandVariables,
@@ -83,6 +85,11 @@ pub enum Property {
     ListType {
         label: String,
         kind: Kind,
+    },
+    CurveProjection {
+        label: String,
+        x: f64,
+        y: f64,
     },
     ClosestCircleAngle {
         label: String,
@@ -222,6 +229,7 @@ impl Property {
             | Self::Appearance { label, .. }
             | Self::EquationForm { label, .. }
             | Self::TextRounding { label, .. }
+            | Self::CurveProjection { label, .. }
             | Self::ClosestCircleAngle { label, .. }
             | Self::EquationType { label, .. }
             | Self::ListType { label, .. }
@@ -258,6 +266,8 @@ impl Property {
             | Self::DeletedArbitraryConstant { .. }
             | Self::FreedListPoint { .. }
             | Self::ResetCircleRecords
+            | Self::ResetPathProjections
+            | Self::ResetGraphGuards
             | Self::SettleConicIntersections
             | Self::ResetArcRecords
             | Self::ResetCommandVariables
@@ -293,6 +303,14 @@ impl Property {
             } => {
                 let id = object(c, label)?;
                 c.assign_function_value(id, variable, body).map(drop)
+            }
+            Self::ResetGraphGuards => {
+                c.reset_graph_guards();
+                Ok(())
+            }
+            Self::ResetPathProjections => {
+                c.reset_path_projections();
+                Ok(())
             }
             Self::ResetCircleRecords => {
                 c.reset_circle_records();
@@ -371,6 +389,9 @@ impl Property {
                 c.set_slider_label(object(c, label)?, presentation.clone());
                 Ok(())
             }
+            Self::CurveProjection { label, x, y } => c
+                .read_curve_projection(object(c, label)?, *x, *y)
+                .map_err(|e| e.to_string()),
             Self::ClosestCircleAngle { label, angle } => c
                 .restore_closest_circle_angle(object(c, label)?, *angle)
                 .map_err(|e| e.to_string()),
@@ -612,6 +633,8 @@ impl fmt::Display for Property {
                 encode_text(variable),
                 encode_text(body)
             ),
+            Self::ResetGraphGuards => f.write_str("$resetGraphGuards()"),
+            Self::ResetPathProjections => f.write_str("$resetPathProjections()"),
             Self::ResetCircleRecords => f.write_str("$resetCircleRecords()"),
             Self::SettleConicIntersections => f.write_str("$settleConicIntersections()"),
             Self::ResetArcRecords => f.write_str("$resetArcRecords()"),
@@ -727,6 +750,9 @@ impl fmt::Display for Property {
             Self::ListType { label, kind } => {
                 let name = kind.list_type_name().ok_or(fmt::Error)?;
                 write!(f, "$listType({}, {name})", encode_text(label))
+            }
+            Self::CurveProjection { label, x, y } => {
+                write!(f, "$curveProjection({}, {x:?}, {y:?})", encode_text(label))
             }
             Self::ClosestCircleAngle { label, angle } => {
                 write!(f, "$closestCircleAngle({}, {angle:?})", encode_text(label))
@@ -946,6 +972,12 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     if let Some(tool) = Tool::parse(line) {
         return Some(tool.map(|tool| Property::Tool(Arc::new(tool))));
     }
+    if line == "$resetGraphGuards()" {
+        return Some(Ok(Property::ResetGraphGuards));
+    }
+    if line == "$resetPathProjections()" {
+        return Some(Ok(Property::ResetPathProjections));
+    }
     if line == "$resetCircleRecords()" {
         return Some(Ok(Property::ResetCircleRecords));
     }
@@ -999,6 +1031,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$equationType(")
         && !line.starts_with("$equationForm(")
         && !line.starts_with("$cellInput(")
+        && !line.starts_with("$curveProjection(")
         && !line.starts_with("$closestCircleAngle(")
         && !line.starts_with("$listType(")
         && !line.starts_with("$firstTangent(")
@@ -1151,6 +1184,11 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                     mode: mode.parse().map_err(|_| "invalid slider label mode")?,
                     caption: decode_text(caption)?.into(),
                 },
+            }),
+            ("$curveProjection", [label, x, y]) => Ok(Property::CurveProjection {
+                label: decode_text(label)?,
+                x: x.parse().map_err(|_| "invalid projection coordinate")?,
+                y: y.parse().map_err(|_| "invalid projection coordinate")?,
             }),
             ("$closestCircleAngle", [label, angle]) => Ok(Property::ClosestCircleAngle {
                 label: decode_text(label)?,

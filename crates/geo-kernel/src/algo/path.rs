@@ -216,6 +216,14 @@ impl PathState {
         state
     }
 
+    /// The unprojected saved position of a point with undefined ordinate.
+    pub(crate) fn undefined_graph(x: f64, bounds: Option<[f64; 2]>) -> Self {
+        let mut state = Self::new();
+        state.function_bounds = bounds;
+        state.set_coords_2d(x, f64::NAN, 1.);
+        state
+    }
+
     /// Restore a region point from the coordinates stored in its element.
     pub(crate) fn saved_region(c: &Construction, region: Id, x: f64, y: f64) -> Self {
         let mut state = Self::new();
@@ -346,7 +354,7 @@ impl PathState {
     }
 
     /// The homogeneous coordinates.
-    pub(crate) fn coords(&self) -> (f64, f64, f64) {
+    pub fn coords(&self) -> (f64, f64, f64) {
         (self.x, self.y, self.z)
     }
 
@@ -571,6 +579,20 @@ pub(crate) enum Geom<'a> {
         c: &'a Construction,
         id: Id,
     },
+    /// Graph and curve expressions in a saved start point are local
+    /// to one evaluation. Only the path parameter survives an edit.
+    Interval {
+        c: &'a Construction,
+        function: &'a crate::expr::Entry,
+        start: f64,
+        end: f64,
+    },
+    Parametric {
+        c: &'a Construction,
+        coordinates: &'a [crate::expr::Entry; 2],
+        start: f64,
+        end: f64,
+    },
     ListFunction {
         c: &'a Construction,
         list: List<'a>,
@@ -768,6 +790,7 @@ impl Geom<'_> {
         match self {
             Geom::Undefined => false,
             Geom::Arc(a) => a.defined,
+            Geom::Parametric { start, end, .. } => start <= end,
             // a conic that is undefined still carries its record, which a
             // move of a point on it projects onto (`Geom::Conic` below)
             Geom::Conic(d) => d.defined,
@@ -786,7 +809,15 @@ impl Geom<'_> {
             Geom::Polygon { vertices } => (0.0, vertices.len() as f64),
             Geom::PolyLine { vertices } => (0.0, vertices.len() as f64 - 1.0),
             Geom::Arc(a) => a.range(),
-            Geom::Curve { start, end, .. } => (*start, *end),
+            // Function parameters are normalised within the current
+            // graphics view. A Cartesian curve uses its entire interval.
+            Geom::Interval { c, start, end, .. } => {
+                let [min, max, ..] = c
+                    .locus_view()
+                    .unwrap_or(crate::kernel::locus::HEADLESS_VIEW);
+                (start.max(min), end.min(max))
+            }
+            Geom::Parametric { start, end, .. } | Geom::Curve { start, end, .. } => (*start, *end),
             Geom::ListCurve { range, .. } => *range,
             Geom::Locus { points, .. } => (0.0, points.len() as f64 - 1.0),
             Geom::Implicit { points, .. } => (0.0, points.len() as f64 - 1.0),
@@ -837,6 +868,39 @@ impl Geom<'_> {
                 p,
             ),
             Geom::Arc(a) => a.point_changed(p),
+            Geom::Parametric {
+                c,
+                coordinates,
+                start,
+                end,
+            } => {
+                let (x, y) = (p.x / p.z, p.y / p.z);
+                let sample = |t| {
+                    (
+                        crate::expr::sample_tree(c, &coordinates[0], t),
+                        crate::expr::sample_tree(c, &coordinates[1], t),
+                    )
+                };
+                let (px, py) = sample(p.t);
+                let distance = (px - x).hypot(py - y);
+                if !distance.is_finite() || distance >= crate::tol::MIN_PRECISION {
+                    p.t = super::curve::closest_parameter(*start, *end, p.t, |t| {
+                        let (px, py) = sample(t);
+                        let (dx, dy) = (px - x, py - y);
+                        dx * dx + dy * dy
+                    });
+                }
+                self.path_changed(p);
+            }
+            Geom::Interval { c, function, .. } => {
+                let (x, y) = (p.x / p.z, p.y / p.z);
+                let work = crate::expr::IntersectionWork::new();
+                p.t = work
+                    .fraction_of(c, function)
+                    .and_then(|fraction| closest_polynomial_x(&work, fraction, x, y))
+                    .unwrap_or(x);
+                self.path_changed(p);
+            }
             Geom::Curve { c, id, .. } => {
                 if let Some(curve) = super::curve::Cartesian::new(c, *id) {
                     curve_point_parameter(&curve, p);
@@ -923,6 +987,33 @@ impl Geom<'_> {
                     locus_path_changed(points, p);
                 }
             }
+            Geom::Parametric {
+                c,
+                coordinates,
+                start,
+                end,
+            } => {
+                // GeoCurveCartesian checks the bounds in this order even
+                // for an initially reversed interval. The parameter survives
+                // until a later edit makes the curve defined.
+                if p.t < *start {
+                    p.t = *start;
+                } else if p.t > *end {
+                    p.t = *end;
+                }
+                let x = crate::expr::sample_tree(c, &coordinates[0], p.t);
+                let y = crate::expr::sample_tree(c, &coordinates[1], p.t);
+                p.set_coords_2d(x, y, 1.0);
+            }
+            Geom::Interval {
+                c,
+                function,
+                start,
+                end,
+            } => {
+                p.t = p.t.clamp(*start, *end);
+                p.set_coords_2d(p.t, crate::expr::sample_tree(c, function, p.t), 1.0);
+            }
             Geom::Curve { c, id, start, end } => {
                 p.t = p.t.clamp(*start, *end);
                 let (x, y) = c.curve_point(*id, p.t).unwrap_or((f64::NAN, f64::NAN));
@@ -949,6 +1040,8 @@ impl Geom<'_> {
                 }
                 if let Some((a, b)) = c.chart(*id).and_then(|d| d.function_domain()) {
                     p.t = p.t.clamp(a, b);
+                } else {
+                    p.t = crate::expr::graph_coordinate(c, *id, p.t);
                 }
                 p.set_coords_2d(p.t, c.function_value(*id, p.t).unwrap_or(f64::NAN), 1.0);
             }
@@ -1400,7 +1493,7 @@ fn closest_function_x(c: &Construction, id: Id, x: f64, y: f64) -> Option<f64> {
     closest_polynomial_x(&work, work.fraction(c, id)?, x, y)
 }
 
-fn closest_polynomial_x(
+pub(super) fn closest_polynomial_x(
     work: &crate::expr::IntersectionWork,
     (mut coefficients, denominator): (Vec<f64>, Vec<f64>),
     x: f64,
@@ -1415,17 +1508,33 @@ fn closest_polynomial_x(
     for coefficient in &mut coefficients {
         *coefficient /= scale;
     }
+    // Build the polynomial in the same order as closestValPoly. In
+    // particular, avoid cancelling the linear term in a different order.
     let mut stationary = vec![0.0; 2 * coefficients.len().saturating_sub(1).max(1)];
-    stationary[0] = -x;
-    stationary[1] = 1.0;
-    for (degree, &coefficient) in coefficients.iter().enumerate().skip(1) {
-        let derivative = degree as f64 * coefficient;
-        stationary[degree - 1] -= y * derivative;
-        for (i, &value) in coefficients.iter().enumerate() {
-            stationary[degree - 1 + i] += derivative * value;
+    for (i, &v) in coefficients.iter().enumerate() {
+        for (degree, &coefficient) in coefficients.iter().enumerate().skip(1) {
+            stationary[i + degree - 1] += 2. * v * (degree as f64 * coefficient);
         }
     }
-    let roots = super::intersect::conics::graph_roots(&stationary, &|units| work.charge(units));
+    for (degree, &coefficient) in coefficients.iter().enumerate().skip(1) {
+        stationary[degree - 1] -= 2. * y * (degree as f64 * coefficient);
+    }
+    stationary[1] += 2.;
+    stationary[0] -= 2. * x;
+    // EquationSolver returns its quadratic and cubic roots in solver
+    // order. Equal distances keep the first one, e.g. the positive
+    // solution for x² seen from a point on the vertical axis.
+    let roots = if stationary.len() <= 4 {
+        if !work.charge(2 * stationary.len() as u64) || stationary.iter().any(|a| !a.is_finite()) {
+            return None;
+        }
+        let mut input = [0.; 5];
+        input[..stationary.len()].copy_from_slice(&stationary);
+        let (values, n) = super::intersect::polynomial_roots(input);
+        values[..n].to_vec()
+    } else {
+        super::intersect::conics::graph_roots(&stationary, &|units| work.charge(units))
+    };
     let mut closest = None;
     let mut best = f64::INFINITY;
     for t in roots {
@@ -1823,11 +1932,18 @@ pub(crate) fn project(c: &Construction, id: Id, (x, y): (f64, f64)) -> Option<Va
     if !path.is_defined() {
         return None;
     }
+    project_on(&path, (x, y), 0.0).value()
+}
+
+/// AlgoClosestPoint copies the input to an existing point on the path.
+/// A parametric curve tries the previous parameter as an extra seed.
+pub(crate) fn project_on(path: &Geom<'_>, (x, y): (f64, f64), seed: f64) -> PathState {
     let mut state = PathState::new();
-    state.set_coords(&path, x, y);
+    state.t = seed;
+    state.set_coords(path, x, y);
     path.point_changed(&mut state);
     state.update_coords();
-    state.value()
+    state
 }
 
 /// Projects the copied coordinates, including division by a projective weight.
@@ -1843,9 +1959,18 @@ pub(crate) fn project_conic(conic: ConicData, (x, y): (f64, f64)) -> Option<Valu
 /// path first; then the point follows the path, or becomes undefined with
 /// it.
 fn follow(c: &Construction, path: &Geom<'_>, param: Option<Id>, st: &mut PathState) {
-    if let Some(param) = param {
+    follow_value(
+        c,
+        path,
+        param.map(|id| c.number(id).unwrap_or(f64::NAN)),
+        st,
+    )
+}
+
+fn follow_value(c: &Construction, path: &Geom<'_>, param: Option<f64>, st: &mut PathState) {
+    if let Some(value) = param {
         let (min, max) = path.range();
-        st.set_t(to_parent(c.number(param).unwrap_or(f64::NAN), min, max));
+        st.set_t(to_parent(value, min, max));
     }
     if !path.is_defined() {
         st.set_undefined();
@@ -1855,7 +1980,7 @@ fn follow(c: &Construction, path: &Geom<'_>, param: Option<Id>, st: &mut PathSta
         path.point_changed(st);
         st.update_coords();
     } else {
-        if matches!(path, Geom::Function { .. }) {
+        if matches!(path, Geom::Function { .. } | Geom::Interval { .. }) {
             // `GeoFunction.pathChanged` puts the parameter in as the point's
             // x and reads the point back over its own coordinates: when they
             // are undefined (the last update gave no y), a point that can
@@ -1945,11 +2070,50 @@ impl PathDef {
         let Some((path, param)) = self.path_and_param() else {
             return st;
         };
-        let path = geom(c, path);
+        Self::place(c, path, param.map(|id| c.number(id).unwrap_or(f64::NAN)))
+    }
+
+    /// The initial state when the parameter is an anonymous number in
+    /// a start-point expression or a named number in the construction.
+    pub(crate) fn place(c: &Construction, path: Id, param: Option<f64>) -> PathState {
+        Self::place_on(c, geom(c, path), param, None)
+    }
+
+    /// A temporary path can refer to list elements in an evaluation arena.
+    /// Only the placement, never a borrowed element, outlives that arena.
+    pub(crate) fn place_on(
+        c: &Construction,
+        path: Geom<'_>,
+        param: Option<f64>,
+        saved: Option<&PathState>,
+    ) -> PathState {
+        if let Some(previous) = saved {
+            let mut st = *previous;
+            follow_value(c, &path, param, &mut st);
+            return st;
+        }
+        let mut st = PathState::new();
+        // An explicit parameter on a regular inline curve replaces the
+        // origin projection. Its coordinates can be evaluated directly
+        // without spending the presentation budget on a discarded search.
+        if matches!(path, Geom::Parametric{start,end,..} if start<=end)
+            && param.is_some_and(f64::is_finite)
+            && !c.project_constrained_points()
+        {
+            st.set_coords_2d(0., 0., 1.);
+            follow_value(c, &path, param, &mut st);
+            if st.is_defined() {
+                return st;
+            }
+        }
         st.set_coords(&path, 0.0, 0.0);
+        if matches!(path, Geom::Parametric { start, end, .. } if start > end) {
+            st.set_undefined();
+            return st;
+        }
         // `AlgoPointOnPath` with a parameter computes once when created
         if param.is_some() {
-            follow(c, &path, param, &mut st);
+            follow_value(c, &path, param, &mut st);
         }
         if !st.is_defined() {
             st.set_coords(&path, 1.0, 0.0);
@@ -2043,8 +2207,19 @@ fn path_parameter(c: &Construction, point: Id) -> Option<Value> {
                     return None;
                 }
                 let (min, max) = super::conic_path::range(&circle);
-                let t = c.closest_circle_angle(point);
+                let t = c.closest_path_parameter(point);
                 return Some(Value::Number(to_normalized(t, min, max)));
+            }
+            if c.kind(path) == Kind::Curve {
+                if !c.stored_value(point).is_defined() {
+                    return None;
+                }
+                let (min, max) = geom(c, path).range();
+                return Some(Value::Number(to_normalized(
+                    c.closest_path_parameter(point),
+                    min,
+                    max,
+                )));
             }
             let (qx, qy) = c.point(q)?;
             let g = geom(c, path);

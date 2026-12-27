@@ -90,6 +90,11 @@ pub struct Appearance {
     /// file saved (`saved_tags`).
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub file_tags: BTreeMap<String, Vec<(String, String)>>,
+    /// The properties window evaluated an anonymous point again. Even
+    /// identical text constructs a new point. Only the local journal
+    /// needs this distinction. The XML always creates a fresh point.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub start_point_revision: Option<u32>,
     pub edited_layer: bool,
     pub edited_thickness: bool,
     pub edited_slider: bool,
@@ -418,6 +423,7 @@ static DEFAULT: Appearance = Appearance {
     show_trimmed: None,
     draw_arrows: None,
     file_tags: BTreeMap::new(),
+    start_point_revision: None,
     edited_layer: false,
     edited_thickness: false,
     edited_slider: false,
@@ -736,7 +742,11 @@ impl Construction {
         for text in texts.chain(anchor.map(|(_, text)| text)) {
             self.show_named_outputs(text);
         }
+        if style.start_point_revision != self.appearance(id).start_point_revision {
+            self.anchor_paths.assign(id, None);
+        }
         self.appearances.insert(id, style);
+        self.remember_anchor_paths(id);
         let angles_updated =
             angle_changed && matches!(self.def(id), Def::Expr(def) if self.update_expr(id.0, def));
         if selection_changed {

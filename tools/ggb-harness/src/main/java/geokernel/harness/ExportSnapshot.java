@@ -43,6 +43,7 @@ import org.geogebra.common.kernel.geos.GeoConicPart;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.geos.GeoImage;
 import org.geogebra.common.kernel.geos.GeoInputBox;
+import org.geogebra.common.kernel.geos.GeoList;
 import org.geogebra.common.kernel.geos.GeoLocus;
 import org.geogebra.common.kernel.geos.GeoNumeric;
 import org.geogebra.common.kernel.geos.GeoPoint;
@@ -205,6 +206,7 @@ public final class ExportSnapshot {
             Map<String, Object> chartRasterHashes = new LinkedHashMap<>();
             Map<String, Object> pointIncrements = new LinkedHashMap<>();
             Map<String, Object> vectorAnchors = new LinkedHashMap<>();
+            Map<String, Object> listAnchors = new LinkedHashMap<>();
             for (GeoElement geo : kernel.getConstruction().getGeoSetConstructionOrder()) {
                 if (!geo.isLabelSet()) {
                     continue;
@@ -212,6 +214,10 @@ public final class ExportSnapshot {
                 if (geo instanceof GeoPoint point && point.getVerticalIncrement() != null) {
                     pointIncrements.put(geo.getLabelSimple(),
                             finite(point.getVerticalIncrement().getDouble()));
+                }
+                if (geo instanceof GeoList list && list.getStartPoint() != null) {
+                    listAnchors.put(geo.getLabelSimple(), java.util.Arrays.asList(
+                            list.getAbsoluteScreenLocX(), list.getAbsoluteScreenLocY()));
                 }
                 if (geo instanceof GeoVector vector && vector.getStartPoint() != null) {
                     var anchor = vector.getStartPoint();
@@ -251,6 +257,7 @@ public final class ExportSnapshot {
             snapshot.put("chartRasterHashes", chartRasterHashes);
             snapshot.put("pointIncrements", pointIncrements);
             snapshot.put("vectorAnchors", vectorAnchors);
+            snapshot.put("listAnchors", listAnchors);
         }
         if (kernel.getConstruction().getCasCell(0) != null) {
             snapshot.put("casRows", Session.casRows(kernel.getConstruction()));
