@@ -503,4 +503,18 @@ for definition in ["F(a,b,c) = a + 2 b + 3 c", "F(a,b,c) = a + n b + 3 c"]:
                    [setn("n", 4), reload, setn("n", 3), *history])
         cases.cases[-1]["track_live_labels"] = True
 
+# The callee can have its own iterator in addition to the one at
+# the call site. The three arguments need distinct coefficients.
+for definition in ["F(a,b,c) = a + 2 b + 3 c", "F(a,b,c) = a + 5 c + Sum(b*j, j, 1, 2)"]:
+    for call in ["F(y,n,x)", "F(x,n,y)", "Sum(F(x,k,y), k, 1, 3)",
+                 "Sum(F(x,k,y), k, 1, n)", "F(x,Sum(n*j,j,1,3),y)"]:
+        cases.case("calliterators", ["n = 2", definition, f"e: {call} = 10",
+                   "A = Intersect(e, xAxis)", "B = Intersect(e, yAxis)"],
+                   [setn("n", 4), reload, setn("n", 3), *history])
+        cases.cases[-1]["track_live_labels"] = True
+    for call in ["F(x,n,1)", "Sum(F(x,k,1),k,1,3)", "Sum(F(x,k,1),k,1,n)"]:
+        cases.case("calliterators", ["n = 2", definition, f"h(x) = {call}", "u = h(2)"],
+                   [setn("n", 4), reload, setn("n", 3), *history])
+        cases.cases[-1]["track_live_labels"] = True
+
 cases.write()

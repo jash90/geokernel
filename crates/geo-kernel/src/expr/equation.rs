@@ -943,6 +943,17 @@ impl Builder {
             // anything else is one constant coefficient, as
             // `makePolynomialTree` wraps a non-polynomial operation in one
             // term; a variable inside it makes the equation no polynomial
+            // The terms of a range fold, and thus the coefficients and
+            // degree, can change on each edit. Retain the original sides
+            // and unroll the range under the normal expansion allowance
+            // during update, before substituting function parameters.
+            Node::Call(CallOp::SumFold | CallOp::Fold, _, 4)
+                if matches!(self.powers, Powers::Classify | Powers::Deferred)
+                    && self.contains_var(c, i)
+                    && !self.draws_numbers(i) =>
+            {
+                Err(NotPolynomial::VariableDegree)
+            }
             Node::Call(..) | Node::ListOp(..)
                 if matches!(self.powers, Powers::Evaluate)
                     && self.is_function_fold(c, i)
@@ -1053,9 +1064,11 @@ impl Builder {
     }
 
     fn charge_fold_node(&mut self) -> Option<()> {
-        super::charge(1);
-        // a tree with a part of its terms would be large and of no use
-        self.exhausted |= super::work_done() > self.abort_at || self.fold_nodes == 0;
+        // Stop before allocating a partial term tree. The enclosing
+        // evaluation can have less work left than this expansion.
+        self.exhausted |= self.fold_nodes == 0
+            || super::work_done() >= self.abort_at
+            || !super::eval::reserve_work(1);
         if self.exhausted {
             return None;
         }
@@ -2939,6 +2952,35 @@ mod tests {
         c.set_number(c.id("n").unwrap(), 4.0).unwrap();
         assert_eq!(line(&c, "e"), (4.0, 1.0, 0.0));
         assert_eq!(line(&c, "h"), (1.0, 8.0, 0.0));
+    }
+
+    #[test]
+    fn equation_calls_keep_named_arguments_and_both_iterators_distinct() {
+        let mut c = load(
+            "n = 2\nF(a,b,c) = a + 5 c + Sum(b*j, j, 1, 2)\n\
+             G(a,b,c) = a + 2 b + 3 c\ne: G(y,n,x) = 10\n\
+             h: Sum(F(x,k,y), k, 1, n) = 10",
+        )
+        .unwrap();
+        assert_eq!(line(&c, "e"), (3.0, 1.0, -6.0));
+        assert_eq!(line(&c, "h"), (2.0, 10.0, -1.0));
+        c.set_number(c.id("n").unwrap(), 3.0).unwrap();
+        assert_eq!(line(&c, "e"), (3.0, 1.0, -4.0));
+        assert_eq!(line(&c, "h"), (3.0, 15.0, 8.0));
+    }
+
+    #[test]
+    fn large_call_iterators_respect_an_enclosing_evaluation_deadline() {
+        let c = load("F(a,b,c) = a + 2 b + 3 c").unwrap();
+        let parsed = parse::parse_equation_left(&c, "Sum(F(x,k,y), k, 1, 100000)").unwrap();
+        let entry = super::super::Entry::new(&c, parsed, true);
+        let mut b = Builder::function(&entry);
+        let before = super::super::work_done();
+        super::super::with_evaluation_budget(256, || {
+            assert!(b.expand(&c, entry.root).is_err());
+        });
+        let spent = super::super::work_done() - before;
+        assert!(spent <= 256, "spent {spent}");
     }
 
     #[test]

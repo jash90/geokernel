@@ -727,7 +727,6 @@ fn assert_function_near(c: &Construction, label: &str, x: f64, expected: f64) {
     );
 }
 
-/// `F(x, 1, 2)` is `x + 8` for every calculus reader.
 #[test]
 fn derivative_of_a_curve_reuses_the_coordinate_bodies_after_edits() {
     let mut c = load(
@@ -745,6 +744,7 @@ fn derivative_of_a_curve_reuses_the_coordinate_bodies_after_edits() {
     }
 }
 
+/// `F(x, 1, 2)` is `x + 8` for every calculus reader.
 #[test]
 fn calculus_expands_a_three_variable_call() {
     let c = load(
