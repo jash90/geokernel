@@ -5878,6 +5878,56 @@ form = "point,point,..."
 cases = ["statistics-pairedpoints-001"]
 
 [[form]]
+command = "MeanX"
+form = "list"
+cases = ["coordstats-lists-001", "coordstats-lists-002", "coordstats-computed-003", "coordstats-computed-001"]
+
+[[form]]
+command = "MeanY"
+form = "list"
+cases = ["coordstats-lists-008", "coordstats-lists-009", "coordstats-computed-007", "coordstats-computed-005"]
+
+[[form]]
+command = "SDX"
+form = "list"
+cases = ["coordstats-lists-015", "coordstats-lists-016", "coordstats-computed-011", "coordstats-computed-009"]
+
+[[form]]
+command = "SDX"
+form = "point,point,..."
+cases = ["coordstats-separate-001", "coordstats-separate-002", "coordstats-separate-003"]
+
+[[form]]
+command = "SDY"
+form = "list"
+cases = ["coordstats-lists-022", "coordstats-lists-023", "coordstats-computed-015", "coordstats-computed-013"]
+
+[[form]]
+command = "SDY"
+form = "point,point,..."
+cases = ["coordstats-separate-005", "coordstats-separate-006", "coordstats-separate-007"]
+
+[[form]]
+command = "SampleSDX"
+form = "list"
+cases = ["coordstats-lists-029", "coordstats-lists-030", "coordstats-computed-019", "coordstats-computed-017"]
+
+[[form]]
+command = "SampleSDX"
+form = "point,point,..."
+cases = ["coordstats-separate-009", "coordstats-separate-010", "coordstats-separate-011"]
+
+[[form]]
+command = "SampleSDY"
+form = "list"
+cases = ["coordstats-lists-036", "coordstats-lists-037", "coordstats-computed-023", "coordstats-computed-021"]
+
+[[form]]
+command = "SampleSDY"
+form = "point,point,..."
+cases = ["coordstats-separate-013", "coordstats-separate-014", "coordstats-separate-015"]
+
+[[form]]
 command = "SYY"
 form = "list"
 cases = ["statistics-pairedstats-001", "statistics-pairedstats-002"]

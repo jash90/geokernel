@@ -751,22 +751,6 @@ reason = "Forced: phase-2 scope (3D). A spatial point creates a line in space. t
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:2729"
-phase = 2
-phase_step = "2"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `MeanX`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2734"
-phase = 2
-phase_step = "2"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `MeanY`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:2770"
 category = "kernel-mismatch"
 reason = "Forced: nondeterminism of the reference itself. AlgoMinimumSpanningTree emits TreeLink edges in the graph's identity-hash iteration order. GeoGebra and the kernel each report four edges, with different emission order."
@@ -1098,38 +1082,6 @@ phase = 2
 phase_step = "2"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `RSquare`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3810"
-phase = 2
-phase_step = "2"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `SampleSDX`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3815"
-phase = 2
-phase_step = "2"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `SampleSDY`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3838"
-phase = 2
-phase_step = "2"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `SDX`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3843"
-phase = 2
-phase_step = "2"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `SDY`"
 mismatches = ["step"]
 
 [[gap]]
