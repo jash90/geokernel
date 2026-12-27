@@ -641,6 +641,13 @@ fn rename_point_references(style: &mut geo_kernel::kernel::appearance::Appearanc
             rename(key, value);
         }
     }
+    if let Some(edit) = style.file_tags.get_mut("incrementY") {
+        for (key, value) in edit {
+            if key == "val" {
+                *value = rename_words(value, new);
+            }
+        }
+    }
     if let Some(saved) = &mut style.saved_tags {
         for tag in &mut saved.tags {
             match tag.name.as_str() {
@@ -680,10 +687,10 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
                 }
                 // the reference holds the caption text, the start point and
                 // the animation step as objects, so they follow a rename
-                // `rename_point_references` renames the start point, labels too
+                // Point references include both the XML and edits of the window.
                 for (tag, key) in NAMED_FILE_TAGS
                     .iter()
-                    .filter(|(tag, _)| *tag != "startPoint")
+                    .filter(|(tag, _)| !matches!(*tag, "startPoint" | "incrementY"))
                 {
                     let attributes = style.file_tags.get_mut(*tag).into_iter().flatten();
                     for (_, value) in attributes.filter(|(name, _)| name == key) {

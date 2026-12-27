@@ -3030,7 +3030,7 @@ impl Parser<'_> {
         let arguments = &self.toks[self.pos..end];
         let geometry = |t: &Token| {
             let Tok::Name { text, call: true } = &t.tok else {
-                return false;
+                return matches!(t.tok, Tok::Assign);
             };
             matches!(
                 text.as_str(),

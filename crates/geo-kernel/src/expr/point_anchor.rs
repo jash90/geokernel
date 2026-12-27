@@ -49,15 +49,18 @@ pub(super) fn measurement(c: &Construction, text: &str) -> Option<(Vec<Id>, supe
     let (name, args) = split_call(text)?;
     let value = match (name, args.as_slice()) {
         ("x" | "y" | "z" | "IsDefined" | "Defined", [arg]) => {
-            let id = anchor.command(arg, 0)?;
+            let id = if super::equation::has_equation_separator(arg) {
+                anchor.argument(arg, 0)?
+            } else {
+                anchor.command(arg, 0)?
+            };
             let value = anchor.local.stored_value(id);
             if matches!(name, "IsDefined" | "Defined") {
                 Node::Bool(value.is_defined())
             } else {
                 let xyz = match value.cartesian() {
                     Value::Line { a, b, c } => [a, b, c],
-                    Value::Point { x, y } => [x, y, 1.],
-                    Value::Vector { x, y } => [x, y, 0.],
+                    Value::Point { x, y } | Value::Vector { x, y } => [x, y, 0.],
                     _ if matches!(
                         anchor.local.kind(id),
                         Kind::Line | Kind::Point | Kind::Vector
@@ -267,14 +270,23 @@ impl Anchor<'_> {
             }
         }
         if super::equation::has_equation_separator(text) {
-            let (inputs, value) =
-                super::equation::presentation_line(self.source, text, self.evaluate)?;
+            let (inputs, value, conic) =
+                super::equation::presentation_geometry(self.source, text, self.evaluate)?;
             for input in inputs {
                 if !self.inputs.contains(&input) {
                     self.inputs.push(input);
                 }
             }
-            return self.snapshot_line(value);
+            let label = self.next_label()?;
+            let kind = if conic.is_some() {
+                Kind::Conic
+            } else {
+                Kind::Line
+            };
+            return self
+                .local
+                .add_geometry_snapshot(&label, kind, value, conic)
+                .ok();
         }
         let Some(parsed) = anchor_argument(self.source, text) else {
             return self.command(text, depth);

@@ -474,7 +474,7 @@ pub fn init_symbolic_outputs(c: &mut Construction, line: &str, first_new: usize)
 }
 
 /// Whether a definition is a call of a command, not of a built-in function.
-fn is_command_call(rhs: &str) -> bool {
+pub fn is_command_call(rhs: &str) -> bool {
     split_call(rhs.trim()).is_some_and(|(name, _)| {
         name.starts_with(|ch: char| ch.is_ascii_uppercase())
             && !crate::expr::names::is_builtin(name)

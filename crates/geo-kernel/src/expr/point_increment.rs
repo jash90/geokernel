@@ -306,7 +306,7 @@ pub(super) fn point_list_increment(
                         Ty::Num(_) | Ty::Vec | Ty::Bool | Ty::List(_)
                     )
                     && scalar_or_list(i as u32) => {}
-            Node::Un(Un::X | Un::Y, arg) if parsed.tys[arg as usize] == Ty::Vec => {}
+            Node::Un(Un::X | Un::Y | Un::Z, arg) if parsed.tys[arg as usize] == Ty::Vec => {}
             Node::Un(_, arg) if scalar_or_list(arg) => {}
             Node::Bin(_, left, right) if numeric(left) && numeric(right) => {}
             Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div | Bin::Pow, left, right)

@@ -140,6 +140,9 @@ fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Pro
     let mut renamed = property_renamed(property, &renaming(label, PLACEHOLDER), true)?;
     match &mut renamed {
         Property::Appearance { style, .. } => {
+            // A copied step follows copied inputs. An unselected input
+            // keeps its name and resolves in the receiving construction.
+            rename_point_references(style, &|word| new_name(word, names));
             for channel in style.dynamic.channels.iter_mut().flatten() {
                 *channel = words(channel);
             }

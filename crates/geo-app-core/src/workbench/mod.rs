@@ -1993,6 +1993,23 @@ impl Workbench {
                 .read_angle_definitions(&self.construction);
             self.restore_presentation(log, true, next.file_object_styles, next.label_presentation)?;
             self.construction.restore_stopped_values(&next.stopped);
+            // Reading an undo file makes the list afresh. With no
+            // <show>, GeoList.setParentAlgorithm shows a dependent list,
+            // even if the clipboard initially hid its copy.
+            let shown: Vec<_> = self
+                .log
+                .hidden
+                .iter()
+                .filter(|label| {
+                    self.construction.id(label).is_some_and(|id| {
+                        self.list_omits_show(id) && !self.construction.is_independent_list(id)
+                    })
+                })
+                .cloned()
+                .collect();
+            for label in shown {
+                self.log.hidden.remove(&label);
+            }
             // the reference reads the step's file again: its proofs are
             // decided in the state the step restores
             self.construction.decide_proofs_again();
@@ -2349,6 +2366,16 @@ impl Workbench {
             (_, Value::HomogeneousPoint { z, .. }) => z != 0.0,
             (_, value) => value.is_defined(),
         }
+    }
+
+    /// Only drawable lists have a show flag in Desktop XML. Use the same
+    /// check for the clipboard, history and the graphics view.
+    fn list_omits_show(&self, id: Id) -> bool {
+        let c = &self.construction;
+        c.kind(id) == Kind::List
+            && !crate::widget::is_drop_down(c, id)
+            && c.elements(id)
+                .is_some_and(|list| !self.list_has_drawable_members(list))
     }
 
     fn list_has_drawable_members(&self, list: geo_kernel::expr::List<'_>) -> bool {

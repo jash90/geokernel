@@ -1152,3 +1152,82 @@ fn point_list_statistics_match_the_vertical_step_reader() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[test]
+fn step_measurements_read_coordinate_equations_and_recover_after_an_undefined_input() {
+    use std::f64::consts::{FRAC_1_SQRT_2, SQRT_2};
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // The fourth sample (a reload at n = 3) reproduced the third.
+    let mut c = load("n = 2\nA = (0,0)\nB = (1,2)\nC = (2,1)\nk = n-1\nD = {(9,9),(8,7)}\nS = {A,B,C}\nT = Sequence((i,k*i^2),i,0,2)\nP = (n,k)\nU = {(0,0), (1,2), (2,2^n)}\nm = sqrt(n-2)\nv = (3,4)").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("Distance(A,x=n)", [2.0, 1.0, 3.0]),
+        ("Distance(A,y=n)", [2.0, 1.0, 3.0]),
+        ("Distance(x=n,A)", [2.0, 1.0, 3.0]),
+        (
+            "Distance(A, y=x+n)",
+            [SQRT_2, FRAC_1_SQRT_2, 2.1213203435596424],
+        ),
+        ("Slope(y=n*x+1)", [2.0, 1.0, 3.0]),
+        ("Slope(y=x)", [1.0, 1.0, 1.0]),
+        (
+            "Distance(P,2x+y=n)",
+            [1.3416407864998738, 0.447213595499958, 2.23606797749979],
+        ),
+        ("Distance(A,x=m)", [0.0, f64::NAN, 1.0]),
+        ("y(Intersect(FitLine(S),x=m))", [0.5, f64::NAN, 1.0]),
+        ("y(Intersect(FitLine(S),x=n+1))", [2.0, 1.5, 2.5]),
+        ("y(Intersect(FitLineX(S),x=n+1))", [5.0, 3.0, 7.0]),
+        (
+            "y(Intersect(FitLine(T),x=n+1))",
+            [5.666666666666667, 0.0, 15.333333333333334],
+        ),
+        (
+            "y(Intersect(FitLine(Sequence((i,k*i^2),i,0,2)),x=n+1))",
+            [5.666666666666667, 0.0, 15.333333333333334],
+        ),
+        (
+            "y(Intersect(FitLine(U),x=n+1))",
+            [6.0, 2.333333333333333, 15.333333333333334],
+        ),
+        ("z(P)", [0.0, 0.0, 0.0]),
+        ("z(A)", [0.0, 0.0, 0.0]),
+        ("z(v)", [0.0, 0.0, 0.0]),
+        ("z(Intersect(FitLine(S),x=n))", [0.0, 0.0, 0.0]),
+        ("z(Midpoint(B,C))", [0.0, 0.0, 0.0]),
+        ("z(ClosestPoint(FitLine(S),A))", [0.0, 0.0, 0.0]),
+        ("z(Line(B,C))", [-3.0, -3.0, -3.0]),
+        ("x(Intersect(x=n,y=n+1))", [2.0, 1.0, 3.0]),
+        ("y(Intersect(x=n,y=n+1))", [3.0, 2.0, 4.0]),
+        ("z(Intersect(x=n,y=n+1))", [0.0, 0.0, 0.0]),
+        ("x(ClosestPoint(y=x+n,A))", [-1.0, -0.5, -1.5]),
+        ("y(ClosestPoint(y=x+n,A))", [1.0, 0.5, 1.5]),
+        ("x(Midpoint(A,B))", [0.5, 0.5, 0.5]),
+        ("y(Midpoint(A,B))", [1.0, 1.0, 1.0]),
+        ("Distance((n,0), y=n)", [2.0, 1.0, 3.0]),
+        ("IsDefined(x=n)", [1.0, 1.0, 1.0]),
+        ("If(IsDefined(x=n),1,0)", [1.0, 1.0, 1.0]),
+        ("Slope(Line(P, B))", [-1.0, f64::NAN, 0.0]),
+        ("Slope(PerpendicularLine(A, x=n))", [-0.0, -0.0, -0.0]),
+        ("Distance(A,y=sqrt(n-2)*x)", [0.0, f64::NAN, 0.0]),
+        ("Distance(A,y=x^2)", [0.0, 0.0, 0.0]),
+        ("z((2,n))", [0.0, 0.0, 0.0]),
+        ("z(Sum(S))", [0.0, 0.0, 0.0]),
+    ];
+    let mut failures = Vec::new();
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for &(src, expected) in cases {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !accepted
+                || !value.is_some_and(|v| (v - want).abs() <= 1e-9 || (v.is_nan() && want.is_nan()))
+            {
+                failures.push(format!(
+                    "n={n} {src}: expected {want}, got {value:?}, accepted {accepted}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

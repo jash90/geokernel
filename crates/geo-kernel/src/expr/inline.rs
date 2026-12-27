@@ -259,7 +259,7 @@ pub(crate) fn is_constant(c: &Construction, d: ExprDef) -> bool {
     entry.parents.is_empty() && !entry.nodes.iter().any(is_command)
 }
 
-fn is_command(node: &Node) -> bool {
+pub(super) fn is_command(node: &Node) -> bool {
     match *node {
         Node::Num(_)
         | Node::MinusOne

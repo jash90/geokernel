@@ -2172,6 +2172,20 @@ pub(crate) fn independent_definition(c: &Construction, def: Def) -> bool {
     }
 }
 
+/// A command inside an expression becomes a separate algorithm in
+/// Desktop. Its unnamed result is not among the labelled objects a
+/// clipboard selection supplies to the outer expression.
+pub fn reads_inline_command(c: &Construction, id: Id) -> bool {
+    let Def::Expr(d) = c.def(id) else {
+        return false;
+    };
+    let e = entry(c, d);
+    e.nodes
+        .iter()
+        .enumerate()
+        .any(|(i, node)| i != e.root as usize && inline::is_command(node))
+}
+
 /// Equality of parsed definitions in different expression slots. Ignore
 /// source formatting, but retain the literal spelling used by XML definitions.
 pub(crate) fn same_definition(c: &Construction, a: Def, b: Def) -> bool {

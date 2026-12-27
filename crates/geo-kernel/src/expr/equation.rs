@@ -537,20 +537,18 @@ fn undefined_list(c: &mut Construction, name: &str) -> Result<Id, String> {
     super::add(c, name, parsed, Kind::List)
 }
 
-/// The normal form `lhs - rhs` of both sides, expanded, or why either side
-/// is no polynomial in `x` and `y`. GeoGebra negates the right side and
-/// adds the left one to it, which fixes the order of the terms.
-/// A line used as a temporary argument in a saved presentation.
+/// A line or conic used as a temporary argument in a saved presentation.
 /// Use the ordinary equation normal form, without defining an object
 /// or accepting residual curves and inequalities.
-pub(super) fn presentation_line(
+pub(super) fn presentation_geometry(
     c: &Construction,
     text: &str,
     evaluate: bool,
-) -> Option<(Vec<Id>, Value)> {
+) -> Option<(Vec<Id>, Value, Option<ConicData>)> {
     let (lhs, rhs) = split_equation(text).ok()?;
     let mut b = Builder::empty();
-    b.max_degree = 1;
+    b.max_degree = 2;
+    b.abort_at = super::eval::work_deadline();
     let mut inputs = Vec::new();
     let mut side = |parsed: parse::Parsed| {
         if !matches!(parsed.root_operand(c), super::Ty::Num(_))
@@ -576,20 +574,34 @@ pub(super) fn presentation_line(
         .min(super::MAX_PRESENTATION_WORK);
     b.limit_expansion(limit);
     let poly = build_normal(c, &mut b, left, right).ok()?;
-    if poly.degree() > 1 || !super::eval::reserve_work(limit - b.expansion_left()) {
+    if poly.degree() > 2 || !super::eval::reserve_work(limit - b.expansion_left()) {
         return None;
     }
+    let conic = poly.degree() == 2;
     if !evaluate {
-        return Some((inputs, Value::Undefined));
+        return Some((inputs, Value::Undefined, conic.then(ConicData::new)));
     }
-    let parsed = coefficients(c, &mut b, &poly, &[(1, 0), (0, 1), (0, 0)]).ok()?;
-    let mut values = [0.; 3];
-    for (out, coefficient) in values.iter_mut().zip(parsed) {
+    let mut values = [0.; 6];
+    let vars = [(2, 0), (1, 1), (0, 2), (1, 0), (0, 1), (0, 0)];
+    let start = if conic { 0 } else { 3 };
+    let parsed = coefficients(c, &mut b, &poly, &vars[start..]).ok()?;
+    for (out, coefficient) in values[start..].iter_mut().zip(parsed) {
         *out = super::presentation_value(c, &Entry::new(c, coefficient, false))?;
     }
-    Some((inputs, line_value(&values)))
+    if conic {
+        let mut record = ConicData::new();
+        record.continuous = c.continuous();
+        set_conic(&mut record, &values);
+        let value = algo::general_conic::value(Kind::Conic, &record);
+        Some((inputs, value, Some(record)))
+    } else {
+        Some((inputs, line_value(&values[start..]), None))
+    }
 }
 
+/// The normal form `lhs - rhs` of both sides, expanded, or why either side
+/// is no polynomial in `x` and `y`. GeoGebra negates the right side and
+/// adds the left one to it, which fixes the order of the terms.
 fn build_normal(
     c: &Construction,
     b: &mut Builder,
