@@ -81,6 +81,7 @@ pub enum Property {
     /// the next command to take (`arbitraryConstant` of `<slider>`).
     ArbitraryConstant {
         label: String,
+        detached: bool,
     },
     /// The last value of an arbitrary constant the user deleted while its
     /// solution stayed, for the next command to read. Only the session
@@ -202,7 +203,7 @@ impl Property {
             | Self::ClosestCircleAngle { label, .. }
             | Self::FirstTangent { label, .. }
             | Self::OutlyingIntersections { label, .. }
-            | Self::ArbitraryConstant { label }
+            | Self::ArbitraryConstant { label, .. }
             | Self::RegularVertex { label, .. }
             | Self::TurtleCoords { label, .. }
             | Self::PathPoint { label, .. }
@@ -249,7 +250,7 @@ impl Property {
                 restored,
             } => {
                 let id = object(c, label)?;
-                c.remember_nan_cas(id, key, *restored);
+                c.replay_nan_cas(id, key, *restored);
                 Ok(())
             }
             Self::FunctionValue {
@@ -343,8 +344,8 @@ impl Property {
                 c.read_tangent_order(object(c, label)?, *line);
                 Ok(())
             }
-            Self::ArbitraryConstant { label } => c
-                .restore_arbitrary_constant(object(c, label)?)
+            Self::ArbitraryConstant { label, detached } => c
+                .restore_saved_constant(object(c, label)?, *detached)
                 .map_err(|e| e.to_string()),
             Self::DeletedArbitraryConstant { value } => {
                 c.restore_deleted_arbitrary_constant(*value);
@@ -667,8 +668,9 @@ impl fmt::Display for Property {
                     encode_text(label)
                 )
             }
-            Self::ArbitraryConstant { label } => {
-                write!(f, "$arbitraryConstant({})", encode_text(label))
+            Self::ArbitraryConstant { label, detached } => {
+                let mode = if *detached { ", detached" } else { "" };
+                write!(f, "$arbitraryConstant({}{mode})", encode_text(label))
             }
             Self::DeletedArbitraryConstant { value } => {
                 write!(f, "$deletedArbitraryConstant({value:?})")
@@ -920,11 +922,16 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     Some((|| {
         let (form, args) = split_call(line).ok_or("invalid saved property")?;
         match (form, args.as_slice()) {
-            ("$nanCasResult", [label, key, restored]) => Ok(Property::NanCasResult {
-                label: decode_text(label)?,
-                key: decode_text(key)?,
-                restored: restored.parse().map_err(|_| "invalid CAS cache state")?,
-            }),
+            ("$nanCasResult", [label, key, restored]) => {
+                if key.len() > 2 * crate::algo::calculus::MAX_CAS_KEY_BYTES + 1 {
+                    return Err("CAS key is too long".into());
+                }
+                Ok(Property::NanCasResult {
+                    label: decode_text(label)?,
+                    key: decode_text(key)?,
+                    restored: restored.parse().map_err(|_| "invalid CAS cache state")?,
+                })
+            }
             ("$functionValue", [label, variable, body]) => {
                 if variable.len() > 8193 || body.len() > 8193 {
                     return Err("invalid function value".into());
@@ -1046,6 +1053,11 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
             }
             ("$arbitraryConstant", [label]) => Ok(Property::ArbitraryConstant {
                 label: decode_text(label)?,
+                detached: false,
+            }),
+            ("$arbitraryConstant", [label, "detached"]) => Ok(Property::ArbitraryConstant {
+                label: decode_text(label)?,
+                detached: true,
             }),
             ("$freedListPoint", [label]) => Ok(Property::FreedListPoint {
                 label: decode_text(label)?,

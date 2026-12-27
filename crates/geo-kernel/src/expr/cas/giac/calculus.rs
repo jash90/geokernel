@@ -8,6 +8,7 @@
 //! Symbolic calculus on a function with live numeric parameters.
 
 use super::{evaluate_raw, function, numeric_number, parse, row_fill, Printer};
+use crate::algo::calculus::OdeConstant;
 use crate::expr::{self, parse::Parsed, Entry, Node, Un};
 use crate::Construction;
 
@@ -25,7 +26,7 @@ fn supports(e: &Entry) -> bool {
 /// Ggb2giac.Derivative.3 or Integral.2 after the polynomial path.
 /// Retain the coefficient objects through a bounded table of names. A
 /// result can never introduce a new dependency from its printed text.
-pub(crate) fn symbolic(c: &Construction, entry: &Entry, order: Option<u32>) -> Option<Parsed> {
+fn answer(c: &Construction, entry: &Entry, order: Option<u32>) -> Option<super::Expr> {
     if !supports(entry) {
         return None;
     }
@@ -38,16 +39,38 @@ pub(crate) fn symbolic(c: &Construction, entry: &Entry, order: Option<u32>) -> O
         Some(n) => row_fill(DERIVATIVE, &[&body, "x", &n.to_string()])?,
         None => row_fill(INTEGRAL, &[&body, "x"])?,
     };
-    let answer = parse(&evaluate_raw(&input)?)?;
-    function::read(c, &answer, |name| {
-        if order.is_none()
-            && name
-                .strip_prefix("c_")
-                .is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
-        {
-            // The additive arbitrary constant starts at zero.
-            return Some(Node::Num(0.));
-        }
+    // A changed coefficient or integration constant does not change the
+    // symbolic request. Cache only the raw answer, never resolved IDs.
+    thread_local! {
+        static LAST: std::cell::RefCell<Option<(String, String)>> = const { std::cell::RefCell::new(None) };
+    }
+    if let Some(answer) = LAST.with(|last| {
+        last.borrow()
+            .as_ref()
+            .filter(|(query, _)| query == &input)
+            .and_then(|(_, result)| parse(result))
+    }) {
+        return Some(answer);
+    }
+    let raw = evaluate_raw(&input)?;
+    let parsed = parse(&raw)?;
+    LAST.with(|last| *last.borrow_mut() = Some((input, raw)));
+    Some(parsed)
+}
+
+pub(crate) fn integral_constant(c: &Construction, entry: &Entry) -> Option<f64> {
+    function::constant_start(&answer(c, entry, None)?)
+}
+
+pub(crate) fn symbolic(
+    c: &Construction,
+    entry: &Entry,
+    order: Option<u32>,
+    constant: Option<OdeConstant>,
+) -> Option<Parsed> {
+    let parents = expr::entry_parents(entry);
+    let answer = answer(c, entry, order)?;
+    function::read(c, answer, true, constant, |name| {
         let index = name.strip_prefix("ggbtmpvarp")?.parse::<usize>().ok()?;
         parents.get(index).copied().map(Node::Obj)
     })

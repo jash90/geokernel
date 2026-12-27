@@ -12,6 +12,15 @@ use std::collections::BTreeMap;
 
 /// The cache in FunctionNVar holds at most 100 results.
 pub const MAX_RESULTS: usize = 100;
+/// Bounded by the same output budget as expression text, including
+/// the command, parameter and order.
+pub const MAX_KEY_BYTES: usize = (1 << 20) + 128;
+
+pub(super) fn fractional(e: &Entry) -> bool {
+    e.nodes
+        .iter()
+        .any(|node| matches!(node, Node::Un(Un::FractionalPart, _)))
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum CasOperation {
@@ -33,6 +42,7 @@ impl CasOperation {
             CalculusDef::IndefiniteIntegral {
                 function,
                 numeric: false,
+                ..
             } => Some((gid(function), Self::Integral)),
             CalculusDef::DefiniteIntegral {
                 function,
@@ -75,11 +85,7 @@ impl Construction {
         // The no-CAS Desktop reports NaN for fractionalPart when a
         // symbolic request reaches the CAS. Polynomials with a constant
         // fractionalPart coefficient are handled before that request.
-        if !e
-            .nodes
-            .iter()
-            .any(|node| matches!(node, Node::Un(Un::FractionalPart, _)))
-        {
+        if !fractional(e) {
             return None;
         }
         if Builder::function(e).expand(self, e.root).is_ok() {
@@ -116,6 +122,18 @@ impl Construction {
             if keys.len() >= MAX_RESULTS {
                 break;
             }
+            if let Some(record) = self.calculus_record(child) {
+                for &order in &record.cas_orders {
+                    if keys.len() >= MAX_RESULTS {
+                        break;
+                    }
+                    let op = CasOperation::Derivative(order);
+                    keys.entry(op).or_insert_with(|| op.key(&body, variable));
+                }
+            }
+            if keys.len() >= MAX_RESULTS {
+                break;
+            }
             if let Def::Calculus(d) = self.def(child) {
                 if let Some((source, op)) = CasOperation::query(self, d) {
                     if source == id {
@@ -140,9 +158,77 @@ impl Construction {
         if restored && op.key(&body, variable) != key {
             return false;
         }
+        self.store_nan_cas(id, key, op, restored)
+    }
+
+    /// Renaming a coefficient leaves the previous query and NaN result in
+    /// the first file. A subsequent load misses that key and recomputes.
+    /// Recognize a single parameter rename without evaluating saved text.
+    pub fn stale_integral_key(&self, id: Id, key: &str) -> bool {
+        use crate::bound::words;
+        if !key.starts_with("Integral[") || key.len() > MAX_KEY_BYTES {
+            return false;
+        }
+        let Some((variable, body)) = self.cas_source(id) else {
+            return false;
+        };
+        let current = CasOperation::Integral.key(&body, variable);
+        let mut saved = words(key);
+        let mut rename = None;
+        let (mut before, mut after) = (0, 0);
+        for (start, name) in words(&current) {
+            let Some((pos, old)) = saved.next() else {
+                return false;
+            };
+            if key[before..pos] != current[after..start] {
+                return false;
+            }
+            if old != name {
+                if rename.is_none() {
+                    if old == variable
+                        || name == variable
+                        || self.id(old).is_some()
+                        || !crate::script::is_free_output_label(old)
+                        || !self.id(name).is_some_and(|p| {
+                            self.kind(p).is_number() && self.children(p).any(|reader| reader == id)
+                        })
+                    {
+                        return false;
+                    }
+                    rename = Some((old, name));
+                } else if rename != Some((old, name)) {
+                    return false;
+                }
+            }
+            before = pos + old.len();
+            after = start + name.len();
+        }
+        // Every occurrence of the parameter must have been renamed.
+        rename.is_some_and(|(old, new)| {
+            !words(key).any(|(_, word)| word == new)
+                && !words(&current).any(|(_, word)| word == old)
+        }) && key[before..] == current[after..]
+    }
+
+    /// The workbench replays an already checked cache entry. A rename
+    /// leaves an active result with an old key until the next XML load.
+    pub(crate) fn replay_nan_cas(&mut self, id: Id, key: &str, restored: bool) {
+        if let Some(op) = CasOperation::from_key(key) {
+            if self.cas_source(id).is_some() {
+                self.store_nan_cas(id, key, op, restored);
+            }
+        }
+    }
+
+    fn store_nan_cas(&mut self, id: Id, key: &str, op: CasOperation, restored: bool) -> bool {
+        if key.len() > MAX_KEY_BYTES {
+            return false;
+        }
         let saved = self.cas_nan.entry(id).or_default();
         if let Some((old, loaded)) = saved.get(&op) {
-            if old == key && *loaded == restored {
+            // Deleting another reader cannot turn a restored hit back
+            // into a fresh failure.
+            if old == key && (*loaded || !restored) {
                 return false;
             }
         } else if saved.len() >= MAX_RESULTS {
@@ -153,6 +239,12 @@ impl Construction {
             self.update_cas_readers(id);
         }
         true
+    }
+
+    /// The journal must distinguish a pending XML write from an
+    /// already parsed value even after a coefficient was renamed.
+    pub fn nan_cas_loaded(&self, id: Id, key: &str) -> bool {
+        CasOperation::from_key(key).is_some_and(|op| restored(self, id, op))
     }
 
     /// Recompute the numeric fallback that was visible before the

@@ -1201,6 +1201,8 @@ struct Converter {
     early_bounds: BTreeSet<String>,
     self_circle_first: BTreeMap<String, String>,
     self_circle_swaps: BTreeMap<Id, bool>,
+    /// A renamed coefficient invalidated a previously restored NaN integral.
+    stale_integrals: BTreeSet<Id>,
     /// Texts of a `LaTeX` command, whose algorithm sets the mode itself.
     latex_command_texts: BTreeSet<String>,
     /// Objects that only their element tag creates.
@@ -2560,6 +2562,8 @@ impl Converter {
                             restored: true,
                         };
                         self.out.script.push(property.to_string());
+                    } else if self.kernel.stale_integral_key(id, key) {
+                        self.stale_integrals.insert(id);
                     }
                 }
             }
@@ -3142,6 +3146,19 @@ impl Converter {
             return;
         }
         if let Some((saved, computed)) = cross_check(el, &self.kernel, id, expression, polygon) {
+            // The first save after a rename can still contain the former
+            // NaN. Only a symbolic definite integral with a recognized
+            // stale key can transition from that literal to a number.
+            if el.kind == "numeric"
+                && el.value.as_deref() == Some("NaN")
+                && matches!(self.kernel.value(id), Value::Number(n) if n.is_finite())
+                && self
+                    .kernel
+                    .nan_cas_source(id)
+                    .is_some_and(|source| self.stale_integrals.contains(&source))
+            {
+                return;
+            }
             // The reader makes one tangent where the file can have both, or
             // gives the only one of an arc to the first.
             if self.kernel.reads_missing_tangent(id) {

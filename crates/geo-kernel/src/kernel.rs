@@ -1352,8 +1352,9 @@ pub struct Construction {
     saving: bool,
     /// The sliders that jump to random values (`GeoNumeric.setRandom`).
     random_sliders: std::collections::BTreeSet<Id>,
-    /// The arbitrary constants of CAS answers (see `arbitrary`).
-    arbitrary_constants: std::collections::BTreeSet<Id>,
+    /// Arbitrary constants of CAS answers, true if their creating
+    /// command has been deleted and a cached answer can still read them.
+    arbitrary_constants: std::collections::BTreeMap<Id, bool>,
     /// Saved arbitrary constants no command has taken yet.
     unclaimed_constants: Vec<arbitrary::Unclaimed>,
     /// The numbers random sliders jump to.
@@ -7235,7 +7236,11 @@ impl Construction {
         let Some(slot) = self.calculus_slot(i) else {
             return false;
         };
-        let (value, record) = algo::calculus::refresh(self, d);
+        let (value, mut record) = algo::calculus::refresh(self, d);
+        record
+            .cas_orders
+            .clone_from(&self.calculus[slot].1.cas_orders);
+        record.remember_derivative_order(self, d);
         let record = self.fit_calculus_record(Some(slot), record);
         self.values[i] = capped(d, &record, value);
         self.calculus[slot].1 = record;

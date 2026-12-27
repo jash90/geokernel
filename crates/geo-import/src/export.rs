@@ -507,7 +507,7 @@ fn reference_order<'a>(
     let owner = |definition: &Definition<'_>| match definition.outputs {
         [label] => construction
             .id(label)
-            .and_then(|id| construction.arbitrary_constant_owner(id)),
+            .and_then(|id| construction.arbitrary_constant_creator(id)),
         _ => None,
     };
     let mut ordered = Vec::new();

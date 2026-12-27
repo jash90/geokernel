@@ -46,7 +46,7 @@ for name in ["fractionalpart", "fractionalPart"]:
                    [setn("n", 3.5)] + history)
     cases.case("fractionalreaders", [f't = "{name}(n x)"', "n = 2",
                                     "f = ParseToFunction(t)", "a = f(-1.25)"], [setn("n", 3)] + history)
-# The CAS returns NaN for these symbolic calls. Its cached XML value is
+# Without Giac the CAS returns NaN for these symbolic calls. Its cached XML value is
 # a function with no defined samples when the construction is restored.
 reload = {"action": "reload_ggb"}
 for arg in ["x", "n x", "n x^2", "x + n"]:
@@ -73,7 +73,43 @@ for call in ["Derivative(f)", "Integral(f)", "Integral(f, 0, 1)"]:
                                     run("f(x) = fractionalPart(n x)"), reload])
     cases.case("casreuse", source, [reload, run("h = " + call), reload,
                                     setn("n", 0), setn("n", 2)])
+# Deleting one of multiple readers, renaming a coefficient after
+# reload, or changing the derivative order can expose an earlier cache.
+base = ["n = 2", "f(x) = fractionalPart(n x)"]
+for call in ["Derivative(f)", "Integral(f)", "Integral(f, 0, 1)"]:
+    source = base + ["g = " + call, "h = " + call, "b = IsDefined(h)"]
+    cases.case("caslifetime", source, [reload, run("Delete(g)"), setn("n", -1),
+                                       run("k = " + call), reload, setn("n", 2)])
+    for first in [[], [reload]]:
+        cases.case("caslifetime", base + ["g = " + call], first + [
+            run('Rename(n, "m")'), setn("m", 3), reload, setn("m", 1), reload])
+    cases.case("caslifetime", base + ["g = " + call], [reload, run("Delete(g)"),
+               run("g = " + call), setn("n", 4), reload])
+for first in [[], [reload]]:
+    cases.case("caslifetime", base + ["a = 1", "g = Integral(f, 0, a)"], first + [
+        run("Delete(a)"), reload, run("h = Integral(f, 0, 1)"), setn("n", -1), reload])
+    cases.case("caslifetime", base + ["m = 1", "g = Derivative(f, m)"], first + [
+        setn("m", 2), reload, setn("m", 1), setn("m", 0), setn("m", 3), reload,
+        setn("m", 2), setn("m", 1)])
+for body in ["x + fractionalPart(1.5)", "fractionalPart(n) x",
+             "fractionalPart(1.1234567893 x)", "fractionalPart(n x) + x^2"]:
+    cases.case("caslifetime", ["n = 2", "f(x) = " + body, "g = Derivative(f)",
+                              "h = Integral(f, 0, 1)"], [reload, setn("n", 2.5), reload])
+# The XML position of the creator controls which constant later readers
+# receive. A session can still reuse the first result before it is saved.
+for before in [[], [reload]]:
+    for creator in ["g", "h"]:
+        for checkpoint in [[reload], [{"action": "undo"}, {"action": "redo"}]]:
+            cases.case("casconstants", base + ["g = Integral(f)", "h = Integral(f)"],
+                       before + [run("SetValue(c_1, 7)"), run(f"Delete({creator})")]
+                       + checkpoint + [run("k = Integral(f)"), setn("n", 3), reload])
+    cases.case("casconstants", base + ["g = Integral(f)"],
+               before + [run("SetValue(c_1, -3)"), run("Delete(g)"), run("h = Integral(f)"),
+                         setn("n", 1), reload, run("SetValue(c_1, 7)"), reload])
+    cases.case("casconstants", base + ["g = Integral(f)", "h = Integral(f)"],
+               before + [run("SetValue(c_1, 4)"), setn("n", 3), reload,
+                         run("k = Integral(f)"), reload])
 for entry in cases.cases:
-    if entry["id"].startswith("parsefunctions-casreuse-"):
+    if entry["id"].startswith(("parsefunctions-casreuse-", "parsefunctions-caslifetime-", "parsefunctions-casconstants-")):
         entry["track_live_labels"] = True
 cases.write()

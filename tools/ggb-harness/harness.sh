@@ -240,7 +240,7 @@ case "$cmd" in
             run_golden ${GGB_HARNESS_TOPICS:+"$GGB_HARNESS_TOPICS"}
           fi
           topics=""
-          for topic in fractionalpart fractionalcas casreuse; do
+          for topic in fractionalpart fractionalcas casreuse caslifetime casconstants; do
             case ",${GGB_HARNESS_TOPICS:-}," in
               ,,|*,"$topic",*) topics="${topics:+$topics,}$topic" ;;
             esac

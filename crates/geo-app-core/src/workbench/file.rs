@@ -3059,6 +3059,47 @@ mod presentation_tests {
     }
 
     #[test]
+    fn only_a_stale_integral_query_can_explain_a_saved_nan_after_rename() {
+        if geo_kernel::giac_backend_active() {
+            return;
+        }
+        let source =
+            Workbench::from_script("n = 2\nf(x) = fractionalPart(n x)\ng = Integral(f, 0, 1)\n")
+                .unwrap();
+        let mut wb = Workbench::default();
+        wb.load_for_export(&source.export_ggb(None).unwrap(), "first.ggb")
+            .unwrap();
+        let file = xml(&wb.export_ggb(None).unwrap());
+        let old = "Integral[fractionalPart(n x),x]";
+        let renamed = file
+            .replace("label=\"n\"", "label=\"m\"")
+            .replace("n x", "m x")
+            .replace("Integral[fractionalPart(m x),x]", old);
+        assert!(
+            renamed.contains(old) && renamed.contains("val=\"NaN\""),
+            "{renamed}"
+        );
+        wb.load_for_export(renamed.as_bytes(), "renamed.xml")
+            .unwrap();
+        let c = wb.construction();
+        assert!(
+            matches!(c.value(c.id("g").unwrap()), geo_kernel::Value::Number(n) if (n - 0.5).abs() < 1e-9)
+        );
+        for broken in [
+            renamed.replace(old, "Integral[fractionalPart(n x)+1,x]"),
+            renamed.replace(old, "Integral[fractionalPart(n x),y]"),
+            renamed.replace("<value val=\"NaN\"/>", "<value val=\"42\"/>"),
+            renamed.replace(old, "Derivative[fractionalPart(n x),x,1]"),
+        ] {
+            assert!(
+                wb.load_for_export(broken.as_bytes(), "altered.xml")
+                    .is_err(),
+                "{broken}"
+            );
+        }
+    }
+
+    #[test]
     fn slider_show_algebra_survives_a_snapshot_and_a_layout_edit() {
         use crate::properties::Field;
         for kind in ["numeric", "angle"] {

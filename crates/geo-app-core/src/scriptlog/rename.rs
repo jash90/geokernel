@@ -289,7 +289,7 @@ fn move_property(
         | Property::ClosestCircleAngle { label, .. }
         | Property::FirstTangent { label, .. }
         | Property::OutlyingIntersections { label, .. }
-        | Property::ArbitraryConstant { label }
+        | Property::ArbitraryConstant { label, .. }
         | Property::RegularVertex { label, .. }
         | Property::TurtleCoords { label, .. }
         | Property::PathPoint { label, .. }

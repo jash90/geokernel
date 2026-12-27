@@ -40,7 +40,7 @@
 
 mod cas_map;
 pub(crate) use cas_map::CasOperation;
-pub use cas_map::MAX_RESULTS as MAX_CAS_RESULTS;
+pub use cas_map::{MAX_KEY_BYTES as MAX_CAS_KEY_BYTES, MAX_RESULTS as MAX_CAS_RESULTS};
 
 use super::{Group, Parents, POINT};
 use crate::expr::derivative::decimal_to_fraction;
@@ -147,9 +147,11 @@ pub enum CalculusDef {
     },
     /// `Integral(f)`, `Integral(f, var)` and `NIntegral(f)`
     /// (`AlgoIntegral`): a polynomial antiderivative without the CAS, the
-    /// rule integrator of `NIntegral`, undefined otherwise.
+    /// rule integrator of `NIntegral`, or a symbolic CAS answer.
     IndefiniteIntegral {
         function: u32,
+        /// Free constant of the symbolic answer, if present.
+        constant: Option<OdeConstant>,
         /// The `NIntegral` flag: the rule integrator instead of the
         /// polynomial path.
         numeric: bool,
@@ -354,6 +356,7 @@ pub(crate) fn empty_record() -> CalcRecord {
         samples: Vec::new(),
         ascending: false,
         sum: None,
+        cas_orders: Vec::new(),
     }
 }
 
@@ -367,6 +370,9 @@ pub(crate) struct CalcRecord {
     /// Whether the keys of a data function ascend.
     pub(crate) ascending: bool,
     sum: Option<SumArea>,
+    /// Earlier requests for a symbolic derivative with a live order.
+    /// They belong to the saved source even after the order changes.
+    pub(crate) cas_orders: Vec<u32>,
 }
 
 /// The interval and stored heights that DrawUpperLowerSum reads.
@@ -445,10 +451,33 @@ impl Construction {
 }
 
 impl CalcRecord {
+    pub(crate) fn remember_derivative_order(&mut self, c: &Construction, d: &CalculusDef) {
+        let CalculusDef::Derivative {
+            function,
+            order: Some(order),
+            mode: DerivativeMode::Symbolic,
+        } = *d
+        else {
+            return;
+        };
+        if self.cas_orders.len() >= MAX_CAS_RESULTS
+            || expr::has_cas()
+            || !source_entry(c, gid(function)).is_some_and(cas_map::fractional)
+        {
+            return;
+        }
+        if let Some(n) = derivative_order(c, Some(order)) {
+            if n > 0 && !self.cas_orders.contains(&n) {
+                self.cas_orders.push(n);
+            }
+        }
+    }
+
     /// The nodes of its trees, which the construction keeps.
     pub(crate) fn size(&self) -> usize {
         let tree = |e: &Entry| e.nodes.len();
         self.samples.len() * 2
+            + self.cas_orders.len()
             + self.tree.as_ref().map_or(0, tree)
             + self.tree2.as_ref().map_or(0, tree)
             + self.sum.as_ref().map_or(0, |sum| sum.heights.len())
@@ -458,7 +487,9 @@ impl CalcRecord {
 /// Initializes the record of a record-backed calculus object and its
 /// value; called from `Construction::add`.
 pub(crate) fn initialize(c: &Construction, d: &CalculusDef) -> (Value, CalcRecord) {
-    refresh(c, d)
+    let (value, mut record) = refresh(c, d);
+    record.remember_derivative_order(c, d);
+    (value, record)
 }
 
 /// Recomputes the record of a record-backed calculus object and its
@@ -545,6 +576,7 @@ pub(crate) fn refresh(c: &Construction, d: &CalculusDef) -> (Value, CalcRecord) 
         ascending,
         samples: Vec::new(),
         sum: None,
+        cas_orders: Vec::new(),
     };
     (value, record)
 }
@@ -606,6 +638,11 @@ impl Group for CalculusDef {
                 Some(e) => Parents::of(&[gid(f), gid(g), gid(a), gid(b), gid(e)]),
                 None => Parents::of(&[gid(f), gid(g), gid(a), gid(b)]),
             },
+            CalculusDef::IndefiniteIntegral {
+                function,
+                constant: Some(OdeConstant::Object(k)),
+                ..
+            } => Parents::of(&[gid(function), gid(k)]),
             CalculusDef::IndefiniteIntegral { function, .. }
             | CalculusDef::PartialIntegral { function, .. } => Parents::of(&[gid(function)]),
             CalculusDef::Derivative {
@@ -706,8 +743,13 @@ impl Group for CalculusDef {
                     boolean(gid(e))?;
                 }
             }
-            CalculusDef::IndefiniteIntegral { function, .. } => {
+            CalculusDef::IndefiniteIntegral {
+                function, constant, ..
+            } => {
                 c.expect(gid(function), &[Kind::Function])?;
+                if let Some(OdeConstant::Object(k)) = constant {
+                    c.expect(gid(k), &[Kind::Number])?;
+                }
             }
             CalculusDef::PartialIntegral { function, .. } => {
                 c.expect(gid(function), &[Kind::FunctionNVar])?;
@@ -1265,7 +1307,13 @@ fn definite_integral(c: &Construction, d: &CalculusDef) -> Option<Value> {
         if cas_map::restored_integral(c, function) {
             return None;
         }
-        if let Some(antiderivative) = symbolic_antiderivative(c, entry) {
+        if let Some(antiderivative) = symbolic_antiderivative(c, entry, None) {
+            // A polynomial can still have a discontinuous coefficient.
+            // computeSpecial asks the CAS even when the polynomial path
+            // made a symbolic primitive (parsefunctions-caslifetime-017).
+            if !expr::has_cas() && cas_map::fractional(entry) {
+                return None;
+            }
             if !includes_non_continuous_integral(c, &entry.nodes, entry.root)
                 && !includes_non_continuous_integral(c, &antiderivative.nodes, antiderivative.root)
             {
@@ -4117,14 +4165,18 @@ fn build_record(c: &Construction, d: &CalculusDef) -> (Option<Entry>, Option<Ent
                 Some(expr::function_entry(c, y)),
             );
         }
-        CalculusDef::IndefiniteIntegral { function, numeric } => {
+        CalculusDef::IndefiniteIntegral {
+            function,
+            numeric,
+            constant,
+        } => {
             let Some(entry) = source_entry(c, gid(function)) else {
                 return (None, None);
             };
             if numeric {
                 rule_integral(c, entry).map(|p| expr::function_entry(c, p))
             } else {
-                symbolic_antiderivative(c, entry).map(|p| expr::function_entry(c, p))
+                symbolic_antiderivative(c, entry, constant).map(|p| expr::function_entry(c, p))
             }
         }
         CalculusDef::NumericInterval { .. } => {
@@ -4236,12 +4288,16 @@ fn derivative_order(c: &Construction, order: Option<u32>) -> Option<u32> {
     u32::try_from(order).ok()
 }
 
-fn symbolic_antiderivative(c: &Construction, entry: &Entry) -> Option<Parsed> {
+fn symbolic_antiderivative(
+    c: &Construction,
+    entry: &Entry,
+    _constant: Option<OdeConstant>,
+) -> Option<Parsed> {
     if let Some(tree) = polynomial_antiderivative(c, entry) {
         return Some(tree);
     }
     #[cfg(feature = "giac")]
-    return expr::giac_calculus::symbolic(c, entry, None);
+    return expr::giac_calculus::symbolic(c, entry, None, _constant);
     #[cfg(not(feature = "giac"))]
     None
 }
@@ -4264,7 +4320,7 @@ pub(super) fn derivative_tree(
         }
     } else if cas_gated {
         #[cfg(feature = "giac")]
-        return expr::giac_calculus::symbolic(c, entry, Some(order));
+        return expr::giac_calculus::symbolic(c, entry, Some(order), None);
         #[cfg(not(feature = "giac"))]
         None
     } else {
@@ -4568,6 +4624,71 @@ fn has_high_power(c: &Construction, entry: &Entry) -> bool {
 
 // ------------------------------------------------------------- the commands
 
+/// Only a non-polynomial symbolic antiderivative with an actual
+/// arbitrary constant gets a free number. The helper of a definite
+/// integral never publishes one.
+#[cfg(feature = "giac")]
+fn antiderivative_constant(
+    c: &mut Construction,
+    source: Id,
+) -> Result<Option<OdeConstant>, String> {
+    let Some(entry) = source_entry(c, source) else {
+        return Ok(None);
+    };
+    if !expr::has_cas()
+        || cas_map::restored_integral(c, source)
+        || polynomial_antiderivative(c, entry).is_some()
+    {
+        return Ok(None);
+    }
+    let Some(start) = expr::giac_calculus::integral_constant(c, entry) else {
+        return Ok(None);
+    };
+    // Two Integral(f) commands read the same answer from f's CAS map.
+    for child in c.children(source) {
+        if let Def::Calculus(CalculusDef::IndefiniteIntegral {
+            function,
+            constant: Some(k),
+            ..
+        }) = c.def(child)
+        {
+            if gid(function) == source {
+                return Ok(Some(k));
+            }
+        }
+    }
+    c.arbitrary_constant(start).map(Some)
+}
+
+fn indefinite_integral(
+    c: &mut Construction,
+    name: &str,
+    function: u32,
+    numeric: bool,
+) -> Result<Option<Id>, String> {
+    let before = c.checkpoint();
+    #[cfg(feature = "giac")]
+    let constant = if numeric {
+        None
+    } else {
+        antiderivative_constant(c, gid(function))?
+    };
+    #[cfg(not(feature = "giac"))]
+    let constant = None;
+    let added = c.add(
+        name,
+        Def::Calculus(CalculusDef::IndefiniteIntegral {
+            function,
+            numeric,
+            constant,
+        }),
+    );
+    if added.is_err() {
+        c.discard_since(before);
+    }
+    added.map(Some).map_err(|e| e.to_string())
+}
+
 /// The calculus commands of a definition line, after the inline numeric
 /// arguments have been resolved to hidden objects (see
 /// `script::resolve_geometry_arguments`). `None` when the line is not one
@@ -4597,13 +4718,7 @@ pub(crate) fn exec(
         // is the antiderivative too
         ("Integral", [f]) | ("NIntegral", [f]) | ("IntegralBetween", [f]) => {
             let function = function_argument(c, f)?;
-            add(
-                c,
-                CalculusDef::IndefiniteIntegral {
-                    function,
-                    numeric: func == "NIntegral",
-                },
-            )
+            indefinite_integral(c, name, function, func == "NIntegral")
         }
         ("Integral", [f, x]) | ("NIntegral", [f, x]) | ("IntegralBetween", [f, x]) => {
             let function = function_argument(c, f)?;
@@ -4612,13 +4727,7 @@ pub(crate) fn exec(
             if !local_variable_name(c, x) {
                 return Some(Err(format!("`{x}` is not a variable name")));
             }
-            add(
-                c,
-                CalculusDef::IndefiniteIntegral {
-                    function,
-                    numeric: func == "NIntegral",
-                },
-            )
+            indefinite_integral(c, name, function, func == "NIntegral")
         }
         ("Integral", [f, a, b]) | ("NIntegral", [f, a, b]) | ("IntegralBetween", [f, a, b]) => {
             let (function, a, b) = (
