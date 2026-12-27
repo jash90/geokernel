@@ -6803,7 +6803,6 @@ giac = true
 command = "Spline"
 form = "list"
 cases = ["commandformsclosure-spline-001"]
-forced_gaps = ["funcrest-derivative-004"]
 
 [[form]]
 command = "Spline"
@@ -6816,7 +6815,7 @@ command = "Sequence"
 form = "any,number,number,number"
 cases = ["commandformsclosure-sequence-001"]
 difference = "list-commands: `Sequence(any, number, number, number)` and `Sequence(any, number, number, number, number)`"
-forced_gaps = ["funcrest-derivative-004", "funcrest-splinelong-003", "locus-samplingbudget-002"]
+forced_gaps = ["funcrest-splinelong-003", "locus-samplingbudget-002"]
 
 [[form]]
 command = "Sum"
