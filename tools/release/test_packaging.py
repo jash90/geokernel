@@ -45,6 +45,10 @@ class PackagingTests(unittest.TestCase):
         notice = (docs / "NOTICE").read_text(encoding="utf-8")
         self.assertIn("GeoGebra GmbH", notice)
         self.assertIn("https://github.com/jash90/geokernel", notice)
+        self.assertIn("Material Icons by Google", notice)
+        icons = Path("licenses/material-icons/LICENSE")
+        self.assertEqual((docs / icons).read_bytes(), (repo / "tools/release" / icons).read_bytes())
+        self.assertIn("Apache License", (docs / icons).read_text(encoding="utf-8"))
         self.assertIn("Ubuntu Light", notice)
         self.assertIn("Ubuntu-Font-Licence.txt", notice)
         self.assertEqual((docs / "LICENSE").read_bytes(), (repo / "LICENSE").read_bytes())
@@ -97,6 +101,15 @@ class PackagingTests(unittest.TestCase):
         verify_notices(package, expected)
         (package / "licenses/fonts/Ubuntu-Font-Licence.txt").unlink()
         with self.assertRaisesRegex(ValueError, "Ubuntu-Font-Licence"):
+            verify_notices(package, expected)
+
+    def test_verified_payload_rejects_lost_icon_licence(self):
+        config = ReleaseConfig("1.0.0", "geokernel", "org.example.geokernel", "both")
+        package = self.root / "installed"
+        stage_payload(config, "windows", "x86_64", "eupl", self.binary, package)
+        expected = notice_digests(package, "eupl")
+        (package / "licenses/material-icons/LICENSE").unlink()
+        with self.assertRaisesRegex(ValueError, "material-icons"):
             verify_notices(package, expected)
 
     def test_debian_smoke_install_keeps_package_documentation(self):

@@ -723,7 +723,7 @@ impl Tag {
         }
     }
 
-    fn is_chart_image(&self) -> bool {
+    pub(crate) fn is_chart_image(&self) -> bool {
         self.name == "tag" && self.attr("key") == Some("barImage")
     }
 
@@ -862,7 +862,10 @@ impl Tag {
             return false;
         }
         if self.is_chart_image() {
-            return self.chart_image().is_some();
+            return self.chart_image().is_some()
+                || self.attr("value").is_some_and(|name| {
+                    name.is_empty() || crate::widget_icons::find(name).is_some()
+                });
         }
         let Some(value) = self.attr("value").filter(|value| !value.is_empty()) else {
             return false;

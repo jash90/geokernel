@@ -514,7 +514,14 @@ pub(crate) fn convert_tool(
                         ),
                     );
                 }
+                // An explicitly cleared bar loses its empty name on read.
+                if tag.is_chart_image() && tag.attr("value") == Some("") {
+                    return false;
+                }
                 if let Some(name) = tag.chart_image_name() {
+                    if crate::widget_icons::find(name).is_some() {
+                        return true;
+                    }
                     match assets.load(&mut c.kernel, archive, name) {
                         Ok(asset) => tag.set_chart_image(asset),
                         Err(reason) => {
@@ -540,8 +547,8 @@ pub(crate) fn convert_tool(
         saved_style.saved_angle_style = c.kernel.angle_style(id);
         if let Some(name) = el.widget_icon.as_deref().filter(|name| !name.is_empty()) {
             let kind = c.kernel.kind(id);
-            if let Some(icon) = crate::widget_icons::asset(name) {
-                saved_style.widget_icon = Some((kind, icon));
+            if crate::widget_icons::resource_name(name) {
+                saved_style.widget_icon = crate::widget_icons::asset(name).map(|icon| (kind, icon));
                 saved_style.widget_icon_path = Some((kind, name.to_owned()));
             } else {
                 match assets.load(&mut c.kernel, archive, name) {
@@ -565,19 +572,24 @@ pub(crate) fn convert_tool(
         if let Some(fill) = saved_style.fill.as_deref_mut() {
             use crate::export::{Fill, FillImage};
             let image = match fill.image.take() {
+                Some(FillImage::Internal(name)) if name.is_empty() => {
+                    // FillingModel.applyImage("") keeps the image pattern.
+                    fill.image_name = Some(name);
+                    Ok(None)
+                }
                 Some(FillImage::Internal(name)) if name.starts_with(FillImage::INTERNAL_ROOT) => {
-                    Ok(FillImage::Internal(name))
+                    Ok(Some(FillImage::Internal(name)))
                 }
                 Some(FillImage::Internal(name)) => {
                     assets.load(&mut c.kernel, archive, &name).map(|asset| {
                         fill.image_name = Some(name);
-                        FillImage::Raster(asset)
+                        Some(FillImage::Raster(asset))
                     })
                 }
-                other => other.ok_or_else(|| "no image is named".into()),
+                other => other.map(Some).ok_or_else(|| "no image is named".into()),
             };
             match image {
-                Ok(image) => fill.image = Some(image),
+                Ok(image) => fill.image = image,
                 Err(reason) if fill.pattern == Fill::IMAGE_PATTERN => {
                     c.out.warn(
                         format!(
@@ -728,8 +740,15 @@ pub(crate) fn convert_tool(
             }
             Def::InputBox(_) => {
                 style.show_label = el.label_shown.unwrap_or(style.show_label);
-                let mut input = geo_kernel::kernel::control::InputBoxStyle::default();
-                input.position = el.label_offset.unwrap_or(input.position);
+                let mut input = geo_kernel::kernel::control::InputBoxStyle {
+                    independent: !c.produced.contains(&el.label),
+                    ..Default::default()
+                };
+                input.position = el.label_offset.unwrap_or(if input.independent {
+                    [0, 0]
+                } else {
+                    input.position
+                });
                 input.length = el.input_box_length.unwrap_or(input.length);
                 Some(Property::InputBoxStyle {
                     label: el.label.clone(),

@@ -121,6 +121,22 @@ file saved-chart-pixels-009.xml
 100 150 993300 dot of the last stick
 400 200 1f0acc later step over an earlier one
 448 200 993300 dot under a later step
+file saved-chart-pixels-010.xml
+100 250 ffffff single left point without a segment
+200 250 ffffff single joined row
+400 250 993300 a stick with one row
+150 93 993300 open right over closed left
+450 93 461700 closed right over open left, edge
+50 100 993300 closed left centre
+350 92 993300 the outside of the open left rim
+250 92 993300 the outside of the open right rim
+350 95 ffffff open left hollow
+250 95 ffffff open right hollow
+550 100 993300 closed right centre
+400 393 993300 right over left at tied x and y
+49 495 ffffff no left on the first row
+153 503 993300 the first joined right endpoint
+253 453 993300 the last joined right endpoint
 file saved-chart-parts-002.ggb
 400 250 e0bf00 bar 1, picture without opacity
 450 250 f5ebe6 bar 2

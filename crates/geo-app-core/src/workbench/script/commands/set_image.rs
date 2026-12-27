@@ -21,35 +21,6 @@ pub(crate) const COMMAND: Command = Command {
     run: set_image,
 };
 
-/// `ImageManagerD.fillImages`: the pictures a text can name.
-const PICTURES: [(&str, &str); 25] = [
-    ("pause", "svg/common/pause.svg"),
-    ("play", "svg/common/play.svg"),
-    ("stop", "svg/common/stop.svg"),
-    ("replay", "svg/common/replay.svg"),
-    ("skip_next", "svg/common/skip_next.svg"),
-    ("skip_previous", "svg/common/skip_previous.svg"),
-    ("loop", "svg/common/loop.svg"),
-    ("zoom_in", "svg/common/zoom_in.svg"),
-    ("zoom_out", "svg/common/zoom_out.svg"),
-    ("close", "svg/common/close.svg"),
-    ("arrow_up", "svg/common/arrow_upward.svg"),
-    ("arrow_down", "svg/common/arrow_downward.svg"),
-    ("arrow_back", "svg/common/arrow_backward.svg"),
-    ("arrow_forward", "svg/common/arrow_forward.svg"),
-    ("fast_forward", "svg/common/fast_forward.svg"),
-    ("fast_rewind", "svg/common/fast_rewind.svg"),
-    ("zoom_to_fit", "svg/common/zoom_to_fit.svg"),
-    ("center_view", "svg/common/center_view.svg"),
-    ("help", "svg/common/help.svg"),
-    ("settings", "svg/common/settings.svg"),
-    ("undo", "svg/common/undo.svg"),
-    ("redo", "svg/common/redo.svg"),
-    ("remove", "svg/common/remove.svg"),
-    ("add", "svg/web/matDesignIcons/av/plusMenu/add.svg"),
-    ("check_mark", "svg/common/check_mark.svg"),
-];
-
 /// The longest name of a picture a fill keeps.
 const MAX_NAME: usize = 4096;
 
@@ -84,10 +55,13 @@ fn set_image(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     let text = value
         .text(&w.construction)
         .ok_or_else(|| argument_error(picture))?;
-    let Some((_, path)) = PICTURES.iter().find(|(name, _)| *name == text) else {
+    let Some(icon) = crate::fill::PRESET_IMAGES
+        .iter()
+        .find(|icon| icon.name == text)
+    else {
         return Ok(());
     };
-    w.fill_with(id, format!("/org/geogebra/common/icons/{path}"), false)
+    w.fill_with(id, icon.path.to_owned(), false)
 }
 
 impl Workbench {

@@ -13,6 +13,7 @@
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawConic.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawConicPart.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawLocus.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawBoxPlot.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawPieChart.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawParametricCurve.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawInequality.java
@@ -47,9 +48,11 @@
 //!   `Hits.getTopHits` with the polygons removed when anything else is hit,
 //!   as `handleMousePressedForMoveMode` does): a single selected object that
 //!   is hit stays chosen; points win over everything (the free point made
-//!   last, else a single point, else the point made first); then a segment
-//!   (the one made first); then the object drawn on top (outlines before
-//!   fillings, then the type's drawing priority, then the one made last).
+//!   last, else a single point, else the point made first). In the absence
+//!   of points an input box, text, or drawn number has priority over a
+//!   segment. Among the remaining candidates choose the first segment,
+//!   then the object drawn on top (outlines before fillings, then drawing
+//!   priority, then the one made last).
 //!
 //! Choosing streams over the objects once with a few numbers, so a hit test
 //! allocates nothing (the window asks it for the hover every frame).
@@ -132,6 +135,10 @@ fn point_hit(s: (f64, f64), p: (f64, f64), radius: f64) -> bool {
 /// Whether the closed square of half-width `t` around `p` meets the segment
 /// `a`-`b` (Liang-Barsky clipping).
 fn segment_meets_square(a: (f64, f64), b: (f64, f64), p: (f64, f64), t: f64) -> bool {
+    clip_segment(a, b, p, t, false)
+}
+
+fn clip_segment(a: (f64, f64), b: (f64, f64), p: (f64, f64), t: f64, open: bool) -> bool {
     let (dx, dy) = (b.0 - a.0, b.1 - a.1);
     let (mut lo, mut hi) = (0.0f64, 1.0f64);
     for (q, d) in [
@@ -141,7 +148,7 @@ fn segment_meets_square(a: (f64, f64), b: (f64, f64), p: (f64, f64), t: f64) -> 
         ((p.1 + t) - a.1, dy),
     ] {
         if d == 0.0 {
-            if q < 0.0 {
+            if q < 0.0 || (open && q == 0.0) {
                 return false;
             }
         } else {
@@ -153,7 +160,11 @@ fn segment_meets_square(a: (f64, f64), b: (f64, f64), p: (f64, f64), t: f64) -> 
             }
         }
     }
-    lo <= hi
+    if open {
+        lo < hi
+    } else {
+        lo <= hi
+    }
 }
 
 /// Whether the stroke of the segment `a`..`b`, `half` wide on each side, meets
@@ -349,6 +360,9 @@ fn hit_with_work(
 ) -> Option<HitType> {
     let to_screen = |x: f64, y: f64| tr.world_to_screen(x, y);
     let boundary = |hit: bool| hit.then_some(HitType::Boundary);
+    if matches!(c.def(id), geo_kernel::Def::Chart(def) if def.is_box_plot()) {
+        return boundary(box_plot_hit(c.chart(id)?, tr, p, t, shape_work));
+    }
     if c.kind(id) == Kind::Number && c.is_function_area(id) {
         let window = [
             tr.screen_to_world(p.0 - t, p.1).0,
@@ -798,6 +812,81 @@ fn hit_with_work(
         }
         _ => None,
     }
+}
+
+/// GGeneralPathD stores float coordinates. Before conversion,
+/// GeneralPathClipped nudges the end of a near-zero segment to the right.
+fn chart_path_hit<const N: usize>(input: [(f64, f64); N], p: (f64, f64), t: f64) -> bool {
+    if input.iter().any(|(x, y)| !x.is_finite() || !y.is_finite()) {
+        return false;
+    }
+    let mut previous = None;
+    let points = input.map(|(mut x, y)| {
+        if let Some((u, v)) = previous.replace((x, y)) {
+            if (x - u).abs() < 0.01 && (x - u).hypot(y - v) < 0.01 {
+                x += 0.01;
+            }
+        }
+        (f64::from(x as f32), f64::from(y as f32))
+    });
+    if N > 2 && crate::shape::contains(&points, p) {
+        return true;
+    }
+    t > 0.0
+        && (0..if N > 2 { N } else { 1 })
+            .any(|i| clip_segment(points[i], points[(i + 1) % N], p, t, true))
+}
+
+/// DrawBoxPlot.hit considers the interior even for a transparent box.
+/// Only a path crossing the inside of the hit square reaches it.
+fn box_plot_hit(
+    chart: &geo_kernel::algo::charts::ChartData,
+    tr: &ViewTransform,
+    p: (f64, f64),
+    t: f64,
+    work: &mut ShapeWork,
+) -> bool {
+    use geo_kernel::algo::charts::ChartMark;
+    let Some(paths) = crate::chart_parts::box_plot_paths(chart) else {
+        return false;
+    };
+    let mut charge = |count| {
+        if let Some(left) = work.left.checked_sub(count) {
+            work.left = left;
+            true
+        } else {
+            work.left = 0;
+            work.refused = true;
+            false
+        }
+    };
+    if !charge(chart.marks.len() - paths.outliers.len()) {
+        return false;
+    }
+    let screen = |(u, v)| tr.world_to_screen(u, v);
+    if chart_path_hit(paths.around.map(screen), p, t)
+        || paths
+            .lines
+            .iter()
+            .any(|line| chart_path_hit(line.map(screen), p, t))
+    {
+        return true;
+    }
+    for mark in paths.outliers {
+        if !charge(1) {
+            return false;
+        }
+        if let ChartMark::Cross(at) = *mark {
+            let (x, y) = screen(at);
+            if [4., -4.]
+                .into_iter()
+                .any(|r| chart_path_hit([(x - 4., y - r), (x + 4., y + r)], p, t))
+            {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// `DrawPolygon.hit` without a filling: only the outline is hit.
@@ -1655,7 +1744,7 @@ struct Choice {
     first_segment: Option<Id>,
     /// The object drawn on top among the others, and among the polygons.
     top_knob: Option<Id>,
-    layer: Option<u8>,
+    top: Option<(u8, u8)>,
     top_other: Option<((HitType, u8, usize), Id)>,
     top_polygon: Option<((HitType, u8, usize), Id)>,
     /// How the selected object was hit, if it was.
@@ -1665,14 +1754,22 @@ struct Choice {
 impl Choice {
     fn add(&mut self, c: &Construction, id: Id, index: usize, how: HitType, selected: bool) {
         let kind = c.kind(id);
-        // HitDetector keeps the top layer before Hits.getTopHits prefers points.
-        let layer = c.drawing_style(id).layer;
-        if self.layer.is_some_and(|top| layer < top) {
+        // HitDetector keeps the highest layer. Hits.getTopHits then
+        // selects one group before chooseGeo looks for a segment.
+        let group = match kind {
+            Kind::Point => 4,
+            Kind::InputBox => 3,
+            Kind::Text => 2,
+            Kind::Number | Kind::Angle => 1,
+            _ => 0,
+        };
+        let priority = (c.drawing_style(id).layer, group);
+        if self.top.is_some_and(|top| priority < top) {
             return;
         }
-        if self.layer != Some(layer) {
+        if self.top != Some(priority) {
             *self = Self {
-                layer: Some(layer),
+                top: Some(priority),
                 ..Self::default()
             };
         }
@@ -1793,7 +1890,7 @@ pub fn pick_with_text(
     .0
 }
 
-/// Reports whether any shape was refused before hit testing.
+/// Reports whether the shape budget ran out during hit testing.
 pub(crate) fn pick_with_shape_limit(
     c: &Construction,
     t: &ViewTransform,
@@ -2540,6 +2637,189 @@ fn list_angle_updates_its_sector_when_the_arms_move() {
 }
 
 #[cfg(test)]
+#[test]
+fn box_plot_hits_include_the_inside_whiskers_and_outlier_crosses() {
+    // DrawBoxPlot.hit on Desktop with a three-pixel threshold, at 50 px/unit.
+    let c = geo_kernel::script::load(
+        "box = BoxPlot(1,1,{1,2,3,4,5})\nother = BoxPlot(1,1,{1,2,2,2,3,3,3,8},true)\nflat = BoxPlot(1,0,{1,2,3,4,5})",
+    ).unwrap();
+    let tr = ViewTransform::new(
+        geo_kernel::svg::View {
+            xmin: -2.0,
+            xmax: 10.0,
+            ymin: -3.0,
+            ymax: 5.0,
+        },
+        600.0,
+        400.0,
+    );
+    let samples = [
+        (3., 1.),
+        (2., 1.4),
+        (1.25, 1.),
+        (1.25, 1.2),
+        (1., 1.5),
+        (1., 1.98),
+        (1., 2.1),
+        (1.25, 2.),
+        (1.5, 2.),
+        (4.25, 1.),
+        (5., 1.2),
+        (8., 1.),
+        (8.08, 1.08),
+    ];
+    for (name, expected, cap) in [
+        ("box", "YYY-YY--YYY--", "---YYYYY---"),
+        ("other", "YYY-YY-----YY", "---YYYYY---"),
+        ("flat", "Y-Y------Y---", "-----------"),
+    ] {
+        let id = c.id(name).unwrap();
+        let check = |(x, y): (f64, f64), yes| {
+            assert_eq!(
+                hit(&c, id, &tr, (x.round(), y.round()), 3., &Reach::square(3.)),
+                if yes { Some(HitType::Boundary) } else { None },
+                "{name} at ({x}, {y})"
+            );
+        };
+        for ((x, y), mark) in samples.into_iter().zip(expected.bytes()) {
+            check(tr.world_to_screen(x, y), mark == b'Y');
+        }
+        let (x, y) = tr.world_to_screen(1.25, 1.);
+        let (u, v) = tr.world_to_screen(1., 1.25);
+        for (shift, mark) in (-5i32..=5).zip(cap.bytes()) {
+            check((x, y + f64::from(shift)), shift.abs() < 3);
+            check((u + f64::from(shift), v), mark == b'Y');
+        }
+    }
+}
+
+#[test]
+fn desktop_box_plot_edges_follow_the_float_path_and_the_hit_budget() {
+    // Desktop's GGeneralPathD has float coordinates. The headless path
+    // stores doubles and gives different answers for noise and apart.
+    let c = geo_kernel::script::load(
+        "other = BoxPlot(1,1,{1,2,2,2,3,3,3,8},true)\n\
+         thin = BoxPlot(1,1,{3,3,3,3,3})\n\
+         huge = BoxPlot(1,1,{-1000000,-1000000,3,1000000,1000000})\n\
+         noise = BoxPlot(1,1,{1.000000002,2,3,4,5})\n\
+         visible = BoxPlot(1,1,{1.000002,2,3,4,5})\n\
+         negative = BoxPlot(1,-1,{1,2,3,4,5})\n\
+         apart = BoxPlot(1,1,{1,2,2,2,3,3,3,8.000000002},true)",
+    )
+    .unwrap();
+    let tr = ViewTransform::new(
+        geo_kernel::svg::View {
+            xmin: -4.3,
+            xmax: 11.7,
+            ymin: -5.7,
+            ymax: 6.3,
+        },
+        800.,
+        600.,
+    );
+    let samples = [
+        (405, -50, 3),
+        (406, -50, 3),
+        (406, -44, 3),
+        (407, -43, 3),
+        (413, -50, 10),
+        (414, -50, 10),
+        (152, -80, 3),
+        (153, -80, 3),
+        (-90, -102, 3),
+        (-90, -103, 3),
+        (53, -62, 3),
+        (53, -63, 3),
+        (147, -25, 3),
+        (150, -50, 3),
+    ];
+    for (name, expected) in [
+        ("other", "Y-Y-Y-Y-----YY"),
+        ("thin", "------YY-----Y"),
+        ("huge", "YYYYYYYYY-YYYY"),
+        ("noise", "------YY----YY"),
+        ("visible", "------YY--YYYY"),
+        ("negative", "------YY----YY"),
+        ("apart", "Y-Y-Y-Y-----YY"),
+    ] {
+        let id = c.id(name).unwrap();
+        for ((dx, dy, t), mark) in samples.into_iter().zip(expected.bytes()) {
+            let at = (f64::from(215 + dx), f64::from(315 + dy));
+            let hit = hit(&c, id, &tr, at, f64::from(t), &Reach::square(f64::from(t)));
+            assert_eq!(
+                hit.is_some(),
+                mark == b'Y',
+                "{name} at {at:?} with threshold {t}"
+            );
+        }
+    }
+    let chart = c.chart(c.id("other").unwrap()).unwrap();
+    let count = chart.marks.len();
+    for (left, refused) in [(0, true), (count - 1, true), (count, false)] {
+        let mut work = ShapeWork {
+            left,
+            ..ShapeWork::new()
+        };
+        assert!(!box_plot_hit(chart, &tr, (590., 10.), 3., &mut work));
+        assert_eq!((work.left, work.refused), (0, refused));
+    }
+}
+
+#[test]
+fn the_box_plot_menu_chooses_by_layer_then_point_or_numeric_hit() {
+    // Desktop with GGeneralPathD, Hits.getTopHits and chooseGeo(true,false).
+    // Reverse construction order and vary layers and eligibility as well.
+    let chart = "box = BoxPlot(1,1,{1,2,3,4,5})";
+    let view = ViewTransform::new(
+        geo_kernel::svg::View {
+            xmin: -4.3,
+            xmax: 11.7,
+            ymin: -5.7,
+            ymax: 6.3,
+        },
+        800.,
+        600.,
+    );
+    for (other, pos, on_top) in [
+        ("A = (3,1)", (3., 1.), "A"),
+        ("B = (4,1)", (4., 1.), "B"),
+        ("s = Segment((2,0.5),(4,0.5))", (2.5, 0.5), "box"),
+        (
+            "R = Polygon((3.5,1.2),(4.4,1.2),(4.4,1.8),(3.5,1.8))",
+            (4., 1.5),
+            "box",
+        ),
+        (
+            "W = Polygon((4.55,0.4),(5.4,0.4),(5.4,1.6),(4.55,1.6))",
+            (5., 1.),
+            "box",
+        ),
+    ] {
+        for script in [format!("{chart}\n{other}"), format!("{other}\n{chart}")] {
+            let mut c = geo_kernel::script::load(&script).unwrap();
+            let a = c.id("box").unwrap();
+            let b = c.id(&other[..1]).unwrap();
+            let at = view.world_to_screen(pos.0, pos.1);
+            for (top, hidden, want) in [
+                (None, false, c.id(on_top).unwrap()),
+                (Some(a), false, a),
+                (Some(b), false, b),
+                (None, true, a),
+            ] {
+                for id in [a, b] {
+                    let mut style = c.drawing_style(id);
+                    style.layer = u8::from(top == Some(id));
+                    c.set_drawing_style(id, style);
+                }
+                let choice = pick(&c, &view, at, &Reach::square(3.), None, |id| {
+                    id == a || (!hidden && id == b)
+                });
+                assert_eq!(choice, Some(want), "{script}, top={top:?}, hidden={hidden}");
+            }
+        }
+    }
+}
+
 #[test]
 fn canvas_remaining_sector_chart_and_locus_hits_use_their_shapes() {
     let c = geo_kernel::script::load(

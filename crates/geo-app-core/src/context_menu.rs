@@ -70,7 +70,6 @@ impl MenuItem {
     /// The property a checkbox row switches.
     fn field(self) -> Option<Field> {
         Some(match self {
-            Self::ShowObject => Field::Visible,
             Self::ShowLabel => Field::ShowLabel,
             Self::Trace => Field::Trace,
             Self::Animating => Field::Animating,
@@ -200,7 +199,10 @@ impl App {
         };
         let c = self.wb.construction();
         let mut items = Vec::new();
-        for item in [ShowObject, ShowLabel, Trace, Animating, Auxiliary] {
+        if let Some(shown) = self.wb.menu_show_flag(first) {
+            items.push((ShowObject, Some(shown)));
+        }
+        for item in [ShowLabel, Trace, Animating, Auxiliary] {
             let field = item.field().expect("a checkbox row");
             // `addForAllItems`: a row when every object has the property
             if ids.iter().all(|&id| field.supports(c, id)) {
@@ -239,6 +241,11 @@ impl App {
             }
         }
         match item {
+            ShowObject => {
+                if let Some(shown) = ids.first().and_then(|&id| self.wb.menu_show_flag(id)) {
+                    self.wb.set_menu_visibility(&labels, !shown);
+                }
+            }
             Fixed | CheckboxFixed => {
                 // a refused change leaves the objects as they are
                 let _ = self.wb.lock(&ids);

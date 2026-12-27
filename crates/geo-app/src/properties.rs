@@ -2,6 +2,7 @@
 
 use crate::App;
 use eframe::egui::{self, ComboBox, Id, Key, LayerId, Modal, Modifiers, TextEdit, Ui};
+use geo_app_core::fill::{FillImage, PresetImage, PRESET_IMAGES};
 use geo_app_core::properties::{ConicForms, EditError, Field, Input, Tab, CONIC_EQUATIONS};
 use geo_kernel::Id as ObjectId;
 
@@ -116,8 +117,22 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                                 .is_some_and(|id| c.kind(id) == geo_kernel::Kind::Button)
                         })
                     {
-                        let choose = ui.button("Wybierz obraz…").clicked();
-                        picture = fill_image_picker(ui, choose, false, &mut dialog.fill_image_path);
+                        let current = geo_app_core::fill::image(
+                            app.wb.construction(),
+                            app.wb.saved_style(dialog.primary()),
+                            id,
+                        );
+                        let choose = ui
+                            .horizontal(|ui| {
+                                picture = preset_menu(ui, current.as_ref());
+                                ui.button("Wybierz obraz…").clicked()
+                            })
+                            .inner;
+                        if let Some(path) =
+                            fill_image_picker(ui, choose, false, &mut dialog.fill_image_path)
+                        {
+                            picture = Some(Picture::File(path));
+                        }
                         continue;
                     }
                     let mut value = app.wb.chart_part_value(id, field, part);
@@ -176,7 +191,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                         if let Some(file) =
                             fill_image_picker(ui, choose, result.inner, &mut dialog.fill_image_path)
                         {
-                            picture = Some(file);
+                            picture = Some(Picture::File(file));
                         }
                         if choose {
                             continue;
@@ -244,10 +259,13 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
             dialog.error = dialog.error.or(error);
             ctx.request_repaint();
         }
-        if let Some(path) = picture {
-            let result = crate::app::read_image(&path)
-                .map_err(|_| EditError::InvalidValue)
-                .and_then(|bytes| app.wb.set_fill_image(dialog.targets(), part, bytes));
+        if let Some(picture) = picture {
+            let result = match picture {
+                Picture::File(path) => crate::app::read_image(&path)
+                    .map_err(|_| EditError::InvalidValue)
+                    .and_then(|bytes| app.wb.set_fill_image(dialog.targets(), part, bytes)),
+                Picture::Preset(icon) => app.wb.set_fill_preset(dialog.targets(), part, icon),
+            };
             if result.is_ok() {
                 dialog.fill_image_path = None;
                 app.wb.refresh_properties(&mut dialog);
@@ -307,6 +325,106 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
     } else {
         app.properties = Some(dialog);
     }
+}
+
+enum Picture {
+    File(std::path::PathBuf),
+    Preset(Option<&'static PresetImage>),
+}
+
+/// The first cell of FillingPanelD's icon grid removes the current picture.
+fn preset_menu(ui: &mut Ui, current: Option<&FillImage>) -> Option<Picture> {
+    const LABELS: [&str; PRESET_IMAGES.len()] = [
+        "Odtwórz",
+        "Wstrzymaj",
+        "Zatrzymaj",
+        "Przewiń wstecz",
+        "Przewiń do przodu",
+        "Poprzedni",
+        "Następny",
+        "Zapętl",
+        "Odtwórz ponownie",
+        "Cofnij",
+        "Ponów",
+        "Strzałka w górę",
+        "Strzałka w dół",
+        "Strzałka w lewo",
+        "Strzałka w prawo",
+        "Minus",
+        "Plus",
+        "Znacznik wyboru",
+        "Krzyżyk",
+        "Pomniejsz",
+        "Powiększ",
+        "Dopasuj do widoku",
+        "Wyśrodkuj widok",
+        "Pomoc",
+        "Ustawienia",
+    ];
+    let active = match current {
+        Some(FillImage::Internal(path)) => PRESET_IMAGES.iter().find(|icon| icon.path == path),
+        _ => None,
+    };
+    if let Some(asset) = active.and_then(PresetImage::asset) {
+        let (_, rect) = ui.allocate_space(egui::Vec2::splat(24.0));
+        crate::draw::paint_button_picture(
+            ui.painter(),
+            rect,
+            &asset,
+            0.0,
+            Some(ui.visuals().text_color()),
+        );
+    }
+    let response = ui.button("Wybierz ikonę…");
+    let mut selected = None;
+    egui::Popup::menu(&response).show(|ui| {
+        egui::Grid::new("button_presets")
+            .spacing([2.0, 2.0])
+            .show(ui, |ui| {
+                let empty = std::iter::once(("Usuń obraz", None));
+                let icons = LABELS.into_iter().zip(PRESET_IMAGES.iter().map(Some));
+                for (index, (label, icon)) in empty.chain(icons).enumerate() {
+                    let chosen = match icon {
+                        None => current.is_none(),
+                        Some(icon) => active.is_some_and(|item| item.path == icon.path),
+                    };
+                    let response =
+                        ui.add_sized([32.0, 32.0], egui::Button::new("").selected(chosen));
+                    response.widget_info(|| {
+                        let description = if icon.is_some() {
+                            format!("Ikona „{label}”")
+                        } else {
+                            label.to_owned()
+                        };
+                        egui::WidgetInfo::labeled(egui::Role::Button, true, description)
+                    });
+                    let fg = ui.style().interact_selectable(&response, chosen).fg_stroke;
+                    let rect = response.rect.shrink(4.0);
+                    if let Some(asset) = icon.and_then(PresetImage::asset) {
+                        crate::draw::paint_button_picture(
+                            ui.painter(),
+                            rect,
+                            &asset,
+                            0.0,
+                            Some(fg.color),
+                        );
+                    } else {
+                        ui.painter().circle_stroke(rect.center(), 9.0, fg);
+                        let half = egui::vec2(6.4, -6.4);
+                        ui.painter()
+                            .line_segment([rect.center() - half, rect.center() + half], fg);
+                    }
+                    if response.on_hover_text(label).clicked() {
+                        selected = Some(Picture::Preset(icon));
+                        ui.close();
+                    }
+                    if index % 4 == 3 {
+                        ui.end_row();
+                    }
+                }
+            });
+    });
+    selected
 }
 
 fn fill_image_picker(

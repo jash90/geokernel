@@ -1106,6 +1106,18 @@ impl Workbench {
         let polygon = |label: &&String| c.id(label).is_some_and(|id| c.kind(id) == Kind::Polygon);
         let (polygons, others): (Vec<&String>, Vec<&String>) = labels.iter().partition(polygon);
         let ordered: Vec<String> = others.into_iter().chain(polygons).cloned().collect();
+        self.edit_visibility(&ordered, None);
+    }
+
+    /// `ContextMenuGeoElement.showObjectCmd` writes one common flag,
+    /// starting at the end of the selection.
+    pub(crate) fn set_menu_visibility(&mut self, labels: &[String], shown: bool) {
+        let ordered: Vec<String> = labels.iter().rev().cloned().collect();
+        self.edit_visibility(&ordered, Some(shown));
+    }
+
+    fn edit_visibility(&mut self, labels: &[String], common: Option<bool>) {
+        let c = &self.construction;
         let mut sides: HashMap<String, Vec<String>> = HashMap::new();
         for entry in self.log.entries() {
             let outputs = || entry.labels.iter().filter_map(|label| c.id(label));
@@ -1117,16 +1129,43 @@ impl Workbench {
                 sides.insert(c.label(polygon).to_owned(), segments);
             }
         }
-        self.edit_presentation(&ordered, |log, _, label| {
-            let shown = log.hidden.remove(label);
-            if !shown {
-                log.hidden.insert(label.to_owned());
-            }
-            for side in sides.get(label).into_iter().flatten() {
+        // Count existing checkboxes once, even for a large selection.
+        let mut checkboxes = None;
+        self.edit_presentation(labels, |w, label| {
+            // The keyboard command inverts each object's actual
+            // visibility, even if a condition overrides its show flag.
+            let shown = common.unwrap_or_else(|| {
+                let c = &w.construction;
+                !c.id(label).is_some_and(|id| {
+                    w.is_euclidian_visible(id)
+                        && (c.kind(id) != Kind::Number
+                            || c.has_slider_bounds(id)
+                            || c.is_drawn_number(id))
+                })
+            });
+            for target in std::iter::once(label)
+                .chain(sides.get(label).into_iter().flatten().map(String::as_str))
+            {
                 if shown {
-                    log.hidden.remove(side);
-                } else {
-                    log.hidden.insert(side.clone());
+                    let checkbox = w
+                        .construction
+                        .id(target)
+                        .filter(|&id| w.construction.checkbox_position(id).is_some());
+                    if let Some(id) = checkbox {
+                        let count = checkboxes.get_or_insert_with(|| w.visible_checkboxes(None));
+                        let was_visible = w.is_visible(id);
+                        if w.log.hidden.remove(target) {
+                            w.position_new_checkbox(id, *count - usize::from(was_visible));
+                            *count += usize::from(!was_visible && w.is_visible(id));
+                        }
+                    } else {
+                        w.log.hidden.remove(target);
+                        // A free scalar in a script can lack both the hidden
+                        // flag and slider bounds. Showing it supplies the bounds.
+                        w.give_slider_interval(target);
+                    }
+                } else if !w.hide_shown(target) {
+                    w.log.hidden.insert(target.to_owned());
                 }
             }
         });
@@ -1203,7 +1242,8 @@ impl Workbench {
     /// Shows or hides the label of every object of `labels`
     /// (`SelectionManager.showHideSelectionLabels`), as one undo step.
     pub fn toggle_all_labels(&mut self, labels: &[String]) {
-        self.edit_presentation(labels, |log, c, label| {
+        self.edit_presentation(labels, |w, label| {
+            let (log, c) = (&mut w.log, &mut w.construction);
             let Some(id) = c.id(label) else { return };
             if matches!(c.kind(id), Kind::Image | Kind::Locus | Kind::PenStroke) {
                 return;
@@ -1219,11 +1259,7 @@ impl Workbench {
         });
     }
 
-    fn edit_presentation(
-        &mut self,
-        labels: &[String],
-        mut edit: impl FnMut(&mut Log, &mut geo_kernel::Construction, &str),
-    ) {
+    fn edit_presentation(&mut self, labels: &[String], mut edit: impl FnMut(&mut Self, &str)) {
         let _ = self.outside_tool_use(|w| {
             let present = |label: &&String| {
                 w.construction
@@ -1236,7 +1272,7 @@ impl Workbench {
             }
             let before: UndoState = w.state(w.copy(&w.log));
             for label in labels {
-                edit(&mut w.log, &mut w.construction, label);
+                edit(w, label);
             }
             w.record_undo(before);
             w.version += 1;

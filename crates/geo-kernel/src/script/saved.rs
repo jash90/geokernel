@@ -915,9 +915,14 @@ impl fmt::Display for Property {
                 let [x, y] = style.position;
                 write!(
                     f,
-                    "$inputBoxStyle({}, {x}, {y}, {})",
+                    "$inputBoxStyle({}, {x}, {y}, {}{})",
                     encode_text(label),
-                    style.length
+                    style.length,
+                    if style.independent {
+                        ", independent"
+                    } else {
+                        ""
+                    }
                 )
             }
             Self::InputBoxDraft { label, input } => write!(
@@ -1327,12 +1332,15 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                     },
                 })
             }
-            ("$inputBoxStyle", [label, x, y, length]) => {
+            ("$inputBoxStyle", [label, x, y, length, tail @ ..])
+                if tail.is_empty() || tail == ["independent"] =>
+            {
                 let integer =
                     |field: &str| field.parse::<i32>().map_err(|_| "invalid input box style");
                 Ok(Property::InputBoxStyle {
                     label: decode_text(label)?,
                     style: InputBoxStyle {
+                        independent: !tail.is_empty(),
                         position: [integer(x)?, integer(y)?],
                         length: integer(length)?,
                     },

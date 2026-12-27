@@ -1,0 +1,22 @@
+{
+  "schema": 2,
+  "id": "saved-chart-pixels-010",
+  "script": [
+    "left = StepGraph({-5, -3, -1}, {4, 4, 3}, false, -2)",
+    "right = StepGraph({1, 3, 5}, {4, 4, 3}, false, 2)",
+    "one = StepGraph({(-4, 1)}, false, -1)",
+    "joined = StepGraph({(-2, 1)}, true, -2)",
+    "solo = StickGraph({(2, 1)})",
+    "same = StepGraph({(0, -2), (2, -2), (2, -4)}, true, -2)",
+    "end = StepGraph({(-5, -4), (-3, -3), (-1, -2)}, true, 1)"
+  ],
+  "objects": {
+    "left": { "type": "number", "defined": true, "value": 11.0 },
+    "right": { "type": "number", "defined": true, "value": 11.0 },
+    "one": { "type": "number", "defined": true, "value": 1.0 },
+    "joined": { "type": "number", "defined": true, "value": 1.0 },
+    "solo": { "type": "number", "defined": true, "value": 1.0 },
+    "same": { "type": "number", "defined": true, "value": -8.0 },
+    "end": { "type": "number", "defined": true, "value": -9.0 }
+  }
+}

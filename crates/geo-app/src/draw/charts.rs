@@ -357,12 +357,7 @@ impl<'a> Frame<'a> {
         };
         let key = Key {
             pattern_origin,
-            point: match (&chart.dot_stack, chart.parts()) {
-                (Some(stack), _) => stack.radius() as f32,
-                (None, 0) => style.point,
-                // `DrawBarGraph.update`
-                _ => (2 + (line_thickness + 1) / 3) as f32,
-            },
+            point: chart.point_radius(line_thickness, f64::from(style.point)) as f32,
             revision: chart.revision(),
             scale: [self.view.xscale(), self.view.yscale()],
             color,
@@ -615,13 +610,9 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
             tess.tessellate_shape(shape, mesh);
         }
     };
-    // `DrawBarGraph.draw` paints the points when all paths are drawn.
-    let (points, paths): (Vec<_>, Vec<_>) = marks
-        .iter()
-        .enumerate()
-        .partition(|(_, mark)| matches!(mark, ChartMark::Point { .. }));
+    // ChartData puts endpoints after every path, including later rows.
     let mut dots = Mesh::default();
-    for (index, &mark) in paths.into_iter().chain(points) {
+    for (index, &mark) in marks.iter().enumerate() {
         let part = chart.part_of(index);
         let look = match mark {
             ChartMark::Point { .. } => None,
@@ -785,34 +776,18 @@ fn outlines(
 ) -> Vec<(Option<usize>, Vec<Pos2>)> {
     let on_screen = |corners: &[(f64, f64)]| corners.iter().map(|&p| at(p)).collect::<Vec<_>>();
     if matches!(c.def(id), geo_kernel::Def::Chart(def) if def.is_box_plot()) {
-        // `DrawBoxPlot.update`
-        let [outliers @ .., ChartMark::Box {
-            x: [q1, q3],
-            y: [bottom, top],
-        }, ChartMark::Segment([min, (_, middle)]), ChartMark::Segment(whisker), ChartMark::Segment(first), ChartMark::Segment([low, high]), ChartMark::Segment([last_low, last_high])] =
-            chart.marks.as_slice()
-        else {
+        let Some(paths) = geo_app_core::chart_parts::box_plot_paths(chart) else {
             return Vec::new();
         };
-        let around = [
-            *min,
-            (*q1, *middle),
-            (*q1, *top),
-            (*q3, *top),
-            (*q3, *bottom),
-            (*q1, *bottom),
-            (*q1, *middle),
-        ];
-        let lines = [first, whisker, &[*last_high, *last_low], &[*high, *low]];
-        let crosses = outliers.iter().flat_map(|mark| {
+        let crosses = paths.outliers.iter().flat_map(|mark| {
             let p = match *mark {
                 ChartMark::Cross(p) => at(p),
                 _ => Pos2::new(f32::NAN, f32::NAN),
             };
             [vec2(4.0, 4.0), vec2(4.0, -4.0)].map(|d| vec![p - d, p + d])
         });
-        return std::iter::once(on_screen(&around))
-            .chain(lines.map(|line| on_screen(line)))
+        return std::iter::once(on_screen(&paths.around))
+            .chain(paths.lines.map(|line| on_screen(&line)))
             .chain(crosses)
             .map(|path| (None, path))
             .collect();

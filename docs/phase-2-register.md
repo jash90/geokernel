@@ -26,7 +26,7 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | docs/options-matrix.csv | 0 | 15 |
 | docs/property-matrix.csv | 5 | 11 |
 | docs/animation-matrix.csv | 0 | 0 |
-| docs/kinds.csv | 7 | 0 |
+| docs/kinds.csv | 6 | 0 |
 | crates/geo-golden/known-gaps.toml | 10 | 533 |
 | crates/geo-golden/t-pairs-gaps.toml | 4 | 240 |
 | DIFFERENCES.md (Import gap families) | 0 | 0 |

@@ -897,6 +897,15 @@ case("export-limits", [
     {"action": "bar_image", "label": "pie", "file": "slice.jpg"},
 ], archive=True)
 
+# Internal resources outside FillingPanelD's button menu. There are no
+# pictures in this archive: a widget keeps the name of the resource itself.
+case("export-limits", [], [load_xml(
+    '<element type="button" label="b"><show object="true" label="true"/>'
+    '<file name="/org/geogebra/common/icons/svg/web/toolIcons/mode_point.svg"/></element>'
+    '<element type="textfield" label="field"><show object="true" label="true"/>'
+    '<file name="/org/geogebra/common/icons/svg/web/matDesignIcons/fontawesome/copy.svg"/></element>'
+)], typed_snapshot=True)
+
 # The first asset stays in the archive for the image tool to insert separately.
 case("export-raster-budget", ["bars = BarChart({2, 3, 4}, {2, 3, 4})"], [
     {"action": "bar_image", "label": "bars", "file": "candidate.jpg", "large": True},
@@ -1555,6 +1564,21 @@ case("chart-pixels", [
 ], [
     outline("stick"), outline("step"),
     part("stick", 2, bar_color=[0, 0, 255]), part("step", 2, bar_color=[0, 0, 255]),
+])
+
+# DrawBarGraph draws the right endpoints last, including at a tie.
+# A graph with one row has no segment to make its drawable visible.
+case("chart-pixels", [
+    "left = StepGraph({-5, -3, -1}, {4, 4, 3}, false, -2)",
+    "right = StepGraph({1, 3, 5}, {4, 4, 3}, false, 2)",
+    "one = StepGraph({(-4, 1)}, false, -1)",
+    "joined = StepGraph({(-2, 1)}, true, -2)",
+    "solo = StickGraph({(2, 1)})",
+    "same = StepGraph({(0, -2), (2, -2), (2, -4)}, true, -2)",
+    "end = StepGraph({(-5, -4), (-3, -3), (-1, -2)}, true, 1)",
+], [
+    outline(label, line=[0, 14])
+    for label in ["left", "right", "one", "joined", "solo", "same", "end"]
 ])
 
 # Apply Template: the first file has changed default styles, and every other
