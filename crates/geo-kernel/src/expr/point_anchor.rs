@@ -259,7 +259,6 @@ fn run(c: &Construction, text: &str, evaluate: bool, paths: Paths<'_>) -> Option
 #[derive(Default)]
 struct InlineList {
     items: Vec<super::Slot>,
-    start: u32,
     len: u32,
 }
 
@@ -450,20 +449,17 @@ impl Anchor<'_> {
         }
         let e = Entry::new(self.source, parsed, false);
         let arena = eval::Lists::new(Vec::new());
-        let ctx = eval::Ctx::<true> {
-            meter: Some(&arena),
-            lists: Some(&arena),
-            ..eval::Ctx::new(self.source, &e, &eval::Env::None)
+        // A slice (First, Last, Take) can refer to a named list in
+        // place. Materialize that run and its nested lists before
+        // discarding the evaluator that owns their addresses.
+        let mut items = Vec::new();
+        let Some(len) = eval::root_list(self.source, &e, &arena, &mut items) else {
+            return Some(InlineList::default());
         };
-        let (start, len) = ctx.list(e.root).unwrap_or_default();
-        if arena.over() || !eval::reserve_work(u64::from(len)) {
+        if !eval::reserve_work(items.len() as u64) {
             return Some(InlineList::default());
         }
-        Some(InlineList {
-            items: arena.into_arena(),
-            start,
-            len,
-        })
+        Some(InlineList { items, len })
     }
 
     fn input(&mut self, source: Id) {
@@ -536,12 +532,7 @@ impl Anchor<'_> {
             let member = u32::try_from(super::math::element_index(n))
                 .ok()
                 .filter(|&i| i < values.len)
-                .and_then(|i| {
-                    values
-                        .items
-                        .get(values.start.checked_add(i)? as usize)?
-                        .object_id()
-                })
+                .and_then(|i| values.items.get(i as usize)?.object_id())
                 .filter(|&id| self.source.kind(id) == Kind::Function);
             return Some((Kind::Function, member));
         }
@@ -1020,7 +1011,25 @@ impl Anchor<'_> {
                     if !self.evaluate {
                         return Some(Value::Undefined);
                     }
-                    let list = super::List::from_run(&values.items, values.start, values.len);
+                    let list = super::List::new(&values.items, values.len);
+                    if parameter.is_none() {
+                        use super::list::{CoordinateLayout, CoordinateRows};
+                        if let Some(layout) = CoordinateLayout::of(list) {
+                            // Point(list) reads coordinates when the
+                            // entries are numeric. As for a named list,
+                            // keep a place in the path history even then.
+                            self.paths.previous.next();
+                            if let Some(next) = self.paths.next.as_deref_mut() {
+                                next.push(None);
+                            }
+                            let rows = CoordinateRows::new(list, layout);
+                            return Some(
+                                rows.row(0)
+                                    .and_then(crate::algo::point::list_point)
+                                    .unwrap_or(Value::Undefined),
+                            );
+                        }
+                    }
                     let path = Geom::List {
                         c: self.source,
                         list,

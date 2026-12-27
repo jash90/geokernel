@@ -400,6 +400,53 @@ fn an_element_of_a_reordered_list_reads_the_current_point() {
 }
 
 #[test]
+fn a_path_or_function_element_can_read_a_slice_of_a_named_list() {
+    let mut c = script::load(
+        "a=2\nf(x)=x^2+a\ng(x)=2x+2\nm={f,g}\nR={a,3,7}\nA=(1,3)\nB=(4,5)\nN={{A,B},{B,A}}\nU={{a,3},{1,a},{4,5}}",
+    )
+    .unwrap();
+    let count = c.len();
+    let a = c.id("a").unwrap();
+    for (expression, before, after) in [
+        ("Point[First[m,2]]", (0., 2.), (0., 1.)),
+        ("Point[Last[m,2]]", (0., 2.), (0., 1.)),
+        ("Point[Take[m,1,2]]", (0., 2.), (0., 1.)),
+        ("Point[Element[First[m,2],a]]", (-0.8, 0.4), (0., 1.)),
+        ("Point[Element[Last[m,2],a]]", (-0.8, 0.4), (0., 1.)),
+        ("Point[Element[Take[m,1,2],a]]", (-0.8, 0.4), (0., 1.)),
+        ("Point[First[R,2]]", (2., 3.), (1., 3.)),
+        ("Point[First[R,a]]", (2., 3.), (1., 0.)),
+        ("Point[Reverse[First[R,a]]]", (3., 2.), (1., 0.)),
+        ("Point[Take[U,a,2]]", (1., 2.), (1., 3.)),
+        ("Point[Reverse[U]]", (4., 5.), (4., 5.)),
+        ("Point[Last[R,2]]", (3., 7.), (3., 7.)),
+        ("Point[Take[R,1,2]]", (2., 3.), (1., 3.)),
+        ("Point[Reverse[First[R,2]]]", (3., 2.), (3., 1.)),
+        ("Point[Reverse[N]]", (1., 3.), (1., 3.)),
+    ] {
+        for (value, expected) in [(2., before), (1., after)] {
+            c.set_number(a, value).unwrap();
+            let Some(Value::Point { x, y }) = arithmetic_point_value(&c, expression) else {
+                panic!("{expression} at {value}");
+            };
+            expect_near(Some((x, y)), expected);
+        }
+    }
+    for expression in [
+        "Point[First[R,0]]",
+        "Point[First[m,0]]",
+        "Point[First[R,a],0.5]",
+    ] {
+        assert_eq!(
+            arithmetic_point_value(&c, expression),
+            Some(Value::Undefined),
+            "{expression}"
+        );
+    }
+    assert_eq!(c.len(), count);
+}
+
+#[test]
 fn a_curve_anchor_ignores_a_document_number_named_like_its_variable() {
     let mut c = script::load("a = 7\nt = 100").unwrap();
     let before = c.len();
