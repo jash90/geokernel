@@ -1150,8 +1150,8 @@ impl Workbench {
             let rebuilds = self.replaced_with_dependents(&line);
             let tangents = target
                 .filter(|_| !in_tool)
-                .filter(|&id| {
-                    self.construction.has_locus_copies() || self.construction.moves_tangents(id)
+                .filter(|_| {
+                    self.construction.has_locus_copies() || self.construction.has_tangents()
                 })
                 .filter(|&id| !self.keeps_algorithm(id, &line))
                 .and_then(|id| self.construction.tangents_before(id));

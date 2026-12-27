@@ -268,11 +268,12 @@ impl Construction {
         !self.locus_copies.is_empty()
     }
 
-    /// Whether `id` is the point of a locus through tangents, which has no
-    /// edge from it.
-    pub(crate) fn is_copied_point(&self, id: Id) -> bool {
-        let mut owners = self.locus_copies.keys();
-        owners.any(|&(owner, _)| self.copied_point(owner) == Some(id))
+    /// Any locus can read a point without a direct edge. Even a locus
+    /// without its own tangent pair counts for Construction.replace.
+    pub(crate) fn is_sampled_point(&self, id: Id) -> bool {
+        self.loci
+            .iter()
+            .any(|&(owner, _)| self.copied_point(owner) == Some(id))
     }
 
     /// `updateCascade` of the locus `id`, or of those that sample `id`.

@@ -165,6 +165,30 @@ impl Drop for FileLabels {
 /// returns the existing object. Directives with no output return `Ok(None)`.
 /// Internal objects for inline arguments precede the outputs.
 pub fn exec(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
+    // A standalone script can replace an object too. A redefinition with
+    // readers rebuilds the document even when the pair is unrelated.
+    let target = c
+        .has_tangents()
+        .then(|| assignment_target(c, raw))
+        .flatten();
+    let tangents = target
+        .filter(|&id| {
+            let previous = c.construction_source(id).or_else(|| c.command_source(id));
+            !previous.is_some_and(|rhs| {
+                writes_other_constants(c, &format!("{} = {rhs}", c.label(id)), raw)
+            })
+        })
+        .and_then(|id| c.tangents_before(id));
+    let result = exec_in_journal(c, raw)?;
+    if let Some(before) = tangents.filter(|_| result == target) {
+        c.read_tangents_from(&before, false);
+    }
+    Ok(result)
+}
+
+/// Executes one definition when the caller owns the journal and restores
+/// tangent order itself from the previous definition and the tool context.
+pub fn exec_in_journal(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
     let before = c.len();
     let id = exec_inner(c, raw)?;
     c.refresh_cell_lookups(before);
@@ -1532,11 +1556,13 @@ fn takes_several(c: &Construction, source: &str) -> bool {
 
 /// `AlgoDependentList.compute`: of several results of a member of a list the
 /// first, also an undefined one, and the defined others.
-// shortcut: counted once, when the list is made, until the list is counted anew.
+/// Both lines of nested tangents stay in the expression. Its evaluation
+/// decides each time whether to include the second line.
+// shortcut: other results are counted once, when the list is made.
 fn list_results(c: &Construction, labels: &str) -> String {
     let defined = |label: &str| {
         c.id(label)
-            .is_some_and(|id| c.stored_value(id).is_defined())
+            .is_some_and(|id| c.stored_value(id).is_defined() || c.is_nested_second_tangent(id))
     };
     let mut kept = Vec::new();
     for label in labels.split(", ") {

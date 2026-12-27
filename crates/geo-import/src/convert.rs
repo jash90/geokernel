@@ -240,6 +240,21 @@ pub(crate) fn convert_tool(
             c.intersect_siblings.insert(label.clone(), group);
         }
     }
+    let saved_polygon = |el: &Element| {
+        polygon_inputs.get(el.label.as_str()).and_then(|inputs| {
+            inputs
+                .iter()
+                .map(|label| {
+                    let point = elements
+                        .get(label.as_str())
+                        .filter(|el| el.kind == "point")?;
+                    let [x, y, z] = coords3(point)?;
+                    let (x, y) = (x / z, y / z);
+                    (x.is_finite() && y.is_finite()).then_some([x, y])
+                })
+                .collect::<Option<Vec<_>>>()
+        })
+    };
     for item in &doc.items {
         match item {
             Item::Expression { label, exp } => {
@@ -303,19 +318,7 @@ pub(crate) fn convert_tool(
                     }
                     continue;
                 }
-                let points = polygon_inputs.get(el.label.as_str()).and_then(|inputs| {
-                    inputs
-                        .iter()
-                        .map(|label| {
-                            let point = elements
-                                .get(label.as_str())
-                                .filter(|el| el.kind == "point")?;
-                            let [x, y, z] = coords3(point)?;
-                            let (x, y) = (x / z, y / z);
-                            (x.is_finite() && y.is_finite()).then_some([x, y])
-                        })
-                        .collect::<Option<Vec<_>>>()
-                });
+                let points = saved_polygon(el);
                 c.element(
                     el,
                     points,
@@ -822,6 +825,32 @@ pub(crate) fn convert_tool(
                 reason,
             }),
         }
+    }
+    // A document keeps the script and the tools only. A macro needs its
+    // kernel, so never move its objects while checking saved values.
+    if !c.in_tool && !c.out.mismatched.is_empty() && c.kernel.has_tangents() {
+        let agrees = |kernel: &Construction, id| {
+            let label = kernel.label(id);
+            let Some(el) = elements.get(label) else {
+                return true;
+            };
+            let expression = c.expressions.get(label).map(String::as_str);
+            cross_check(el, kernel, id, expression, saved_polygon(el).as_deref()).is_none()
+        };
+        let mut suspects: Vec<_> = c
+            .out
+            .mismatched
+            .iter()
+            .filter_map(|mismatch| c.kernel.id(&mismatch.label))
+            .filter(|&id| !agrees(&c.kernel, id))
+            .collect();
+        suspects.sort_unstable();
+        let verified = c.kernel.check_nested_tangents(&suspects, agrees);
+        c.out.mismatched.retain(|mismatch| {
+            c.kernel
+                .id(&mismatch.label)
+                .is_none_or(|id| !verified.contains(&id) || suspects.binary_search(&id).is_err())
+        });
     }
     let mut out = c.out;
     out.settings = doc.settings;

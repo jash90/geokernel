@@ -1678,6 +1678,34 @@ pub fn parse_file(text: &str, source: &str) -> Result<File, String> {
     Ok(file)
 }
 
+fn restores_labels(case: &Case, i: usize) -> bool {
+    if i < 2 {
+        return false;
+    }
+    let previous = match (&case.steps[i - 1], &case.steps[i]) {
+        (Step::Undo, Step::Redo) | (Step::Redo, Step::Undo) => i - 2,
+        (Step::Delete { .. } | Step::Undo, Step::Undo) => {
+            let count = case.steps[..=i]
+                .iter()
+                .rev()
+                .take_while(|s| **s == Step::Undo)
+                .count();
+            let Some(before) = i.checked_sub(2 * count) else {
+                return false;
+            };
+            if !case.steps[before + 1..=before + count]
+                .iter()
+                .all(|s| matches!(s, Step::Delete { .. }))
+            {
+                return false;
+            }
+            before
+        }
+        _ => return false,
+    };
+    case.snapshots[previous].keys().eq(case.snapshots[i].keys())
+}
+
 fn validate_case(case: &Case) -> Result<(), String> {
     if case.id.is_empty() {
         return Err("empty id".into());
@@ -2087,6 +2115,11 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 }
                 previous_keys = Some(keys);
             }
+            // The harness tracks live labels when undo brings back a
+            // deleted object. Check all labels against the earlier state.
+            Some(_) if restores_labels(case, i) => {
+                previous_keys = Some(keys);
+            }
             // A script makes, deletes and renames objects as it likes.
             Some(_)
                 if matches!(
@@ -2103,6 +2136,12 @@ fn validate_case(case: &Case) -> Result<(), String> {
                         | Step::SetNumber { .. }
                         | Step::OutlyingIntersections { .. }
                 ) && runs_scripts(&case.steps) =>
+            {
+                previous_keys = Some(keys);
+            }
+            Some(previous)
+                if matches!(&case.steps[i], Step::Redefine { line }
+                    if replaced_tangent(&case.script, line, previous, &keys)) =>
             {
                 previous_keys = Some(keys);
             }
@@ -2144,6 +2183,49 @@ fn validate_case(case: &Case) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Replacing one tangent by a line deletes the other output of the
+/// command together with the objects that read that output.
+fn replaced_tangent(
+    script: &[String],
+    line: &str,
+    before: &BTreeSet<String>,
+    after: &BTreeSet<String>,
+) -> bool {
+    let Some(lhs) = geo_kernel::script::assignment_label(line) else {
+        return false;
+    };
+    let Some((prefix, n)) = lhs.split_once('_') else {
+        return false;
+    };
+    let (kept, removed) = match n {
+        "1" | "{1}" => (1, 2),
+        "2" | "{2}" => (2, 1),
+        _ => return false,
+    };
+    let sibling = format!("{prefix}_{{{removed}}}");
+    if !after.contains(&format!("{prefix}_{{{kept}}}"))
+        || !before.contains(&sibling)
+        || !script.iter().any(
+            |source| matches!(command_args(source), Some((label, "Tangent", _)) if label == prefix),
+        )
+    {
+        return false;
+    }
+    let short = format!("{prefix}_{removed}");
+    let mut expected = before.clone();
+    expected.remove(&sibling);
+    let mut lost = BTreeSet::from([short.as_str(), sibling.as_str()]);
+    for source in script {
+        if let Some((label, _, args)) = command_args(source) {
+            if args.iter().any(|arg| lost.contains(arg)) {
+                expected.remove(label);
+                lost.insert(label);
+            }
+        }
+    }
+    *after == expected
 }
 
 /// The part of a label before its first `_`, which GeoGebra numbers when a

@@ -46,7 +46,10 @@ pub fn writes_other_constants(c: &Construction, old: &str, line: &str) -> bool {
         || match (split_call(bare(&old)), split_call(bare(&new))) {
             (Some((command, old)), Some((other, new))) => {
                 let mut pairs = old.iter().zip(&new);
-                command_name(command) == command_name(other)
+                // split_call also splits "U + (1, 0)" with "U +" as
+                // its head. Changing this sum rebuilds its dependents.
+                super::is_identifier(command)
+                    && command_name(command) == command_name(other)
                     && old.len() == new.len()
                     && pairs.all(|(old, new)| other_constant(old, new))
             }

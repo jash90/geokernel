@@ -4185,3 +4185,30 @@ fn a_literal_list_is_in_the_free_algebra_group() {
     assert!(c.is_independent_list(l));
     assert!(!c.is_independent_list(m));
 }
+
+#[test]
+fn replacing_a_point_sum_with_readers_reloads_an_unrelated_tangent() {
+    for (last, defined) in [
+        ("", true),
+        ("\nN = 2 V", false),
+        ("\nN = Locus(V, U)", false),
+    ] {
+        let mut wb = Workbench::from_script(&format!(
+            "r = 3\nO = (0, 0)\nd = Circle(O, r)\nc = Circle(O, 1)\nP = Point(d)\n\
+             g = Tangent(P, c)\nJ = (7, 7)\nj = Circle(J, 1)\nU = Point(j)\nV = U + (1, 0){last}"
+        ))
+        .unwrap();
+        let second = |wb: &Workbench| {
+            let c = wb.construction();
+            c.value(c.id("g_{2}").unwrap()).is_defined()
+        };
+        let r = wb.construction().id("r").unwrap();
+        assert!(wb.set_number(r, 1.0));
+        assert!(second(&wb));
+        wb.run_line("V = U + (2, 0)").unwrap();
+        assert_eq!(second(&wb), defined);
+        let r = wb.construction().id("r").unwrap();
+        assert!(wb.set_number(r, 3.0));
+        assert!(second(&wb));
+    }
+}
