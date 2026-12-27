@@ -554,6 +554,10 @@ pub(crate) enum CallOp {
     /// function the variable holds, or multiplies by the arguments when it
     /// holds a number (`MULTIPLY_OR_FUNCTION`).
     LocalApply,
+    /// Arithmetic involving a function object in a point step. The two
+    /// operands suffice for Length and IsDefined. A function result is
+    /// never a number and cannot itself supply a step.
+    FunctionShape,
 }
 
 /// The commands that read a list.
@@ -4690,6 +4694,8 @@ pub(crate) fn independent_number(c: &Construction, text: &str) -> Option<f64> {
 /// Work allowed for one [`independent_number`].
 const MAX_INDEPENDENT_WORK: u64 = 2048;
 
+mod detached_step;
+pub use detached_step::detached_point_step;
 mod point_increment;
 use point_increment::point_list_increment;
 

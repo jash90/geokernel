@@ -1261,13 +1261,44 @@ pub(super) fn root_element_kind(c: &Construction, e: &Entry) -> Result<Option<Ki
         }
         Some(slot.kind)
     });
+    // When a selected row is temporarily missing, the first row
+    // remains its template. A mapped function preserves this nesting.
+    // The value lookup still uses the requested index.
+    let kind = kind.or_else(|| {
+        let mut source = list;
+        while let Node::Apply(_, arg) = ctx.node(source) {
+            if !lists.charge(1) {
+                return None;
+            }
+            source = arg;
+        }
+        let Node::ListOp(ListOp::Element(_), outer, _) = ctx.node(source) else {
+            return None;
+        };
+        if ctx.e.tys[outer as usize] != Ty::List(Elem::List) || !lists.charge(2) {
+            return None;
+        }
+        lists.truncate(0);
+        let (first, count) = ctx.list(outer)?;
+        if count == 0 {
+            return None;
+        }
+        let (row, len) = lists.read(c, first).run()?;
+        if len == 0 {
+            return None;
+        }
+        let slot = lists.read(c, row + if index < len { index } else { 0 });
+        (slot.kind == Kind::List).then_some(Kind::List)
+    });
     if work_done() > lists.end.get() || shared_work_refusals() != refusals {
         return Err(());
     }
     Ok(kind.filter(|kind| {
         !lists.over()
-            && (matches!(kind, Kind::Point | Kind::Vector | Kind::Angle | Kind::Text)
-                || nested && *kind == Kind::Number
+            && (matches!(
+                kind,
+                Kind::Point | Kind::Vector | Kind::Angle | Kind::Text | Kind::List
+            ) || nested && *kind == Kind::Number
                 || super::list::is_element_object(*kind))
     }))
 }
@@ -2812,6 +2843,7 @@ impl<const M: bool> Ctx<'_, M> {
             }
             Node::Bin(op, a, b) => self.list_binary(op, a, b),
             Node::Un(op, a) => self.list_unary(op, a),
+            Node::Apply(f, a) => self.list_apply(f, self.list_for_arithmetic(a)?, super::MAX_DEPTH),
             Node::RootList(a) => self.root_list(a),
             Node::InequalityVertices(a) => {
                 let Node::Obj(anchor) = self.node(a) else {
@@ -3511,6 +3543,52 @@ impl<const M: bool> Ctx<'_, M> {
             V(x, y) => V(lx - x, ly - y),
             _ => undefined,
         }
+    }
+
+    /// Function application to a list maps over each row. A point
+    /// contributes its first coordinate, as in a scalar call. Keep
+    /// the work meter and depth of the enclosing expression.
+    fn list_apply(&self, f: Id, (s, n): (u32, u32), depth: u32) -> Option<(u32, u32)> {
+        let depth = depth.checked_sub(1)?;
+        let lists = self.lists?;
+        if !lists.charge(u64::from(n)) {
+            return None;
+        }
+        let start = lists.reserve(n)?;
+        let entry = self.application_entry(f);
+        for k in 0..n {
+            let item = lists.read(self.c, s + k);
+            if let Some(row) = item.run() {
+                let (at, count) = self.list_apply(f, row, depth)?;
+                lists.set(start + k, Slot::list(at, count));
+                continue;
+            }
+            let x = match slot_val(&item) {
+                Val::N(x) | Val::V(x, _) => x,
+                Val::B(b, _) => bool_number(b),
+                _ => return None,
+            };
+            let value = if let Some(e) = entry {
+                let env: Env<'_, M> = Env::Value(x);
+                let inner = Ctx {
+                    meter: self.meter,
+                    budget: self.enter(e)?,
+                    ..Ctx::new(self.c, e, &env)
+                };
+                if e.root_ty() == Ty::Bool {
+                    let Val::B(b, _) = inner.full(e.root).val else {
+                        return None;
+                    };
+                    Slot::boolean(b)
+                } else {
+                    Slot::number(inner.fast(e.root))
+                }
+            } else {
+                Slot::number(self.sample_application(f, || x).unwrap_or(f64::NAN))
+            };
+            lists.set(start + k, value);
+        }
+        Some((start, n))
     }
 
     /// `MyList.apply` of a one-operand operation.

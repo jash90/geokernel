@@ -952,7 +952,19 @@ fn type_node(
                 // a point or a vector is evaluated to its first coordinate
                 // (`evaluateDouble`), so `f((3, 4))` is `f(3)`
                 let argument = operand_type(c, nodes, a, state.tys[a]);
-                if !matches!(argument, Ty::Num(_) | Ty::Bool | Ty::Vec) {
+                let list = c.kind(f) == Kind::Function
+                    && matches!(
+                        argument,
+                        Ty::List(
+                            Elem::Num
+                                | Elem::Vec
+                                | Elem::Bool
+                                | Elem::List
+                                | Elem::Empty
+                                | Elem::Any
+                        )
+                    );
+                if !list && !matches!(argument, Ty::Num(_) | Ty::Bool | Ty::Vec) {
                     return Err("a function takes a number".into());
                 }
                 // A direct call of a line or a conic samples its coefficients once.
@@ -963,7 +975,18 @@ fn type_node(
                     } else {
                         super::function_metrics(c, f)
                     };
-                let ty = if super::function_signature(c, f).is_some_and(|f| f.boolean) {
+                let boolean = super::function_signature(c, f).is_some_and(|f| f.boolean);
+                let ty = if list {
+                    Ty::List(if argument == Ty::List(Elem::List) {
+                        Elem::List
+                    } else if argument == Ty::List(Elem::Any) {
+                        Elem::Any
+                    } else if boolean {
+                        Elem::Bool
+                    } else {
+                        Elem::Num
+                    })
+                } else if boolean {
                     Ty::Bool
                 } else {
                     Ty::Num(0)

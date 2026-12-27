@@ -110,3 +110,664 @@ fn scalar_steps_use_the_numeric_expression_dispatch() {
     ));
     assert_eq!(point_increment_value(&c, source), Some(4.0));
 }
+
+#[test]
+fn xml_list_steps_follow_edits_to_inputs_and_function_bodies() {
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // The fourth sample (a reload at n = 3) reproduced the third.
+    let mut c = load("n = 2\nL = {2, n, 8}\nK = {1, 3, 5}\nA = (0, 0)\nf(x) = x^2 + n\ng(x) = 2 x + 1\nT = {f, g}\nS = {(2, n), (3, 4), (5, 6)}\nW = {1, n, 3}\nM = {{1, n}, {3, 5}}\nD = {\"a\", \"b\", \"a\"}\nb = n > 1").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("Length[L]", [3.0, 3.0, 3.0]),
+        ("Sum[L]", [12.0, 11.0, 13.0]),
+        ("Mean[L]", [4.0, 3.6666666666666665, 4.333333333333333]),
+        ("Length[f(L)]", [3.0, 3.0, 3.0]),
+        ("Sum[f(L)]", [78.0, 72.0, 86.0]),
+        ("Mean[f(L)]", [26.0, 24.0, 28.666666666666668]),
+        ("Sum[f({n,2})]", [12.0, 7.0, 19.0]),
+        ("Sum[f(Reverse[L])]", [78.0, 72.0, 86.0]),
+        (
+            "Sum[sin(L)]",
+            [2.8079531002747453, 2.74012665825696, 2.0397756815089307],
+        ),
+        ("Sum[L+K]", [21.0, 20.0, 22.0]),
+        ("Sum[L*n]", [24.0, 11.0, 39.0]),
+        ("Mean[L+1]", [5.0, 4.666666666666667, 5.333333333333333]),
+        ("Sum[Reverse[L]]", [12.0, 11.0, 13.0]),
+        ("Sum[Sort[L]]", [12.0, 11.0, 13.0]),
+        ("Sum[Take[L,n]]", [10.0, 11.0, 8.0]),
+        ("Sum[Take[L,1,n]]", [4.0, 2.0, 13.0]),
+        ("Sum[First[L,n]]", [4.0, 2.0, 13.0]),
+        ("Sum[Last[L,n]]", [10.0, 8.0, 13.0]),
+        ("Sum[Join[L,K]]", [21.0, 20.0, 22.0]),
+        ("Sum[Append[L,n]]", [14.0, 12.0, 16.0]),
+        ("Length[Remove[L,K]]", [3.0, 2.0, 2.0]),
+        ("Length[Unique[L]]", [2.0, 3.0, 3.0]),
+        ("Sum[Flatten[{L,K}]]", [21.0, 20.0, 22.0]),
+        ("Sum[Sequence[f(k),k,1,n]]", [9.0, 2.0, 23.0]),
+        ("Sum[Zip[f(k),k,L]]", [78.0, 72.0, 86.0]),
+        ("Sum[KeepIf[x>1,L]]", [12.0, 10.0, 13.0]),
+        ("Product[Reverse[L],n]", [16.0, 8.0, 48.0]),
+        ("Element[L,n]", [2.0, 2.0, 8.0]),
+        ("L(n)", [2.0, 2.0, 8.0]),
+        ("f(Element[L,n])", [6.0, 5.0, 67.0]),
+        ("x(Element[S,n])", [3.0, 2.0, 5.0]),
+        ("y(Element[S,n])", [4.0, 1.0, 6.0]),
+        ("Length[Reverse[S]]", [3.0, 3.0, 3.0]),
+        (
+            "MeanX[S]",
+            [3.3333333333333335, 3.3333333333333335, 3.3333333333333335],
+        ),
+        ("MeanY[S]", [4.0, 3.6666666666666665, 4.333333333333333]),
+        ("Length[Element[T,n](L)]", [3.0, 3.0, 3.0]),
+        ("Min[f(L)]", [6.0, 2.0, 7.0]),
+        (
+            "SD[f(L)]",
+            [28.284271247461902, 29.017236257093817, 27.182510717166817],
+        ),
+        ("If[n>1,Sum[f(L)],Length[K]]", [78.0, 3.0, 86.0]),
+        ("If[n>1,Sum[Reverse[L]],Min[K]]", [12.0, 1.0, 13.0]),
+        ("Sum[If[n>1,L,K]]", [12.0, 9.0, 13.0]),
+        ("Sum[Frequency[L]]", [3.0, 3.0, 3.0]),
+        ("Sum[IterationList[g,1,n]]", [11.0, 4.0, 26.0]),
+        ("Sum[k,k,1,n]", [3.0, 1.0, 6.0]),
+        ("Sum[Element[L,k],k,1,n]", [4.0, 2.0, 13.0]),
+        ("Product[Element[L,k],k,1,n]", [4.0, 2.0, 48.0]),
+        ("Length[Take[L,n]]", [2.0, 3.0, 1.0]),
+        ("Length[RemoveUndefined[L]]", [3.0, 3.0, 3.0]),
+        ("Length[Union[L,K]]", [5.0, 5.0, 5.0]),
+        ("Length[Intersection[L,K]]", [0.0, 1.0, 1.0]),
+        ("Length[Zip[k^2,k,L]]", [3.0, 3.0, 3.0]),
+        ("Length[KeepIf[x>1,L]]", [3.0, 2.0, 3.0]),
+        ("Mean[KeepIf[k>1,k,L]]", [4.0, 5.0, 4.333333333333333]),
+        ("CountIf[x>1,L]", [3.0, 2.0, 3.0]),
+        ("CountIf[k>1,k,L]", [3.0, 2.0, 3.0]),
+        ("Length[PointList[L]]", [0.0, 0.0, 0.0]),
+        ("Length[PointList[M]]", [2.0, 2.0, 2.0]),
+        ("Length[Unique[D]]", [2.0, 2.0, 2.0]),
+        ("Length[Reverse[D]]", [3.0, 3.0, 3.0]),
+        ("Sum[Frequency[D]]", [3.0, 3.0, 3.0]),
+        ("Length[Frequency[D]]", [2.0, 2.0, 2.0]),
+        ("Element[M,1,2]", [2.0, 1.0, 3.0]),
+        ("M(1,2)", [2.0, 1.0, 3.0]),
+        ("Sum[Element[M,1]]", [3.0, 2.0, 4.0]),
+        ("Sum[Element[M,n]]", [8.0, 2.0, f64::NAN]),
+        ("Sum[OrdinalRank[L]]", [6.0, 6.0, 6.0]),
+        ("Sum[TiedRank[L]]", [6.0, 6.0, 6.0]),
+        ("Sum[Union[L,K]]", [19.0, 19.0, 19.0]),
+        ("Sum[Intersection[L,K]]", [0.0, 1.0, 3.0]),
+        ("Sum[Remove[L,K]]", [12.0, 10.0, 10.0]),
+        ("Product[Append[L,n]]", [64.0, 16.0, 144.0]),
+        ("Sum[Insert[n,L,1]]", [14.0, 12.0, 16.0]),
+        ("Sum[Insert[K,L,2]]", [21.0, 20.0, 22.0]),
+        ("IndexOf[n,L]", [1.0, 2.0, 2.0]),
+        ("IndexOf[n,L,2]", [2.0, 2.0, 2.0]),
+        ("Sum[Classes[L,2]]", [15.0, 13.5, 15.0]),
+        ("Percentile[L,0.5]", [2.0, 2.0, 3.0]),
+        ("Percentile[L,W,0.5]", [5.0, 8.0, 3.0]),
+        (
+            "GeometricMean[L]",
+            [3.1748021039363983, 2.519842099789746, 3.634241185664279],
+        ),
+        (
+            "HarmonicMean[L]",
+            [2.6666666666666665, 1.8461538461538463, 3.130434782608696],
+        ),
+        (
+            "RootMeanSquare[L]",
+            [4.898979485566356, 4.795831523312719, 5.066228051190222],
+        ),
+        ("GCD[L]", [2.0, 1.0, 1.0]),
+        ("LCM[L]", [8.0, 8.0, 24.0]),
+        ("Sxx[L]", [24.0, 28.666666666666664, 20.666666666666664]),
+        ("Sxy[L,K]", [12.0, 12.0, 12.0]),
+        ("Syy[S]", [8.0, 12.666666666666664, 4.666666666666664]),
+        ("SigmaXY[S]", [46.0, 44.0, 48.0]),
+        ("SigmaYY[S]", [56.0, 53.0, 61.0]),
+        ("Covariance[L,K]", [4.0, 4.0, 4.0]),
+        (
+            "CorrelationCoefficient[L,K]",
+            [0.8660254037844386, 0.7924058156930615, 0.9332565252573828],
+        ),
+        ("Spearman[L,K]", [0.8660254037844386, 0.5, 1.0]),
+        ("Sum[Mode[L]]", [2.0, 0.0, 0.0]),
+        ("Max[Mode[L]]", [2.0, f64::NAN, f64::NAN]),
+        ("Sum[Sort[L,K]]", [12.0, 11.0, 13.0]),
+        ("Length[If[b,L,K]]", [3.0, 3.0, 3.0]),
+        ("If[Element[L,n]>1,Sum[L],Mean[K]]", [12.0, 11.0, 13.0]),
+        ("If[b,Min[L],Max[K]]", [2.0, 5.0, 2.0]),
+        (
+            "If[IsDefined[Element[M,n,2]],Element[M,n,2],1]",
+            [5.0, 1.0, 1.0],
+        ),
+        ("Element(Sort(L), 2)", [2.0, 2.0, 3.0]),
+        ("Sum(Take(Sort(L), 1, 2))", [4.0, 3.0, 5.0]),
+        ("Product(Last(Sort(L), 2))", [16.0, 16.0, 24.0]),
+        ("Median(L)", [2.0, 2.0, 3.0]),
+        (
+            "SD(L)",
+            [2.8284271247461903, 3.091206165165235, 2.624669291337271],
+        ),
+        ("Q3(L) - Q1(L)", [6.0, 7.0, 6.0]),
+        (
+            "Covariance(S)",
+            [2.0, 2.4444444444444446, 1.5555555555555554],
+        ),
+        ("IndexOf(n, L)", [1.0, 2.0, 2.0]),
+        ("Length(Unique(L))", [2.0, 3.0, 3.0]),
+        ("CountIf(x > n, L)", [1.0, 2.0, 1.0]),
+        ("Sum(KeepIf(x >= n, K))", [8.0, 9.0, 8.0]),
+        ("Element(Frequency(D), Min(n, 2))", [1.0, 2.0, 1.0]),
+        ("Determinant(M)", [-1.0, 2.0, -4.0]),
+        ("Sum(Zip(f(a), a, K))", [41.0, 38.0, 44.0]),
+        ("Min(Zip(g(a), a, L))", [5.0, 3.0, 5.0]),
+        ("Determinant[M]", [-1.0, 2.0, -4.0]),
+        ("Length[DivisorsList[n]]", [2.0, 1.0, 2.0]),
+        ("Length[PrimeFactors[n]]", [1.0, 0.0, 1.0]),
+        ("Sum[x(S)]", [10.0, 10.0, 10.0]),
+        ("Sum[y(S)]", [12.0, 11.0, 13.0]),
+        (
+            "Mean[x(S)]",
+            [3.3333333333333335, 3.3333333333333335, 3.3333333333333335],
+        ),
+        ("Mean[y(S)]", [4.0, 3.6666666666666665, 4.333333333333333]),
+        ("Sum[If[b,f(L),g(K)]]", [78.0, 21.0, 86.0]),
+        ("Length[T]", [2.0, 2.0, 2.0]),
+        ("Sum[f(g(L))]", [345.0, 326.0, 372.0]),
+        ("Sum[f(If[b,L,K])]", [78.0, 38.0, 86.0]),
+        ("Sum[f(Sequence[k,k,1,n])]", [9.0, 2.0, 23.0]),
+        ("Sum[First[f(L),n]]", [12.0, 5.0, 86.0]),
+        ("Sum[Reverse[f(L)]]", [78.0, 72.0, 86.0]),
+        ("Length[f(S)]", [3.0, 3.0, 3.0]),
+        ("Sum[f(S)]", [44.0, 41.0, 47.0]),
+        ("Sum[g(x(S))]", [23.0, 23.0, 23.0]),
+        ("Length[f(M)]", [2.0, 2.0, 2.0]),
+        ("Sum[f({})]", [0.0, 0.0, 0.0]),
+        ("Sum[If[b,f(L),K]]", [78.0, 9.0, 86.0]),
+        ("Sum[Zip[Sum[f({k,n})],k,L]]", [96.0, 78.0, 122.0]),
+        ("Sum[f(L)]/Length[L]", [26.0, 24.0, 28.666666666666668]),
+        ("If[b,Sum[f(L)],1]", [78.0, 1.0, 86.0]),
+    ];
+    let mut failures = Vec::new();
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for &(src, expected) in cases {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !accepted
+                || !value.is_some_and(|v| (v - want).abs() <= 1e-9 || (v.is_nan() && want.is_nan()))
+            {
+                failures.push(format!(
+                    "n={n} {src}: expected {want}, got {value:?}, accepted {accepted}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn saved_steps_map_functions_over_rows_and_zip_locals() {
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // The fourth sample (a reload at n = 3) reproduced the third.
+    let mut c = load("n = 2\nL = {2, n, 8}\nK = {1, 3, 5}\nA = (0, 0)\nf(x) = x^2 + n\ng(x) = 2 x + 1\nT = {f, g}\nS = {(2, n), (3, 4), (5, 6)}\nW = {1, n, 3}\nM = {{1, n}, {3, 5}}\nD = {\"a\", \"b\", \"a\"}\nb = n > 1").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("Length[f(M)]", [2.0, 2.0, 2.0]),
+        ("Sum[Flatten[f(M)]]", [47.0, 40.0, 56.0]),
+        ("Element[f(M),2,1]", [11.0, 10.0, 12.0]),
+        ("Length[Element[f(M),1]]", [2.0, 2.0, 2.0]),
+        ("Sum[Element[f(M),1]]", [9.0, 4.0, 16.0]),
+        ("Sum[Flatten[Zip[f(k),k,M]]]", [47.0, 40.0, 56.0]),
+        ("Length[Element[T,n](L)]", [3.0, 3.0, 3.0]),
+        ("Length[Element[T,n]*L]", [3.0, 3.0, 3.0]),
+        ("Length[Element[T,n](M)]", [2.0, 2.0, 2.0]),
+        ("Length[f*L]", [3.0, 3.0, 3.0]),
+        ("Length[f L]", [3.0, 3.0, 3.0]),
+        ("Length[Element[T,n]({2})]", [1.0, 1.0, 1.0]),
+        ("If[IsDefined[Element[T,n](3)],1,2]", [1.0, 1.0, 2.0]),
+        ("If[IsDefined[Element[T,n](L)],1,2]", [1.0, 1.0, 1.0]),
+        (
+            "If[IsDefined[Element[Element[T,n](L),1]],1,2]",
+            [1.0, 1.0, 1.0],
+        ),
+        ("Length[Element[T,n+3](L)]", [3.0, 3.0, 3.0]),
+        ("Sum[Zip[f(k),k,S]]", [44.0, 41.0, 47.0]),
+        ("Length[f({true,false})]", [2.0, 2.0, 2.0]),
+        ("Sum[f({true,false})]", [5.0, 3.0, 7.0]),
+        ("Length[f({})]", [0.0, 0.0, 0.0]),
+        ("Sum[Zip[Sum[f(k)],k,M]]", [47.0, 40.0, 56.0]),
+        ("Sum[Zip[Sum[f({k,n})],k,L]]", [96.0, 78.0, 122.0]),
+    ];
+    let mut failures = Vec::new();
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for &(src, expected) in cases {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !accepted
+                || !value.is_some_and(|v| (v - want).abs() <= 1e-9 || (v.is_nan() && want.is_nan()))
+            {
+                failures.push(format!(
+                    "n={n} {src}: expected {want}, got {value:?}, accepted {accepted}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn saved_steps_distinguish_function_application_from_function_products() {
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // These are the three live samples, before the next XML read.
+    let mut c = load("n = 2\nL = {2, n, 8}\nK = {1, 3, 5}\nA = (0, 0)\nf(x) = x^2 + n\ng(x) = 2 x + 1\nT = {f, g}\nS = {(2, n), (3, 4), (5, 6)}\nW = {1, n, 3}\nM = {{1, n}, {3, 5}}\nD = {\"a\", \"b\", \"a\"}\nb = n > 1").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("f(3)", [11.0, 10.0, 12.0]),
+        ("Sum[f(L)]", [78.0, 72.0, 86.0]),
+        ("Sum[Sequence[f(Element[L,k]),k,1,3]]", [78.0, 72.0, 86.0]),
+        ("Length[Element[T,3](L)]", [3.0, 3.0, 3.0]),
+        (
+            "If[IsDefined[Element[Element[T,3](L),1]],1,2]",
+            [1.0, 1.0, 1.0],
+        ),
+        ("If[IsDefined[Element[T,3](3)],1,2]", [2.0, 2.0, 2.0]),
+        ("If[IsDefined[Element[T,0](3)],1,2]", [2.0, 2.0, 2.0]),
+        ("Length[g*L]", [3.0, 3.0, 3.0]),
+        ("Length[L*f]", [3.0, 3.0, 3.0]),
+        ("Length[L*Element[T,n]]", [3.0, 3.0, 3.0]),
+        ("Length[f+L]", [3.0, 3.0, 3.0]),
+        ("Length[Element[T,n]+L]", [3.0, 3.0, 3.0]),
+        ("Length[f*{}]", [0.0, 0.0, 0.0]),
+        ("Length[f*{true,false}]", [2.0, 2.0, 2.0]),
+        ("Length[f*{n}]", [1.0, 1.0, 1.0]),
+        ("Length[f*T]", [2.0, 2.0, 2.0]),
+        ("If[IsDefined[f*3],1,2]", [1.0, 1.0, 1.0]),
+        ("If[IsDefined[Element[T,n]*n],1,2]", [1.0, 1.0, 2.0]),
+        ("If[IsDefined[Element[T,n]*(0/0)],1,2]", [1.0, 1.0, 2.0]),
+        ("If[IsDefined[Element[T,n]*L],1,2]", [1.0, 1.0, 1.0]),
+        ("If[IsDefined[Element[f*L,4]],1,2]", [2.0, 2.0, 2.0]),
+        ("If[IsDefined[Element[f*L,n]],1,2]", [1.0, 1.0, 1.0]),
+        (
+            "If[IsDefined[Element[Element[T,n]*L,4]],1,2]",
+            [2.0, 2.0, 2.0],
+        ),
+        ("Length[f*(L+3)]", [3.0, 3.0, 3.0]),
+        ("Length[Element[T,n]({})]", [0.0, 0.0, 0.0]),
+        (
+            "Sum[Zip[If[IsDefined[Element[T,k]*L],k,0],k,L]]",
+            [12.0, 11.0, 13.0],
+        ),
+    ];
+    let mut failures = Vec::new();
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for &(src, expected) in cases {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !accepted
+                || !value.is_some_and(|v| (v - want).abs() <= 1e-9 || (v.is_nan() && want.is_nan()))
+            {
+                failures.push(format!(
+                    "n={n} {src}: expected {want}, got {value:?}, accepted {accepted}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn named_functions_map_over_rows_booleans_and_points() {
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // The fourth sample (a reload at n = 3) reproduced the third.
+    let mut c = load("n = 2\nL = {2, n, 8}\nK = {1, 3, 5}\nA = (0, 0)\nf(x) = x^2 + n\ng(x) = 2 x + 1\nT = {f, g}\nS = {(2, n), (3, 4), (5, 6)}\nW = {1, n, 3}\nM = {{1, n}, {3, 5}}\nD = {\"a\", \"b\", \"a\"}\nb = n > 1\nZ = {{{1,2},{3,4}},{{5,6},{7,8}}}\nj(x) = x\nh(x) = x > n\nV = {-1, n, 3}\nr(x) = sqrt(x)").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("Sum[Element[Element[Z,1],2]]", [7.0, 7.0, 7.0]),
+        ("Sum[Element[j(Element[Z,1]),2]]", [7.0, 7.0, 7.0]),
+        ("Sum[Element[f(Element[Z,n]),2]]", [117.0, 27.0, f64::NAN]),
+        ("Sum[Flatten[f(Element[Z,1])]]", [38.0, 34.0, 42.0]),
+        ("Sum[Flatten[f(Z)]]", [220.0, 212.0, 228.0]),
+        ("Length[f(Z)]", [2.0, 2.0, 2.0]),
+        ("Sum[Element[Element[f(Z),1],1]]", [9.0, 7.0, 11.0]),
+        ("If[IsDefined[f(V)],1,2]", [1.0, 1.0, 1.0]),
+        ("If[IsDefined[h(V)],1,2]", [1.0, 1.0, 1.0]),
+        ("Length[h(V)]", [3.0, 3.0, 3.0]),
+        ("CountIf[x>0,f(V)]", [3.0, 3.0, 3.0]),
+        ("Sum[h(V)]", [1.0, 1.0, 0.0]),
+        ("Length[r(V)]", [3.0, 3.0, 3.0]),
+        ("If[IsDefined[Element[r(V),1]],1,2]", [2.0, 2.0, 2.0]),
+        ("If[IsDefined[Element[h(V),1]],1,2]", [1.0, 1.0, 1.0]),
+        ("Length[f({1,(2,3)})]", [2.0, 2.0, 2.0]),
+        ("Sum[f({1,(2,3)})]", [9.0, 7.0, 11.0]),
+    ];
+    let mut failures = Vec::new();
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for &(src, expected) in cases {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !accepted
+                || !value.is_some_and(|v| (v - want).abs() <= 1e-9 || (v.is_nan() && want.is_nan()))
+            {
+                failures.push(format!(
+                    "n={n} {src}: expected {want}, got {value:?}, accepted {accepted}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn mapping_an_erased_row_keeps_nested_rows() {
+    let c = load("f(x) = x\nM = {{{1, 2}, {3, 4}}}").unwrap();
+    let plain = point_increment_value(&c, "Sum[Element[Element[M, 1], 2]]");
+    assert_eq!(plain, Some(7.0));
+    assert_eq!(
+        point_increment_value(&c, "Sum[Element[f(Element[M, 1]), 2]]"),
+        plain
+    );
+}
+
+#[test]
+fn mapping_charges_the_body_for_each_element() {
+    let body = vec!["sin(x)"; 64].join(" + ");
+    let c = load(&format!("L = Sequence(1, 256)\ng(x) = x\nf(x) = {body}")).unwrap();
+    let need = |source: &str| {
+        [256, 1024, 4096, 16384, 65536, 262144]
+            .into_iter()
+            .find(|&n| matches!(validate_point_increment(&c, source, n), Ok(Some(_))))
+            .unwrap_or(1048576)
+    };
+    assert_eq!(point_increment_value(&c, "Sum[g(L)]"), Some(32896.0));
+    assert_eq!(point_increment_value(&c, "Sum[f(L)]"), None);
+    assert!(need("Sum[f(L)]") >= 4 * need("Sum[g(L)]"));
+}
+
+#[test]
+fn free_variable_is_not_a_mapped_step() {
+    let c = load("L = Sequence(1, 3)\nf(x) = x^2").unwrap();
+    assert!(!matches!(
+        validate_point_increment(&c, "Sum[f(L)] + x", 2048),
+        Ok(Some(_))
+    ));
+}
+
+#[test]
+fn boolean_lists_and_frequency_counts_in_steps() {
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // The fourth sample (a reload at n = 3) reproduced the third.
+    let mut c = load("n = 2\nL = {2, n, 8}\nK = {1, 3, 5}\nA = (0, 0)\nf(x) = x^2 + n\ng(x) = 2 x + 1\nT = {f, g}\nS = {(2, n), (3, 4), (5, 6)}\nW = {1, n, 3}\nM = {{1, n}, {3, 5}}\nD = {\"a\", \"b\", \"a\"}\nb = n > 1\nB = {true,false}\nC = {n>1,true,n<3}\nE = {}\nU = {true, n>1, true}\nq(x) = x>n").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("Sum[B]", [1.0, 1.0, 1.0]),
+        ("Sum(B)", [1.0, 1.0, 1.0]),
+        ("Sum[U]", [3.0, 2.0, 3.0]),
+        ("Sum[C]", [3.0, 2.0, 2.0]),
+        ("Sum[{true,false}]", [1.0, 1.0, 1.0]),
+        ("Sum[{true,n>1}]", [2.0, 1.0, 2.0]),
+        ("Sum[Reverse[B]]", [1.0, 1.0, 1.0]),
+        ("Sum[Sequence[k>n,k,1,3]]", [1.0, 2.0, 0.0]),
+        ("Product[B]", [0.0, 0.0, 0.0]),
+        ("Sum[L,B]", [2.0, 1.5, 2.5]),
+        ("Sum[L,U]", [12.0, 10.0, 13.0]),
+        ("Product[L,U]", [32.0, 16.0, 48.0]),
+        ("Sum[q(L)]", [1.0, 2.0, 1.0]),
+        ("Sum[Zip[k>n,k,L]]", [1.0, 2.0, 1.0]),
+        ("Sum[First[C,2]]", [2.0, 1.0, 2.0]),
+        ("Sum[B,n]", [1.0, 1.0, f64::NAN]),
+        ("Sum[E]", [0.0, 0.0, 0.0]),
+        ("Length[B]", [2.0, 2.0, 2.0]),
+        ("Mean[B]", [0.5, 0.5, 0.5]),
+        ("Sum[Element[{B,C},n]]", [3.0, 1.0, f64::NAN]),
+    ];
+    let mut failures = Vec::new();
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for &(src, expected) in cases {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !accepted
+                || !value.is_some_and(|v| (v - want).abs() <= 1e-9 || (v.is_nan() && want.is_nan()))
+            {
+                failures.push(format!(
+                    "n={n} {src}: expected {want}, got {value:?}, accepted {accepted}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn brackets_select_the_command_before_a_numeric_label() {
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // The fourth sample (a reload at n = 3) reproduced the third.
+    let mut c = load("n = 2\nL = {2, n, 8}\nK = {1, 3, 5}\nA = (0, 0)\nf(x) = x^2 + n\ng(x) = 2 x + 1\nT = {f, g}\nS = {(2, n), (3, 4), (5, 6)}\nW = {1, n, 3}\nM = {{1, n}, {3, 5}}\nD = {\"a\", \"b\", \"a\"}\nb = n > 1\nB = {true,false}\nC = {n>1,true,n<3}\nE = {}\nU = {true, n>1, true}\nq(x) = x>n\nSum = 7").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("Sum[B]", [1.0, 1.0, 1.0]),
+        ("Sum[C]", [3.0, 2.0, 2.0]),
+        ("Sum[E]", [0.0, 0.0, 0.0]),
+        ("Sum[L]", [12.0, 11.0, 13.0]),
+        ("Sum[L, 2]", [4.0, 3.0, 5.0]),
+        ("Sum[q(L)]", [1.0, 2.0, 1.0]),
+        ("Sum[Sequence[k>n,k,1,3]]", [1.0, 2.0, 0.0]),
+    ];
+    let mut failures = Vec::new();
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for &(src, expected) in cases {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !accepted
+                || !value.is_some_and(|v| (v - want).abs() <= 1e-9 || (v.is_nan() && want.is_nan()))
+            {
+                failures.push(format!(
+                    "n={n} {src}: expected {want}, got {value:?}, accepted {accepted}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn anon_function_shapes_and_named_list_indexes() {
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // These are the three live samples, before the next XML read.
+    let mut c = load("n = 2\nL = {2, n, 8}\nK = {1, 3, 5}\nA = (0, 0)\nf(x) = x^2 + n\ng(x) = 2 x + 1\nU = {1,2}\nV = {1,2,3,4}\nE = {}\nt = 3").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("Length[x*L]", [3.0, 3.0, 3.0]),
+        ("Length[(x^2+n)*L]", [3.0, 3.0, 3.0]),
+        ("Length[x^2+n*L]", [3.0, 3.0, 3.0]),
+        ("Length[L+x^2+n]", [3.0, 3.0, 3.0]),
+        ("Length[x^2+n/L]", [3.0, 3.0, 3.0]),
+        ("Length[x^2+n^L]", [3.0, 3.0, 3.0]),
+        ("Length[L^(x^2+n)]", [3.0, 3.0, 3.0]),
+        ("If[IsDefined[x],n,1]", [2.0, 1.0, 3.0]),
+        ("If[IsDefined[x^2+n],n,1]", [2.0, 1.0, 3.0]),
+        ("If[IsDefined[f],n,1]", [2.0, 1.0, 3.0]),
+        ("If[IsDefined[f*3],1,2]", [1.0, 1.0, 1.0]),
+        ("If[Defined[x^2+n],n,1]", [2.0, 1.0, 3.0]),
+        ("L(n)", [2.0, 2.0, 8.0]),
+        ("L(n)+1", [3.0, 3.0, 9.0]),
+        ("f(L(n))", [6.0, 5.0, 67.0]),
+        ("Element[L,n]", [2.0, 2.0, 8.0]),
+        ("Length[f*L]", [3.0, 3.0, 3.0]),
+        ("Length[f*n*L]", [3.0, 3.0, 3.0]),
+        ("Length[L*f*n]", [3.0, 3.0, 3.0]),
+        ("Length[2*f*L]", [3.0, 3.0, 3.0]),
+        ("Length[(f+n)+L]", [3.0, 3.0, 3.0]),
+        ("Length[f*n*L+L]", [3.0, 3.0, 3.0]),
+        ("Length[2*f(L)]", [3.0, 3.0, 3.0]),
+        ("Length[(f+g)*L]", [3.0, 3.0, 3.0]),
+        ("Length[If[n>1,f,g]*L]", [3.0, 3.0, 3.0]),
+        ("Length[f*L+L]", [3.0, 3.0, 3.0]),
+        ("Length[(f+x)*L]", [3.0, 3.0, 3.0]),
+        ("Length[g*f*L]", [3.0, 3.0, 3.0]),
+        ("If[IsDefined[f(L)],n,1]", [2.0, 1.0, 3.0]),
+        ("Length[f*L+U]", [0.0, 0.0, 0.0]),
+        ("Length[f*U+L]", [0.0, 0.0, 0.0]),
+        ("Length[f*L+V]", [0.0, 0.0, 0.0]),
+        ("Length[f*V+L]", [0.0, 0.0, 0.0]),
+        ("Length[f*L+E]", [0.0, 0.0, 0.0]),
+        ("Length[f*E+L]", [0.0, 0.0, 0.0]),
+        ("Length[f*L+g*U]", [0.0, 0.0, 0.0]),
+        ("Length[f*L+g*V]", [0.0, 0.0, 0.0]),
+        ("Length[f*L+f*L]", [3.0, 3.0, 3.0]),
+        ("Length[f*L+1]", [3.0, 3.0, 3.0]),
+        ("Length[1+f*L]", [3.0, 3.0, 3.0]),
+        ("Length[f*n*K]", [3.0, 3.0, 3.0]),
+        ("Length[x*L+U]", [0.0, 0.0, 0.0]),
+        ("Length[(x+L)*U]", [0.0, 0.0, 0.0]),
+        ("Length[Sequence[1,n]*x]", [2.0, 1.0, 3.0]),
+        ("Length[{x,x^2,n}]", [3.0, 3.0, 3.0]),
+        ("Length[If[n>1,L,K]*x]", [3.0, 3.0, 3.0]),
+        ("Length[t*L]", [3.0, 3.0, 3.0]),
+        ("Length[y*L]", [3.0, 3.0, 3.0]),
+        ("Length[z*L]", [3.0, 3.0, 3.0]),
+        ("If[IsDefined[f*n*L],n,1]", [2.0, 1.0, 3.0]),
+        ("Length[f*L*L]", [3.0, 3.0, 3.0]),
+        ("Length[f*L/U]", [0.0, 0.0, 0.0]),
+        ("Length[L^(g*U)]", [0.0, 0.0, 0.0]),
+        ("Length[(f*n)^L]", [3.0, 3.0, 3.0]),
+        ("Length[f*L+g]", [3.0, 3.0, 3.0]),
+        ("Length[(f*L)*g]", [3.0, 3.0, 3.0]),
+        ("Length[(f*L)*g*U]", [0.0, 0.0, 0.0]),
+        ("Length[Zip[f*q,q,L]]", [3.0, 3.0, 3.0]),
+        ("Length[Zip[f*k,k,L]]", [3.0, 3.0, 3.0]),
+        ("If[IsDefined[Element[f*U+L,3]],n,1]", [1.0, 1.0, 1.0]),
+        ("If[IsDefined[Element[f*U+L,2]],n,1]", [1.0, 1.0, 1.0]),
+    ];
+    let mut failures = Vec::new();
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for &(src, expected) in cases {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !accepted
+                || !value.is_some_and(|v| (v - want).abs() <= 1e-9 || (v.is_nan() && want.is_nan()))
+            {
+                failures.push(format!(
+                    "n={n} {src}: expected {want}, got {value:?}, accepted {accepted}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn length_binds_only_its_own_formal_variable() {
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // These are the three live samples, before the next XML read.
+    let mut c =
+        load("n = 2\nL = {2, n, 8}\nK = {1, 3, 5}\nA = (0, 0)\nf(x) = x^2 + n\ng(x) = 2 x + 1")
+            .unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("Length[t*L]", [3.0, 3.0, 3.0]),
+        ("Length[y*L]", [3.0, 3.0, 3.0]),
+        ("Length[z*L]", [3.0, 3.0, 3.0]),
+        ("Length[f(x)*L]", [3.0, 3.0, 3.0]),
+        ("Sum[Zip[f[k],k,L]]", [78.0, 72.0, 86.0]),
+        ("Length[{x,x^2,n}] + n", [5.0, 4.0, 6.0]),
+        ("If[IsDefined[t],n,1]", [2.0, 1.0, 3.0]),
+        ("Length[f*(L+K)]", [3.0, 3.0, 3.0]),
+        ("Length[2*(f*L)]", [3.0, 3.0, 3.0]),
+        ("Length[sin(x)*L]", [3.0, 3.0, 3.0]),
+        ("Length[f(x)^L]", [3.0, 3.0, 3.0]),
+        ("Length[(x^2+n) * L]", [3.0, 3.0, 3.0]),
+        ("Length[(f*n*L)^2]", [3.0, 3.0, 3.0]),
+        ("Length[(f-L)*K]", [3.0, 3.0, 3.0]),
+        ("Length[(f*L)/K]", [3.0, 3.0, 3.0]),
+        ("Length[If[n>2,f*L,K]]", [3.0, 3.0, 3.0]),
+    ];
+    let mut failures = Vec::new();
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for &(src, expected) in cases {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !accepted
+                || !value.is_some_and(|v| (v - want).abs() <= 1e-9 || (v.is_nan() && want.is_nan()))
+            {
+                failures.push(format!(
+                    "n={n} {src}: expected {want}, got {value:?}, accepted {accepted}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn explicit_command_brackets_do_not_invoke_named_functions_or_lists() {
+    let c = load("n = 2\nL = {2,n,8}\nf(x) = x^2+n").unwrap();
+    // The pinned Desktop reader drops these increments entirely. Zip
+    // resolves f[k] in a different context, covered by the table above.
+    for text in [
+        "Length[f[L]]",
+        "Sum[f[L]]",
+        "f[n]",
+        "L[n]",
+        "If[IsDefined[f[x]],1,2]",
+        "Length[w*L]",
+        "Length[q*L]",
+        "If[IsDefined[w],n,1]",
+    ] {
+        assert!(point_increment_value(&c, text).is_none(), "{text}");
+    }
+    for text in [
+        "Length[x*L]+x",
+        "x+Length[x*L]",
+        "Length[f(L)] + x",
+        "Sum[f(x)*L]",
+    ] {
+        assert!(
+            !matches!(validate_point_increment(&c, text, 2048), Ok(Some(_))),
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn lengths_of_text_and_point_sums_and_local_range_steps() {
+    let mut c = load("n = 2\nt = \"hi\"\nL = {2,n,8}\nS = {(1,2),(2,n),(5,7)}").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("Length(t)", [2.; 3]),
+        ("Length[t]", [2.; 3]),
+        ("Length(t)+n", [4., 5., 3.]),
+        ("Length[\"ab\"]", [2.; 3]),
+        ("Length[\"😃\"]", [2.; 3]),
+        ("Length[\"❗😃\"]", [3.; 3]),
+        ("Sum(k,k,1,3)", [6.; 3]),
+        ("Sum(k,k,1,n)", [3., 6., 1.]),
+        ("Sum(k^2,k,1,n)", [5., 14., 1.]),
+        ("Sum(1,2,3)", [6.; 3]),
+        ("Product(k,k,1,n)", [2., 6., 1.]),
+        ("Length(Text[n])", [1.; 3]),
+        ("x(Sum(S)) / Length(S)", [8. / 3.; 3]),
+        ("y(Sum(S)) / Length(S)", [11. / 3., 4., 10. / 3.]),
+    ];
+    let mut wrong = vec![];
+    for (column, n) in [2., 3., 1.].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for &(src, expected) in cases {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = point_increment_value(&c, src);
+            if !accepted || !value.is_some_and(|v| (v - expected[column]).abs() <= 1e-9) {
+                wrong.push(format!(
+                    "n={n} {src}: expected {}, got {value:?}, accepted {accepted}",
+                    expected[column]
+                ));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

@@ -263,6 +263,60 @@ fn kept(h: &mut Harness<'_, App>, edits: &[(&str, Field, &str)]) {
 }
 
 #[test]
+fn a_vertical_increment_formula_follows_n_and_survives_reopening() {
+    fn y_of_a(wb: &Workbench) -> f64 {
+        let c = wb.construction();
+        let Value::Point { y, .. } = c.value(c.id("A").unwrap()) else {
+            panic!("A is not a point");
+        };
+        y
+    }
+
+    /// Presses Up with A selected and returns how far A moved.
+    fn up_step(h: &mut Harness<'_, App>) -> f64 {
+        let id = h.state().wb.construction().id("A").unwrap();
+        h.state_mut().select_objects(&[id]);
+        h.run();
+        let before = y_of_a(&h.state().wb);
+        h.key_press(egui::Key::ArrowUp);
+        h.run();
+        y_of_a(&h.state().wb) - before
+    }
+
+    fn set_n(h: &mut Harness<'_, App>, value: f64) {
+        let n = h.state().wb.construction().id("n").unwrap();
+        assert!(h.state_mut().wb.set_number(n, value));
+        h.run();
+    }
+    let mut h = harness("n = 2\nL = {2, n, 8}\nf(x) = x^2 + n\nA = (0, 0)");
+    open(&mut h, "A");
+    set(&mut h, Field::VerticalIncrement, "Sum[f(L)]");
+    h.key_press(egui::Key::Escape);
+    h.run();
+    assert!(h.state().properties.is_none());
+    assert_eq!(up_step(&mut h), 78.0);
+    assert!(h.get_by_label("Widok graficzny").is_focused());
+    h.key_press(egui::Key::ArrowDown);
+    h.run();
+    assert_eq!(y_of_a(&h.state().wb), 0.0);
+
+    set_n(&mut h, 3.0);
+    assert_eq!(up_step(&mut h), 86.0);
+
+    for wb in reopened(&h.state().wb) {
+        let a = wb.construction().id("A").unwrap();
+        let saved = wb.property_value(a, Field::VerticalIncrement);
+        assert_eq!(saved, "Sum[f(L)]");
+
+        let mut h = harness_of(wb);
+        assert_eq!(up_step(&mut h), 86.0);
+        // A frozen number would still give 86 here.
+        set_n(&mut h, 4.0);
+        assert_eq!(up_step(&mut h), 96.0);
+    }
+}
+
+#[test]
 fn a_point_on_a_path_animates_with_its_own_step_speed_and_repeat() {
     use Field::*;
     let mut h = harness(MOVING);

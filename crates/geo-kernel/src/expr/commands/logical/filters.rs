@@ -122,6 +122,9 @@ impl<const M: bool> Ctx<'_, M> {
             }
             return crate::expr::commands::text::function_expression_has_value(&ctx, arg);
         }
+        if let Some(defined) = self.function_shape_defined(arg) {
+            return Some(defined);
+        }
         match self.node(arg) {
             Node::Obj(id) | Node::FunctionObject(id) => return super::defined_object(self, id),
             Node::If(..) if self.e.tys[arg as usize] == Ty::Object => {

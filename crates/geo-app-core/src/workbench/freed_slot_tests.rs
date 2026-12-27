@@ -862,7 +862,15 @@ fn a_property_that_reads_a_deleted_object_is_refused_only_beside_a_lost_root() {
                 edit(&mut w, &["reopen"]);
             }
             assert!(xml(&w).contains(&saved), "{saved}");
-            edit(&mut w, &["delete D"]);
+            if reader.4 == "val" {
+                // A journal can be replayed with D missing. A live deletion
+                // instead copies its definition, checked separately below.
+                let mut next = w.copy(&w.log);
+                assert!(next.remove("D", w.construction()));
+                w.restore(next).unwrap();
+            } else {
+                edit(&mut w, &["delete D"]);
+            }
             let written = xml(&w).contains(&saved);
             assert_eq!(written, reader.0 == "Q" && !opened, "{saved}");
             edit(&mut w, &[few]);
@@ -875,6 +883,40 @@ fn a_property_that_reads_a_deleted_object_is_refused_only_beside_a_lost_root() {
             };
             assert_eq!(refusal, expected, "{saved}");
             assert!(refusal != "saved" || reader.4 != "val", "{saved}");
+        }
+    }
+}
+
+#[test]
+fn a_deleted_step_input_is_materialized_before_a_different_root_is_lost() {
+    for (script, few) in LOSING {
+        let script = script.to_owned() + "\nD = (2, 2)";
+        for (opened, reader) in [false, true]
+            .iter()
+            .flat_map(|o| READERS.map(|r| (*o, r)))
+            .filter(|(_, r)| r.4 == "val")
+        {
+            let (mut w, text, saved) = reading(&script, reader, "D");
+            let value = geo_kernel::expr::point_increment_value(w.construction(), &text).unwrap();
+            assert_eq!(value, if text == "x(D)" { 2. } else { 4. });
+            if opened {
+                edit(&mut w, &["reopen"]);
+            }
+            assert!(xml(&w).contains(&saved));
+            edit(&mut w, &["delete D", few]);
+            assert_eq!(refusal(&w), "saved");
+            for edits in [&[][..], &["10", "D = (7, 8)", "reopen"][..]] {
+                edit(&mut w, edits);
+                let c = w.construction();
+                let step = w.file_tag(c.id("P").unwrap(), "incrementY", "val").unwrap();
+                assert!(!step.contains('D'), "{step}");
+                assert_eq!(
+                    geo_kernel::expr::point_increment_value(c, step),
+                    Some(value),
+                    "{step}"
+                );
+                assert!(element(&w, "P").contains("incrementY"));
+            }
         }
     }
 }
@@ -908,10 +950,10 @@ fn a_property_that_reads_an_object_of_another_kind_is_left_out_as_before() {
     }
 }
 
-/// The writer leaves these texts out of every document, or its reader drops
-/// them, although no object is gone.
+/// Text lengths and sums with a bound name have all their inputs.
+/// Other properties below are dropped even without a lost root.
 #[test]
-fn a_text_that_is_never_saved_does_not_stop_a_file_with_a_lost_root() {
+fn a_text_with_no_missing_object_does_not_stop_a_file_with_a_lost_root() {
     for (object, field, text) in [
         ("P", Field::DynamicRed, "random()"),
         ("P", Field::DynamicRed, "t == \"hi\""),
@@ -926,6 +968,9 @@ fn a_text_that_is_never_saved_does_not_stop_a_file_with_a_lost_root() {
         for b in ["10", "4"] {
             edit(&mut w, &[b]);
             assert_eq!(refusal(&w), "saved", "{text}");
+            if field == Field::VerticalIncrement {
+                assert!(element(&w, object).contains("incrementY"), "{text}");
+            }
         }
     }
 }

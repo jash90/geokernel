@@ -1336,6 +1336,9 @@ impl Workbench {
         };
         match change {
             Change::Saved(property) => property.apply(&mut self.construction).map(|_| {
+                if field == VerticalIncrement {
+                    self.detached_steps.remove(label);
+                }
                 let appearance = self.construction.appearance(id);
                 let mark = match (&property, field) {
                     (Property::DrawingStyle { .. }, Layer) if !appearance.edited_layer => {
@@ -1846,7 +1849,7 @@ impl Workbench {
                 if raw.is_empty() {
                     set_tag("incrementY", &[]);
                 } else {
-                    c.numeric_value(raw)
+                    geo_kernel::expr::point_increment_value(c, raw)
                         .filter(|step| step.is_finite())
                         .ok_or(invalid)?;
                     set_tag("incrementY", &[("val", raw.to_owned())]);

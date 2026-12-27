@@ -1497,15 +1497,15 @@ impl Workbench {
                 styles.insert(std::sync::Arc::from(new), style);
             }
         }
-        // a start point the file saved names the object by its new label
+        // Saved anchors and vertical steps name their inputs by the new labels.
         let names = crate::scriptlog::last_names(pairs);
         let renamed =
             |text: &str| crate::scriptlog::rename_words(text, &|name| names.get(name).copied());
         for style in styles.values_mut() {
             let tags = style.preserved.as_ref();
-            if tags.is_some_and(|tags| tags.names_start_point(|text| renamed(text) != text)) {
+            if tags.is_some_and(|tags| tags.names_point_reference(|text| renamed(text) != text)) {
                 if let Some(tags) = &mut std::sync::Arc::make_mut(style).preserved {
-                    tags.rename_start_points(|text| Some(renamed(text)));
+                    tags.rename_point_references(|text| Some(renamed(text)));
                 }
             }
         }

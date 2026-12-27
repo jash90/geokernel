@@ -93,7 +93,11 @@ fn rename_labels(text: &str, names: &Names, keep: &dyn Fn(&str) -> bool) -> Stri
         if !quoted && is_word(c) {
             let end = label_end(text, at);
             let word = &text[at..end];
-            match new_name(word, names).filter(|_| !keep(word) && !bound.binds(word, at)) {
+            match new_name(word, names).filter(|_| {
+                !keep(word)
+                    && !bound.binds(word, at)
+                    && !geo_kernel::bound::square_command(word, &text[end..])
+            }) {
                 Some(name) => out.push_str(name),
                 None => out.push_str(word),
             }

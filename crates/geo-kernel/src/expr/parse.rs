@@ -292,7 +292,7 @@ fn parse_once(
             _ => 0,
         },
         function_body: false,
-        function_operands,
+        function_operands: function_operands && !point_increment,
         expanded_function: false,
         expanded_nvar: false,
         literal_y: false,
@@ -525,6 +525,11 @@ impl Parser<'_> {
     }
 
     pub(super) fn push(&mut self, node: Node) -> u32 {
+        let node = if self.point_increment {
+            self.point_step_node(node)
+        } else {
+            node
+        };
         self.nodes.push(node);
         self.lits.push(Lit::default());
         self.bare.push(false);
@@ -1752,6 +1757,12 @@ impl Parser<'_> {
                 self.uses_var = true;
                 Some(Node::Var)
             }
+            "y" | "z" | "t" if self.point_increment && !call && free(text) => {
+                // In a list-valued argument of Length, an unbound
+                // coordinate is a formal variable, not a document input.
+                self.uses_var = true;
+                Some(Node::Var)
+            }
             "y" if self.equation && !call && free("y") => {
                 self.uses_y = true;
                 self.literal_y = true;
@@ -1789,15 +1800,54 @@ impl Parser<'_> {
                 }
             }
         }
-        if let Some(id) = self.lookup(text) {
-            return self.object_name(text, call, id);
+        let explicit_command = self.point_increment
+            && call
+            && self
+                .toks
+                .get(self.pos)
+                .is_some_and(|tok| crate::bound::square_command(text, &self.src[tok.start..]));
+        if !explicit_command {
+            if let Some(id) = self.lookup(text) {
+                if self.point_increment
+                    && call
+                    && self.locals.is_empty()
+                    && self
+                        .toks
+                        .get(self.pos)
+                        .is_some_and(|tok| self.src.as_bytes()[tok.start] == b'[')
+                {
+                    // A top-level square call must name a command. An
+                    // iterator can resolve an application to its local.
+                    return Err(format!("unknown command `{text}`"));
+                }
+                return self.object_name(text, call, id);
+            }
         }
         if call {
+            if self.point_increment && matches!(text, "MeanX" | "MeanY") {
+                let [points] = self.arguments()?[..] else {
+                    return Err(format!("{text} expects a list of points"));
+                };
+                if self.list_element_type(points) != Some(Elem::Vec) {
+                    return Err(format!("{text} expects a list of points"));
+                }
+                let op = if text == "MeanX" { Un::X } else { Un::Y };
+                let coords = self.push(Node::Un(op, points));
+                return Ok(self.push(Node::ListOp(ListOp::Mean, coords, NONE)));
+            }
             if let Some(node) = self.spreadsheet_command(text)? {
                 return Ok(node);
             }
             // `If` and the commands of a list (see `commands`)
+            let uses_var = self.uses_var;
             if let Some(node) = commands::parse(self, text)? {
+                if self.point_increment
+                    && matches!(self.node(node), Node::ListOp(ListOp::Length, _, NONE))
+                {
+                    // Length[x * L] counts functions. No x is required of
+                    // the caller, just as in IsDefined[x^2 + n].
+                    self.uses_var = uses_var;
+                }
                 return Ok(node);
             }
             // `gamma(a, b, x)`: the function table has `gamma` of one or

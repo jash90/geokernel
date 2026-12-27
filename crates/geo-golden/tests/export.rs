@@ -2424,11 +2424,28 @@ fn point_list_length_arithmetic_survives_a_later_object_named_length() {
     assert_eq!(exported_xml(&wb).matches("<incrementY ").count(), 4);
 
     assert!(wb.delete(wb.construction().id("L_{1}").unwrap()));
-    let xml = exported_xml(&wb);
-    assert_eq!(xml.matches("<incrementY ").count(), 2);
-    assert!(xml.contains(r#"<incrementY val="Length[L] + 1"/>"#));
-    wb.run_line("L_{1} = (3, 4)").unwrap();
-    assert_eq!(exported_xml(&wb).matches("<incrementY ").count(), 2);
+    for replacement in [false, true] {
+        if replacement {
+            wb.run_line("L_{1} = (3, 4)").unwrap();
+        }
+        let xml = exported_xml(&wb);
+        assert_eq!(xml.matches("<incrementY ").count(), 4);
+        assert!(xml.contains(r#"<incrementY val="Length[L] + 1"/>"#));
+        assert!(xml.contains(r#"<incrementY val="Length[{2, 4, 8}]"/>"#));
+        assert!(xml.contains(r#"<incrementY val="Length[L] + Length[{2, 4, 8}]"/>"#));
+        let again = review_workbench(&wb.export_ggb(None).unwrap());
+        for (label, _, expected) in SHADOWED_LIST_LENGTHS {
+            let c = again.construction();
+            let step = again
+                .file_tag(c.id(label).unwrap(), "incrementY", "val")
+                .unwrap();
+            assert_eq!(
+                geo_kernel::expr::point_increment_value(c, step),
+                Some(expected),
+                "{step}"
+            );
+        }
+    }
 
     assert!(wb.undo());
     assert!(wb.undo());
@@ -2539,25 +2556,143 @@ fn geogebra_reloads_point_increments_that_combine_sum_and_length() {
 
 #[test]
 fn point_list_increments_require_the_list_at_export() {
+    use geo_import::export::{ggb, Definition, Presentation};
+    // An unedited style may be transferred to another construction.
+    // It must never pick up the magnitude of an unrelated point named L.
+    let wb = review_workbench(&saved_review_file(LIST_POINT_INCREMENTS));
+    let mut presentation = Presentation::default();
+    for label in ["P", "Q", "R"] {
+        presentation
+            .object_styles
+            .insert(label, wb.saved_style(label).unwrap());
+    }
+    for replacement in [false, true] {
+        let mut c = Construction::new();
+        let mut lines = vec![
+            ("P", "P = (0, 1)", 0.0, 1.0),
+            ("Q", "Q = (0, 2)", 0.0, 2.0),
+            ("R", "R = (0, 3)", 0.0, 3.0),
+        ];
+        if replacement {
+            lines.insert(0, ("L", "L = (3, 4)", 3.0, 4.0));
+        }
+        let mut outputs = Vec::new();
+        for &(name, _, x, y) in &lines {
+            c.add(name, Def::FreePoint { x, y }).unwrap();
+            outputs.push([name.to_owned()]);
+        }
+        let definitions = lines
+            .iter()
+            .zip(&outputs)
+            .map(|((_, line, _, _), labels)| Definition {
+                line,
+                outputs: labels,
+            });
+        let file = ggb(&c, definitions, &presentation).unwrap();
+        let xml = geo_import::archive::extract_xml(&file).unwrap();
+        assert_eq!(
+            xml.matches("<element type=\"point\"").count(),
+            lines.len(),
+            "{xml}"
+        );
+        assert!(!xml.contains("<incrementY "), "{xml}");
+    }
+}
+
+#[test]
+fn point_list_increments_preserve_anonymous_values_on_delete_and_reuse() {
     let mut wb = review_workbench(&saved_review_file(LIST_POINT_INCREMENTS));
     assert_eq!(exported_xml(&wb).matches("<incrementY ").count(), 3);
-
     let list = wb.construction().id("L").unwrap();
     assert!(wb.delete(list));
-    for label in ["P", "Q", "R"] {
-        assert!(wb.construction().id(label).is_some(), "{label}");
-    }
-    assert!(!exported_xml(&wb).contains("<incrementY "));
-
+    let check = |w: &Workbench| {
+        let xml = exported_xml(w);
+        assert_eq!(xml.matches("<incrementY ").count(), 3, "{xml}");
+        assert!(!xml.contains("[L]"), "{xml}");
+        let again = review_workbench(xml.as_bytes());
+        for (label, expected) in [("P", 3.0), ("Q", 4.0), ("R", 14.0)] {
+            let id = again.construction().id(label).unwrap();
+            let step = again.file_tag(id, "incrementY", "val").unwrap();
+            assert!(step.contains("{2, 4, 8}"), "{label} = {step}");
+            assert_eq!(
+                geo_kernel::expr::point_increment_value(again.construction(), step),
+                Some(expected)
+            );
+        }
+    };
+    check(&wb);
     wb.run_line("L = (3, 4)").unwrap();
-    let replacement = wb.construction().id("L").unwrap();
-    assert_eq!(wb.construction().kind(replacement), Kind::Point);
+    assert_eq!(
+        wb.construction().kind(wb.construction().id("L").unwrap()),
+        Kind::Point
+    );
+    check(&wb);
+    assert!(wb.undo());
+    check(&wb);
+    assert!(wb.undo());
     let xml = exported_xml(&wb);
-    assert!(!xml.contains("<incrementY "), "{xml}");
+    assert_eq!(xml.matches("<incrementY ").count(), 3);
+    assert_eq!(xml.matches("[L]").count(), 3);
+}
 
-    assert!(wb.undo());
-    assert!(wb.undo());
-    assert_eq!(exported_xml(&wb).matches("<incrementY ").count(), 3);
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reloads_point_list_increments_after_deletion() {
+    let input = saved_review_file(LIST_POINT_INCREMENTS);
+    let mut wb = review_workbench(&input);
+    assert!(wb.delete(wb.construction().id("L").unwrap()));
+    wb.run_line("L = (3, 4)").unwrap();
+    let (source, exported) = review_oracle(&input, &wb.export_ggb(None).unwrap());
+    for (label, expected) in [("P", 3.0), ("Q", 4.0), ("R", 14.0)] {
+        for snapshot in [&source, &exported] {
+            assert_eq!(
+                snapshot["pointIncrements"][label].as_f64(),
+                Some(expected),
+                "{label}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reloads_point_list_increments_from_function_bodies_and_rows() {
+    let xml = br#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="L" exp="{2,n,8}"/><element type="list" label="L"/>
+<expression label="M" exp="{{1,n},{3,5}}"/><element type="list" label="M"/>
+<expression label="f" exp="f(x) = x^2 + n" type="function"/><element type="function" label="f"/>
+<element type="point" label="A"><coords x="0" y="0" z="1"/><incrementY val="Sum[f(L)]"/></element>
+<element type="point" label="B"><coords x="1" y="1" z="1"/><incrementY val="Sum[Zip[f(k),k,L]]"/></element>
+<element type="point" label="C"><coords x="2" y="2" z="1"/><incrementY val="Sum[Flatten[f(M)]]"/></element>
+<element type="point" label="D"><coords x="3" y="3" z="1"/><incrementY val="Length[f*L]"/></element>
+</construction></geogebra>"#;
+    let mut wb = review_workbench(xml);
+    wb.rename_object("L", "R").unwrap();
+    wb.rename_object("f", "h").unwrap();
+    assert!(wb.set_number(wb.construction().id("n").unwrap(), 3.0));
+    let bytes = wb.export_ggb(None).unwrap();
+    let (before, after) = review_oracle(xml, &bytes);
+    for (label, initial, edited) in [
+        ("A", 78.0, 86.0),
+        ("B", 78.0, 86.0),
+        ("C", 47.0, 56.0),
+        ("D", 3.0, 3.0),
+    ] {
+        for (snapshot, expected) in [(&before, initial), (&after, edited)] {
+            assert_eq!(
+                snapshot["pointIncrements"][label].as_f64(),
+                Some(expected),
+                "{label}"
+            );
+        }
+        let id = wb.construction().id(label).unwrap();
+        let step = wb.file_tag(id, "incrementY", "val").unwrap();
+        assert_eq!(
+            geo_kernel::expr::point_increment_value(wb.construction(), step),
+            Some(edited)
+        );
+    }
 }
 
 #[test]

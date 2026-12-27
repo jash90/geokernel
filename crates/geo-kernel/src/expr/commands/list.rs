@@ -825,6 +825,14 @@ pub(crate) fn call_type(
         }),
         CallOp::Lambda => Ty::Function,
         CallOp::LocalApply => Ty::Num(0),
+        CallOp::FunctionShape => match (tys[first as usize], tys[(first + 1) as usize]) {
+            (Ty::List(_), _)
+            | (_, Ty::List(Elem::Num | Elem::Bool | Elem::List | Elem::Function | Elem::Empty)) => {
+                Ty::List(Elem::Function)
+            }
+            (_, Ty::Num(_) | Ty::Bool | Ty::Function) => Ty::Function,
+            _ => return Err("unsupported arithmetic with a function".into()),
+        },
         // points and vectors fold to a point (`PointNDFold`): the product
         // of complex numbers is one (`AlgoFoldExpression`), their sum a
         // plain point
@@ -1502,7 +1510,7 @@ impl<const M: bool> Ctx<'_, M> {
         };
         let number = |i: u32| -> Option<f64> {
             let slot = lists.read(self.c, i);
-            matches!(slot.kind, Kind::Number | Kind::Angle)
+            matches!(slot.kind, Kind::Number | Kind::Angle | Kind::Boolean)
                 .then(|| number_of(slot))
                 .flatten()
         };
@@ -1970,17 +1978,7 @@ impl<const M: bool> Ctx<'_, M> {
         let row_missing = op == ListOp::Index
             && matches!(self.e.nodes[l as usize], Node::ListOp(ListOp::Index, ..))
             && lists.missing_row.get();
-        let mut k = match op {
-            ListOp::Element(_) => math::element_index(index),
-            ListOp::ElementRow if !index.is_nan() => {
-                i64::from(math::java_round(index - 1.0) as i32)
-            }
-            ListOp::ElementRow => return None,
-            _ => math::java_round(index).saturating_sub(1),
-        };
-        if matches!(op, ListOp::Index | ListOp::ObjectIndex(_)) && k < 0 {
-            k += i64::from(len) + 1;
-        }
+        let k = op.element_offset(index, len)?;
         let present = (0..i64::from(len)).contains(&k);
         lists
             .missing_row
@@ -3248,3 +3246,22 @@ mod tree_set;
 
 #[cfg(test)]
 mod tests;
+
+impl ListOp {
+    // Object indices count from the end, but Element has its own rounding
+    // rule. A list of functions can be indexed by shape alone.
+    pub(in crate::expr) fn element_offset(self, index: f64, len: u32) -> Option<i64> {
+        let mut k = match self {
+            ListOp::Element(_) => math::element_index(index),
+            ListOp::ElementRow if !index.is_nan() => {
+                i64::from(math::java_round(index - 1.0) as i32)
+            }
+            ListOp::ElementRow => return None,
+            _ => math::java_round(index).saturating_sub(1),
+        };
+        if matches!(self, ListOp::Index | ListOp::ObjectIndex(_)) && k < 0 {
+            k += i64::from(len) + 1;
+        }
+        Some(k)
+    }
+}

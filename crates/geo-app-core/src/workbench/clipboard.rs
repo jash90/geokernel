@@ -790,7 +790,7 @@ impl Workbench {
                 let mut style = style.clone();
                 let file_style = Arc::make_mut(&mut style);
                 if let Some(preserved) = &mut file_style.preserved {
-                    preserved.rename_start_points(|text| Some(rename_text(text, &names)));
+                    preserved.rename_point_references(|text| Some(rename_text(text, &names)));
                 }
                 let caption = &mut file_style.dynamic_caption;
                 if let Some(new) = caption.as_ref().and_then(|text| names.get(text)) {
@@ -987,7 +987,7 @@ impl Workbench {
         }
         let before = self.state(snapshot);
         let gesture = self.gesture.take();
-        let restored = self.restore(next);
+        let restored = self.restore_after_removal(next);
         self.gesture = gesture;
         restored?;
         self.note_change_with(|_| before);

@@ -562,9 +562,22 @@ fn point_list_increments_charge_list_evaluation_to_the_style_budget() {
             Some(result)
         );
     }
+    // A boolean list counts its true values. It cannot provide two
+    // weights for all 256 elements of L.
+    let (source, lists) = expressions.point_increment(&c, "Sum[B]").unwrap();
+    assert_eq!(lists, [c.id("B").unwrap()]);
+    assert_eq!(
+        geo_kernel::expr::point_increment_value(&c, &source),
+        Some(1.0)
+    );
+    let mut tiny = StyleExpressions::with_budget("Sum[B]".len() as u64 + 1);
+    assert!(tiny
+        .point_increment(&c, "Sum[B]")
+        .unwrap_err()
+        .contains("evaluation budget"));
     for unsupported in [
         "Sum[L, B]",
-        "Sum[B]",
+        "Sum[{\"a\", \"b\"}]",
         "Sum[Sequence(k, k, 1, 1000000)]",
         "If(L == L, Length[L], n)",
         "If(true, Length[L], SetValue(n, 7))",
@@ -578,7 +591,7 @@ fn point_list_increments_charge_list_evaluation_to_the_style_budget() {
 }
 
 #[test]
-fn point_list_increment_sum_with_shadow_requires_a_named_numeric_or_empty_list() {
+fn point_list_increment_sum_with_shadow_requires_explicit_command_brackets() {
     use geo_import::convert::StyleExpressions;
 
     let c = geo_kernel::script::load("L = Sequence(1, 256)\nE = {}\nB = {true, false}\nSum = 7")
@@ -594,7 +607,17 @@ fn point_list_increment_sum_with_shadow_requires_a_named_numeric_or_empty_list()
         expressions.point_increment(&c, "Sum[E]").unwrap(),
         ("Sum[E]".to_owned(), vec![c.id("E").unwrap()])
     );
-    for unsupported in ["Sum(L)", "Sum [L]", "Sum[L, 2]", "Sum[B]"] {
+    // Pinned GeoGebra reads these as commands even with Sum = 7.
+    for (source, label, expected) in [("Sum[L, 2]", "L", 3.0), ("Sum[B]", "B", 1.0)] {
+        let (saved, inputs) = expressions.point_increment(&c, source).unwrap();
+        assert_eq!(saved, source);
+        assert_eq!(inputs, [c.id(label).unwrap()]);
+        assert_eq!(
+            geo_kernel::expr::point_increment_value(&c, &saved),
+            Some(expected)
+        );
+    }
+    for unsupported in ["Sum(L)", "Sum [L]", "Sum[Sum]", "Sum[L, B]"] {
         assert!(
             expressions.point_increment(&c, unsupported).is_err(),
             "{unsupported}"

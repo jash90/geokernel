@@ -130,6 +130,8 @@ pub struct Workbench {
     /// (`viewFlags` is null): putting them into a view or taking them out
     /// starts from no view (`GeoElement.setVisibility`).
     fresh_in_first_view: std::collections::BTreeSet<String>,
+    /// Last values of point steps whose anonymous inputs were removed.
+    detached_steps: BTreeMap<String, f64>,
     boundary_outputs: BoundaryOutputs,
     file_settings: geo_import::Settings,
     file_import_losses: (usize, usize),
@@ -590,6 +592,7 @@ impl Workbench {
         self.unstored_before = None;
         self.unstored_step = false;
         self.file_object_styles = Arc::default();
+        self.detached_steps.clear();
         self.file_view = None;
         self.file_cas_visible = None;
         self.file_spreadsheet_view = None;
@@ -1463,6 +1466,20 @@ impl Workbench {
         if let Some(styles) = file_object_styles {
             self.file_object_styles = styles;
         }
+        if snapshot {
+            self.detached_steps.clear();
+        } else if !self.detached_steps.is_empty() {
+            let names = crate::scriptlog::last_names(pairs);
+            self.detached_steps = std::mem::take(&mut self.detached_steps)
+                .into_iter()
+                .filter_map(|(label, step)| {
+                    let label = names.get(label.as_str()).copied().unwrap_or(&label);
+                    c.id(label)
+                        .filter(|&id| c.kind(id) == Kind::Point)
+                        .map(|_| (label.to_owned(), step))
+                })
+                .collect();
+        }
         let carried = protocol::carried_step(&self.construction, &c);
         if !snapshot {
             c.carry_turtles_from(&self.construction, renamed);
@@ -1858,7 +1875,7 @@ impl Workbench {
         }
         let before = self.state(snapshot);
         let gesture = self.gesture.take();
-        let restored = self.restore(next);
+        let restored = self.restore_after_removal(next);
         self.gesture = gesture;
         if restored.is_err() {
             return false;
@@ -3250,6 +3267,7 @@ mod customtools;
 mod defaults;
 #[cfg(test)]
 mod defaults_tests;
+mod detached_steps;
 mod drag;
 mod editor;
 mod file;

@@ -86,6 +86,21 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         focus.widget_info(|| {
             egui::WidgetInfo::labeled(egui::Role::GenericContainer, true, "Widok graficzny")
         });
+        // After closing Properties, a second arrow must still move the
+        // selected objects. Leave Tab and Escape to focus navigation.
+        if focus.has_focus() {
+            ui.memory_mut(|memory| {
+                memory.set_focus_lock_filter(
+                    focus.id,
+                    egui::EventFilter {
+                        horizontal_arrows: true,
+                        vertical_arrows: true,
+                        tab: false,
+                        escape: false,
+                    },
+                );
+            });
+        }
     }
     let (w, h) = (rect.width() as f64, rect.height() as f64);
     // A press, or a finger going down, belongs to the area when it lands

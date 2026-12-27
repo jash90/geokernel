@@ -622,11 +622,11 @@ fn named_output<'a>(line: &'a str, labels: &[String], name: &NewName) -> Option<
 pub(crate) const NAMED_FILE_TAGS: &[(&str, &str)] = &[
     (crate::style::DYNAMIC_CAPTION, "val"),
     ("startPoint", "exp"),
+    ("incrementY", "val"),
 ];
 
-/// The new names of objects in a start point (`<startPoint exp= label=>`
-/// prints the current label), in the window's edit and the file's tags.
-fn rename_start_point(style: &mut geo_kernel::kernel::appearance::Appearance, new: &NewName) {
+/// Rename inputs in both the edited attributes and the original XML.
+fn rename_point_references(style: &mut geo_kernel::kernel::appearance::Appearance, new: &NewName) {
     let rename = |key: &str, value: &mut String| match key {
         "exp" => *value = rename_words(value, new),
         "label" => {
@@ -642,9 +642,21 @@ fn rename_start_point(style: &mut geo_kernel::kernel::appearance::Appearance, ne
         }
     }
     if let Some(saved) = &mut style.saved_tags {
-        for tag in saved.tags.iter_mut().filter(|tag| tag.name == "startPoint") {
-            for [key, value] in &mut tag.attributes {
-                rename(key, value);
+        for tag in &mut saved.tags {
+            match tag.name.as_str() {
+                "startPoint" => {
+                    for [key, value] in &mut tag.attributes {
+                        rename(key, value);
+                    }
+                }
+                "incrementY" => {
+                    for [key, value] in &mut tag.attributes {
+                        if key == "val" {
+                            *value = rename_words(value, new);
+                        }
+                    }
+                }
+                _ => {}
             }
         }
     }
@@ -668,7 +680,7 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
                 }
                 // the reference holds the caption text, the start point and
                 // the animation step as objects, so they follow a rename
-                // `rename_start_point` renames the start point, labels too
+                // `rename_point_references` renames the start point, labels too
                 for (tag, key) in NAMED_FILE_TAGS
                     .iter()
                     .filter(|(tag, _)| *tag != "startPoint")
@@ -683,7 +695,7 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
                         *source = rename_words(source, new);
                     }
                 }
-                rename_start_point(&mut style, new);
+                rename_point_references(&mut style, new);
                 style
             },
         },

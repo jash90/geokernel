@@ -123,6 +123,37 @@ impl Properties {
         self.tags.iter().any(|tag| tag.missing_start_point(c))
     }
 
+    /// Whether a start point or vertical increment uses a renamed input.
+    pub fn names_point_reference(&self, names: impl Fn(&str) -> bool) -> bool {
+        self.names_start_point(&names)
+            || self
+                .tags
+                .iter()
+                .any(|tag| tag.name == "incrementY" && tag.attr("val").is_some_and(&names))
+    }
+
+    /// Keep a step's source and its list kind checks in sync when a
+    /// label changes or when the clipboard assigns fresh labels.
+    pub fn rename_point_references(&mut self, new_name: impl Fn(&str) -> Option<String>) {
+        self.rename_start_points(&new_name);
+        for tag in self.tags.iter_mut().filter(|tag| tag.name == "incrementY") {
+            for (key, value) in &mut tag.attributes {
+                if *key == "val" {
+                    if let Some(name) = new_name(value) {
+                        *value = name;
+                    }
+                }
+            }
+            if let Some(TagExtra::IncrementLists(labels)) = tag.extra.as_deref_mut() {
+                for label in labels {
+                    if let Some(name) = new_name(label) {
+                        *label = name;
+                    }
+                }
+            }
+        }
+    }
+
     /// Whether the text of a saved start point names an object.
     pub fn names_start_point(&self, names: impl Fn(&str) -> bool) -> bool {
         self.tags.iter().any(|tag| {

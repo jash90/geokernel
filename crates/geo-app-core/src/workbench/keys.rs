@@ -390,7 +390,12 @@ impl Workbench {
         let vertical = matches!(self.construction.value(source), Value::Point { .. })
             .then(|| self.file_tag(source, "incrementY", "val"))
             .flatten()
-            .and_then(|raw| geo_kernel::expr::point_increment_value(&self.construction, raw))
+            .and_then(|raw| {
+                self.detached_steps
+                    .get(self.construction.label(source))
+                    .copied()
+                    .or_else(|| geo_kernel::expr::point_increment_value(&self.construction, raw))
+            })
             .unwrap_or(step);
         (step.is_finite() && vertical.is_finite()).then_some((step, vertical))
     }
@@ -742,6 +747,252 @@ mod tests {
         for (label, y) in [("P", 4.0), ("Q", 6.0), ("R", 17.0)] {
             assert!(press(&mut w, &[label], MoveKey::Up), "{label}");
             assert_eq!(value(&w, label), Value::Point { x: 0.0, y }, "{label}");
+        }
+    }
+
+    #[test]
+    fn a_saved_step_sums_a_function_over_a_list_after_undo_and_reopening() {
+        let xml = br#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="L" exp="{2,n,8}"/><element type="list" label="L"/>
+<expression label="f" exp="f(x) = x^2 + n" type="function"/><element type="function" label="f"/>
+<element type="point" label="A">
+  <coords x="0" y="0" z="1"/><incrementY val="Sum[f(L)]"/>
+</element>
+</construction></geogebra>"#;
+        // Up then Down returns A to y = 0
+        let check = |w: &mut Workbench, step: f64| {
+            for (key, y) in [(MoveKey::Up, step), (MoveKey::Down, 0.0)] {
+                assert!(press(w, &["A"], key));
+                assert_eq!(value(w, "A"), Value::Point { x: 0.0, y });
+            }
+        };
+        let reopen = |w: &mut Workbench| {
+            let saved = w.export_ggb(None).unwrap();
+            w.load_bytes(&saved, "nested.ggb").unwrap();
+        };
+        let edit = |w: &mut Workbench| {
+            w.edit_property(&["A".to_owned()], Field::VerticalIncrement, "n / 3", None)
+                .expect("an increment is a number");
+        };
+        let mut w = Workbench::default();
+        w.load_bytes(xml, "nested.xml").unwrap();
+        check(&mut w, 78.0);
+        reopen(&mut w);
+        check(&mut w, 78.0);
+        assert!(w.set_number(w.construction().id("n").unwrap(), 1.0));
+        assert!(w.undo());
+        check(&mut w, 78.0);
+        for (n, step) in [(1.0, 72.0), (3.0, 86.0)] {
+            assert!(w.set_number(w.construction().id("n").unwrap(), n));
+            check(&mut w, step);
+            reopen(&mut w);
+            check(&mut w, step);
+        }
+        edit(&mut w);
+        assert!(w.undo());
+        check(&mut w, 86.0);
+        reopen(&mut w);
+        check(&mut w, 86.0);
+        edit(&mut w);
+        check(&mut w, 1.0);
+        w.edit_property(
+            &["A".to_owned()],
+            Field::VerticalIncrement,
+            "Sum[f(L)]",
+            None,
+        )
+        .unwrap();
+        check(&mut w, 86.0);
+        w.rename_object("L", "R").unwrap();
+        let tag = |w: &Workbench| {
+            w.file_tag(w.construction().id("A").unwrap(), "incrementY", "val")
+                .map(str::to_owned)
+        };
+        assert_eq!(tag(&w).as_deref(), Some("Sum[f(R)]"));
+        check(&mut w, 86.0);
+        w.rename_object("f", "h").unwrap();
+        assert_eq!(tag(&w).as_deref(), Some("Sum[h(R)]"));
+        check(&mut w, 86.0);
+        reopen(&mut w);
+        check(&mut w, 86.0);
+        assert_eq!(tag(&w).as_deref(), Some("Sum[h(R)]"));
+        assert!(w.delete_objects(&["h".to_owned()], false));
+        assert!(!tag(&w).unwrap().contains('h'));
+        assert!(w.set_number(w.construction().id("n").unwrap(), 1.0));
+        // Desktop keeps the last value until an XML read. A new
+        // function with the same label does not replace the old body.
+        w.run_line("h(x) = x^2 + n + 1000").unwrap();
+        check(&mut w, 86.0);
+        reopen(&mut w);
+        check(&mut w, 72.0);
+        assert!(w.set_number(w.construction().id("n").unwrap(), 2.0));
+        check(&mut w, 78.0);
+    }
+
+    #[test]
+    fn editing_a_detached_step_replaces_its_frozen_value() {
+        let mut w = document("n = 2\nL = {2,n,8}\nf(x) = x^2+n\nA = (0,0)");
+        let edit = |w: &mut Workbench, source: &str| {
+            w.edit_property(&["A".to_owned()], Field::VerticalIncrement, source, None)
+                .unwrap();
+            w.finish_style_edits();
+        };
+        let step = |w: &mut Workbench| {
+            w.arrow_increment(w.construction().id("A").unwrap())
+                .unwrap()
+                .1
+        };
+        edit(&mut w, "Sum[f(L)]");
+        assert!(w.delete(w.construction().id("f").unwrap()));
+        assert!(w.set_number(w.construction().id("n").unwrap(), 3.0));
+        assert_eq!(step(&mut w), 78.0);
+        edit(&mut w, "n / 2");
+        assert_eq!(step(&mut w), 1.5);
+        assert!(w.set_number(w.construction().id("n").unwrap(), 1.0));
+        assert_eq!(step(&mut w), 0.5);
+    }
+
+    #[test]
+    fn a_deleted_step_input_is_printed_in_the_original_expression() {
+        // Measured via getVerticalIncrement(), before and after the Desktop
+        // XML reader sees the printed definition in place of its label.
+        for (remove, source, before, after) in [
+            ("L", "Sum[2*L]", 20., 15.),
+            ("L", "Sum[L^2]", 52., 29.),
+            ("L", "Sum[-L]", -10., 3.),
+            ("R", "Sum[2*R]", 20., 15.),
+            ("R", "Sum[R^2]", 52., 29.),
+            ("m", "Sum[m*W]", 36., 22.),
+            ("m", "Sum[W^m]", 528., 4193.),
+            ("m", "m^2", 9., 4.),
+            ("f", "Sum[2*f(W)]", 156., 163.),
+            ("f", "Sum[f(W)^2]", 4428., 4682.),
+            ("f", "Sum[-f(W)]", -78., -68.),
+            ("f", "2*f(n)", 12., 21.),
+            ("f", "f(n)^2", 36., 144.),
+        ] {
+            let mut w = document("n = 2\nK = {1,n}\nL = {1,n} + {3,4}\nR = K + {3,4}\nW = {2,n,8}\nm = n+1\nf(x) = x^2+n\nA = (0,0)");
+            w.edit_property(&["A".to_owned()], Field::VerticalIncrement, source, None)
+                .unwrap();
+            w.finish_style_edits();
+            let step = |w: &mut Workbench| {
+                w.arrow_increment(w.construction().id("A").unwrap())
+                    .unwrap()
+                    .1
+            };
+            assert_eq!(step(&mut w), before, "{source}");
+            w.run_line(&format!("Delete({remove})")).unwrap();
+            assert!(w.set_number(w.construction().id("n").unwrap(), 3.));
+            assert_eq!(step(&mut w), before, "{source} while open");
+            let bytes = w.export_ggb(None).unwrap();
+            w.load_bytes(&bytes, "grouping.ggb").unwrap();
+            assert_eq!(step(&mut w), after, "{source} after XML");
+        }
+    }
+
+    #[test]
+    fn a_step_renames_the_number_but_keeps_the_command_of_the_same_name() {
+        for (name, result) in [("Sum", 19.), ("Product", 39.), ("Length", 10.)] {
+            let mut w = document(&format!("n = 2\nL = {{2,n,8}}\n{name} = 7\nA = (0,0)"));
+            let source = format!("{name}[L] + {name}");
+            w.edit_property(&["A".to_owned()], Field::VerticalIncrement, &source, None)
+                .unwrap();
+            w.finish_style_edits();
+            w.rename_object(name, "c").unwrap();
+            let expected = format!("{name}[L] + c");
+            let check = |w: &mut Workbench| {
+                let id = w.construction().id("A").unwrap();
+                assert_eq!(w.file_tag(id, "incrementY", "val"), Some(expected.as_str()));
+                assert_eq!(w.arrow_increment(id).unwrap().1, result);
+            };
+            check(&mut w);
+            let bytes = w.export_ggb(None).unwrap();
+            w.load_bytes(&bytes, "rename.ggb").unwrap();
+            check(&mut w);
+        }
+    }
+
+    #[test]
+    fn deleted_function_products_and_indexed_lists_use_the_printed_definition() {
+        for (remove, source, before, after, last) in [
+            ("f", "Length[f*L]", 3., Some(3.), Some(3.)),
+            ("f", "Length[f*n*L]", 3., Some(3.), Some(3.)),
+            ("f", "If[n>1,Length[f*L],4]", 3., Some(3.), Some(4.)),
+            ("f", "If[IsDefined[f],n,1]", 2., Some(3.), Some(1.)),
+            ("L", "L(n)", 2., None, None),
+            ("L", "f(L(n))", 6., None, None),
+            ("L", "If[n<2,L(n),n]", 2., None, None),
+            ("L", "Element[L,n]", 2., Some(8.), Some(2.)),
+            ("L", "If[IsDefined[L(n)],2,1]", 2., Some(2.), Some(2.)),
+            ("L", "Sum[L(n)*K]", 18., Some(51.), Some(45.)),
+        ] {
+            let mut w = document("n = 2\nL = {2,n,8}\nK = {1,3,5}\nf(x) = x^2+n\nA = (0,0)");
+            w.edit_property(&["A".to_owned()], Field::VerticalIncrement, source, None)
+                .unwrap();
+            w.finish_style_edits();
+            let step = |w: &mut Workbench| {
+                w.arrow_increment(w.construction().id("A").unwrap())
+                    .map(|(_, y)| y)
+            };
+            assert_eq!(step(&mut w), Some(before), "{source}");
+            w.run_line(&format!("Delete({remove})")).unwrap();
+            assert!(w.set_number(w.construction().id("n").unwrap(), 3.));
+            assert_eq!(step(&mut w), Some(before), "{source} after removal");
+            // A new object with the old name is unrelated.
+            w.run_line(if remove == "L" {
+                "L = {1,1,1,1}"
+            } else {
+                "f(x) = x + 1000"
+            })
+            .unwrap();
+            assert_eq!(step(&mut w), Some(before), "{source} after replacement");
+            let bytes = w.export_ggb(None).unwrap();
+            w.load_bytes(&bytes, "deleted.ggb").unwrap();
+            assert_eq!(step(&mut w), after, "{source} at n=3");
+            assert!(w.set_number(w.construction().id("n").unwrap(), 1.));
+            assert_eq!(step(&mut w), last, "{source} at n=1");
+        }
+    }
+
+    #[test]
+    fn deleted_inputs_leave_their_last_value_until_the_point_step_is_read_again() {
+        for (remove, replace) in [
+            ("f", "f(x) = x^2 + n + 1000"),
+            ("L", "L = {2,n,8,50}"),
+            ("n", "n = 7"),
+        ] {
+            for source in ["Sum[f(L)]", "Sum[Zip[f(k),k,L]]"] {
+                let mut w = document("n = 2\nL = {2,n,8}\nf(x) = x^2+n\nA = (0,0)");
+                w.edit_property(&["A".to_owned()], Field::VerticalIncrement, source, None)
+                    .unwrap();
+                w.finish_style_edits();
+                let step = |w: &mut Workbench| {
+                    w.arrow_increment(w.construction().id("A").unwrap())
+                        .unwrap()
+                        .1
+                };
+                assert_eq!(step(&mut w), 78.0);
+                assert!(w.delete(w.construction().id(remove).unwrap()));
+                assert_eq!(step(&mut w), 78.0, "after removing {remove} from {source}");
+                assert!(w.undo());
+                assert_eq!(step(&mut w), 78.0);
+                assert!(w.redo());
+                assert_eq!(step(&mut w), 78.0);
+                assert!(w.undo());
+                assert!(w.delete(w.construction().id(remove).unwrap()));
+                w.run_line(replace).unwrap();
+                if remove != "n" {
+                    assert!(w.set_number(w.construction().id("n").unwrap(), 3.0));
+                }
+                assert_eq!(step(&mut w), 78.0);
+                let bytes = w.export_ggb(None).unwrap();
+                w.load_bytes(&bytes, "detached.ggb").unwrap();
+                let expected = if remove == "n" { 78.0 } else { 86.0 };
+                assert_eq!(step(&mut w), expected, "{remove} from {source} after XML");
+                assert!(w.set_number(w.construction().id("n").unwrap(), 1.0));
+                assert_eq!(step(&mut w), if remove == "n" { 78.0 } else { 72.0 });
+            }
         }
     }
 
