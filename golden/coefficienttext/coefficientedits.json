@@ -1,0 +1,4615 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "coefficienttext-coefficientedits-001",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x + Length(l) y = 9"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -9.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-002",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x + Length(l) y = 9",
+        "v = Text(d)",
+        "w = Text(d, false)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 3y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Length(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 3 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Length\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 2y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Length(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 2 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Length\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 2y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Length(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 2 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Length\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 1y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Length(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Length\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 2y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Length(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 2 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Length\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 1y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Length(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Length\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 1y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Length(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Length\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 2y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Length(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 2 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Length\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 2y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Length(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 2 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Length\\left(l \\right) \\; y\\, = \\,9" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-003",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^2 + Length(l) y^2 = 9"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 3.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.7320508075688772],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.1213203435596424],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.1213203435596424],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.1213203435596424],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.1213203435596424],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.1213203435596424],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-004",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^2 + Length(l) y^2 = 9",
+        "v = Text(d)",
+        "w = Text(d, false)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 3.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.7320508075688772],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 3y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Length(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 3 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Length\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.1213203435596424],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 2y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Length(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 2 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Length\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.1213203435596424],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 2y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Length(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 2 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Length\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "x² + 1y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Length(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Length\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.1213203435596424],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 2y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Length(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 2 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Length\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "x² + 1y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Length(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Length\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "x² + 1y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Length(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Length\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.1213203435596424],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 2y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Length(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 2 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Length\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.1213203435596424],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 2y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Length(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 2 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Length\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-005",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^3 + Length(l) y^3 = 9"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 3.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 2.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 2.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 2.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 2.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 2.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-006",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^3 + Length(l) y^3 = 9",
+        "v = Text(d)",
+        "w = Text(d, false)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 3.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 2.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 2.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 2.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 2.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 2.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Length[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Length(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Length\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-007",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x + Element(l, 1) y = 9"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-008",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x + Element(l, 1) y = 9",
+        "v = Text(d)",
+        "w = Text(d, false)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 2y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Element(l, 1) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 2 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Element\\left(l, 1 \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 3y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Element(l, 1) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 3 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Element\\left(l, 1 \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 3y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Element(l, 1) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 3 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Element\\left(l, 1 \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 1y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Element(l, 1) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Element\\left(l, 1 \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 3y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Element(l, 1) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 3 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Element\\left(l, 1 \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 1y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Element(l, 1) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Element\\left(l, 1 \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 1y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Element(l, 1) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Element\\left(l, 1 \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 0y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Element(l, 1) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 0 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Element\\left(l, 1 \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 0y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Element(l, 1) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 0 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Element\\left(l, 1 \\right) \\; y\\, = \\,9" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-009",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^2 + Element(l, 1) y^2 = 9"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.1213203435596424],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 3.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.7320508075688772],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 3.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.7320508075688772],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 3.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.7320508075688772],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -9.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -3.0],
+              [-1.0, 0.0, 3.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -9.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -3.0],
+              [-1.0, 0.0, 3.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-010",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^2 + Element(l, 1) y^2 = 9",
+        "v = Text(d)",
+        "w = Text(d, false)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.1213203435596424],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 2y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Element(l, 1) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 2 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Element\\left(l, 1 \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 3.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.7320508075688772],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 3y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Element(l, 1) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 3 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Element\\left(l, 1 \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 3.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.7320508075688772],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 3y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Element(l, 1) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 3 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Element\\left(l, 1 \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "x² + 1y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Element(l, 1) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Element\\left(l, 1 \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 3.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.7320508075688772],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 3y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Element(l, 1) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 3 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Element\\left(l, 1 \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "x² + 1y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Element(l, 1) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Element\\left(l, 1 \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "x² + 1y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Element(l, 1) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Element\\left(l, 1 \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -9.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -3.0],
+              [-1.0, 0.0, 3.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 0y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Element(l, 1) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 0 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Element\\left(l, 1 \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -9.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -3.0],
+              [-1.0, 0.0, 3.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 0y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Element(l, 1) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 0 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Element\\left(l, 1 \\right) \\; y^{2}\\, = \\,9" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-011",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^3 + Element(l, 1) y^3 = 9"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 2.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 3.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 3.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 3.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-012",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^3 + Element(l, 1) y^3 = 9",
+        "v = Text(d)",
+        "w = Text(d, false)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 2.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 3.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 3.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 3.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Element[l, 1] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Element(l, 1) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Element\\left(l, 1 \\right) \\; y^{3}\\, = \\,9" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-013",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x + Max(l) y = 9"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-014",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x + Max(l) y = 9",
+        "v = Text(d)",
+        "w = Text(d, false)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 4y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Max(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 4 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Max\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 5y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Max(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 5 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Max\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 5y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Max(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 5 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Max\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 1y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Max(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Max\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 5.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 5y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Max(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 5 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Max\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 1y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Max(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Max\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 1y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Max(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Max\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 0y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Max(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 0 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Max\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 0y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Max(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 0 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Max\\left(l \\right) \\; y\\, = \\,9" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-015",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^2 + Max(l) y^2 = 9"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 4.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.5],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 5.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.3416407864998738],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 5.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.3416407864998738],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 5.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.3416407864998738],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -9.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -3.0],
+              [-1.0, 0.0, 3.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -9.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -3.0],
+              [-1.0, 0.0, 3.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-016",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^2 + Max(l) y^2 = 9",
+        "v = Text(d)",
+        "w = Text(d, false)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 4.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.5],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 4y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Max(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 4 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Max\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 5.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.3416407864998738],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 5y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Max(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 5 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Max\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 5.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.3416407864998738],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 5y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Max(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 5 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Max\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "x² + 1y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Max(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Max\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 5.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.3416407864998738],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 5y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Max(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 5 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Max\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "x² + 1y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Max(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Max\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "x² + 1y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Max(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Max\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -9.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -3.0],
+              [-1.0, 0.0, 3.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 0y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Max(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 0 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Max\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -9.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -3.0],
+              [-1.0, 0.0, 3.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 0y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Max(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 0 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Max\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-017",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^3 + Max(l) y^3 = 9"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 4.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 5.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 5.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 5.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-018",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^3 + Max(l) y^3 = 9",
+        "v = Text(d)",
+        "w = Text(d, false)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 4.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 5.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 5.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 5.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Max[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Max(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Max\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-019",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x + Sum(l) y = 9"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 7.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 8.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 8.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 8.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-020",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x + Sum(l) y = 9",
+        "v = Text(d)",
+        "w = Text(d, false)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 7.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 7y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Sum(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 7 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Sum\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 8.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 8y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Sum(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 8 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Sum\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 8.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 8y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Sum(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 8 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Sum\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 1y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Sum(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Sum\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 8.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 8y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Sum(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 8 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Sum\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 1y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Sum(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Sum\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 1y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Sum(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Sum\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 0y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Sum(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 0 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Sum\\left(l \\right) \\; y\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+          "v": { "type": "text", "defined": true, "text": "x + 0y = 9" },
+          "w": { "type": "text", "defined": true, "text": "x + Sum(l) y = 9" },
+          "p": { "type": "text", "defined": true, "text": "x + 0 \\; y\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x + Sum\\left(l \\right) \\; y\\, = \\,9" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-021",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^2 + Sum(l) y^2 = 9"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 7.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.1338934190276817],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 8.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.0606601717798212],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 8.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.0606601717798212],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 8.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.0606601717798212],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -9.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -3.0],
+              [-1.0, 0.0, 3.0]
+            ]
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -9.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -3.0],
+              [-1.0, 0.0, 3.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-022",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^2 + Sum(l) y^2 = 9",
+        "v = Text(d)",
+        "w = Text(d, false)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 7.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.1338934190276817],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 7y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Sum(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 7 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Sum\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 8.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.0606601717798212],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 8y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Sum(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 8 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Sum\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 8.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.0606601717798212],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 8y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Sum(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 8 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Sum\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "x² + 1y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Sum(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Sum\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 8.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 1.0606601717798212],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 8y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Sum(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 8 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Sum\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "x² + 1y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Sum(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Sum\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "v": { "type": "text", "defined": true, "text": "x² + 1y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Sum(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Sum\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -9.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -3.0],
+              [-1.0, 0.0, 3.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 0y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Sum(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 0 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Sum\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -9.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -3.0],
+              [-1.0, 0.0, 3.0]
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "x² + 0y² = 9" },
+          "w": { "type": "text", "defined": true, "text": "x² + Sum(l) y² = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{2} + 0 \\; y^{2}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{2} + Sum\\left(l \\right) \\; y^{2}\\, = \\,9" }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-023",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^3 + Sum(l) y^3 = 9"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 7.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 8.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 8.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 8.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-coefficientedits-024",
+      "group": "coefficienttext",
+      "script": [
+        "l = {2, 1, 4}",
+        "d: x^3 + Sum(l) y^3 = 9",
+        "v = Text(d)",
+        "w = Text(d, false)",
+        "p = FormulaText(d)",
+        "r = FormulaText(d, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {3, 5}" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {1}" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "l = {0, 0}" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 7.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 8.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 8.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 8.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + (Sum[l] * y^(3)) = 9",
+            "input_form": true
+          },
+          "v": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "w": { "type": "text", "defined": true, "text": "x³ + Sum(l) y³ = 9" },
+          "p": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" },
+          "r": { "type": "text", "defined": true, "text": "x^{3} + Sum\\left(l \\right) \\; y^{3}\\, = \\,9" }
+        }
+      ]
+    }
+  ]
+}

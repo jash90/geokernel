@@ -524,6 +524,25 @@ fn type_node(
                     .saturating_add(state.vars[x]),
             )
         }
+        Node::ApplyN(f, first, n) => {
+            if !(3..=17).contains(&n) || n as usize != super::system_arity(c, f) {
+                return Err("wrong number of function arguments".into());
+            }
+            let mut depth = 0;
+            let (mut cost, mut vars) = (1u64, 0u64);
+            for j in first..first + n {
+                let j = j as usize;
+                if !matches!(state.tys[j], Ty::Num(_)) {
+                    return Err("function coordinates must be numbers".into());
+                }
+                depth = depth.max(state.depth[j]);
+                cost = cost.saturating_add(state.cost[j]);
+                vars = vars.saturating_add(state.vars[j]);
+            }
+            let result =
+                super::function_object_entry(c, f).map_or(Ty::Num(0), |e| e.tys[e.root as usize]);
+            (result, depth + 1, cost, vars)
+        }
         Node::Apply2(f, a, b) => {
             let (a, b) = (a as usize, b as usize);
             if !matches!((state.tys[a], state.tys[b]), (Ty::Num(_), Ty::Num(_))) {

@@ -297,6 +297,7 @@ const MAX_OBJECTS: usize = 32;
 /// The scratch buffer of the lists of one evaluation (see the module
 /// documentation), the elements built so far, and where its work ends.
 pub(super) struct Lists {
+    pub(super) calls: RefCell<Option<Box<super::FunctionCalls>>>,
     arena: RefCell<Vec<Slot>>,
     /// The list objects read in place (`AlgoDependentList` and the commands
     /// read a list object without copying it): the elements of the `k`th
@@ -324,6 +325,7 @@ impl Lists {
         arena.clear();
         Lists {
             arena: RefCell::new(arena),
+            calls: RefCell::new(None),
             objects: RefCell::new(([Id(0); MAX_OBJECTS], 0)),
             built: Cell::new(0),
             nested_transforms: RefCell::new(super::NestedTransforms::new()),
@@ -797,6 +799,9 @@ pub(super) struct Ctx<'a, const M: bool> {
     pub(super) c: &'a Construction,
     pub(super) e: &'a Entry,
     pub(super) env: &'a Env<'a, M>,
+    /// A direct expression or the initial evaluation of a new function.
+    /// Calling an already expanded body must not change its sources.
+    pub(super) records_full_calls: bool,
     /// The scratch of a tree with lists; `None` for a tree without.
     pub(super) lists: Option<&'a Lists>,
     /// The budget when `M`, charged for every node visited (see [`Lists::step`]),
@@ -831,6 +836,7 @@ impl<'a, const M: bool> Ctx<'a, M> {
             c,
             e,
             env,
+            records_full_calls: matches!(env, Env::None),
             lists: None,
             meter: None,
             locals: None,
@@ -1667,6 +1673,7 @@ impl<const M: bool> Ctx<'_, M> {
                 };
                 Ex::plain(Val::N(value))
             }
+            Node::ApplyN(f, first, n) => Ex::plain(self.call_system(f, first, n)),
             Node::Apply2(f, a, b) => {
                 let (x, y) = match (self.node(a), self.node(b)) {
                     (Node::Un(Un::X, p), Node::Un(Un::Y, q)) if p == q => match self.full(p).val {
@@ -2252,6 +2259,34 @@ impl<const M: bool> Ctx<'_, M> {
             return super::function_value(self.c, source, argument());
         }
         None
+    }
+
+    #[inline(never)]
+    fn call_system(&self, id: Id, first: u32, n: u32) -> Val {
+        let Some(meter) = self.meter else {
+            return Val::N(f64::NAN);
+        };
+        if !(3..=17).contains(&n) || n as usize != super::system_arity(self.c, id) {
+            return Val::N(f64::NAN);
+        }
+        let mut args = [0.; 17];
+        for j in 0..n {
+            args[j as usize] = self.full_number(first + j);
+        }
+        let tail = &args[2..n as usize];
+        let value = super::system_value(self.c, id, args[0], &args[1..n as usize], meter);
+        // Desktop expands a function body. Only direct calls and the
+        // initial evaluation of the new body set the source's variables.
+        if self.records_full_calls && meter.charge(u64::from(n)) {
+            let mut calls = meter.calls.borrow_mut();
+            let slot = calls
+                .get_or_insert_with(Default::default)
+                .tails
+                .entry(id)
+                .or_insert_with(|| tail.into());
+            slot.copy_from_slice(tail);
+        }
+        value
     }
 
     pub(super) fn full_number(&self, i: u32) -> f64 {
@@ -3163,6 +3198,7 @@ impl<const M: bool> Ctx<'_, M> {
                 Node::Obj(_)
                 | Node::Apply(..)
                 | Node::Apply2(..)
+                | Node::ApplyN(..)
                 | Node::Local(..)
                 | Node::Cmd(..) => true,
                 Node::Bin(op, ..) if op.is_command() => true,

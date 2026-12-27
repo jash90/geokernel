@@ -1,0 +1,4687 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "coefficienttext-curvesamples-001",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 2 b + 3 c",
+        "w = Curve(F(t,1,2), t^2, t, 0, 1)",
+        "v = Derivative(w)",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-002",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 2 b + 3 c",
+        "v = Derivative(Curve(F(t,1,2), t^2, t, 0, 1))",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-003",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 2 b + 3 c",
+        "w = Curve(F(t,1,2), t^2, t, 0, 1)",
+        "v = NDerivative(w)",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-004",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + 2 b + 3 c",
+        "v = NDerivative(Curve(F(t,1,2), t^2, t, 0, 1))",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-005",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + n b + 3 c",
+        "w = Curve(t, F(2,t,n), t, 0, 1)",
+        "v = Derivative(w)",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 60.0],
+              [-4.0, 9.0, 32.0],
+              [-2.0, 5.0, 18.0],
+              [-1.0, 3.0, 11.0],
+              [-0.5, 2.0, 7.5],
+              [0.0, 1.0, 4.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -3.0],
+              [2.0, -3.0, -10.0],
+              [4.0, -7.0, -24.0],
+              [8.0, -15.0, -52.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 60.0],
+              [-4.0, 9.0, 32.0],
+              [-2.0, 5.0, 18.0],
+              [-1.0, 3.0, 11.0],
+              [-0.5, 2.0, 7.5],
+              [0.0, 1.0, 4.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -3.0],
+              [2.0, -3.0, -10.0],
+              [4.0, -7.0, -24.0],
+              [8.0, -15.0, -52.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 60.0],
+              [-4.0, 9.0, 32.0],
+              [-2.0, 5.0, 18.0],
+              [-1.0, 3.0, 11.0],
+              [-0.5, 2.0, 7.5],
+              [0.0, 1.0, 4.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -3.0],
+              [2.0, -3.0, -10.0],
+              [4.0, -7.0, -24.0],
+              [8.0, -15.0, -52.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-006",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + n b + 3 c",
+        "v = Derivative(Curve(t, F(2,t,n), t, 0, 1))",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 60.0],
+              [-4.0, 9.0, 32.0],
+              [-2.0, 5.0, 18.0],
+              [-1.0, 3.0, 11.0],
+              [-0.5, 2.0, 7.5],
+              [0.0, 1.0, 4.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -3.0],
+              [2.0, -3.0, -10.0],
+              [4.0, -7.0, -24.0],
+              [8.0, -15.0, -52.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 60.0],
+              [-4.0, 9.0, 32.0],
+              [-2.0, 5.0, 18.0],
+              [-1.0, 3.0, 11.0],
+              [-0.5, 2.0, 7.5],
+              [0.0, 1.0, 4.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -3.0],
+              [2.0, -3.0, -10.0],
+              [4.0, -7.0, -24.0],
+              [8.0, -15.0, -52.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 60.0],
+              [-4.0, 9.0, 32.0],
+              [-2.0, 5.0, 18.0],
+              [-1.0, 3.0, 11.0],
+              [-0.5, 2.0, 7.5],
+              [0.0, 1.0, 4.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -3.0],
+              [2.0, -3.0, -10.0],
+              [4.0, -7.0, -24.0],
+              [8.0, -15.0, -52.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-007",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + n b + 3 c",
+        "w = Curve(t, F(2,t,n), t, 0, 1)",
+        "v = NDerivative(w)",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 60.0],
+              [-4.0, 9.0, 32.0],
+              [-2.0, 5.0, 18.0],
+              [-1.0, 3.0, 11.0],
+              [-0.5, 2.0, 7.5],
+              [0.0, 1.0, 4.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -3.0],
+              [2.0, -3.0, -10.0],
+              [4.0, -7.0, -24.0],
+              [8.0, -15.0, -52.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 60.0],
+              [-4.0, 9.0, 32.0],
+              [-2.0, 5.0, 18.0],
+              [-1.0, 3.0, 11.0],
+              [-0.5, 2.0, 7.5],
+              [0.0, 1.0, 4.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -3.0],
+              [2.0, -3.0, -10.0],
+              [4.0, -7.0, -24.0],
+              [8.0, -15.0, -52.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 60.0],
+              [-4.0, 9.0, 32.0],
+              [-2.0, 5.0, 18.0],
+              [-1.0, 3.0, 11.0],
+              [-0.5, 2.0, 7.5],
+              [0.0, 1.0, 4.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -3.0],
+              [2.0, -3.0, -10.0],
+              [4.0, -7.0, -24.0],
+              [8.0, -15.0, -52.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-008",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a + n b + 3 c",
+        "v = NDerivative(Curve(t, F(2,t,n), t, 0, 1))",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 26.0],
+              [-4.0, 9.0, 14.0],
+              [-2.0, 5.0, 8.0],
+              [-1.0, 3.0, 5.0],
+              [-0.5, 2.0, 3.5],
+              [0.0, 1.0, 2.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -4.0],
+              [4.0, -7.0, -10.0],
+              [8.0, -15.0, -22.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 60.0],
+              [-4.0, 9.0, 32.0],
+              [-2.0, 5.0, 18.0],
+              [-1.0, 3.0, 11.0],
+              [-0.5, 2.0, 7.5],
+              [0.0, 1.0, 4.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -3.0],
+              [2.0, -3.0, -10.0],
+              [4.0, -7.0, -24.0],
+              [8.0, -15.0, -52.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 60.0],
+              [-4.0, 9.0, 32.0],
+              [-2.0, 5.0, 18.0],
+              [-1.0, 3.0, 11.0],
+              [-0.5, 2.0, 7.5],
+              [0.0, 1.0, 4.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -3.0],
+              [2.0, -3.0, -10.0],
+              [4.0, -7.0, -24.0],
+              [8.0, -15.0, -52.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 60.0],
+              [-4.0, 9.0, 32.0],
+              [-2.0, 5.0, 18.0],
+              [-1.0, 3.0, 11.0],
+              [-0.5, 2.0, 7.5],
+              [0.0, 1.0, 4.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -3.0],
+              [2.0, -3.0, -10.0],
+              [4.0, -7.0, -24.0],
+              [8.0, -15.0, -52.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 43.0],
+              [-4.0, 9.0, 23.0],
+              [-2.0, 5.0, 13.0],
+              [-1.0, 3.0, 8.0],
+              [-0.5, 2.0, 5.5],
+              [0.0, 1.0, 3.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, -2.0],
+              [2.0, -3.0, -7.0],
+              [4.0, -7.0, -17.0],
+              [8.0, -15.0, -37.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-009",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a b + c",
+        "w = Curve(F(t,n,t), F(t,t,n), t, 0, 1)",
+        "v = Derivative(w)",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-010",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a b + c",
+        "v = Derivative(Curve(F(t,n,t), F(t,t,n), t, 0, 1))",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-011",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a b + c",
+        "w = Curve(F(t,n,t), F(t,t,n), t, 0, 1)",
+        "v = NDerivative(w)",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-012",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a b + c",
+        "v = NDerivative(Curve(F(t,n,t), F(t,t,n), t, 0, 1))",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -136.0],
+              [-4.0, 9.0, -36.0],
+              [-2.0, 5.0, -10.0],
+              [-1.0, 3.0, -3.0],
+              [-0.5, 2.0, -1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, -1.0],
+              [2.0, -3.0, -6.0],
+              [4.0, -7.0, -28.0],
+              [8.0, -15.0, -120.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-013",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a^2 + b c",
+        "w = Curve(F(t,n,t), t^2, t, 0, 1)",
+        "v = Derivative(w)",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-014",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a^2 + b c",
+        "v = Derivative(Curve(F(t,n,t), t^2, t, 0, 1))",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-015",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a^2 + b c",
+        "w = Curve(F(t,n,t), t^2, t, 0, 1)",
+        "v = NDerivative(w)",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-016",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c) = a^2 + b c",
+        "v = NDerivative(Curve(F(t,n,t), t^2, t, 0, 1))",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 64.0],
+              [-4.0, 9.0, 16.0],
+              [-2.0, 5.0, 4.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 0.25],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 4.0],
+              [4.0, -7.0, 16.0],
+              [8.0, -15.0, 64.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-017",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c,d) = a + b c + d",
+        "w = Curve(F(t,t,n,1), t, t, 0, 1)",
+        "v = Derivative(w)",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-018",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c,d) = a + b c + d",
+        "v = Derivative(Curve(F(t,t,n,1), t, t, 0, 1))",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-019",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c,d) = a + b c + d",
+        "w = Curve(F(t,t,n,1), t, t, 0, 1)",
+        "v = NDerivative(w)",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-020",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "F(a,b,c,d) = a + b c + d",
+        "v = NDerivative(Curve(F(t,t,n,1), t, t, 0, 1))",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "F": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, -8.0],
+              [-4.0, 9.0, -4.0],
+              [-2.0, 5.0, -2.0],
+              [-1.0, 3.0, -1.0],
+              [-0.5, 2.0, -0.5],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 2.0],
+              [4.0, -7.0, 4.0],
+              [8.0, -15.0, 8.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-021",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "G(a,b) = a^2 + b",
+        "w = Curve(G(t,1), t^2, t, 0, 1)",
+        "v = Derivative(w)",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-022",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "G(a,b) = a^2 + b",
+        "v = Derivative(Curve(G(t,1), t^2, t, 0, 1))",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-023",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "G(a,b) = a^2 + b",
+        "w = Curve(G(t,1), t^2, t, 0, 1)",
+        "v = NDerivative(w)",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "coefficienttext-curvesamples-024",
+      "group": "coefficienttext",
+      "script": [
+        "n = 2",
+        "G(a,b) = a^2 + b",
+        "v = NDerivative(Curve(G(t,1), t^2, t, 0, 1))",
+        "A = v(0)",
+        "B = v(0.5)",
+        "C = v(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "G": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 81.0],
+              [-4.0, 9.0, 25.0],
+              [-2.0, 5.0, 9.0],
+              [-1.0, 3.0, 4.0],
+              [-0.5, 2.0, 2.25],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.25],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 1.0],
+              [4.0, -7.0, 9.0],
+              [8.0, -15.0, 49.0]
+            ]
+          },
+          "v": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        }
+      ]
+    }
+  ]
+}

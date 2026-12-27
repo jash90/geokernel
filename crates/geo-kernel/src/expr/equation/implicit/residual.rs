@@ -33,6 +33,7 @@ pub(super) fn supports_side(depth: u32, nodes: &[Node]) -> bool {
                     | Node::Bin(..)
                     | Node::Apply(..)
                     | Node::Apply2(..)
+                    | Node::ApplyN(..)
                     | Node::FunctionObject(_)
             )
         })

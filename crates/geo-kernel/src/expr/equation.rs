@@ -142,7 +142,7 @@ const MAX_COEFFICIENT_DEPTH: u32 = 2 * MAX_TERMS as u32;
 /// Upper bound on the nodes the bodies of the function calls of one
 /// equation may add to the arena, so that nested calls cannot grow without
 /// end.
-const MAX_FUNCTION_NODES: usize = 4096;
+pub(super) const MAX_FUNCTION_NODES: usize = 4096;
 
 /// Upper bound on the nodes that the terms of `Sum` and `Product` add to a
 /// tree that needs them one by one.
@@ -934,10 +934,26 @@ impl Builder {
                 let body = self.inline_plane_function(c, f, x, y)?;
                 self.expand(c, body)
             }
+            Node::ApplyN(f, first, len) if self.contains_var(c, i) => {
+                self.function_dependent = true;
+                let body = self.inline_full_call(c, f, first, len)?;
+                self.expand(c, body)
+            }
             Node::Un(..) if self.contains_var(c, i) => Err(NotPolynomial::Residual),
             // anything else is one constant coefficient, as
             // `makePolynomialTree` wraps a non-polynomial operation in one
             // term; a variable inside it makes the equation no polynomial
+            // The terms of a range fold, and thus the coefficients and
+            // degree, can change on each edit. Retain the original sides
+            // and unroll the range under the normal expansion allowance
+            // during update, before substituting function parameters.
+            Node::Call(CallOp::SumFold | CallOp::Fold, _, 4)
+                if matches!(self.powers, Powers::Classify | Powers::Deferred)
+                    && self.contains_var(c, i)
+                    && !self.draws_numbers(i) =>
+            {
+                Err(NotPolynomial::VariableDegree)
+            }
             Node::Call(..) | Node::ListOp(..)
                 if matches!(self.powers, Powers::Evaluate)
                     && self.is_function_fold(c, i)
@@ -1048,9 +1064,11 @@ impl Builder {
     }
 
     fn charge_fold_node(&mut self) -> Option<()> {
-        super::charge(1);
-        // a tree with a part of its terms would be large and of no use
-        self.exhausted |= super::work_done() > self.abort_at || self.fold_nodes == 0;
+        // Stop before allocating a partial term tree. The enclosing
+        // evaluation can have less work left than this expansion.
+        self.exhausted |= self.fold_nodes == 0
+            || super::work_done() >= self.abort_at
+            || !super::eval::reserve_work(1);
         if self.exhausted {
             return None;
         }
@@ -1105,6 +1123,7 @@ impl Builder {
         if let Node::List(first, len)
         | Node::CellRange(first, len, _)
         | Node::TextCmd(_, first, len)
+        | Node::ApplyN(_, first, len)
         | Node::Call(_, first, len) = &mut node
         {
             let mut slots = Vec::with_capacity(*len as usize);
@@ -1142,7 +1161,7 @@ impl Builder {
     ) -> Result<u32, NotPolynomial> {
         if super::evaluatable::is_evaluatable(c.kind(f)) {
             return Ok(match super::evaluatable::typed_body(c, f) {
-                Some(body) => self.copy_body(body, body.root, arg, None, 0)?,
+                Some(body) => self.copy_body(body, body.root, &[arg], 0)?,
                 None => super::evaluatable::tree(c, f, arg, |node| self.push(node)),
             });
         }
@@ -1151,7 +1170,7 @@ impl Builder {
             _ => return Err(NotPolynomial::ImplicitCurve),
         };
         let root = body.root;
-        self.copy_body(body, root, arg, None, 0)
+        self.copy_body(body, root, &[arg], 0)
     }
 
     /// [`Self::inline_function`] for a function of two variables.
@@ -1162,13 +1181,49 @@ impl Builder {
         x: u32,
         y: u32,
     ) -> Result<u32, NotPolynomial> {
+        self.inline_system(c, f, &[x, y])
+    }
+
+    /// ApplyN stores a run of Item references. Substitute their roots
+    /// simultaneously so that one actual argument never captures another.
+    pub(crate) fn inline_full_call(
+        &mut self,
+        c: &Construction,
+        f: Id,
+        first: u32,
+        len: u32,
+    ) -> Result<u32, NotPolynomial> {
+        if !(3..=17).contains(&len) {
+            return Err(NotPolynomial::ImplicitCurve);
+        }
+        self.charge_expansion(u64::from(len))?;
+        let mut args = [0; 17];
+        let args = &mut args[..len as usize];
+        for (root, slot) in args.iter_mut().zip(first..first + len) {
+            let Node::Item(i) = self.node(slot) else {
+                return Err(NotPolynomial::ImplicitCurve);
+            };
+            *root = i;
+        }
+        self.inline_system(c, f, args)
+    }
+
+    fn inline_system(
+        &mut self,
+        c: &Construction,
+        f: Id,
+        args: &[u32],
+    ) -> Result<u32, NotPolynomial> {
         let body = super::function_object_entry(c, f)
             .filter(|_| c.value(f) == Value::FunctionNVar)
             .ok_or(NotPolynomial::ImplicitCurve)?;
-        let Node::SystemFunction(2, root) = body.nodes[body.root as usize] else {
+        let Node::SystemFunction(arity, root) = body.nodes[body.root as usize] else {
             return Err(NotPolynomial::ImplicitCurve);
         };
-        self.copy_body(body, root, x, Some(y), 0)
+        if usize::from(arity) != args.len() {
+            return Err(NotPolynomial::ImplicitCurve);
+        }
+        self.copy_body(body, root, args, 0)
     }
 
     /// One node of that body at `i`, its children copied the same way.
@@ -1176,19 +1231,24 @@ impl Builder {
         &mut self,
         body: &Entry,
         i: u32,
-        arg: u32,
-        arg_y: Option<u32>,
+        args: &[u32],
         depth: u32,
     ) -> Result<u32, NotPolynomial> {
         if depth > parse::MAX_NESTING || self.function_nodes == 0 {
             return Err(NotPolynomial::ImplicitCurve);
         }
         self.function_nodes -= 1;
-        let node = match (body.nodes[i as usize], arg_y) {
-            (Node::Var, _) | (Node::Local(0, _), Some(_)) => return Ok(arg),
-            (Node::VarY | Node::Local(1, _), Some(y)) => return Ok(y),
-            (Node::Local(depth, element), Some(_)) => Node::Local(depth - 2, element),
-            (node, _) => node,
+        let shift = if args.len() == 1 {
+            0
+        } else {
+            args.len() as u32
+        };
+        let node = match body.nodes[i as usize] {
+            Node::Var => return Ok(args[0]),
+            Node::VarY if shift != 0 => return Ok(args[1]),
+            Node::Local(k, _) if k < shift => return Ok(args[k as usize]),
+            Node::Local(k, element) => Node::Local(k - shift, element),
+            node => node,
         };
         // the members of a list of functions read the variable unseen
         if matches!(node, Node::ListOp(ListOp::Sum | ListOp::Product, list, _)
@@ -1197,7 +1257,6 @@ impl Builder {
             return Err(NotPolynomial::ImplicitCurve);
         }
         let deeper = depth + 1;
-        let shift = if arg_y.is_some() { 2 } else { 0 };
         let node = self.with_children(
             node,
             &|_, slot| match body.nodes[slot as usize] {
@@ -1206,7 +1265,7 @@ impl Builder {
                 }
                 node => node,
             },
-            &mut |b: &mut Self, child| b.copy_body(body, child, arg, arg_y, deeper),
+            &mut |b: &mut Self, child| b.copy_body(body, child, args, deeper),
         )?;
         let copy = self.push(node);
         self.lits[copy as usize] = body.lits[i as usize].clone();
@@ -1344,6 +1403,7 @@ impl Builder {
                 Node::Obj(_)
                 | Node::Apply(..)
                 | Node::Apply2(..)
+                | Node::ApplyN(..)
                 | Node::Cmd(..)
                 | Node::If(..) => return true,
                 node if self.is_command_object(&node) => return true,
@@ -1560,9 +1620,12 @@ impl Builder {
     fn kept_kind(&self, j: u32, kinds: &[Kept]) -> Kept {
         let kind = |child: u32| kinds[child as usize];
         match self.nodes[j as usize] {
-            Node::Obj(_) | Node::Apply(..) | Node::Apply2(..) | Node::Cmd(..) | Node::If(..) => {
-                return Kept::Object
-            }
+            Node::Obj(_)
+            | Node::Apply(..)
+            | Node::Apply2(..)
+            | Node::ApplyN(..)
+            | Node::Cmd(..)
+            | Node::If(..) => return Kept::Object,
             node if self.is_command_object(&node) => return Kept::Object,
             Node::Local(index, _) if self.coefficient_local(index).is_some() => {
                 return Kept::Object
@@ -1794,6 +1857,10 @@ impl Builder {
                 Node::Apply2(f, x, y) => {
                     read(f, true);
                     stack.extend([y, x]);
+                }
+                Node::ApplyN(f, first, len) => {
+                    read(f, true);
+                    stack.extend((first..first + len).rev());
                 }
                 Node::Cmd(def, _) => {
                     for &p in def.parents().as_slice() {
@@ -2870,6 +2937,72 @@ mod tests {
         let mut c = Construction::new();
         let err = exec(&mut c, "a: xy = 1").unwrap_err();
         assert!(err.contains("unknown object `xy`"), "{err}");
+    }
+
+    #[test]
+    fn equation_arguments_are_substituted_simultaneously() {
+        let mut c = load(
+            "n = 2\nF(a,b,c) = a + n b + 3 c\n\
+             e: F(y,x,1) = 3\ng: F(x,1,y) = 3\nh: F(F(x,y,0),y,1) = 3",
+        )
+        .unwrap();
+        assert_eq!(line(&c, "e"), (2.0, 1.0, 0.0));
+        assert_eq!(line(&c, "g"), (1.0, 3.0, -1.0));
+        assert_eq!(line(&c, "h"), (1.0, 4.0, 0.0));
+        c.set_number(c.id("n").unwrap(), 4.0).unwrap();
+        assert_eq!(line(&c, "e"), (4.0, 1.0, 0.0));
+        assert_eq!(line(&c, "h"), (1.0, 8.0, 0.0));
+    }
+
+    #[test]
+    fn equation_calls_keep_named_arguments_and_both_iterators_distinct() {
+        let mut c = load(
+            "n = 2\nF(a,b,c) = a + 5 c + Sum(b*j, j, 1, 2)\n\
+             G(a,b,c) = a + 2 b + 3 c\ne: G(y,n,x) = 10\n\
+             h: Sum(F(x,k,y), k, 1, n) = 10",
+        )
+        .unwrap();
+        assert_eq!(line(&c, "e"), (3.0, 1.0, -6.0));
+        assert_eq!(line(&c, "h"), (2.0, 10.0, -1.0));
+        c.set_number(c.id("n").unwrap(), 3.0).unwrap();
+        assert_eq!(line(&c, "e"), (3.0, 1.0, -4.0));
+        assert_eq!(line(&c, "h"), (3.0, 15.0, 8.0));
+    }
+
+    #[test]
+    fn large_call_iterators_respect_an_enclosing_evaluation_deadline() {
+        let c = load("F(a,b,c) = a + 2 b + 3 c").unwrap();
+        let parsed = parse::parse_equation_left(&c, "Sum(F(x,k,y), k, 1, 100000)").unwrap();
+        let entry = super::super::Entry::new(&c, parsed, true);
+        let mut b = Builder::function(&entry);
+        let before = super::super::work_done();
+        super::super::with_evaluation_budget(256, || {
+            assert!(b.expand(&c, entry.root).is_err());
+        });
+        let spent = super::super::work_done() - before;
+        assert!(spent <= 256, "spent {spent}");
+    }
+
+    #[test]
+    fn full_equation_calls_check_arity_and_both_limits() {
+        let c = load("F(a,b,c) = a + b + c").unwrap();
+        let f = c.id("F").unwrap();
+        let mut b = Builder::empty();
+        let x = b.push(Node::Var);
+        let y = b.push(Node::VarY);
+        let z = b.push(Node::Num(1.0));
+        let first = b.push(Node::Item(x));
+        b.push(Node::Item(y));
+        b.push(Node::Item(z));
+        b.push(Node::Item(x));
+        assert!(b.inline_full_call(&c, f, first, 4).is_err());
+        assert!(b.inline_full_call(&c, f, first, 18).is_err());
+        b.limit_expansion(2);
+        assert!(b.inline_full_call(&c, f, first, 3).is_err());
+        assert!(b.expansion_spent());
+        let mut b = Builder::empty();
+        b.function_nodes = 1;
+        assert!(b.inline_system(&c, f, &[x, y, z]).is_err());
     }
 
     #[test]
