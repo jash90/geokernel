@@ -690,6 +690,7 @@ pub(super) fn list_type(
         | ListOp::ObjectIndex(Some(Kind::Point | Kind::Vector)) => Ty::Vec,
         ListOp::Element(Some(Kind::Number)) | ListOp::ObjectIndex(Some(Kind::Number)) => Ty::Num(0),
         ListOp::Element(Some(Kind::Angle)) | ListOp::ObjectIndex(Some(Kind::Angle)) => Ty::Num(1),
+        ListOp::Element(Some(Kind::Boolean)) | ListOp::ObjectIndex(Some(Kind::Boolean)) => Ty::Bool,
         ListOp::Element(Some(Kind::Text)) | ListOp::ObjectIndex(Some(Kind::Text)) => Ty::Text,
         // a curve, a function, a polygon, a polyline, an arc or a sector copied from a list
         // (`AlgoListElement` keeps the class of the element)
@@ -705,7 +706,9 @@ pub(super) fn list_type(
         ListOp::SelectedElement(Kind::Boolean) => Ty::Bool,
         ListOp::SelectedElement(Kind::Point | Kind::Vector) => Ty::Vec,
         ListOp::SelectedElement(Kind::Text) => Ty::Text,
-        ListOp::SelectedElement(Kind::List) => Ty::List(Elem::Any),
+        ListOp::SelectedElement(Kind::List)
+        | ListOp::Element(Some(Kind::List))
+        | ListOp::ObjectIndex(Some(Kind::List)) => Ty::List(Elem::Any),
         ListOp::SelectedElement(_) => Ty::Object,
         // Keep the numeric fallback for an unclassified heterogeneous list.
         ListOp::Element(None) | ListOp::ObjectIndex(None) if elem == Elem::Any => Ty::Num(0),
@@ -1999,6 +2002,24 @@ impl<const M: bool> Ctx<'_, M> {
             template
         };
         match op {
+            ListOp::Element(Some(Kind::Function)) | ListOp::ObjectIndex(Some(Kind::Function))
+                if selected.kind == Kind::Number =>
+            {
+                let value = number_of(selected)?;
+                if !value.is_finite() || !lists.charge(1) {
+                    return None;
+                }
+                let tree = crate::expr::reparse(
+                    self.c,
+                    Kind::Function,
+                    &[Node::Num(value)],
+                    &[crate::expr::Lit::default()],
+                    0,
+                )?;
+                return Some(Slot::function_copy(crate::expr::Entry::new(
+                    self.c, tree, true,
+                )));
+            }
             ListOp::Element(Some(Kind::Point)) | ListOp::ObjectIndex(Some(Kind::Point))
                 if selected.kind == Kind::Number =>
             {

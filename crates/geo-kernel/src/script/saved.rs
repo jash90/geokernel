@@ -8,7 +8,7 @@ use crate::kernel::control::{
 use crate::kernel::image::{RasterAsset, MAX_ASSET_BYTES};
 use crate::kernel::tools::Tool;
 use crate::kernel::{appearance::Appearance, DrawingStyle, EquationForm};
-use crate::Construction;
+use crate::{Construction, Kind};
 use std::fmt;
 use std::sync::Arc;
 
@@ -61,6 +61,11 @@ pub enum Property {
     SliderLabel {
         label: String,
         presentation: SliderLabel,
+    },
+    /// The first class remembered by a list when it becomes empty.
+    ListType {
+        label: String,
+        kind: Kind,
     },
     ClosestCircleAngle {
         label: String,
@@ -195,6 +200,7 @@ impl Property {
             | Self::EquationForm { label, .. }
             | Self::TextRounding { label, .. }
             | Self::ClosestCircleAngle { label, .. }
+            | Self::ListType { label, .. }
             | Self::FirstTangent { label, .. }
             | Self::OutlyingIntersections { label, .. }
             | Self::ArbitraryConstant { label }
@@ -324,6 +330,14 @@ impl Property {
             Self::ClosestCircleAngle { label, angle } => c
                 .restore_closest_circle_angle(object(c, label)?, *angle)
                 .map_err(|e| e.to_string()),
+            Self::ListType { label, kind } => {
+                let id = object(c, label)?;
+                if c.kind(id) != Kind::List {
+                    return Err("a list type requires a list".into());
+                }
+                c.read_list_type(id, *kind);
+                Ok(())
+            }
             Self::FirstTangent { label, line } => {
                 c.read_tangent_order(object(c, label)?, *line);
                 Ok(())
@@ -631,6 +645,10 @@ impl fmt::Display for Property {
                 presentation.mode,
                 encode_text(&presentation.caption),
             ),
+            Self::ListType { label, kind } => {
+                let name = kind.list_type_name().ok_or(fmt::Error)?;
+                write!(f, "$listType({}, {name})", encode_text(label))
+            }
             Self::ClosestCircleAngle { label, angle } => {
                 write!(f, "$closestCircleAngle({}, {angle:?})", encode_text(label))
             }
@@ -880,6 +898,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$equationForm(")
         && !line.starts_with("$cellInput(")
         && !line.starts_with("$closestCircleAngle(")
+        && !line.starts_with("$listType(")
         && !line.starts_with("$firstTangent(")
         && !line.starts_with("$outlyingIntersections(")
         && !line.starts_with("$arbitraryConstant(")
@@ -1005,6 +1024,10 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
             ("$closestCircleAngle", [label, angle]) => Ok(Property::ClosestCircleAngle {
                 label: decode_text(label)?,
                 angle: angle.parse().map_err(|_| "invalid closest-circle angle")?,
+            }),
+            ("$listType", [label, name]) => Ok(Property::ListType {
+                label: decode_text(label)?,
+                kind: Kind::from_list_type(name).ok_or("invalid list type")?,
             }),
             ("$firstTangent", [label, x, y, z]) => {
                 let number = |part: &str| part.parse().map_err(|_| "invalid tangent".to_owned());

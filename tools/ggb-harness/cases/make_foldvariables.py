@@ -124,4 +124,37 @@ for body in ["(n x) x^2", "(n x) (x + 2)", "(n x) sin(x)", "(0 x) (1/x)",
              "(n + 0) x^2", "(n - n) x^2", "Product({n x, x^2})"]:
     cases.case("retained", ["n = 2", "f(x) = " + body, "u = f(2)", "t = Text(f)"],
                [setn("n", 0)] + history)
+# Change the source while a count remains invalid. A fold also sees
+# the difference between clearing a list at zero and invalidating it.
+for part in ["First", "Last"]:
+    for fold in ["Sum", "Product"]:
+        call = part + "({g,h}, n)"
+        script = ["n = 2", "c = 2", "g(x) = c x", "h(x) = c x^2"]
+        base = script + [f"f = {fold}({call})", "u = f(2)"]
+        cases.case("retainededits", base,
+                   [setn("n", 4), setn("c", 5), {"action": "reload_ggb"},
+                    setn("c", 3), setn("n", 1)] + history)
+        cases.case("retainededits", base,
+                   [setn("n", value) for value in [-1, -0.5, -1, 1.9, 2.9, 3]] + history)
+        cases.case("retainededits", script + [f"f = {fold}({call}, 2)", "u = f(2)"],
+                   [setn("n", 4), setn("n", 1), setn("n", 4),
+                    {"action": "reload_ggb"}, setn("n", 2)] + history)
+        cases.case("retainededits", ["m = 3", f"f = {fold}({part}(Sequence(x^k, k, 1, m), 2))",
+                                     "u = f(2)"],
+                   [setn("m", 1), setn("m", 0), {"action": "reload_ggb"},
+                    setn("m", 4), setn("m", 1)] + history)
+# The value of a retained function can change even when its slot stays
+# identical. Compare both the valid and invalid ranges with current values.
+for command in ["Sum", "Product"]:
+    for arg in ["{x}", "{a x}", "{x, a x}", "{x^2}"]:
+        cases.case("sourceedits", ["a = 2", "A = (1, 2)", "l = {1, 2}",
+                                   f"f(x) = {command}({arg})", "u = f(3)", "v = f'(2)"],
+                   [setn("a", 5)] + history)
+    for part in ["First", "Last"]:
+        for initial in [1, 2]:
+            lines = [f"n = {initial}", "c = 2", "g(x) = c x", "h(x) = c x^2",
+                     f"f = {command}({part}({{g,h}}, n))", "u = f(2)", "v = f'(1)"]
+            cases.case("sourceedits", lines,
+                       [setn("c", 3), setn("n", 4), setn("c", 5), setn("c", 0),
+                        setn("n", 1), setn("c", -1)] + history)
 cases.write()
