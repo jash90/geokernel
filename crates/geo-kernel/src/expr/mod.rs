@@ -5792,10 +5792,8 @@ pub(crate) fn argument_function(c: &mut Construction, text: &str, label: &str) -
     }
 }
 
-/// A number as the constant function it counts as where GeoGebra accepts
-/// one (`isRealValuedFunction` of a `GeoNumeric`): the second curve of
-/// `Integral` and `IntegralBetween` (`CmdIntegral`'s first four-argument
-/// branch).
+/// Treat a numeric argument to CmdIntegral as a constant function,
+/// keeping its dependencies on existing objects.
 pub(crate) fn constant_function(c: &mut Construction, text: &str, label: &str) -> Option<Id> {
     let parsed = parse::parse(c, text).ok()?;
     match parsed.tys[parsed.root as usize] {

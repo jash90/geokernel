@@ -377,4 +377,81 @@ cases.case("listvalues", PLANE + [
     {"action": "delete", "label": "l"},
 ])
 
+# A single command as the complete body has the command's output
+# class. Arithmetic outside that call keeps the formal parameters.
+cases.topic("heads")
+points = ["A = (0, 0)", "B = (1, 2)", "C = (3, 0)"]
+history = [{"action": "undo"}, {"action": "redo"}, RELOAD]
+for head in ["f(x)", "f(t)", "f(x, y)"]:
+    for body, extra in [
+            ("Length(l)", ["n = 2", "l = {1, n, 5}"]),
+            ("Element(l, 1)", ["l = {2, 7}"]),
+            ("Distance(A, B)", []),
+            ("Midpoint(A, B)", []),
+            ("Line(A, B)", []),
+            ("Slope(r)", ["r = Line(A, B)"]),
+            ("Segment(A, B)", []),
+            ("Circle(A, 2)", []),
+            ("FitLine(L)", ["L = {A, B, C}"]),
+            ("Area(q)", ["q = Polygon(A, B, C)"]),
+            ("Tangent(1, g)", ["g(x) = x^2"]),
+    ]:
+        cases.case("heads", points + extra + [head + " = " + body],
+                   [mv("B", 2, 3)] + history + [{"action": "delete", "label": "f"}] + history)
+        cases.cases[-1]["track_live_labels"] = True
+for body in ["Length(l) + 1", "1 + Length(l)", "Length(l) x", "sin(2)", "g(2)",
+             "Element({x, x^2}, 2)", "Polynomial(A, B, C)"]:
+    cases.case("heads", points + ["l = {2, 3}", "g(x) = x^2", "f(x) = " + body, "a = f(3)"],
+               [mv("B", 2, 3)] + history)
+cases.case("heads", points + ["L = {A, B, C}", "f(x) = Spline(L)"], [mv("B", 2, 3)] + history)
+cases.case("heads", points + ["l = {2, 3}", "f(x) = x^2", "u = f(2)"],
+           [redefine("f(x) = Length(l)")] + history)
+cases.case("heads", points + ["r = Line(A, B)"],
+           [reject("f(x) = Length(r)"), reject("f(x) = Mod(x, 3)"), reject("f(x) = Min(x, 2)")])
+# The parameter alone does not determine the arity or the output.
+for body in ["Element(l, 4)", "Element(eL, 3)", "Length(eL)", "Length(l)", "Max(l)",
+             "Min(2, 3)", "Mod(5, 2)", "GCD(2, 4)", "If(n > 0, 3, 5)", "Integral(x^2, 0, 1)"]:
+    cases.case("heads", ["n = 2", "l = {1, n, 5}", "eL = {}", "f(x) = " + body, "u = f(3)"],
+               [setn("n", -1)] + history)
+for head in ["f(x)", "f(y)", "f(x, y)"]:
+    for body in ["Integral(g)", "Derivative(g)", "NDerivative(g)"]:
+        cases.case("heads", ["n = 2", "g(x) = n x^2", head + " = " + body, "u = f(2)"],
+                   [setn("n", 4)] + history)
+for body in ["Integral(x^2)", "NIntegral(x^2)", "Derivative(x^2)", "NDerivative(x^2)",
+             "Function(x^2, 0, 4)", "If(x > 0, 3, 5)", "Sum(x, x, 1, 3)"]:
+    cases.case("heads", ["n = 2", "f(x) = " + body, "u = f(n)"], [setn("n", 4)] + history)
+cases.case("heads", ["n = 2", "f(t) = Integral(t^2, 0, 1)", "u = f(n)"], [setn("n", 4)] + history)
+cases.case("heads", ["n = 2", "f(t) = Sequence(t, t, 1, n)"], [setn("n", 4)] + history)
+cases.case("heads", ["n = 2", "l = {n}", "f(y) = Length(l)"], [setn("n", 4)] + history)
+# In a stand-alone command the resolver sees the named slider even
+# under a head using its name. An arithmetic expression uses the formal.
+for body in ["Element(l, t)", "Min(t, 3)", "Max(2, t)", "Integral(t^2, 0, 1)",
+             "Integral(g, 0, t)", "min(2, 3)", "max(l)", "mod(2, 3)", "t + 1", "atan2(1, 2)"]:
+    cases.case("heads", ["t = 2", "l = {4, 6, 8}", "g(x) = x^2", "f(t) = " + body, "u = f(3)"],
+               [setn("t", 3), setn("t", 1)] + history)
+cases.case("heads", ["l = {2, 1, 4}", "f(x) = x^2", "u = f(3)", "d = Derivative(f)", "v = d(1)"],
+           [{"action": "run", "line": "f(x) = Length(l)"}, RELOAD])
+# CmdIntegral accepts a numeric argument as a constant function.
+# Exercise both forms so the command and function-head paths agree.
+for body in ["Integral(2, 0, 3)", "Integral(t, 0, 2)", "Integral(t^2, 0, 1)",
+             "NIntegral(t, 0, 1)", "Integral(1, 0, t)", "Integral(2, 0, 1, false)",
+             "Integral(2, g, 0, 1)", "Integral(2, 1, 0, 1)", "Integral(t)", "Integral(t^2)"]:
+    for head in ["f", "f(t)"]:
+        cases.case("heads", ["t = 2", "g(x) = x^2", head + " = " + body, "u = f(3)"],
+                   [setn("t", 3), setn("t", 1)] + history)
+# The boolean fourth argument selects a definite integral. Four
+# numbers instead of a flag select a function for NIntegral.
+for body in ["Integral(t^2, 0, 1, true)", "Integral(t^2, 0, 1, false)", "Integral(t^2)",
+             "Derivative(t^2)", "NIntegral(t^2, 0, 0, 1)", "Integral(t, 0, 1, true)",
+             "Integral(g, t)", "NIntegral(t, 0, 1)", "IntegralBetween(t^2, g, 0, 1)",
+             "Integral(t^2, g, 0, 1)", "IntegralBetween(g, 1, 0, 1)", "NIntegral(2, 0, 3, 5)",
+             "NIntegral(g, 0, 3, 5)", "NIntegral(g, 0, 1, true)", "Integral(g, t^2, 0, 1)",
+             "IntegralBetween(t^2, g, 0, 1, true)"]:
+    cases.case("heads", ["n = 2", "g(x) = n x^2", "f(t) = " + body, "u = f(3)"],
+               [setn("n", 4)] + history)
+# Preserve the variable of each calculated function in its value.
+for body in ["Integral(t^2)", "Derivative(t^2)", "NDerivative(t^3)", "Integral(g)", "Derivative(g)",
+             "Integral(g, t)"]:
+    cases.case("heads", ["n = 2", "g(x) = n x^2", "f(t) = " + body, "u = f(3)", "v = Text(f)"],
+               [setn("n", 4)] + history)
 cases.write()
