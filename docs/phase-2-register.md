@@ -17,7 +17,7 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 
 | Ledger | Phase 1 open | Phase 2 deferred |
 | --- | ---: | ---: |
-| DIFFERENCES.md (prose) | 76 | 78 |
+| DIFFERENCES.md (prose) | 77 | 78 |
 | DIFFERENCES.md (Golden corpus gap families) | 10 | 27 |
 | DIFFERENCES.md (Verified t-pairs gap families) | 4 | 153 |
 | docs/command-matrix.csv | 0 | 100 |
