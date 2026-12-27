@@ -95,10 +95,25 @@ for children in ([], images, images + ["L = Locus(R, P)", "M = Locus(S, P)"]):
         for steps in ([touch, replace, away], [touch, reload, away], [replace, touch, away]):
             case("touch", s, steps + ([mv("Q", 1, 1)] if children else []))
 
+# Undo the replacement itself, including loss and recovery of a sibling
+# and a transitive reader. Also edit again after an unrelated restoration.
+for i, child in ((1, "S"), (2, "R")):
+    steps = exchange + [redefine(f"g_{i} = Line(O, Q)"), undo, redo, undo, setn("a", -3)]
+    case("restore", own + [f"T = Midpoint(Q, {child})"], steps)
+for reader in readers:
+    s = nested(*reader)
+    case("restore", s, exchange + [delete("Y"), undo, setn("a", -3)])
+    for extra in ([], ["V = Midpoint(Y, Z)"]):
+        for line in ("Z = (5, 6)", "Z = (a, 6)"):
+            case("restore", s + extra, exchange + [redefine(line), undo, redo, setn("a", -3)])
+for children in ([], images, images + ["L = Locus(R, P)", "M = Locus(S, P)"]):
+    for extra in ([], ["N = 2 V"], ["N = Locus(V, U)"]):
+        case("restore", base + children + other + extra, [touch, replace, undo, redo, away])
+
 # After an undo a deleted label can be live again.
 for entry in cases.cases:
     actions = [step["action"] for step in entry["steps"]]
-    if entry["id"].startswith("nestedtangent-") and "delete" in actions and "undo" in actions:
+    if entry["id"].startswith("nestedtangent-restore-") or ("delete" in actions and "undo" in actions):
         entry["track_live_labels"] = True
 
 cases.write()

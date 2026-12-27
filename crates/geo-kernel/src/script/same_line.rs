@@ -173,6 +173,7 @@ mod tests {
         .unwrap();
         for (old, new, taken) in [
             ("Circle(O, 1)", "Circle[O, 1.5]", true),
+            ("A + (1, 0)", "A + (2, 0)", false),
             ("Circle($arg(O), $arg(1))", "Circle(O, (2))", true),
             ("Circle(O, 1)", "Circle(O, 1 / 2 + 0.6)", true),
             ("Circle(O, sqrt(1.2))", "Circle(O, 1)", true),

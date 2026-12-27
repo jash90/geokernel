@@ -170,6 +170,7 @@ pub(crate) fn convert_tool(
     }
     let mut flags = Flags::default();
     let mut elements = BTreeMap::new();
+    let mut repeated = BTreeSet::new();
     let mut polygon_inputs = BTreeMap::new();
     let mut images: Vec<Option<&Element>> = Vec::new();
     let mut deferred_images: BTreeMap<&str, usize> = BTreeMap::new();
@@ -208,7 +209,9 @@ pub(crate) fn convert_tool(
                 }
             }
             Item::Element(el) => {
-                elements.insert(el.label.as_str(), el.as_ref());
+                if elements.insert(el.label.as_str(), el.as_ref()).is_some() {
+                    repeated.insert(el.label.as_str());
+                }
             }
         }
     }
@@ -831,6 +834,11 @@ pub(crate) fn convert_tool(
     if !c.in_tool && !c.out.mismatched.is_empty() && c.kernel.has_tangents() {
         let agrees = |kernel: &Construction, id| {
             let label = kernel.label(id);
+            // The map contains only the last occurrence. It cannot
+            // explain a mismatch on an earlier element of that name.
+            if repeated.contains(label) {
+                return false;
+            }
             let Some(el) = elements.get(label) else {
                 return true;
             };
@@ -845,7 +853,10 @@ pub(crate) fn convert_tool(
             .filter(|&id| !agrees(&c.kernel, id))
             .collect();
         suspects.sort_unstable();
-        let verified = c.kernel.check_nested_tangents(&suspects, agrees);
+        let reader_cost = |label: &str| polygon_inputs.get(label).map_or(0, |points| points.len());
+        let verified = c
+            .kernel
+            .check_nested_tangents(&suspects, reader_cost, agrees);
         c.out.mismatched.retain(|mismatch| {
             c.kernel
                 .id(&mismatch.label)

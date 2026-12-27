@@ -213,6 +213,7 @@ impl Construction {
     pub fn check_nested_tangents(
         &mut self,
         mismatches: &[Id],
+        reader_cost: impl Fn(&str) -> usize,
         agrees: impl Fn(&Self, Id) -> bool,
     ) -> std::collections::BTreeSet<Id> {
         use std::collections::BTreeSet;
@@ -265,7 +266,11 @@ impl Construction {
                 }
             }
             group.sort_unstable_by_key(|&id| self.evaluation_rank(id));
-            if self.try_nested_orders(&group, &work, &agrees) {
+            let costs: Vec<_> = group
+                .iter()
+                .map(|&id| reader_cost(self.label(id)) as u64)
+                .collect();
+            if self.try_nested_orders(&group, &costs, &work, &agrees) {
                 verified.extend(group);
             }
         }
@@ -279,13 +284,14 @@ impl Construction {
     fn try_nested_orders(
         &mut self,
         group: &[Id],
+        costs: &[u64],
         work: &crate::expr::IntersectionWork,
         agrees: &impl Fn(&Self, Id) -> bool,
     ) -> bool {
         let mut alternatives = Vec::new();
         let mut next = 0;
         while let Some(&id) = group.get(next) {
-            if !work.charge(1) {
+            if !work.charge(1u64.saturating_add(costs[next])) {
                 return false;
             }
             next += 1;
@@ -513,16 +519,7 @@ mod tests {
     use crate::script::load;
     use crate::{Construction, Value};
 
-    /// GeoGebra 5.4: `R` after the undo in the recording `nestedtangent-exchange-001`.
-    #[test]
-    fn changing_a_point_sum_is_not_an_edit_of_command_constants() {
-        let c = load("U = (1, 0)\nV = U + (1, 0)").unwrap();
-        let same = |old, new| crate::script::writes_other_constants(&c, old, new);
-        assert!(!same("V = U + (1, 0)", "V = U + (2, 0)"));
-        assert!(same("V = U + (1, 0)", "V = U + (1,0)"));
-        assert!(same("V = Circle(U, 1)", "V = Circle(U, 2)"));
-    }
-
+    /// R after the undo in the recording `nestedtangent-exchange-001`.
     #[test]
     fn undo_reads_a_nested_pair_of_tangents_anew() {
         let script = |a: f64| {
@@ -540,6 +537,11 @@ mod tests {
             c.set_number(c.id("a").unwrap(), a).unwrap();
         }
         let live = point(&c);
+        let mut edited = load(&script(-2.0)).unwrap();
+        for line in ["a = 0", "a = -4"] {
+            crate::script::exec(&mut edited, line).unwrap();
+        }
+        assert_eq!(point(&edited), live);
         let new = point(&load(&script(-4.0)).unwrap());
         assert_ne!(live, new, "dragging exchanges the tangents");
         let order: Vec<_> = c

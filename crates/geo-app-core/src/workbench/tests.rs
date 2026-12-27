@@ -4206,7 +4206,22 @@ fn replacing_a_point_sum_with_readers_reloads_an_unrelated_tangent() {
         assert!(wb.set_number(r, 1.0));
         assert!(second(&wb));
         wb.run_line("V = U + (2, 0)").unwrap();
-        assert_eq!(second(&wb), defined);
+        assert_eq!(second(&wb), defined, "{last}");
+        let c = wb.construction();
+        let point = |name| c.value(c.id(name).unwrap());
+        let Value::Point { x, y } = point("U") else {
+            panic!("missing U")
+        };
+        assert_eq!(point("V"), Value::Point { x: x + 2.0, y });
+        if last == "\nN = 2 V" {
+            assert_eq!(
+                point("N"),
+                Value::Point {
+                    x: 2.0 * (x + 2.0),
+                    y: 2.0 * y
+                }
+            );
+        }
         let r = wb.construction().id("r").unwrap();
         assert!(wb.set_number(r, 3.0));
         assert!(second(&wb));

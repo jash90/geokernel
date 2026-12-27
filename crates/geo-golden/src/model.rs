@@ -1678,32 +1678,27 @@ pub fn parse_file(text: &str, source: &str) -> Result<File, String> {
     Ok(file)
 }
 
-fn restores_labels(case: &Case, i: usize) -> bool {
-    if i < 2 {
-        return false;
-    }
-    let previous = match (&case.steps[i - 1], &case.steps[i]) {
-        (Step::Undo, Step::Redo) | (Step::Redo, Step::Undo) => i - 2,
+/// The earlier snapshot whose full set of labels an undo restores.
+/// A script can allocate new labels when run again.
+fn restored_snapshot(steps: &[Step], i: usize, scripted: bool) -> Option<usize> {
+    let previous = i.checked_sub(2)?;
+    match (&steps[i - 1], &steps[i]) {
+        (Step::Undo, Step::Redo) | (Step::Redo, Step::Undo) if !scripted => Some(previous),
+        (Step::Redefine { .. }, Step::Undo) => Some(previous),
         (Step::Delete { .. } | Step::Undo, Step::Undo) => {
-            let count = case.steps[..=i]
+            let count = steps[..=i]
                 .iter()
                 .rev()
                 .take_while(|s| **s == Step::Undo)
                 .count();
-            let Some(before) = i.checked_sub(2 * count) else {
-                return false;
-            };
-            if !case.steps[before + 1..=before + count]
+            let before = i.checked_sub(2 * count)?;
+            steps[before + 1..=before + count]
                 .iter()
                 .all(|s| matches!(s, Step::Delete { .. }))
-            {
-                return false;
-            }
-            before
+                .then_some(before)
         }
-        _ => return false,
-    };
-    case.snapshots[previous].keys().eq(case.snapshots[i].keys())
+        _ => None,
+    }
 }
 
 fn validate_case(case: &Case) -> Result<(), String> {
@@ -1921,6 +1916,7 @@ fn validate_case(case: &Case) -> Result<(), String> {
     if labels.len() + scripting_lines(&case.script) != case.script.len() {
         return Err("script lines must each define a distinct `label = ...`".into());
     }
+    let scripted = runs_scripts(&case.steps);
     let mut previous_keys: Option<BTreeSet<String>> = None;
     let mut boundary_prefixes = BTreeSet::new();
     let mut tangent_prefixes = BTreeSet::new();
@@ -1946,6 +1942,15 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 return Err(format!("snapshot {i} has invalid labels after append"));
             }
             boundary_prefixes.insert(label_prefix(label));
+            previous_keys = Some(keys);
+            continue;
+        }
+        if let Some(previous) = restored_snapshot(&case.steps, i, scripted) {
+            if !case.snapshots[previous].keys().eq(snap.keys()) {
+                return Err(format!(
+                    "snapshot {i} does not restore the labels of snapshot {previous}"
+                ));
+            }
             previous_keys = Some(keys);
             continue;
         }
@@ -2115,11 +2120,6 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 }
                 previous_keys = Some(keys);
             }
-            // The harness tracks live labels when undo brings back a
-            // deleted object. Check all labels against the earlier state.
-            Some(_) if restores_labels(case, i) => {
-                previous_keys = Some(keys);
-            }
             // A script makes, deletes and renames objects as it likes.
             Some(_)
                 if matches!(
@@ -2218,10 +2218,14 @@ fn replaced_tangent(
     expected.remove(&sibling);
     let mut lost = BTreeSet::from([short.as_str(), sibling.as_str()]);
     for source in script {
-        if let Some((label, _, args)) = command_args(source) {
-            if args.iter().any(|arg| lost.contains(arg)) {
-                expected.remove(label);
-                lost.insert(label);
+        if let Some((label, rhs)) = source.split_once('=') {
+            // Search nested expressions too, respecting quoted strings,
+            // comments and variables bound by a command.
+            let without_lost =
+                geo_kernel::bound::rename_words(rhs, &|name| lost.contains(name).then_some(""));
+            if without_lost != rhs {
+                expected.remove(label.trim());
+                lost.insert(label.trim());
             }
         }
     }
@@ -3788,6 +3792,58 @@ mod tests {
         assert!(check_keys_(&set(&["P", "c", "s_{1}"]), &set(&["P", "c", "t"])).is_err());
         // Both labels are present, so nothing was replaced.
         assert!(check_keys_(&set(&["P", "c", "c_{1}"]), &set(&["P", "c"])).is_err());
+    }
+
+    #[test]
+    fn a_restored_snapshot_must_bring_back_every_deleted_label() {
+        let mut case = parse_file(GOOD, "t").unwrap().cases.pop().unwrap();
+        case.steps.extend([
+            Step::Delete {
+                label: "A".to_string(),
+            },
+            Step::Undo,
+            Step::Redo,
+            Step::Undo,
+        ]);
+        let full = case.snapshots[0].clone();
+        case.snapshots
+            .extend([BTreeMap::new(), full.clone(), BTreeMap::new(), full.clone()]);
+        validate_case(&case).unwrap();
+        for index in [2, 3, 4] {
+            let mut broken = case.clone();
+            broken.snapshots[index].clear();
+            if index == 3 {
+                broken.snapshots[index] = full.clone();
+            }
+            assert!(validate_case(&broken).is_err());
+        }
+        case.snapshots[4].insert("X".into(), full["A"].clone());
+        assert!(validate_case(&case).is_err());
+    }
+
+    #[test]
+    fn replacing_a_tangent_drops_exactly_its_sibling_and_the_siblings_readers() {
+        let script = [
+            "g = Tangent(P, c)",
+            "R = Reflect(Q, g_1)",
+            "S = Reflect(Q, Element({g_2}, 1))",
+            "T = Midpoint(Q, S)",
+            "U = \"g_2\"",
+        ]
+        .map(str::to_string);
+        let before = BTreeSet::from(["g_{1}", "g_{2}", "R", "S", "T", "U"].map(str::to_string));
+        let good = BTreeSet::from(["g_{1}", "R", "U"].map(str::to_string));
+        let accepts = |after: &BTreeSet<String>| {
+            replaced_tangent(&script, "g_1 = Line(O, Q)", &before, after)
+        };
+        assert!(accepts(&good));
+        for label in &before {
+            let mut wrong = good.clone();
+            if !wrong.remove(label) {
+                wrong.insert(label.clone());
+            }
+            assert!(!accepts(&wrong));
+        }
     }
 
     #[test]
