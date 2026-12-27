@@ -13,6 +13,7 @@ mod format;
 pub(in crate::expr) use format::conic_index_equation;
 pub(crate) use format::{expand_function_calls, parameter_expression, xml_number};
 pub(super) use format::{function_expression_has_value, function_has_value};
+mod frequency;
 mod numeric;
 mod references;
 mod rounding;
@@ -43,6 +44,7 @@ pub(crate) enum TextOp {
     Surd,
     Continued,
     Table,
+    FrequencyTable,
     LetterToUnicode,
     UnicodeToLetter,
     TextToUnicode,
@@ -79,6 +81,7 @@ pub(super) const NAMES: &[&str] = &[
     "SurdText",
     "ContinuedFraction",
     "TableText",
+    "FrequencyTable",
     "LetterToUnicode",
     "UnicodeToLetter",
     "TextToUnicode",
@@ -105,6 +108,7 @@ pub(super) fn parse(p: &mut Parser<'_>, name: &str) -> Result<Option<u32>, Strin
         "SurdText" => TextOp::Surd,
         "ContinuedFraction" => TextOp::Continued,
         "TableText" => TextOp::Table,
+        "FrequencyTable" => TextOp::FrequencyTable,
         "LetterToUnicode" => TextOp::LetterToUnicode,
         "UnicodeToLetter" => TextOp::UnicodeToLetter,
         "TextToUnicode" => TextOp::TextToUnicode,
@@ -241,6 +245,7 @@ pub(in crate::expr) fn result_type(
         (Continued, [x, Bool]) => number(*x),
         (Continued, [x, y] | [x, y, Bool]) => number(*x) && number(*y),
         (Table, args) => table::valid_types(args),
+        (FrequencyTable, args) => frequency::valid_types(args),
         (Length | LetterToUnicode | TextToUnicode | Simplify | ParseToNumber, [Text]) => true,
         (UnicodeToText, [a]) | (Split, [Text, a]) => list(*a),
         (ReplaceAll, [Text, Text, Text]) => true,
@@ -407,6 +412,7 @@ impl<const M: bool> Ctx<'_, M> {
                 numeric::continued(number(a), level, c.or(boolean).is_some_and(flag))
             }
             Table => table::evaluate(self, &args),
+            FrequencyTable => frequency::evaluate(self, first, &args),
             UnicodeToLetter | UnicodeToText | ReplaceAll | Take | Sum | First | Last
             | TextElement => strings::evaluate(self, op, &args),
             Simplify => return self.simplified_text(self.text(a)?.as_ref()),
@@ -447,7 +453,7 @@ impl<const M: bool> Ctx<'_, M> {
     ) -> TextPresentation {
         let args: Vec<_> = self.text_args(first, count).collect();
         let mut s = TextPresentation::default();
-        if op == TextOp::Table {
+        if matches!(op, TextOp::Table | TextOp::FrequencyTable) {
             s.position = TextPosition::Screen { x: 0.0, y: 0.0 };
         }
         let anchor = match op {
@@ -485,7 +491,8 @@ impl<const M: bool> Ctx<'_, M> {
             | TextOp::Scientific
             | TextOp::Surd
             | TextOp::Continued
-            | TextOp::Table => true,
+            | TextOp::Table
+            | TextOp::FrequencyTable => true,
             _ => false,
         };
         if op == TextOp::Rotate {

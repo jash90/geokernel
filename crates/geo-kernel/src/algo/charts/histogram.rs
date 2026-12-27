@@ -12,6 +12,7 @@ pub(super) struct Histogram {
     borders: Vec<f64>,
     heights: Vec<f64>,
     cumulative: bool,
+    show_density: bool,
 }
 
 impl Histogram {
@@ -110,6 +111,7 @@ impl Histogram {
             borders,
             heights,
             cumulative: cumulative_flag,
+            show_density: use_density.is_some_and(|&id| input.flag(id)),
         })
     }
 
@@ -171,6 +173,10 @@ impl Histogram {
                 ..ChartData::default()
             });
         }
-        ChartData::number(area, marks)
+        let mut data = ChartData::number(area, marks)?;
+        data.frequency = Some(super::FrequencySource::Histogram {
+            density: self.show_density,
+        });
+        Some(data)
     }
 }

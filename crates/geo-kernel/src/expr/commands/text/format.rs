@@ -362,7 +362,7 @@ fn column(x: &str, y: &str) -> String {
     format!(r"\left( \begin{{align}}{x} \\ {y} \end{{align}} \right)")
 }
 
-fn escape_percent(value: String) -> String {
+pub(super) fn escape_percent(value: String) -> String {
     if !value.contains('%') {
         return value;
     }

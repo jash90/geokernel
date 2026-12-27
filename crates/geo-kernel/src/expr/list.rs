@@ -910,6 +910,20 @@ pub(crate) fn copy_tree(
     tracked
 }
 
+/// Text retained by a chart label. Repeated entries share the list's
+/// string instead of copying a potentially long label on each update.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct TextItem(Arc<SlotExtra>);
+
+impl TextItem {
+    pub(crate) fn as_str(&self) -> &str {
+        match self.0.as_ref() {
+            SlotExtra::Text(s) => s,
+            _ => unreachable!("a text item holds a text slot"),
+        }
+    }
+}
+
 /// The elements of a list object, read with
 /// [`Construction::elements`](crate::Construction::elements).
 #[derive(Clone, Copy, Debug)]
@@ -1214,6 +1228,13 @@ impl<'a> List<'a> {
     pub fn is_matrix(&self) -> bool {
         use crate::algo::vector::matrix;
         matrix::dimensions(*self, matrix::budget()).is_some()
+    }
+
+    pub(crate) fn text_item(self, k: usize) -> Option<TextItem> {
+        let Element::Text(_) = self.get(k)? else {
+            return None;
+        };
+        Some(TextItem(self.slots[self.start as usize + k].extra.clone()?))
     }
 
     /// The element at `k`, from 0.

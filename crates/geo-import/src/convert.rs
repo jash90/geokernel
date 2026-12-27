@@ -1832,7 +1832,7 @@ impl Converter {
             "Text" | "LaTeX" | "FormulaText" | "LetterToUnicode" | "TextToUnicode"
             | "UnicodeToLetter" | "UnicodeToText" | "Ordinal" | "FractionText"
             | "ScientificText" | "SurdText" | "ContinuedFraction" | "TableText"
-            | "VerticalText" | "RotateText" | "ReplaceAll" | "Split" => true,
+            | "FrequencyTable" | "VerticalText" | "RotateText" | "ReplaceAll" | "Split" => true,
             "Length" | "Take" | "IndexOf" => inputs.first().is_some_and(|arg| {
                 arg.contains('"')
                     || self

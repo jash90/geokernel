@@ -1,0 +1,1471 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "frequencytable-labels-001",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {1, 1, 2, 2, 2, n}",
+        "v = FrequencyTable(l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&3\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&3\\\\ 3&1\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-002",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {1, 1, 2, 2, 2, n}",
+        "v = FrequencyTable(true, l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&6\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&5\\\\ 3&6\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&2\\\\ 2&5\\\\ 3&6\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-003",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {1, 1, 2, 2, 2, n}",
+        "v = FrequencyTable(l, 1 / Length(l))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline 1&0.33\\\\ 2&0.67\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline 1&0.33\\\\ 2&0.5\\\\ 3&0.17\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline 1&0.33\\\\ 2&0.5\\\\ 3&0.17\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-004",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {1, 1, 2, 2, 2, n}",
+        "v = FrequencyTable(true, l, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&4\\\\ 2&12\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&4\\\\ 2&10\\\\ 3&12\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 1&4\\\\ 2&10\\\\ 3&12\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-005",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {n, 2.33333, -0.5, 1 / 3, 0, 1 / 3}",
+        "v = FrequencyTable(l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.33333 },
+              { "type": "number", "defined": true, "value": -0.5 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline -0.5&1\\\\ 0&1\\\\ 0.33&2\\\\ 2&1\\\\ 2.33&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.33333 },
+              { "type": "number", "defined": true, "value": -0.5 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline -0.5&1\\\\ 0&1\\\\ 0.33&2\\\\ 2.33&1\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.33333 },
+              { "type": "number", "defined": true, "value": -0.5 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline -0.5&1\\\\ 0&1\\\\ 0.33&2\\\\ 2.33&1\\\\ 3&1\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-006",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {n, 2.33333, -0.5, 1 / 3, 0, 1 / 3}",
+        "v = FrequencyTable(true, l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.33333 },
+              { "type": "number", "defined": true, "value": -0.5 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline -0.5&1\\\\ 0&2\\\\ 0.33&4\\\\ 2&5\\\\ 2.33&6\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.33333 },
+              { "type": "number", "defined": true, "value": -0.5 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline -0.5&1\\\\ 0&2\\\\ 0.33&4\\\\ 2.33&5\\\\ 3&6\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.33333 },
+              { "type": "number", "defined": true, "value": -0.5 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline -0.5&1\\\\ 0&2\\\\ 0.33&4\\\\ 2.33&5\\\\ 3&6\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-007",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {n, 2.33333, -0.5, 1 / 3, 0, 1 / 3}",
+        "v = FrequencyTable(l, 1 / Length(l))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.33333 },
+              { "type": "number", "defined": true, "value": -0.5 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline -0.5&0.17\\\\ 0&0.17\\\\ 0.33&0.33\\\\ 2&0.17\\\\ 2.33&0.17\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.33333 },
+              { "type": "number", "defined": true, "value": -0.5 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline -0.5&0.17\\\\ 0&0.17\\\\ 0.33&0.33\\\\ 2.33&0.17\\\\ 3&0.17\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.33333 },
+              { "type": "number", "defined": true, "value": -0.5 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline -0.5&0.17\\\\ 0&0.17\\\\ 0.33&0.33\\\\ 2.33&0.17\\\\ 3&0.17\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-008",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {n, 2.33333, -0.5, 1 / 3, 0, 1 / 3}",
+        "v = FrequencyTable(true, l, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.33333 },
+              { "type": "number", "defined": true, "value": -0.5 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline -0.5&2\\\\ 0&4\\\\ 0.33&8\\\\ 2&10\\\\ 2.33&12\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.33333 },
+              { "type": "number", "defined": true, "value": -0.5 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline -0.5&2\\\\ 0&4\\\\ 0.33&8\\\\ 2.33&10\\\\ 3&12\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.33333 },
+              { "type": "number", "defined": true, "value": -0.5 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.3333333333333333 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline -0.5&2\\\\ 0&4\\\\ 0.33&8\\\\ 2.33&10\\\\ 3&12\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-009",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {0.1 + 0.2, 0.3, 0.30000000001, 0.300000001, n}",
+        "v = FrequencyTable(l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.30000000001 },
+              { "type": "number", "defined": true, "value": 0.300000001 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0.3&4\\\\ 2&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.30000000001 },
+              { "type": "number", "defined": true, "value": 0.300000001 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0.3&4\\\\ 3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.30000000001 },
+              { "type": "number", "defined": true, "value": 0.300000001 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0.3&4\\\\ 3&1\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-010",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {0.1 + 0.2, 0.3, 0.30000000001, 0.300000001, n}",
+        "v = FrequencyTable(true, l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.30000000001 },
+              { "type": "number", "defined": true, "value": 0.300000001 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0.3&4\\\\ 2&5\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.30000000001 },
+              { "type": "number", "defined": true, "value": 0.300000001 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0.3&4\\\\ 3&5\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.30000000001 },
+              { "type": "number", "defined": true, "value": 0.300000001 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0.3&4\\\\ 3&5\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-011",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {0.1 + 0.2, 0.3, 0.30000000001, 0.300000001, n}",
+        "v = FrequencyTable(l, 1 / Length(l))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.30000000001 },
+              { "type": "number", "defined": true, "value": 0.300000001 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline 0.3&0.8\\\\ 2&0.2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.30000000001 },
+              { "type": "number", "defined": true, "value": 0.300000001 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline 0.3&0.8\\\\ 3&0.2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.30000000001 },
+              { "type": "number", "defined": true, "value": 0.300000001 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline 0.3&0.8\\\\ 3&0.2\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-012",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {0.1 + 0.2, 0.3, 0.30000000001, 0.300000001, n}",
+        "v = FrequencyTable(true, l, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.30000000001 },
+              { "type": "number", "defined": true, "value": 0.300000001 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0.3&8\\\\ 2&10\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.30000000001 },
+              { "type": "number", "defined": true, "value": 0.300000001 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0.3&8\\\\ 3&10\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.3 },
+              { "type": "number", "defined": true, "value": 0.30000000001 },
+              { "type": "number", "defined": true, "value": 0.300000001 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline 0.3&8\\\\ 3&10\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-013",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"a\", \"C\", \"a\", \"b\", \"A\"}",
+        "v = FrequencyTable(l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "C" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "A" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline A&1\\\\ C&1\\\\ a&2\\\\ b&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "C" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "A" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline A&1\\\\ C&1\\\\ a&2\\\\ b&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "C" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "A" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline A&1\\\\ C&1\\\\ a&2\\\\ b&1\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-014",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"a\", \"C\", \"a\", \"b\", \"A\"}",
+        "v = FrequencyTable(true, l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "C" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "A" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline A&1\\\\ C&2\\\\ a&4\\\\ b&5\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "C" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "A" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline A&1\\\\ C&2\\\\ a&4\\\\ b&5\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "C" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "A" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline A&1\\\\ C&2\\\\ a&4\\\\ b&5\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-015",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"a\", \"C\", \"a\", \"b\", \"A\"}",
+        "v = FrequencyTable(l, 1 / Length(l))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "C" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "A" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline A&0.2\\\\ C&0.2\\\\ a&0.4\\\\ b&0.2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "C" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "A" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline A&0.2\\\\ C&0.2\\\\ a&0.4\\\\ b&0.2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "C" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "A" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline A&0.2\\\\ C&0.2\\\\ a&0.4\\\\ b&0.2\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-016",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"a\", \"C\", \"a\", \"b\", \"A\"}",
+        "v = FrequencyTable(true, l, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "C" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "A" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline A&2\\\\ C&4\\\\ a&8\\\\ b&10\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "C" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "A" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline A&2\\\\ C&4\\\\ a&8\\\\ b&10\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "C" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "A" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline A&2\\\\ C&4\\\\ a&8\\\\ b&10\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-017",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"one word\", \"a_b\", \"a_b\", \"x+1\"}",
+        "v = FrequencyTable(l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "x+1" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline a_b&2\\\\ one word&1\\\\ x+1&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "x+1" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline a_b&2\\\\ one word&1\\\\ x+1&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "x+1" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline a_b&2\\\\ one word&1\\\\ x+1&1\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-018",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"one word\", \"a_b\", \"a_b\", \"x+1\"}",
+        "v = FrequencyTable(true, l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "x+1" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline a_b&2\\\\ one word&3\\\\ x+1&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "x+1" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline a_b&2\\\\ one word&3\\\\ x+1&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "x+1" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline a_b&2\\\\ one word&3\\\\ x+1&4\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-019",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"one word\", \"a_b\", \"a_b\", \"x+1\"}",
+        "v = FrequencyTable(l, 1 / Length(l))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "x+1" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline a_b&0.5\\\\ one word&0.25\\\\ x+1&0.25\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "x+1" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline a_b&0.5\\\\ one word&0.25\\\\ x+1&0.25\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "x+1" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline a_b&0.5\\\\ one word&0.25\\\\ x+1&0.25\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-020",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"one word\", \"a_b\", \"a_b\", \"x+1\"}",
+        "v = FrequencyTable(true, l, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "x+1" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline a_b&4\\\\ one word&6\\\\ x+1&8\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "x+1" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline a_b&4\\\\ one word&6\\\\ x+1&8\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one word" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "a_b" },
+              { "type": "text", "defined": true, "text": "x+1" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline a_b&4\\\\ one word&6\\\\ x+1&8\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-021",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"\", \" \", \"s\", \"s\"}",
+        "v = FrequencyTable(l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "" },
+              { "type": "text", "defined": true, "text": " " },
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline &1\\\\  &1\\\\ s&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "" },
+              { "type": "text", "defined": true, "text": " " },
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline &1\\\\  &1\\\\ s&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "" },
+              { "type": "text", "defined": true, "text": " " },
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline &1\\\\  &1\\\\ s&2\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-022",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"\", \" \", \"s\", \"s\"}",
+        "v = FrequencyTable(true, l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "" },
+              { "type": "text", "defined": true, "text": " " },
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline &1\\\\  &2\\\\ s&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "" },
+              { "type": "text", "defined": true, "text": " " },
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline &1\\\\  &2\\\\ s&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "" },
+              { "type": "text", "defined": true, "text": " " },
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline &1\\\\  &2\\\\ s&4\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-023",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"\", \" \", \"s\", \"s\"}",
+        "v = FrequencyTable(l, 1 / Length(l))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "" },
+              { "type": "text", "defined": true, "text": " " },
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline &0.25\\\\  &0.25\\\\ s&0.5\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "" },
+              { "type": "text", "defined": true, "text": " " },
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline &0.25\\\\  &0.25\\\\ s&0.5\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "" },
+              { "type": "text", "defined": true, "text": " " },
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Relative Frequency} \\\\\\hline &0.25\\\\  &0.25\\\\ s&0.5\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-labels-024",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "l = {\"\", \" \", \"s\", \"s\"}",
+        "v = FrequencyTable(true, l, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "" },
+              { "type": "text", "defined": true, "text": " " },
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline &2\\\\  &4\\\\ s&8\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "" },
+              { "type": "text", "defined": true, "text": " " },
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline &2\\\\  &4\\\\ s&8\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "" },
+              { "type": "text", "defined": true, "text": " " },
+              { "type": "text", "defined": true, "text": "s" },
+              { "type": "text", "defined": true, "text": "s" }
+            ]
+          },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Frequency} \\\\\\hline &2\\\\  &4\\\\ s&8\\\\ \\end{array}" }
+        }
+      ]
+    }
+  ]
+}

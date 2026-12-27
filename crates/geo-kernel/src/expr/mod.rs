@@ -280,7 +280,7 @@ pub(crate) mod lex;
 pub(crate) use lex::{is_name_char, number_end, plain_number};
 pub(crate) mod list;
 pub(in crate::expr) use commands::text::TextOp;
-pub(crate) use list::{same_slots, Slot};
+pub(crate) use list::{same_slots, Slot, TextItem};
 pub use list::{
     CanvasMember, Element, List, MAX_CANVAS_LIST_ITEMS, MAX_FRAME_CANVAS_LIST_ITEMS,
     MAX_PASS_CANVAS_LIST_ITEMS,
@@ -3789,10 +3789,12 @@ pub(crate) fn has_literal_text_items(c: &Construction, def: ExprDef) -> bool {
 }
 
 pub(crate) fn uses_table_text(c: &Construction, def: ExprDef) -> bool {
-    entry(c, def)
-        .nodes
-        .iter()
-        .any(|node| matches!(node, Node::TextCmd(TextOp::Table, ..)))
+    entry(c, def).nodes.iter().any(|node| {
+        matches!(
+            node,
+            Node::TextCmd(TextOp::Table | TextOp::FrequencyTable, ..)
+        )
+    })
 }
 
 pub(crate) fn text_presentation(

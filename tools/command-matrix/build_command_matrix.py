@@ -44,7 +44,6 @@ EXCLUDED_ALGEBRA = {
 
 EXCLUDED_CHARTS = {
     "StemPlot": "Produces a LaTeX stem-and-leaf table.",
-    "FrequencyTable": "Produces a LaTeX frequency table.",
     "ContingencyTable": "Produces a LaTeX contingency table, optionally with a test report.",
 }
 
@@ -264,6 +263,7 @@ PARTIAL = {
     "Insert": "Insert(object, list, position)",
     "Frequency": "Frequency of numbers, with classes, a cumulative flag, "
                  "density and a scale factor",
+    "FrequencyTable": "LaTeX tables of values, classes, bar charts and histograms, with cumulative, relative and density options.",
     "Unique": "Unique(list)",
     "Classes": "Classes(list, number of classes); Classes(list, start, width)",
     "Zip": "Zip(expression, variable, list, ...)",

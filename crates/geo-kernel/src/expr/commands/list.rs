@@ -292,6 +292,14 @@ impl<'t> Cumulative<'t> {
     }
 }
 
+/// Labels emitted alongside counts for FrequencyTable. Keys borrow the
+/// ordered table, so Frequency itself only has to collect the counts.
+pub(super) enum FrequencyLabel<'a> {
+    Number(f64),
+    Text(&'a [u16]),
+    Interval(f64, f64, bool),
+}
+
 /// The bucket table of `Frequency` (`AlgoFrequency`): numbers with the
 /// rounding comparator of `FrequencyGgb`, or exact strings in natural
 /// order.
@@ -2832,7 +2840,43 @@ impl<const M: bool> Ctx<'_, M> {
 
     /// `Frequency` in its forms (`AlgoFrequency`).
     fn frequency(&self, first: u32, len: u32) -> Option<(u32, u32)> {
+        if len == 2 && self.e.tys[first as usize] == Ty::List(Elem::Text) {
+            return self.contingency_table(first, first + 1);
+        }
         let lists = self.lists?;
+        let mut out = Vec::new();
+        self.frequency_rows(first, len, |_, count| {
+            out.push(count);
+            Some(())
+        })?;
+        let start = lists.reserve(out.len() as u32)?;
+        for (k, v) in out.iter().enumerate() {
+            lists.set(start + k as u32, Slot::number(*v));
+        }
+        Some((start, out.len() as u32))
+    }
+
+    /// Return whether to use the relative frequency heading. Only a
+    /// value table has a scale. A final number after a density flag
+    /// instead scales the heights of the classes.
+    pub(super) fn frequency_rows(
+        &self,
+        first: u32,
+        len: u32,
+        mut emit: impl FnMut(FrequencyLabel<'_>, f64) -> Option<()>,
+    ) -> Option<bool> {
+        let lists = self.lists?;
+        let (len, scale) = if matches!(len, 2 | 3)
+            && matches!(self.e.tys[(first + len - 1) as usize], Ty::Num(_))
+        {
+            let value = self.full_number(first + len - 1);
+            if value.is_nan() {
+                return None;
+            }
+            (len - 1, value)
+        } else {
+            (len, 1.0)
+        };
         let arg = |k: u32| first + k;
         let boolean = |k: u32| match self.full(arg(k)).val {
             Val::B(b, true) => b,
@@ -2843,9 +2887,6 @@ impl<const M: bool> Ctx<'_, M> {
             1 => (false, NONE, arg(0), false, NONE),
             2 if matches!(self.e.tys[arg(0) as usize], Ty::Bool) => {
                 (boolean(0), NONE, arg(1), false, NONE)
-            }
-            2 if self.e.tys[arg(0) as usize] == Ty::List(Elem::Text) => {
-                return self.contingency_table(arg(0), arg(1));
             }
             2 => (false, arg(0), arg(1), false, NONE),
             3 if matches!(self.e.tys[arg(0) as usize], Ty::Bool) => {
@@ -2922,25 +2963,18 @@ impl<const M: bool> Ctx<'_, M> {
             }
             Table::Numbers(table, undefined)
         };
-        let mut out: Vec<f64> = Vec::new();
         if class_list == NONE {
-            // one count per value, in the order of `Frequency.valuesIterator`
-            let mut write = |value: f64| -> bool {
-                if !lists.charge(1) {
-                    return false;
-                }
-                out.push(value);
-                true
-            };
+            // One count per value, in the order of Frequency.valuesIterator.
             match &table {
                 Table::Texts(table) => {
                     let mut cumulative_count = 0u64;
-                    for count in table.values() {
+                    for (text, count) in table {
                         cumulative_count += count;
                         let c = if cumulative { cumulative_count } else { *count };
-                        if !write(c as f64) {
+                        if !lists.charge(1) {
                             return None;
                         }
+                        emit(FrequencyLabel::Text(text), c as f64 * scale)?;
                     }
                 }
                 Table::Numbers(table, undefined) => {
@@ -2957,16 +2991,21 @@ impl<const M: bool> Ctx<'_, M> {
                             Some(running) => running.up_to(v.0),
                             None => *count,
                         };
-                        if !write(c as f64) {
+                        if !lists.charge(1) {
                             return None;
                         }
+                        emit(FrequencyLabel::Number(v.0), c as f64 * scale)?;
                     }
                     for _ in 0..*undefined {
                         // an undefined value counts one, and nothing is
                         // below it
-                        if !write(if cumulative { 0.0 } else { 1.0 }) {
+                        if !lists.charge(1) {
                             return None;
                         }
+                        emit(
+                            FrequencyLabel::Number(f64::NAN),
+                            if cumulative { 0.0 } else { 1.0 } * scale,
+                        )?;
                     }
                 }
             }
@@ -3019,14 +3058,13 @@ impl<const M: bool> Ctx<'_, M> {
                 if !lists.charge(1) {
                     return None;
                 }
-                out.push(v);
+                emit(
+                    FrequencyLabel::Interval(bounds[i - 1], bounds[i], i + 1 == bounds.len()),
+                    v,
+                )?;
             }
         }
-        let start = lists.reserve(out.len() as u32)?;
-        for (k, v) in out.iter().enumerate() {
-            lists.set(start + k as u32, Slot::number(*v));
-        }
-        Some((start, out.len() as u32))
+        Some(!near(scale, 1.0) && near(scale * f64::from(dsize), 1.0))
     }
 
     /// `Zip(expression, k, list, ...)` (`AlgoZip`): the expression at the
