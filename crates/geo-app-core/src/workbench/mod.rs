@@ -2012,6 +2012,7 @@ impl Workbench {
             self.restored_locus_points = Some((self.undo.position(), next.locus_points));
         }
         self.restore_views(next.view, (next.camera, next.decor), next.other);
+        self.construction.reload_anonymous_placements();
         self.step_decor = Some(self.decors_now());
         Ok(())
     }

@@ -358,6 +358,15 @@ impl Construction {
         self.anchor_paths.get(&id).is_some()
     }
 
+    /// Undo reads XML after the inputs have their restored values.
+    /// A replayed journal may have evaluated Point(path) before the
+    /// last move. Place just those anonymous points again.
+    pub fn reload_anonymous_placements(&mut self) {
+        for owner in std::mem::take(&mut self.anchor_paths).into_owners() {
+            self.remember_anchor_paths(owner);
+        }
+    }
+
     /// Capture placement when an expression is attached or read from XML.
     /// Editing another property does not reposition the point.
     pub(super) fn remember_anchor_paths(&mut self, id: Id) {

@@ -96,6 +96,10 @@ impl Placements {
         }
     }
 
+    pub(crate) fn into_owners(self) -> impl Iterator<Item = Id> {
+        self.owners.into_keys()
+    }
+
     pub(crate) fn discard_since(&mut self, first: Id) {
         while let Some((&id, _)) = self.owners.range(first..).next() {
             self.assign(id, None);
