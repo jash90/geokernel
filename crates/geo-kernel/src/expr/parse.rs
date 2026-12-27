@@ -487,8 +487,11 @@ fn parse_once(
             mode,
             Mode::Function | Mode::Parameter(_) | Mode::Variable(..) | Mode::System(_)
         );
-    let (tys, depth, cost, vars) =
-        super::types::check_line_calls(c, &p.nodes, root, expand_line_calls)?;
+    let (tys, depth, cost, vars) = if point_increment {
+        super::types::check_step(c, &p.nodes, root, expand_line_calls)?
+    } else {
+        super::types::check_line_calls(c, &p.nodes, root, expand_line_calls)?
+    };
     let r = root as usize;
     if (p.expanded_function || p.expanded_nvar) && tys[r] == Ty::Text {
         return Err(TEXT_WITH_FUNCTION.into());
@@ -2205,7 +2208,7 @@ impl Parser<'_> {
                         if matches!(kind, Kind::Circle | Kind::Conic | Kind::Segment
                             | Kind::Line | Kind::Ray | Kind::Function))
             });
-            if let ([index], true) = (indexes.as_slice(), objects) {
+            if let ([index], true) = (indexes.as_slice(), objects || self.point_increment) {
                 return self.element_command(obj as usize, obj, *index, true);
             }
             if let Some(node) = super::element_of::parse(self, obj, &indexes) {
@@ -2838,6 +2841,16 @@ impl Parser<'_> {
                 .charge_visits((eval::work_done() - before) as usize)?;
         }
         let kind = result.map_err(|()| "Element classification exceeds the evaluation budget")?;
+        let bindings = self.step_paths.element_classes;
+        let kind = if self.point_increment && !bindings.is_empty() {
+            bindings
+                .binary_search_by_key(&root, |&(i, _)| i)
+                .ok()
+                .map(|pos| bindings[pos].1)
+                .or(kind)
+        } else {
+            kind
+        };
         self.nodes[root as usize] = Node::ListOp(op(kind), list, index);
         // An Element used in a function body reads its declared arguments,
         // just like a named function occurring as an arithmetic operand.

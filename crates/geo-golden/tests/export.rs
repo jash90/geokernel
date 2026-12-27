@@ -2680,6 +2680,67 @@ fn geogebra_reloads_point_list_increments_after_deletion() {
     }
 }
 
+const STEP_BRANCHES: &str = r#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="K" exp="{1,2,3}"/><element type="list" label="K"/>
+<expression label="L" exp="{n,&quot;a&quot;,3}"/><element type="list" label="L"/>
+<expression label="T" exp="{&quot;a&quot;,n,3}"/><element type="list" label="T"/>
+<element type="point" label="P"><coords x="0" y="1" z="1"/><incrementY val="If[n ≟ 2, 0, Element[L, n]] + 1"/></element>
+<element type="point" label="Q"><coords x="1" y="1" z="1"/><incrementY val="If[n &gt; 1, Sum[K], Element[L, n]]"/></element>
+<element type="point" label="R"><coords x="2" y="2" z="1"/><incrementY val="If[n &gt; 1, Element[T, n], 0]"/></element>
+<element type="point" label="S"><coords x="3" y="3" z="1"/><incrementY val="n + Element[T, n]"/></element>
+</construction></geogebra>"#;
+
+#[test]
+fn point_list_increments_remember_a_text_branch_only_while_the_file_stays_open() {
+    fn steps(w: &Workbench) -> [f64; 4] {
+        let c = w.construction();
+        ["P", "Q", "R", "S"].map(|label| {
+            let id = c.id(label).unwrap();
+            let src = w.file_tag(id, "incrementY", "val").unwrap();
+            c.vertical_increment(id, src).unwrap()
+        })
+    }
+    let mut wb = review_workbench(STEP_BRANCHES.as_bytes());
+    assert_eq!(wb.file_import_losses(), (0, 0));
+    assert_eq!(steps(&wb), [1., 6., 2., 4.]);
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    let [p, q, r, s] = steps(&wb);
+    assert!(p.is_nan() && q.is_nan() && s.is_nan());
+    assert_eq!(r, 0.);
+    assert!(wb.set_number(n, 3.));
+    let [p, q, r, s] = steps(&wb);
+    assert!(p.is_nan());
+    assert_eq!([q, r, s], [6., 3., 6.]);
+    let bytes = wb.export_ggb(None).unwrap();
+    let reopened = review_workbench(&bytes);
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    assert_eq!(steps(&reopened), [4., 6., 3., 6.]);
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reloads_point_list_increments_with_a_different_conditional_branch() {
+    let mut wb = review_workbench(STEP_BRANCHES.as_bytes());
+    let initial = wb.export_ggb(None).unwrap();
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    assert!(wb.set_number(n, 3.));
+    let bytes = wb.export_ggb(None).unwrap();
+    let (before, after) = review_oracle(&initial, &bytes);
+    assert_eq!(before["reported"], json!([]));
+    assert_eq!(after["reported"], json!([]));
+    assert_eq!(
+        before["pointIncrements"],
+        json!({"P":1.,"Q":6.,"R":2.,"S":4.})
+    );
+    assert_eq!(
+        after["pointIncrements"],
+        json!({"P":4.,"Q":6.,"R":3.,"S":6.})
+    );
+}
+
 const MIXED_STEPS: &[u8] = br#"<geogebra format="5.0"><construction>
 <expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
 <expression label="K" exp="{1,2,3}"/><element type="list" label="K"/>

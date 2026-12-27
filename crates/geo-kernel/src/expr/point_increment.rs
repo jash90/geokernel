@@ -23,9 +23,6 @@ impl parse::Parser<'_> {
                 );
             }
         }
-        let Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div | Bin::Pow, a, b) = node else {
-            return node;
-        };
         let function = |i| {
             match self.node(i) {
                 Node::FunctionObject(_)
@@ -45,6 +42,17 @@ impl parse::Parser<'_> {
                 }
                 _ => false,
             }
+        };
+        // The XML reader treats x(function) as a product by the
+        // formal variable. y(function) remains an invalid coordinate.
+        if let Node::Un(Un::X, arg) = node {
+            if function(arg) {
+                let x = self.push(Node::Var);
+                return Node::Call(CallOp::FunctionShape, self.call_run(&[arg, x]), 2);
+            }
+        }
+        let Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div | Bin::Pow, a, b) = node else {
+            return node;
         };
         let operands = if function(a) {
             [a, b]
@@ -137,9 +145,58 @@ impl<const M: bool> super::eval::Ctx<'_, M> {
     }
 }
 
+/// AlgoStats1D retains an undefined result even when a homogeneous
+/// list has no numbers. A text fold with an explicit count also has
+/// to survive parsing before it can be bound to a constant NaN.
+pub(super) fn accepts_statistic(op: ListOp, elem: Elem, count: u32) -> bool {
+    if matches!(op, ListOp::Sum | ListOp::Product) {
+        return elem == Elem::Text && count != NONE;
+    }
+    count == NONE
+        && matches!(
+            elem,
+            Elem::Text | Elem::Vec | Elem::Complex | Elem::Function
+        )
+        && matches!(
+            op,
+            ListOp::Mean
+                | ListOp::Min
+                | ListOp::Max
+                | ListOp::Median
+                | ListOp::Mad
+                | ListOp::Q1
+                | ListOp::Q3
+                | ListOp::Sd
+                | ListOp::SampleSd
+                | ListOp::Variance
+                | ListOp::SampleVariance
+                | ListOp::SigmaXX { points: false, .. }
+        )
+}
+
 pub(super) fn reads_step_list(c: &Construction, parsed: &parse::Parsed) -> bool {
     super::reads_list(&parsed.nodes, &parsed.tys)
         || parsed.inputs.iter().any(|&id| c.kind(id) == Kind::List)
+}
+
+/// An Element in a live expression has the class copied when
+/// AlgoListElement was created. Restore those classes before typing
+/// the enclosing operations, even for an unselected If branch.
+pub(super) fn element_classes(parsed: &parse::Parsed) -> impl Iterator<Item = (u32, Kind)> + '_ {
+    parsed.nodes.iter().enumerate().filter_map(|(i, node)| {
+        let Node::ListOp(ListOp::Element(kind) | ListOp::ObjectIndex(kind), ..) = *node else {
+            return None;
+        };
+        let class = kind.or_else(|| match parsed.tys[i] {
+            Ty::Text => Some(Kind::Text),
+            Ty::Bool => Some(Kind::Boolean),
+            Ty::Num(1) => Some(Kind::Angle),
+            Ty::Num(_) => Some(Kind::Number),
+            Ty::Vec => Some(Kind::Point),
+            _ => None,
+        })?;
+        Some((i as u32, class))
+    })
 }
 
 /// AlgoListElement copies its selected class when an expression is
@@ -148,7 +205,11 @@ pub(super) fn reads_step_list(c: &Construction, parsed: &parse::Parsed) -> bool 
 pub(super) fn non_numeric_result(parsed: &parse::Parsed) -> bool {
     let i = parsed.root as usize;
     match parsed.nodes[i] {
+        Node::Call(CallOp::FunctionShape, ..) => parsed.tys[i] == Ty::Function,
         Node::TextCmd(super::commands::text::TextOp::Sum, _, 1) => true,
+        Node::If(..) | Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Pow, ..) => {
+            !matches!(parsed.tys[i], Ty::Num(_) | Ty::Bool | Ty::List(_))
+        }
         Node::ListOp(ListOp::Element(_) | ListOp::ObjectIndex(_), _, _) => {
             !matches!(parsed.tys[i], Ty::Num(_) | Ty::Bool)
         }
@@ -185,7 +246,30 @@ pub(super) fn class_at_read(
         ..Ctx::new(c, entry, &Env::None)
     };
     let mut result = ResultClass::Number;
+    let has_locals = entry
+        .nodes
+        .iter()
+        .any(|node| matches!(node, Node::Local(..)));
+    let mut functions = vec![false; entry.nodes.len()];
     for (i, node) in entry.nodes.iter().enumerate() {
+        // A function in a later branch promotes an earlier number
+        // even when that branch has not been selected.
+        functions[i] = match *node {
+            Node::Call(CallOp::FunctionShape, ..) => entry.tys[i] == Ty::Function,
+            Node::ListOp(
+                ListOp::Element(Some(Kind::Function)) | ListOp::ObjectIndex(Some(Kind::Function)),
+                ..,
+            ) => true,
+            Node::ListOp(ListOp::Sum | ListOp::Product, list, _)
+                if entry.tys[list as usize] == Ty::List(Elem::Function) =>
+            {
+                true
+            }
+            Node::If(_, _, yes, no) => {
+                functions[yes as usize] || (no != NONE && functions[no as usize])
+            }
+            _ => false,
+        };
         let Node::ListOp(ListOp::Sum | ListOp::Product, list, count) = *node else {
             continue;
         };
@@ -195,7 +279,10 @@ pub(super) fn class_at_read(
             continue;
         }
         // A local list in a Zip or a Sequence only exists in its scope.
-        if i != entry.root as usize && !matches!(entry.nodes[list as usize], Node::Obj(_)) {
+        if has_locals
+            && i != entry.root as usize
+            && !matches!(entry.nodes[list as usize], Node::Obj(_))
+        {
             continue;
         }
         let Some((start, len)) = ctx.list(list) else {
@@ -224,11 +311,16 @@ pub(super) fn class_at_read(
         if (point && function) || (texts != 0 && texts != len) {
             return ResultClass::Invalid;
         }
+        functions[i] = function;
         if i == entry.root as usize && (point || function || texts != 0) {
             result = ResultClass::Other;
         }
     }
-    result
+    if functions[entry.root as usize] {
+        ResultClass::Other
+    } else {
+        result
+    }
 }
 
 pub(super) fn point_list_increment(
@@ -265,6 +357,13 @@ pub(super) fn point_list_increment(
     };
     let list = |arg: u32| matches!(parsed.tys[arg as usize], Ty::List(_));
     let scalar_or_list = |arg| numeric(arg) || list(arg);
+    let branch = |arg: u32| {
+        parsed.tys[arg as usize] != Ty::Object
+            || matches!(
+                parsed.nodes[arg as usize],
+                Node::ListOp(ListOp::Element(_) | ListOp::ObjectIndex(_), ..)
+            )
+    };
     let mut length = None;
     for (i, node) in parsed.nodes.iter().enumerate() {
         match *node {
@@ -341,17 +440,14 @@ pub(super) fn point_list_increment(
                 _,
             ) => {}
             Node::ListOp(ListOp::Sum | ListOp::Product, arg, count)
-                if (matches!(
+                if matches!(
                     parsed.tys[arg as usize],
-                    Ty::List(Elem::Vec | Elem::Complex)
-                ) || (i == parsed.root as usize
-                    && matches!(
-                        parsed.tys[arg as usize],
-                        Ty::List(Elem::Function | Elem::Text)
-                    )))
-                    && (count == NONE || numeric(count)) => {}
-            Node::TextCmd(super::commands::text::TextOp::Sum, _, 1)
-                if i == parsed.root as usize => {}
+                    Ty::List(Elem::Vec | Elem::Complex | Elem::Function | Elem::Text)
+                ) && (count == NONE || numeric(count)) => {}
+            Node::TextCmd(super::commands::text::TextOp::Sum, _, 1) => {}
+            Node::ListOp(op, arg, count)
+                if matches!(parsed.tys[arg as usize], Ty::List(elem)
+                if accepts_statistic(op,elem,count) && (count==NONE||numeric(count))) => {}
             Node::TextCmd(super::commands::text::TextOp::Length, _, 1)
             | Node::TextCmd(super::commands::text::TextOp::Display, _, 1) => {}
             Node::ListOp(op, arg, count) if numeric_list(arg) => match op {
@@ -375,9 +471,8 @@ pub(super) fn point_list_increment(
             },
             Node::If(_, condition, yes, no)
                 if parsed.tys[condition as usize] == Ty::Bool
-                    && ((scalar_or_list(yes) && (no == NONE || scalar_or_list(no)))
-                        || (parsed.tys[yes as usize] == Ty::Function
-                            && (no == NONE || parsed.tys[no as usize] == Ty::Function))) => {}
+                    && branch(yes)
+                    && (no == NONE || branch(no)) => {}
             Node::Cmd(crate::Def::Measure(crate::algo::measure::MeasureDef::Slope(_)), _) => {}
             Node::Bool(_)
             | Node::Text
@@ -407,6 +502,8 @@ pub(super) fn point_list_increment(
             Node::Un(Un::X | Un::Y | Un::Z, arg) if parsed.tys[arg as usize] == Ty::Vec => {}
             Node::Un(_, arg) if scalar_or_list(arg) => {}
             Node::Bin(_, left, right) if numeric(left) && numeric(right) => {}
+            Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Pow, ..)
+                if parsed.tys[i] == Ty::Text => {}
             Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div | Bin::Pow, left, right)
                 if scalar_or_list(left) && scalar_or_list(right) => {}
             _ => return None,

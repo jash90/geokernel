@@ -353,14 +353,14 @@ impl Construction {
     }
 
     /// Assigning the same expression again creates a fresh placement
-    /// only if the property carries an anonymous path point.
+    /// for an anonymous path point or a conditional list selection.
     pub fn has_path_placement(&self, id: Id) -> bool {
         self.anchor_paths.get(&id).is_some()
     }
 
     /// Undo reads XML after the inputs have their restored values.
     /// A replayed journal may have evaluated Point(path) before the
-    /// last move. Place just those anonymous points again.
+    /// last move. Rebind the points and the types of Element branches.
     pub fn reload_anonymous_placements(&mut self) {
         for owner in std::mem::take(&mut self.anchor_paths).into_owners() {
             self.remember_anchor_paths(owner);

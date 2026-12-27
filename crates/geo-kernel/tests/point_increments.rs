@@ -1495,3 +1495,39 @@ fn increments_deferred_by_a_shared_budget_follow_the_actual_path_on_read() {
         }
     }
 }
+
+#[test]
+fn the_copy_of_a_list_element_in_an_if_keeps_its_type_until_an_xml_read() {
+    // At n = 2 a text is copied, even though If selects the first
+    // branch. At n = 3 a fresh XML read copies a numeric element.
+    let mut c = load("n = 2\nA = (0,0)\nB = (1,1)\nL = {n,\"a\",3}\nK = {1,2,3}").unwrap();
+    let a = c.id("A").unwrap();
+    let b = c.id("B").unwrap();
+    let attach = |c: &mut geo_kernel::Construction, id, source: &str| {
+        let mut style = c.appearance(id).clone();
+        style
+            .file_tags
+            .insert("incrementY".into(), vec![("val".into(), source.into())]);
+        c.set_appearance(id, style).unwrap();
+    };
+    let source = "If[n==2,0,Element[L,n]]+1";
+    let n = c.id("n").unwrap();
+    attach(&mut c, a, source);
+    assert_eq!(c.vertical_increment(a, source), Some(1.));
+    c.set_number(n, 1.).unwrap();
+    assert!(c.vertical_increment(a, source).unwrap().is_nan());
+    // The very same expression assigned to B now has a numeric branch.
+    attach(&mut c, b, source);
+    assert_eq!(c.vertical_increment(b, source), Some(2.));
+    c.set_number(n, 3.).unwrap();
+    assert!(c.vertical_increment(a, source).unwrap().is_nan());
+    assert_eq!(c.vertical_increment(b, source), Some(4.));
+    c.reload_anonymous_placements();
+    assert_eq!(c.vertical_increment(a, source), Some(4.));
+    assert_eq!(c.vertical_increment(b, source), Some(4.));
+    c.set_number(n, 2.).unwrap();
+    assert_eq!(c.vertical_increment(a, source), Some(1.));
+    c.reload_anonymous_placements();
+    c.set_number(n, 1.).unwrap();
+    assert!(c.vertical_increment(a, source).unwrap().is_nan());
+}

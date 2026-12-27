@@ -1115,7 +1115,7 @@ pub(super) fn root_list_first_kind(
 }
 
 pub(super) fn root_element_kind(c: &Construction, e: &Entry) -> Result<Option<Kind>, ()> {
-    let Node::ListOp(ListOp::Element(None) | ListOp::ObjectIndex(None), list, index) =
+    let Node::ListOp(op @ (ListOp::Element(None) | ListOp::ObjectIndex(None)), list, index) =
         e.nodes[e.root as usize]
     else {
         return Ok(None);
@@ -1243,16 +1243,25 @@ pub(super) fn root_element_kind(c: &Construction, e: &Entry) -> Result<Option<Ki
         let offset = if index < len { index } else { 0 };
         let slot = lists.read(c, start + offset);
         // AlgoListElement.getGenericElement promotes a literal scalar
-        // in {2, x} to a constant function. A value that reads an object
-        // in {a, x} or {a + 1, x} keeps its numeric class.
-        if !nested && slot.kind == Kind::Number && matches!(ctx.e.tys[list as usize], Ty::List(Elem::Any)) {
+        // to the first point or function able to hold it. Direct indexing
+        // and a value reading an object in {a, x} keep the numeric class.
+        if !nested
+            && matches!(op, ListOp::Element(_))
+            && slot.kind == Kind::Number
+            && matches!(ctx.e.tys[list as usize], Ty::List(Elem::Any))
+        {
             if let Some(RowOrigin::Literal(source, node, None)) = row_origin(ctx, list, false) {
                 if let Node::List(first, width) = source.node(node) {
                     if offset < width
                         && matches!(source.node(first + offset), Node::Item(item) if !source.dependent_list_item(item))
                         && lists.charge(u64::from(len))
-                        && (start..start + len).any(|i| lists.read(c, i).kind == Kind::Function) {
-                        return Some(Kind::Function);
+                    {
+                        for i in start..start + len {
+                            let kind = lists.read(c, i).kind;
+                            if matches!(kind, Kind::Function | Kind::Point) {
+                                return Some(kind);
+                            }
+                        }
                     }
                 }
             }

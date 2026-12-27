@@ -17,6 +17,7 @@ const MAX_OBJECTS: usize = 64;
 /// additionally retains its placement, in traversal order for nested calls.
 /// The path itself is resolved again in the current construction.
 pub(crate) struct SavedPaths {
+    element_classes: Vec<(u32, Kind)>,
     source: String,
     increment: bool,
     inputs: Vec<Id>,
@@ -25,16 +26,32 @@ pub(crate) struct SavedPaths {
 
 impl SavedPaths {
     pub(crate) fn new(c: &Construction, source: &str, increment: bool) -> Option<Self> {
-        if source.len() > MAX_PRESENTATION_WORK as usize || !source.contains("Point") {
+        if source.len() > MAX_PRESENTATION_WORK as usize
+            || !(source.contains("Point")
+                || (increment
+                    && (source.contains("If")
+                        || source.contains("Element")
+                        || source.contains("Length"))))
+        {
             return None;
         }
         let mut states = Vec::new();
         let paths = Paths {
+            element_classes: &[],
             previous: [].iter(),
             next: Some(&mut states),
         };
-        let (inputs, _) = attached(c, source, increment, paths)?;
-        states.iter().any(Option::is_some).then(|| Self {
+        let mut element_classes = Vec::new();
+        let (mut inputs, _) = attached(c, source, increment, paths, Some(&mut element_classes))?;
+        if !states.iter().any(Option::is_some) {
+            if element_classes.is_empty() {
+                return None;
+            }
+            // The class is fixed at import and never needs a listener.
+            inputs.clear();
+        }
+        Some(Self {
+            element_classes,
             source: source.into(),
             increment,
             inputs,
@@ -59,10 +76,11 @@ impl SavedPaths {
 
     fn follow(&self, c: &Construction, next: Option<&mut Vec<Option<PathState>>>) -> Option<Value> {
         let paths = Paths {
+            element_classes: &self.element_classes,
             previous: self.states.iter(),
             next,
         };
-        attached(c, &self.source, self.increment, paths).map(|(_, value)| value)
+        attached(c, &self.source, self.increment, paths, None).map(|(_, value)| value)
     }
 }
 
@@ -73,10 +91,14 @@ fn attached(
     source: &str,
     increment: bool,
     paths: Paths<'_>,
+    elements: Option<&mut Vec<(u32, Kind)>>,
 ) -> Option<(Vec<Id>, Value)> {
     if increment {
         return with_evaluation_budget(MAX_PRESENTATION_WORK, || {
             let parsed = super::parse::parse_step_with_paths(c, source, paths).ok()?;
+            if let Some(classes) = elements {
+                classes.extend(super::point_increment::element_classes(&parsed));
+            }
             let parents = parsed.parents.clone();
             let step = super::parsed_step_value(c, parsed)?;
             Some((parents, Value::Number(step)))
@@ -176,6 +198,7 @@ impl Placements {
 
 #[derive(Default)]
 pub(super) struct Paths<'a> {
+    pub(super) element_classes: &'a [(u32, Kind)],
     previous: std::slice::Iter<'a, Option<PathState>>,
     next: Option<&'a mut Vec<Option<PathState>>>,
 }

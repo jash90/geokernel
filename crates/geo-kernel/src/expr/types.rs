@@ -29,6 +29,7 @@ use crate::kernel::{Construction, Def, Id, Kind};
 /// The types, depths, costs and variable counts of the nodes typed so far.
 struct State {
     body_root: u32,
+    point_increment: bool,
     expand_line_calls: bool,
     graph_rewrites: usize,
     /// the type of the variable `x`: a number, or a complex number when the
@@ -201,7 +202,14 @@ pub(super) fn check_line_calls(
     root: u32,
     expand_line_calls: bool,
 ) -> Result<Checked, String> {
-    check_in(c, nodes, root, expand_line_calls, Ty::Num(0), false)
+    check_in(
+        c,
+        nodes,
+        root,
+        expand_line_calls,
+        Ty::Num(0),
+        Context::Expression,
+    )
 }
 
 pub(super) fn check_forced_point(
@@ -209,7 +217,7 @@ pub(super) fn check_forced_point(
     nodes: &[Node],
     root: u32,
 ) -> Result<Checked, String> {
-    check_in(c, nodes, root, false, Ty::Num(0), true)
+    check_in(c, nodes, root, false, Ty::Num(0), Context::ForcedPoint)
 }
 
 /// The type, depth, cost and variable count of the body of the function
@@ -221,9 +229,33 @@ pub(super) fn application_complex_type(
     f: Id,
 ) -> Result<(Ty, u32, u64, u64), String> {
     let e = super::function_object_entry(c, f).ok_or("a function takes a number")?;
-    let (tys, depth, cost, vars) = check_in(c, &e.nodes, e.root, true, Ty::Complex, false)?;
+    let (tys, depth, cost, vars) =
+        check_in(c, &e.nodes, e.root, true, Ty::Complex, Context::Expression)?;
     let r = e.root as usize;
     Ok((tys[r], depth[r], cost[r], vars[r]))
+}
+
+pub(super) fn check_step(
+    c: &Construction,
+    nodes: &[Node],
+    root: u32,
+    expand_line_calls: bool,
+) -> Result<Checked, String> {
+    check_in(
+        c,
+        nodes,
+        root,
+        expand_line_calls,
+        Ty::Num(0),
+        Context::PointIncrement,
+    )
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Context {
+    Expression,
+    ForcedPoint,
+    PointIncrement,
 }
 
 fn check_in(
@@ -232,7 +264,7 @@ fn check_in(
     root: u32,
     expand_line_calls: bool,
     variable: Ty,
-    forced_point: bool,
+    context: Context,
 ) -> Result<Checked, String> {
     let n = nodes.len();
     #[cfg(test)]
@@ -258,7 +290,8 @@ fn check_in(
     }
     let function = (0..n).any(|i| reachable[i] && matches!(nodes[i], Node::Var | Node::VarY));
     let mut forced = vec![false; n];
-    forced[root as usize] = (forced_point || imaginary[root as usize]) && !function;
+    forced[root as usize] =
+        (context == Context::ForcedPoint || imaginary[root as usize]) && !function;
     for i in (0..n).rev() {
         if function || !reachable[i] {
             continue;
@@ -291,6 +324,7 @@ fn check_in(
     }
     let mut state = State {
         body_root: super::body_root(nodes, root),
+        point_increment: context == Context::PointIncrement,
         expand_line_calls,
         graph_rewrites: 0,
         variable,
@@ -658,7 +692,13 @@ fn type_node(
                 && matches!(nodes[a], Node::Obj(p) if c.kind(p) == Kind::Point)
                 && matches!(nodes[b], Node::Obj(set)
                     if crate::algo::predicate::is_element_set(c.kind(set)));
-            let ty = if point_set {
+            let ty = if state.point_increment
+                && op == Bin::Sub
+                && ta == Ty::Text
+                && matches!(tb, Ty::Num(_))
+            {
+                Ty::Text
+            } else if point_set {
                 Ty::Bool
             } else if op.is_set_test() || op == Bin::SetDifference {
                 set_type(op, ta, tb)?
@@ -1293,6 +1333,14 @@ fn type_node(
             let numbers = matches!(elem, Elem::Num | Elem::Bool | Elem::Empty | Elem::Any);
             let ty = match deep_index_type(c, nodes, op, elem, i) {
                 Some(ty) => ty,
+                // The XML vertical-step reader keeps a statistic with
+                // nonnumeric data as an undefined number. Ordinary input
+                // retains the command's argument checks.
+                None if state.point_increment
+                    && super::point_increment::accepts_statistic(op, elem, n) =>
+                {
+                    Ty::Num(0)
+                }
                 None => commands::list_type(op, elem, numbers, nodes, &state.tys[..i], l, n)?,
             };
             let (nd, nc, nv) = if n == NONE {

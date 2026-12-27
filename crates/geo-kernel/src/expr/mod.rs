@@ -5097,7 +5097,12 @@ fn validated_step(
         _ if remaining == 0 => return Ok(None),
         PointIncrement::Scalar => {
             let entry = Entry::new(c, parsed, false);
-            return Ok(evaluate_presentation(c, &entry, remaining).map(|_| increment));
+            let step = if initial && non_numeric {
+                PointIncrement::ConstantNaN
+            } else {
+                increment
+            };
+            return Ok(evaluate_presentation(c, &entry, remaining).map(|_| step));
         }
         PointIncrement::ListExpression(_) => {}
         PointIncrement::ConstantNaN => return Ok(Some(increment)),
@@ -5145,8 +5150,12 @@ fn parsed_step_value(c: &Construction, parsed: parse::Parsed) -> Option<f64> {
         // element and can recover after the next index change.
         point_list_increment(c, &parsed)?;
         let lists = eval::Lists::new(Vec::new());
-        eval::root(c, &Entry::new(c, parsed, false), Some(&lists));
-        return (!lists.over()).then_some(f64::NAN);
+        let conditional = matches!(parsed.nodes[parsed.root as usize], Node::If(..));
+        let value = eval::root(c, &Entry::new(c, parsed, false), Some(&lists)).0;
+        return (!lists.over()).then_some(match value {
+            Raw::Num(n) if conditional => n,
+            _ => f64::NAN,
+        });
     }
     if !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool) {
         return None;
