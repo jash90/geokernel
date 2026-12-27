@@ -1,0 +1,4183 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "expressionargs-firstcontact-001",
+      "group": "expressionargs",
+      "script": [
+        "B = (5, 3)",
+        "c: y = x^2 - x(B)",
+        "g: x^2 + y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(c, g)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 1.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 3.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.769761603991422, "b": 0.5, "c": 7.60555127546399 },
+          "u": { "type": "line", "defined": true, "a": -3.769761603991422, "b": 0.5, "c": 7.60555127546399 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.449489742783178, "b": 0.5, "c": 5.0 },
+          "u": { "type": "line", "defined": true, "a": 1.414213562373095, "b": 0.5, "c": 3.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.0776835371752536, "b": 0.5, "c": 6.23606797749979 },
+          "u": { "type": "line", "defined": true, "a": 0.7265425280053609, "b": 0.5, "c": 1.7639320225002102 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.0776835371752536, "b": 0.5, "c": 6.23606797749979 },
+          "u": { "type": "line", "defined": true, "a": 0.7265425280053609, "b": 0.5, "c": 1.7639320225002102 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-002",
+      "group": "expressionargs",
+      "script": [
+        "B = (5, 3)",
+        "c: y = x^2 - x(B)",
+        "g: x^2 + y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(c, g)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 1.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 5.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 3.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.769761603991422, "b": 0.5, "c": 7.60555127546399 },
+          "u": { "type": "line", "defined": true, "a": -3.769761603991422, "b": 0.5, "c": 7.60555127546399 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.769761603991422, "b": 0.5, "c": 7.60555127546399 },
+          "u": { "type": "line", "defined": true, "a": -3.769761603991422, "b": 0.5, "c": 7.60555127546399 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.449489742783178, "b": 0.5, "c": 5.0 },
+          "u": { "type": "line", "defined": true, "a": 1.414213562373095, "b": 0.5, "c": 3.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.0776835371752536, "b": 0.5, "c": 6.23606797749979 },
+          "u": { "type": "line", "defined": true, "a": 0.7265425280053609, "b": 0.5, "c": 1.7639320225002102 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.0776835371752536, "b": 0.5, "c": 6.23606797749979 },
+          "u": { "type": "line", "defined": true, "a": 0.7265425280053609, "b": 0.5, "c": 1.7639320225002102 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-003",
+      "group": "expressionargs",
+      "script": [
+        "B = (5, 3)",
+        "c: y = x^2 - x(B)",
+        "g: x^2 + y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(g, c)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 1.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 3.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.982636875332324, "b": -0.26296581635734073, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.982636875332324, "b": -0.26296581635734073, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.9595917942265293, "b": -0.3999999999999839, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.9595917942265293, "b": -0.3999999999999839, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.9741180168527825, "b": -0.3207149131818574, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.9741180168527823, "b": -0.3207149131818574, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.9741180168527825, "b": -0.3207149131818574, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.9741180168527823, "b": -0.3207149131818574, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-004",
+      "group": "expressionargs",
+      "script": [
+        "B = (5, 3)",
+        "c: y = x^2 - x(B)",
+        "g: x^2 + y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(g, c)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 1.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 5.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 3.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.982636875332324, "b": -0.26296581635734073, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.982636875332324, "b": -0.26296581635734073, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.982636875332324, "b": -0.26296581635734073, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.982636875332324, "b": -0.26296581635734073, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.9595917942265293, "b": -0.3999999999999839, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.9595917942265293, "b": -0.3999999999999839, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.9741180168527825, "b": -0.3207149131818574, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.9741180168527823, "b": -0.3207149131818574, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.9741180168527825, "b": -0.3207149131818574, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.9741180168527823, "b": -0.3207149131818574, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-005",
+      "group": "expressionargs",
+      "script": [
+        "B = (4, 3)",
+        "c: y = x^2 - 5",
+        "g: x^2 + y^2 = x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(c, g)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 30.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 6.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -30.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.477225575051661, 5.477225575051661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 10.490254323804143, "b": 0.5, "c": 57.52271788904576 },
+          "u": { "type": "line", "defined": true, "a": -10.490254323804143, "b": 0.5, "c": 57.52271788904576 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -5.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.23606797749979, 2.23606797749979],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.689994047855829, "b": 0.5, "c": 6.118033988749894 },
+          "u": { "type": "line", "defined": true, "a": -2.6899940478558286, "b": 0.5, "c": 6.118033988749893 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -6.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.449489742783178, 2.449489742783178],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.5323116474982306, "b": 0.5, "c": 8.738612787525831 },
+          "u": { "type": "line", "defined": true, "a": -3.532311647498231, "b": 0.5, "c": 8.738612787525835 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.449489742783178 },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.5323116474982306, "b": 0.5, "c": 8.738612787525831 },
+          "u": { "type": "line", "defined": true, "a": -3.532311647498231, "b": 0.5, "c": 8.738612787525835 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-006",
+      "group": "expressionargs",
+      "script": [
+        "B = (4, 3)",
+        "c: y = x^2 - 5",
+        "g: x^2 + y^2 = x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(c, g)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 30.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 30.0, "y": 5.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 6.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -30.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.477225575051661, 5.477225575051661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 10.490254323804143, "b": 0.5, "c": 57.52271788904576 },
+          "u": { "type": "line", "defined": true, "a": -10.490254323804143, "b": 0.5, "c": 57.52271788904576 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -30.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.477225575051661, 5.477225575051661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 10.490254323804143, "b": 0.5, "c": 57.52271788904576 },
+          "u": { "type": "line", "defined": true, "a": -10.490254323804143, "b": 0.5, "c": 57.52271788904576 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -5.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.23606797749979, 2.23606797749979],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.689994047855829, "b": 0.5, "c": 6.118033988749894 },
+          "u": { "type": "line", "defined": true, "a": 1.6625077511098136, "b": 0.5, "c": 3.881966011250105 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -6.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.449489742783178, 2.449489742783178],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.5323116474982306, "b": 0.5, "c": 8.738612787525831 },
+          "u": { "type": "line", "defined": true, "a": 1.2340074655156419, "b": 0.5, "c": 3.261387212474169 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.449489742783178 },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.5323116474982306, "b": 0.5, "c": 8.738612787525831 },
+          "u": { "type": "line", "defined": true, "a": 1.2340074655156419, "b": 0.5, "c": 3.261387212474169 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-007",
+      "group": "expressionargs",
+      "script": [
+        "B = (4, 3)",
+        "c: y = x^2 - 5",
+        "g: x^2 + y^2 = x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(g, c)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 30.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 6.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -30.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.477225575051661, 5.477225575051661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 5.471014605414793, "b": -0.260766537995182, "c": -30.0 },
+          "u": { "type": "line", "defined": true, "a": -5.471014605414794, "b": -0.260766537995182, "c": -30.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -5.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.23606797749979, 2.23606797749979],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.1984137819453773, "b": -0.4086280011839997, "c": -5.0 },
+          "u": { "type": "line", "defined": true, "a": -2.1984137819453773, "b": -0.4086280011839997, "c": -5.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -6.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.449489742783178, 2.449489742783178],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.425312850026154, "b": -0.34330391710253794, "c": -6.0 },
+          "u": { "type": "line", "defined": true, "a": -2.425312850026154, "b": -0.34330391710253794, "c": -6.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.449489742783178 },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.425312850026154, "b": -0.34330391710253794, "c": -6.0 },
+          "u": { "type": "line", "defined": true, "a": -2.425312850026154, "b": -0.34330391710253794, "c": -6.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-008",
+      "group": "expressionargs",
+      "script": [
+        "B = (4, 3)",
+        "c: y = x^2 - 5",
+        "g: x^2 + y^2 = x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(g, c)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 30.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 30.0, "y": 5.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 6.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -30.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.477225575051661, 5.477225575051661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 5.471014605414793, "b": -0.260766537995182, "c": -30.0 },
+          "u": { "type": "line", "defined": true, "a": -5.471014605414794, "b": -0.260766537995182, "c": -30.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -30.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.477225575051661, 5.477225575051661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 5.471014605414793, "b": -0.260766537995182, "c": -30.0 },
+          "u": { "type": "line", "defined": true, "a": -5.471014605414794, "b": -0.260766537995182, "c": -30.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -5.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.23606797749979, 2.23606797749979],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.1984137819453773, "b": -0.4086280011839997, "c": -5.0 },
+          "u": { "type": "line", "defined": true, "a": -2.1984137819453773, "b": -0.4086280011839997, "c": -5.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -6.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.449489742783178, 2.449489742783178],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.425312850026154, "b": -0.34330391710253794, "c": -6.0 },
+          "u": { "type": "line", "defined": true, "a": -2.425312850026154, "b": -0.34330391710253794, "c": -6.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.449489742783178 },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.425312850026154, "b": -0.34330391710253794, "c": -6.0 },
+          "u": { "type": "line", "defined": true, "a": -2.425312850026154, "b": -0.34330391710253794, "c": -6.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-009",
+      "group": "expressionargs",
+      "script": [
+        "B = (4, 3)",
+        "c: y = x^2 - 5",
+        "g: x^2 + y^2 = x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(c, g)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 6.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 30.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -5.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.23606797749979, 2.23606797749979],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.689994047855829, "b": 0.5, "c": 6.118033988749894 },
+          "u": { "type": "line", "defined": true, "a": 1.6625077511098136, "b": 0.5, "c": 3.881966011250105 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -6.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.449489742783178, 2.449489742783178],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.5323116474982306, "b": 0.5, "c": 8.738612787525831 },
+          "u": { "type": "line", "defined": true, "a": 1.2340074655156419, "b": 0.5, "c": 3.261387212474169 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -30.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.477225575051661, 5.477225575051661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 10.490254323804143, "b": 0.5, "c": 57.52271788904576 },
+          "u": { "type": "line", "defined": true, "a": -10.490254323804143, "b": 0.5, "c": 57.52271788904576 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 5.477225575051661 },
+          "u_{1}": { "type": "line", "defined": true, "a": 10.490254323804143, "b": 0.5, "c": 57.52271788904576 },
+          "u": { "type": "line", "defined": true, "a": -10.490254323804143, "b": 0.5, "c": 57.52271788904576 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-010",
+      "group": "expressionargs",
+      "script": [
+        "B = (4, 3)",
+        "c: y = x^2 - 5",
+        "g: x^2 + y^2 = x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(c, g)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 5.0 },
+        { "action": "move", "label": "B", "x": 6.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 30.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -5.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.23606797749979, 2.23606797749979],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.689994047855829, "b": 0.5, "c": 6.118033988749894 },
+          "u": { "type": "line", "defined": true, "a": 1.6625077511098136, "b": 0.5, "c": 3.881966011250105 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -5.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.23606797749979, 2.23606797749979],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.689994047855829, "b": 0.5, "c": 6.118033988749894 },
+          "u": { "type": "line", "defined": true, "a": 1.6625077511098136, "b": 0.5, "c": 3.881966011250105 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -6.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.449489742783178, 2.449489742783178],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.5323116474982306, "b": 0.5, "c": 8.738612787525831 },
+          "u": { "type": "line", "defined": true, "a": -3.532311647498231, "b": 0.5, "c": 8.738612787525835 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -30.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.477225575051661, 5.477225575051661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 10.490254323804143, "b": 0.5, "c": 57.52271788904576 },
+          "u": { "type": "line", "defined": true, "a": -10.490254323804143, "b": 0.5, "c": 57.52271788904576 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 5.477225575051661 },
+          "u_{1}": { "type": "line", "defined": true, "a": 10.490254323804143, "b": 0.5, "c": 57.52271788904576 },
+          "u": { "type": "line", "defined": true, "a": -10.490254323804143, "b": 0.5, "c": 57.52271788904576 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-011",
+      "group": "expressionargs",
+      "script": [
+        "B = (4, 3)",
+        "c: y = x^2 - 5",
+        "g: x^2 + y^2 = x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(g, c)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 6.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 30.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -5.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.23606797749979, 2.23606797749979],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.1413218795470836, "b": -0.6440035777633573, "c": -5.0 },
+          "u": { "type": "line", "defined": true, "a": -2.141321879547083, "b": -0.6440035777633573, "c": -5.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -6.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.449489742783178, 2.449489742783178],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.2702133511699496, "b": -0.9198539776343032, "c": -6.0 },
+          "u": { "type": "line", "defined": true, "a": -2.2702133511699496, "b": -0.9198539776343032, "c": -6.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -30.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.477225575051661, 5.477225575051661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 5.471014605414793, "b": -0.260766537995182, "c": -30.0 },
+          "u": { "type": "line", "defined": true, "a": -5.471014605414794, "b": -0.260766537995182, "c": -30.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 5.477225575051661 },
+          "u_{1}": { "type": "line", "defined": true, "a": 5.471014605414793, "b": -0.260766537995182, "c": -30.0 },
+          "u": { "type": "line", "defined": true, "a": -5.471014605414794, "b": -0.260766537995182, "c": -30.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-012",
+      "group": "expressionargs",
+      "script": [
+        "B = (4, 3)",
+        "c: y = x^2 - 5",
+        "g: x^2 + y^2 = x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(g, c)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 5.0 },
+        { "action": "move", "label": "B", "x": 6.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 30.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -5.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.23606797749979, 2.23606797749979],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.1413218795470836, "b": -0.6440035777633573, "c": -5.0 },
+          "u": { "type": "line", "defined": true, "a": -2.141321879547083, "b": -0.6440035777633573, "c": -5.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -5.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.23606797749979, 2.23606797749979],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.1413218795470836, "b": -0.6440035777633573, "c": -5.0 },
+          "u": { "type": "line", "defined": true, "a": -2.141321879547083, "b": -0.6440035777633573, "c": -5.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -6.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.449489742783178, 2.449489742783178],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.2702133511699496, "b": -0.9198539776343032, "c": -6.0 },
+          "u": { "type": "line", "defined": true, "a": -2.2702133511699496, "b": -0.9198539776343032, "c": -6.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -30.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.477225575051661, 5.477225575051661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 5.471014605414793, "b": -0.260766537995182, "c": -30.0 },
+          "u": { "type": "line", "defined": true, "a": -5.471014605414794, "b": -0.260766537995182, "c": -30.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 30.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 5.477225575051661 },
+          "u_{1}": { "type": "line", "defined": true, "a": 5.471014605414793, "b": -0.260766537995182, "c": -30.0 },
+          "u": { "type": "line", "defined": true, "a": -5.471014605414794, "b": -0.260766537995182, "c": -30.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-013",
+      "group": "expressionargs",
+      "script": [
+        "B = (5, 3)",
+        "c: y = x^2 - x(B)",
+        "g: x^2 + y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(c, g)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 3.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.449489742783178, "b": 0.5, "c": 5.0 },
+          "u": { "type": "line", "defined": true, "a": 1.414213562373095, "b": 0.5, "c": 3.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.0776835371752536, "b": 0.5, "c": 6.23606797749979 },
+          "u": { "type": "line", "defined": true, "a": -3.077683537175254, "b": 0.5, "c": 6.236067977499792 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.769761603991422, "b": 0.5, "c": 7.60555127546399 },
+          "u": { "type": "line", "defined": true, "a": -3.769761603991422, "b": 0.5, "c": 7.60555127546399 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.769761603991422, "b": 0.5, "c": 7.60555127546399 },
+          "u": { "type": "line", "defined": true, "a": -3.769761603991422, "b": 0.5, "c": 7.60555127546399 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-014",
+      "group": "expressionargs",
+      "script": [
+        "B = (5, 3)",
+        "c: y = x^2 - x(B)",
+        "g: x^2 + y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(c, g)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 5.0 },
+        { "action": "move", "label": "B", "x": 3.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.449489742783178, "b": 0.5, "c": 5.0 },
+          "u": { "type": "line", "defined": true, "a": 1.414213562373095, "b": 0.5, "c": 3.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 2.449489742783178, "b": 0.5, "c": 5.0 },
+          "u": { "type": "line", "defined": true, "a": -1.4142135623730947, "b": 0.5, "c": 2.9999999999999996 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.0776835371752536, "b": 0.5, "c": 6.23606797749979 },
+          "u": { "type": "line", "defined": true, "a": -3.077683537175254, "b": 0.5, "c": 6.236067977499792 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.769761603991422, "b": 0.5, "c": 7.60555127546399 },
+          "u": { "type": "line", "defined": true, "a": -3.769761603991422, "b": 0.5, "c": 7.60555127546399 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": true, "a": 3.769761603991422, "b": 0.5, "c": 7.60555127546399 },
+          "u": { "type": "line", "defined": true, "a": -3.769761603991422, "b": 0.5, "c": 7.60555127546399 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-015",
+      "group": "expressionargs",
+      "script": [
+        "B = (5, 3)",
+        "c: y = x^2 - x(B)",
+        "g: x^2 + y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(g, c)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 3.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.885618083164106, "b": -0.6666666666666814, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.8856180831641058, "b": -0.6666666666666814, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.647552215703993, "b": -1.1338305413635974, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.6475522157039932, "b": -1.1338305413635974, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.982636875332324, "b": -0.26296581635734073, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.982636875332324, "b": -0.26296581635734073, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.982636875332324, "b": -0.26296581635734073, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.982636875332324, "b": -0.26296581635734073, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-firstcontact-016",
+      "group": "expressionargs",
+      "script": [
+        "B = (5, 3)",
+        "c: y = x^2 - x(B)",
+        "g: x^2 + y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Tangent(g, c)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 5.0 },
+        { "action": "move", "label": "B", "x": 3.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.885618083164106, "b": -0.6666666666666814, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.8856180831641058, "b": -0.6666666666666814, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.885618083164106, "b": -0.6666666666666814, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.8856180831641058, "b": -0.6666666666666814, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.647552215703993, "b": -1.1338305413635974, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.6475522157039932, "b": -1.1338305413635974, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.982636875332324, "b": -0.26296581635734073, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.982636875332324, "b": -0.26296581635734073, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": true, "a": 1.982636875332324, "b": -0.26296581635734073, "c": -4.0 },
+          "u": { "type": "line", "defined": true, "a": -1.982636875332324, "b": -0.26296581635734073, "c": -4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "g": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u_{1}": { "type": "line", "defined": false },
+          "u": { "type": "line", "defined": false }
+        }
+      ]
+    }
+  ]
+}

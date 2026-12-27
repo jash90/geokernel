@@ -1308,6 +1308,16 @@ impl<'a> Writer<'a> {
             | Value::Ray { a, b, c, .. } => {
                 self.xml.coords("coords", [a, b, c])?;
             }
+            // An undefined labelled tangent resets its contact when read.
+            // A missing XML element, in contrast, leaves the initial line.
+            Value::Undefined
+                if matches!(
+                    c.def(id),
+                    Def::Lines(geo_kernel::algo::lines::LineDef::CommonTangent(_))
+                ) =>
+            {
+                self.xml.coords("coords", [f64::NAN; 3])?;
+            }
             Value::Segment { x1, y1, x2, y2 } => {
                 self.xml
                     .coords("coords", [y1 - y2, x2 - x1, x1 * y2 - y1 * x2])?;

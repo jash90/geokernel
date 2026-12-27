@@ -631,7 +631,11 @@ pub fn ggb<'a>(
             })
             .collect::<Result<Vec<_>, _>>()?;
         if let Some(slots) = ids.first().and_then(|&id| {
-            let owner = if saved_slot(id).is_some() {
+            // A late label can put a different line first in the journal.
+            // Collect the empty slots from the owner of the whole command.
+            let owner = if saved_slot(id).is_some()
+                || script::retained_output_index(construction.def(id)).is_some()
+            {
                 construction.output_owner(id).unwrap_or(id)
             } else {
                 id

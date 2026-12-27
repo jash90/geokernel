@@ -288,6 +288,7 @@ fn move_property(
         | Property::ClosestCircleAngle { label, .. }
         | Property::ListType { label, .. }
         | Property::FirstTangent { label, .. }
+        | Property::CommonTangents { label, .. }
         | Property::OutlyingIntersections { label, .. }
         | Property::ArbitraryConstant { label }
         | Property::RegularVertex { label, .. }

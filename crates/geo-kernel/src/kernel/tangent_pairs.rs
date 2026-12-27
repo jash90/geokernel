@@ -83,6 +83,7 @@ impl Construction {
         self.carry_animations_from(old);
         let (edited, pairs): (Vec<_>, Vec<_>) = pairs.iter().partition(|(was, _)| was.is_empty());
         let names = pairs.iter().map(|(was, now)| (&**now, &**was)).collect();
+        self.carry_common_tangents_from(old, &names);
         let renamed = self.tangent_outputs.len() == old.tangent_outputs.len();
         let mut carried = BTreeMap::new();
         // The slots after a deleted pair move together.
