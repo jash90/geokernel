@@ -228,10 +228,30 @@ case "$cmd" in
     fi
     for file in "${files[@]}"; do
       (
+        output="$repo/golden"
         run_golden() {
           java "${java_opts[@]}" -cp "${desktop_prover_cp:-}$build/classes:$(classpath)" \
-            geokernel.harness.GoldenGenerator "$file" "$repo/golden" "$commit" "$@"
+            geokernel.harness.GoldenGenerator "$file" "$output" "$commit" "$@"
         }
+        if [ "${file##*/}" = parsefunctions.json ]; then
+          # Identical cases exercise two different Desktop installations.
+          # Keep the no-CAS files even when explicitly requesting Giac.
+          if [ "${GGB_HARNESS_CAS:-0}" != 1 ]; then
+            run_golden ${GGB_HARNESS_TOPICS:+"$GGB_HARNESS_TOPICS"}
+          fi
+          topics=""
+          for topic in fractionalpart fractionalcas casreuse caslifetime casconstants casrename casbindings; do
+            case ",${GGB_HARNESS_TOPICS:-}," in
+              ,,|*,"$topic",*) topics="${topics:+$topics,}$topic" ;;
+            esac
+          done
+          if [ -n "$topics" ]; then
+            if [ "${GGB_HARNESS_CAS:-0}" != 1 ]; then enable_giac; fi
+            output="$repo/crates/geo-golden/tests/fixtures/giac"
+            run_golden "$topics"
+          fi
+          exit
+        fi
         if [ "${GGB_HARNESS_CAS:-0}" != 1 ]; then
           case "${file##*/}" in
             calculus.json)

@@ -48,6 +48,17 @@ impl Workbench {
         self.load_document(bytes, name, true)
     }
 
+    /// Read the current construction back into the same session.
+    /// Session.reloadGgb uses processXMLString on that construction,
+    /// retaining its undo manager across the round trip.
+    pub fn reload_current_ggb(&mut self) -> Result<(), String> {
+        let bytes = self.export_ggb(None).map_err(|error| error.to_string())?;
+        let undo = std::mem::take(&mut self.undo);
+        let result = self.load_for_export(&bytes, "roundtrip.ggb");
+        self.undo = undo;
+        result
+    }
+
     fn load_document(&mut self, bytes: &[u8], name: &str, complete: bool) -> Result<(), String> {
         if geo_import::looks_like_construction(bytes) {
             let protocol_colors = self.protocol_uses_colors();
@@ -355,7 +366,6 @@ impl Workbench {
                 && button_place.is_none()
                 && angle_radius.is_none()
                 && right_angle.is_none()
-                && style.dynamic_color.is_none()
             {
                 continue;
             }
@@ -375,15 +385,6 @@ impl Workbench {
                     .file_tags
                     .entry(crate::style::DYNAMIC_CAPTION.to_owned())
                     .or_insert_with(|| vec![("val".to_owned(), caption.clone())]);
-            }
-            if let Some(color) = &style.dynamic_color {
-                appearance.dynamic.channels = [
-                    Some(color.red.clone()),
-                    Some(color.green.clone()),
-                    Some(color.blue.clone()),
-                    color.alpha.clone(),
-                ];
-                appearance.dynamic.space = color.space.clamp(0, 2) as u8;
             }
             appearance.trace = appearance.trace.or(style.trace);
             appearance.fixed = appearance.fixed.or(style.fixed);
@@ -773,8 +774,12 @@ impl Workbench {
     ) -> Result<Vec<u8>, export::ExportError> {
         // The reference reports what a file could not load
         // (`MyXMLHandler.endDocument`) and saves what it did load.
-        let c = self.construction();
-        let log = self.log.in_current_labels(c);
+        let current = self.construction();
+        let saved = self.log.reread_fold_types(current);
+        let (c, journal) = saved
+            .as_ref()
+            .map_or((current, &self.log), |(c, log)| (c, log));
+        let log = journal.in_current_labels(c);
         // Only a cell can be read before its line.
         let renamed = matches!(log, std::borrow::Cow::Owned(_));
         let rigid_replacements = c.rigid_vertices_need_definitions();
@@ -1088,7 +1093,52 @@ impl Workbench {
                 .iter()
                 .map(|(&label, style)| (label, style)),
         );
+        Self::saved_reader_values(c, journal, &mut presentation)?;
         export::ggb(c, definitions, &presentation)
+    }
+
+    /// File loading resolves symbolic names again and drops temporary
+    /// copies of undefined list elements. Cache the affected readers from
+    /// the same replay, leaving unrelated values and the live document
+    /// untouched. The importer can still check every saved result.
+    fn saved_reader_values(
+        c: &geo_kernel::Construction,
+        journal: &Log,
+        presentation: &mut Presentation<'_>,
+    ) -> Result<(), export::ExportError> {
+        let mut pending = c.rebound_cas_readers();
+        pending.extend(c.ids().filter(|&id| c.retains_function_copies(id)));
+        if pending.is_empty() {
+            return Ok(());
+        }
+        let mut readers = std::collections::BTreeSet::new();
+        while let Some(id) = pending.pop() {
+            for child in c.direct_dependents(id) {
+                if readers.insert(child) {
+                    pending.push(child);
+                }
+            }
+        }
+        // Use the same ID space as the exported definitions. Reading a
+        // selector at its final value can change construction order.
+        let mut log = journal.clone();
+        log.record_random_values(c);
+        let (mut copy, _) = log
+            .rebuild_with_text_anchors(Some(c))
+            .map_err(export::ExportError::replay)?;
+        copy.reset_function_copies();
+        copy.reset_cas_symbols();
+        for id in readers {
+            if let Some(other) = copy
+                .id(c.label(id))
+                .filter(|&other| copy.kind(other) == c.kind(id))
+            {
+                presentation
+                    .rebuilt_values
+                    .insert(id, export::RebuiltValue::read(&copy, other));
+            }
+        }
+        Ok(())
     }
 
     /// The style a saved file would give the object, the edits included.
@@ -1400,7 +1450,16 @@ impl Workbench {
                     },
                 );
             }
-            if edited.dynamic.edited {
+            // The journal follows renamed inputs (including on insert)
+            // and survives a snapshot without the original file styles.
+            // Retain untouched file data only while its channels agree.
+            let current = edited.dynamic.channels.iter().flatten().map(String::as_str);
+            let changed = style
+                .dynamic_color
+                .iter()
+                .flat_map(|color| color.channels())
+                .ne(current);
+            if edited.dynamic.edited || changed {
                 style.dynamic_color =
                     edited
                         .dynamic
@@ -3056,6 +3115,160 @@ mod presentation_tests {
         geo_import::archive::extract_xml(bytes)
             .unwrap()
             .into_owned()
+    }
+
+    #[test]
+    fn a_renamed_cas_parameter_keeps_both_queries_and_rejects_modified_values() {
+        let mut wb =
+            Workbench::from_script("n = 2\nf(x) = fractionalPart(n x)\ng = Integral(f)\n").unwrap();
+        wb.run_line(r#"Rename(n, "m")"#).unwrap();
+        if geo_kernel::giac_backend_active() {
+            wb.run_line("n = 5").unwrap();
+        }
+        wb.run_line("h = Derivative(f)").unwrap();
+        wb.run_line("a = h(2)").unwrap();
+        if geo_kernel::giac_backend_active() {
+            wb.run_line("c = Circle((0, 0), a)").unwrap();
+            wb.run_line("d: x^2 + a y^2 = 9").unwrap();
+            wb.run_line("s = Semicircle((0, 0), (a, 0))").unwrap();
+        }
+        let data = wb.export_ggb(None).unwrap();
+        let file = xml(&data);
+        let mut next = Workbench::default();
+        next.load_for_export(&data, "symbols.ggb").unwrap();
+        if geo_kernel::giac_backend_active() {
+            for (book, expected) in [(&wb, 5.), (&next, 2.)] {
+                let c = book.construction();
+                assert_eq!(
+                    c.value(c.id("a").unwrap()),
+                    geo_kernel::Value::Number(expected)
+                );
+                let matrix = c.conic(c.id("c").unwrap()).unwrap().matrix;
+                assert_eq!(matrix[2], -expected * expected);
+                let matrix = c.conic(c.id("d").unwrap()).unwrap().matrix;
+                assert_eq!(matrix[1] / matrix[0], expected);
+                let matrix = c.arc(c.id("s").unwrap()).unwrap().conic.matrix;
+                assert_eq!(matrix[4] / matrix[0], -expected / 2.);
+            }
+            let damaged = file.replacen(r#"A2="-4""#, r#"A2="-25""#, 1);
+            assert_ne!(file, damaged);
+            assert!(next
+                .load_for_export(damaged.as_bytes(), "altered-matrix.xml")
+                .is_err());
+            let at = file.find(r#"<element type="numeric" label="a""#).unwrap();
+            let changed = format!(
+                "{}{}",
+                &file[..at],
+                file[at..].replacen("<value val=\"2\"", "<value val=\"9\"", 1)
+            );
+            assert_ne!(file, changed);
+            assert!(next
+                .load_for_export(changed.as_bytes(), "altered.xml")
+                .is_err());
+        } else {
+            let again = xml(&next.export_ggb(None).unwrap());
+            for op in [
+                "Integral[fractionalPart(n x),x]",
+                "Derivative[fractionalPart(n x),x,1]",
+            ] {
+                assert!(file.contains(op));
+                assert!(!file.contains(&op.replace("n x", "m x")));
+                assert_eq!(again.matches(op).count(), 1);
+                assert_eq!(again.matches(&op.replace("n x", "m x")).count(), 1);
+            }
+        }
+    }
+
+    #[test]
+    fn rebound_conics_save_the_rebuilt_matrix_or_none() {
+        if !geo_kernel::giac_backend_active() {
+            return;
+        }
+        fn element<'a>(file: &'a str, label: &str) -> &'a str {
+            let tag = format!(r#"<element type="conic" label="{label}""#);
+            let rest = &file[file.find(&tag).unwrap()..];
+            &rest[..rest.find("</element>").unwrap()]
+        }
+        let matrix = |book: &Workbench, label: &str| {
+            let c = book.construction();
+            c.conic(c.id(label).unwrap()).map(|conic| conic.matrix)
+        };
+        let mut wb =
+            Workbench::from_script("n = 2\nf(x) = fractionalPart(n x)\ng = Integral(f)\n").unwrap();
+        for line in [
+            r#"Rename(n, "m")"#,
+            "n = 5",
+            "h = Derivative(f)",
+            "a = h(2)",
+            "u = Circle((0, 0), a - 3)", // radius 2 -> -1
+            "v = Circle((0, 0), 3 - a)", // radius -2 -> 1
+        ] {
+            wb.run_line(line).unwrap();
+        }
+        let data = wb.export_ggb(None).unwrap();
+        let file = xml(&data);
+        let mut next = Workbench::default();
+        next.load_for_export(&data, "undefined-conics.ggb").unwrap();
+
+        assert_eq!(matrix(&wb, "u").unwrap()[2], -4.);
+        assert!(matrix(&wb, "v").is_none());
+        assert!(matrix(&next, "u").is_none());
+        assert_eq!(matrix(&next, "v").unwrap()[2], -1.);
+
+        let (u, v) = (element(&file, "u"), element(&file, "v"));
+        assert!(!u.contains("<matrix"));
+        assert!(v.contains(r#"A2="-1""#));
+
+        let stale = format!(r#"{u}<matrix A0="1" A1="1" A2="-4" A3="0" A4="0" A5="0"/>"#);
+        let altered = v.replacen(r#"A2="-1""#, r#"A2="-4""#, 1);
+        for (from, to) in [(u, stale), (v, altered)] {
+            let damaged = file.replacen(from, &to, 1);
+            assert_ne!(file, damaged);
+            assert!(next
+                .load_for_export(damaged.as_bytes(), "altered-conic.xml")
+                .is_err());
+        }
+    }
+
+    #[test]
+    fn only_a_stale_integral_query_can_explain_a_saved_nan_after_rename() {
+        if geo_kernel::giac_backend_active() {
+            return;
+        }
+        let source =
+            Workbench::from_script("n = 2\nf(x) = fractionalPart(n x)\ng = Integral(f, 0, 1)\n")
+                .unwrap();
+        let mut wb = Workbench::default();
+        wb.load_for_export(&source.export_ggb(None).unwrap(), "first.ggb")
+            .unwrap();
+        let file = xml(&wb.export_ggb(None).unwrap());
+        let old = "Integral[fractionalPart(n x),x]";
+        let renamed = file
+            .replace("label=\"n\"", "label=\"m\"")
+            .replace("n x", "m x")
+            .replace("Integral[fractionalPart(m x),x]", old);
+        assert!(
+            renamed.contains(old) && renamed.contains("val=\"NaN\""),
+            "{renamed}"
+        );
+        wb.load_for_export(renamed.as_bytes(), "renamed.xml")
+            .unwrap();
+        let c = wb.construction();
+        assert!(
+            matches!(c.value(c.id("g").unwrap()), geo_kernel::Value::Number(n) if (n - 0.5).abs() < 1e-9)
+        );
+        for broken in [
+            renamed.replace(old, "Integral[fractionalPart(n x)+1,x]"),
+            renamed.replace(old, "Integral[fractionalPart(n x),y]"),
+            renamed.replace("<value val=\"NaN\"/>", "<value val=\"42\"/>"),
+            renamed.replace(old, "Derivative[fractionalPart(n x),x,1]"),
+        ] {
+            assert!(
+                wb.load_for_export(broken.as_bytes(), "altered.xml")
+                    .is_err(),
+                "{broken}"
+            );
+        }
     }
 
     #[test]

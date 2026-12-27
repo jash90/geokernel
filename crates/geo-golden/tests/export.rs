@@ -345,6 +345,8 @@ fn corpus() -> Vec<Case> {
                 | Step::SymbolicInput { .. }
                 | Step::Click { .. }
                 | Step::DragEnd { .. }
+                | Step::EditorKey { .. }
+                | Step::EditorSubmit { .. }
                 | Step::Look { .. }
                 | Step::Animation { .. }
                 | Step::Reload => {

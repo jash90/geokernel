@@ -11,6 +11,13 @@ use crate::expr::eval::{Ctx, Env, Val};
 use crate::expr::{self, Bin, Entry, Lit, Node, Un, NONE};
 use crate::kernel::{Def, Id};
 
+fn fold_entry<'a>(c: &'a crate::kernel::Construction, term: &'a expr::Slot) -> Option<&'a Entry> {
+    match term.object_id() {
+        Some(id) => expr::function_object_entry(c, id),
+        None => term.function_tree(),
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Printed {
     Zero,
@@ -248,7 +255,7 @@ impl Format {
             Node::Defined(arg, _) if self.xml && !substitute => {
                 self.command("Defined", &[term(arg, 0)?])
             }
-            Node::Var => ctx.e.variable(ctx.c).into(),
+            Node::Var => ctx.fold_variable.unwrap_or(ctx.e).variable(ctx.c).into(),
             Node::VarY => "y".into(),
             // an anonymous argument of a saved command (`$arg(r - 1)`)
             // shows its definition
@@ -405,27 +412,10 @@ impl Format {
             {
                 return self.function_sum(ctx, first, substitute, outer);
             }
-            Node::ListOp(expr::ListOp::Sum, list, limit)
+            Node::ListOp(op @ (expr::ListOp::Sum | expr::ListOp::Product), list, limit)
                 if ctx.e.tys[list as usize] == expr::Ty::List(expr::Elem::Function) =>
             {
-                let mut terms = String::new();
-                for term in ctx.function_sum_terms(list, limit)? {
-                    let entry = if let Some(id) = term.object_id() {
-                        expr::function_object_entry(ctx.c, id)?
-                    } else {
-                        term.function_tree()?
-                    };
-                    let value = self.entry_value::<M>(ctx.c, entry, ctx.meter, true)?;
-                    if !terms.is_empty() {
-                        self.append(&mut terms, " + ")?;
-                    }
-                    self.append(&mut terms, &value)?;
-                }
-                return Some(if outer > 0 {
-                    self.parenthesize(terms)
-                } else {
-                    terms
-                });
+                return self.folded_value(ctx, op, list, limit, outer);
             }
             Node::List(start, len) => match (self.latex, matrix_columns(ctx, start, len)) {
                 (true, Some(cols)) => {
@@ -1287,6 +1277,19 @@ impl Format {
                     }
                 }
                 let left = term(a, 50)?;
+                // A zero term can disappear from a sum while the sum
+                // still has a lower precedence than this product.
+                let left = if substitute
+                    && self.simplify_coefficients
+                    && left != "0"
+                    && matches!(ctx.node(a), Node::Bin(Bin::Add | Bin::Sub, ..))
+                    && !left.starts_with('(')
+                    && !self.latex
+                {
+                    self.parenthesize(left)
+                } else {
+                    left
+                };
                 // `handleSpecialMultiplier` reads the printed factor: a
                 // product or a difference that prints as `1` or `-1` is one too
                 // (`append` with the product's order: a product or a quotient
@@ -1297,6 +1300,12 @@ impl Format {
                         && matches!(ctx.node(a), Node::Bin(..))
                 {
                     match left.as_str() {
+                        "0" if substitute
+                            && self.simplify_coefficients
+                            && polynomial_expression(ctx, b)? =>
+                        {
+                            return Some(left)
+                        }
                         "1" => return term(b, 50),
                         "-1" => {
                             let right = term(b, 50)?;
@@ -1313,7 +1322,7 @@ impl Format {
                 // a product or a quotient on the right needs no brackets
                 // (`requiresBrackets`), a negative one does: `2(-b)`
                 let right = term(b, 50)?;
-                let sep = product_separator(self, ctx, a, b, &left, &right);
+                let sep = product_separator(self, ctx, a, ctx, b, &left, &right);
                 let right = if right.starts_with('-') {
                     self.parenthesize(right)
                 } else {
@@ -1489,6 +1498,120 @@ impl Format {
             }
         }
         Some(text.unwrap_or_else(|| "0".into()))
+    }
+
+    /// FunctionFold joins the copied expressions with addition or
+    /// multiplication. Print terms at the precedence of that operation
+    /// without building a potentially very deep binary tree.
+    fn folded_value<const M: bool>(
+        self,
+        ctx: &Ctx<'_, M>,
+        op: expr::ListOp,
+        list: u32,
+        limit: u32,
+        outer: u8,
+    ) -> Option<String> {
+        let terms = ctx.function_fold_terms(list, limit)?;
+        // Reverse retains labelled elements. Slices and copies print
+        // their numeric coefficients as literal digits instead.
+        let copied = match ctx.node(list) {
+            Node::Obj(id) => matches!(ctx.c.def(id), Def::Expr(d) if {
+                let e = expr::entry(ctx.c, d);
+                matches!(e.nodes[e.root as usize],
+                    Node::ListOp(expr::ListOp::First | expr::ListOp::Last | expr::ListOp::Join, ..)
+                    | Node::If(..) | Node::Call(expr::CallOp::Take, ..))
+            }),
+            _ => false,
+        };
+        let product = op == expr::ListOp::Product;
+        let level = if product { 50 } else { 40 };
+        let mut result = String::new();
+        let mut previous: Option<expr::Slot> = None;
+        for term in terms {
+            let angle = (term.kind == crate::kernel::Kind::Angle)
+                .then(|| term.numeric_cell())
+                .flatten();
+            let term = if let Some(value) = term.numeric_cell() {
+                let parsed = expr::reparse(
+                    ctx.c,
+                    crate::kernel::Kind::Function,
+                    &[Node::Num(value)],
+                    &[
+                        if !copied
+                            && term
+                                .object_id()
+                                .is_some_and(|id| !ctx.c.label(id).starts_with('\0'))
+                        {
+                            Lit::NondigitNumber
+                        } else {
+                            Lit::default()
+                        },
+                    ],
+                    0,
+                )?;
+                expr::Slot::function_copy(expr::function_entry(ctx.c, parsed))
+            } else {
+                term.clone()
+            };
+            let entry = fold_entry(ctx.c, &term)?;
+            let current = Ctx::<M> {
+                fold_variable: Some(ctx.fold_variable.unwrap_or(ctx.e)),
+                meter: ctx.meter,
+                ..Ctx::new(ctx.c, entry, &Env::None)
+            };
+            let mut value = match angle {
+                Some(angle) => self.angle(angle),
+                None => self.expression(
+                    &current,
+                    entry.root,
+                    true,
+                    if terms.len() == 1 { outer } else { level },
+                )?,
+            };
+            if terms.len() == 1 {
+                return Some(value);
+            }
+            if let Some(last) = &previous {
+                if product {
+                    let last = fold_entry(ctx.c, last)?;
+                    if self.simplify_coefficients
+                        && result == "0"
+                        && polynomial_expression(&current, entry.root)?
+                    {
+                        continue;
+                    }
+                    let prior = Ctx::<M> {
+                        meter: ctx.meter,
+                        ..Ctx::new(ctx.c, last, &Env::None)
+                    };
+                    let sep = product_separator(
+                        self, &prior, last.root, &current, entry.root, &result, &value,
+                    );
+                    if self.simplify_coefficients && matches!(result.as_str(), "1" | "-1") {
+                        result.pop();
+                    } else {
+                        self.append(&mut result, sep)?;
+                    }
+                    if value.starts_with('-') {
+                        value = self.parenthesize(value);
+                    }
+                } else if self.simplify_coefficients && value == "0" {
+                    continue;
+                } else if self.simplify_coefficients && result == "0" {
+                    result.clear();
+                } else if let Some(rest) = value.strip_prefix('-') {
+                    self.append(&mut result, " - ")?;
+                    self.append(&mut result, rest)?;
+                    previous = Some(term);
+                    continue;
+                } else {
+                    self.append(&mut result, " + ")?;
+                }
+            }
+            self.append(&mut result, &value)?;
+            previous = Some(term);
+        }
+        self.finish(result, level, outer)
     }
 
     /// `Sum(f, k, a, b)` of a function: the expression at `k = a, a + 1,
@@ -1747,6 +1870,19 @@ impl Format {
 fn single_operand<const M: bool>(ctx: &Ctx<'_, M>, i: u32, substitute: bool) -> bool {
     match ctx.node(i) {
         Node::Obj(_) if substitute => !expr::fraction::definition_is_fraction(ctx.c, ctx.e, i),
+        Node::ListOp(expr::ListOp::Sum | expr::ListOp::Product, list, limit)
+            if substitute && ctx.e.tys[list as usize] == expr::Ty::List(expr::Elem::Function) =>
+        {
+            // The displayed value expands to the actual sum or product.
+            match ctx.function_fold_terms(list, limit) {
+                Some([term]) => {
+                    term.numeric_cell().is_some()
+                        || fold_entry(ctx.c, term)
+                            .is_some_and(|entry| is_leaf(entry.nodes[entry.root as usize]))
+                }
+                _ => false,
+            }
+        }
         node => is_leaf(node),
     }
 }
@@ -1880,6 +2016,7 @@ fn product_separator<const M: bool>(
     format: Format,
     ctx: &Ctx<'_, M>,
     left_node: u32,
+    right_ctx: &Ctx<'_, M>,
     right_node: u32,
     left: &str,
     right: &str,
@@ -1888,17 +2025,21 @@ fn product_separator<const M: bool>(
     let digit = |c: char| c.is_ascii_digit();
     let (last, first) = (left.chars().next_back(), right.chars().next());
     // the call of a secret function binds like the root of its hidden tree
-    let right_kind = match (format.expanded, ctx.node(right_node)) {
-        (true, Node::Apply(id, _)) => ctx
+    let right_kind = match (format.expanded, right_ctx.node(right_node)) {
+        (true, Node::Apply(id, _)) => right_ctx
             .c
             .calculus_record(id)
             .and_then(|record| record.tree.as_ref())
-            .map_or(ctx.node(right_node), |e| e.nodes[e.root as usize]),
-        _ => ctx.node(right_node),
+            .map_or(right_ctx.node(right_node), |e| e.nodes[e.root as usize]),
+        _ => right_ctx.node(right_node),
     };
     // `canOmitSpaceBeforeBracket`
     let coefficient = |node| ends_in_number(ctx, node) || product_brackets(ctx.node(node));
-    if product_brackets(right_kind) {
+    // The fold expands to an addition before the reference decides
+    // whether it needs space before a bracketed right factor.
+    let folded_sum =
+        matches!(right_kind, Node::ListOp(expr::ListOp::Sum, ..)) && right.starts_with('(');
+    if product_brackets(right_kind) || folded_sum {
         let factor = match ctx.node(left_node) {
             Node::Bin(Bin::Mul, _, last) => last,
             _ => left_node,
@@ -2160,6 +2301,7 @@ fn unary_name(op: Un) -> &'static str {
         Un::Abs => "abs",
         Un::Length => "Length",
         Un::Sgn => "sgn",
+        Un::FractionalPart => "fractionalPart",
         Un::Floor => "floor",
         Un::Ceil => "ceil",
         Un::Round => "round",

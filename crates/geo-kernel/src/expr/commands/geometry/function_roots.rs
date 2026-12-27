@@ -268,7 +268,7 @@ fn has_variable<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool> {
         return None;
     }
     let node = ctx.node(i);
-    if matches!(node, Node::Var) || is_function_sum(ctx, node) {
+    if matches!(node, Node::Var) || is_function_fold(ctx, node) {
         return Some(true);
     }
     for child in expr::children(&node) {
@@ -280,8 +280,8 @@ fn has_variable<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool> {
 }
 
 /// Whether the node is the `Sum` of a list of functions, itself a function.
-fn is_function_sum<const M: bool>(ctx: &Ctx<'_, M>, node: Node) -> bool {
-    matches!(node, Node::ListOp(expr::ListOp::Sum, list, _)
+fn is_function_fold<const M: bool>(ctx: &Ctx<'_, M>, node: Node) -> bool {
+    matches!(node, Node::ListOp(expr::ListOp::Sum | expr::ListOp::Product, list, _)
         if ctx.e.tys[list as usize] == expr::Ty::List(expr::Elem::Function))
 }
 
@@ -657,6 +657,35 @@ fn analysis_polynomials(
         return analysis_polynomials(&Ctx { e, ..*ctx }, e.root, order, work, depth);
     }
     match ctx.node(root) {
+        // GeoGebra factors before solving. A zero numeric member
+        // changes the product but leaves the roots of its factors.
+        node @ Node::ListOp(expr::ListOp::Product, list, limit)
+            if order == 0 && is_function_fold(ctx, node) =>
+        {
+            let mut factors = Vec::new();
+            for term in ctx.function_fold_terms(list, limit)? {
+                if !work.charge(1) {
+                    return None;
+                }
+                if let Some(number) = term.numeric_cell() {
+                    factors.push(vec![number]);
+                    continue;
+                }
+                let e = if let Some(id) = term.object_id() {
+                    expr::function_object_entry(ctx.c, id)?
+                } else {
+                    term.function_tree()?
+                };
+                factors.extend(analysis_polynomials(
+                    &Ctx { e, ..*ctx },
+                    e.root,
+                    order,
+                    work,
+                    depth,
+                )?);
+            }
+            return Some(factors);
+        }
         Node::Bin(Bin::Mul, a, b) if order == 0 => {
             let mut first = analysis_polynomials(ctx, a, order, work, depth)?;
             first.extend(analysis_polynomials(ctx, b, order, work, depth)?);
@@ -965,19 +994,27 @@ fn fraction(ctx: &Ctx<'_, true>, i: u32, expansion: Expansion<'_>, depth: u32) -
                 _ => a.mul(&b, expansion),
             }
         }
-        node @ Node::ListOp(_, list, limit) if is_function_sum(ctx, node) => {
-            let mut sum = Fraction::polynomial(vec![0.0]);
-            for term in ctx.function_sum_terms(list, limit)? {
+        node @ Node::ListOp(op, list, limit) if is_function_fold(ctx, node) => {
+            let product = op == expr::ListOp::Product;
+            let mut result = Fraction::polynomial(vec![if product { 1.0 } else { 0.0 }]);
+            for term in ctx.function_fold_terms(list, limit)? {
                 let term = match (term.object_id(), term.function_tree()) {
+                    _ if term.numeric_cell().is_some() => {
+                        Fraction::polynomial(vec![term.numeric_cell()?])
+                    }
                     (Some(f), _) => function_fraction(ctx, f, expansion, depth)?,
                     (None, tree) => {
                         let e = tree?;
                         fraction(&Ctx { e, ..*ctx }, e.root, expansion, depth)?
                     }
                 };
-                sum = sum.add(term, 1.0, expansion)?;
+                result = if product {
+                    result.mul(&term, expansion)?
+                } else {
+                    result.add(term, 1.0, expansion)?
+                };
             }
-            Some(sum)
+            Some(result)
         }
         _ => None,
     }

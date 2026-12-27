@@ -1434,6 +1434,10 @@ impl Workbench {
         };
         let mut published = Vec::new();
         if snapshot {
+            if let Some((replayed, journal)) = kept.reread_fold_types(&c) {
+                c = replayed;
+                kept = journal;
+            }
             if let Some(frozen) = kept.with_frozen_data_functions(&c) {
                 if let Ok((replayed, journal)) = self.replay(&frozen) {
                     c = replayed;
@@ -1968,7 +1972,8 @@ impl Workbench {
             let log = next
                 .log
                 .with_tools(&self.log.tools)
-                .without_deleted_constants();
+                .without_deleted_constants()
+                .read_angle_definitions(&self.construction);
             self.restore_presentation(log, true, next.file_object_styles, next.label_presentation)?;
             self.construction.restore_stopped_values(&next.stopped);
             // the reference reads the step's file again: its proofs are
@@ -2364,7 +2369,7 @@ impl Workbench {
     /// `GeoElement.isSetEuclidianVisible`: the show flag of the graphics
     /// view itself, not whether a condition or the current view lets the
     /// object show. The Fix checkbox reads this one.
-    pub(crate) fn show_flag(&self, id: Id) -> bool {
+    pub fn show_flag(&self, id: Id) -> bool {
         if id.index() >= self.construction.len() {
             return false;
         }
@@ -3118,6 +3123,7 @@ impl Workbench {
         // distribution command whose last build failed shows.
         let same = matches!(self.construction.value(id), Value::Number(old) if old.to_bits() == v.to_bits())
             && self.construction.expression(id).is_none()
+            && self.construction.construction_source(id).is_none()
             && !self.construction.same_value_update_recomputes(id);
         if same {
             self.construction.update_again(&[id]);
@@ -3292,6 +3298,7 @@ mod freed_slot_tests;
 mod image_placement;
 mod images;
 mod input_box;
+pub use input_box::editor_add_degree;
 #[cfg(test)]
 mod kept_look_tests;
 pub mod keys;
@@ -3328,6 +3335,7 @@ mod script;
 mod sheet;
 mod show_hide;
 pub use script::get_time::set_local_offset;
+pub use script::MAX_DEFERRED as MAX_DEFERRED_SCRIPT_EVENTS;
 pub use script::{Consent, ObjectScript, EVENTS as SCRIPT_EVENTS, MAX_SCRIPT_BYTES};
 pub use script::{PictureFormat, PictureRequest, PictureTarget};
 #[cfg(test)]

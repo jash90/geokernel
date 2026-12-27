@@ -80,6 +80,7 @@ import org.geogebra.common.kernel.geos.GeoText;
 import org.geogebra.common.kernel.geos.GeoTurtle;
 import org.geogebra.common.kernel.geos.AbsoluteScreenLocateable;
 import org.geogebra.common.kernel.geos.GeoInputBox;
+import org.geogebra.common.kernel.geos.inputbox.EditorContent;
 import org.geogebra.common.kernel.geos.GeoLine;
 import org.geogebra.common.kernel.geos.LimitedPath;
 import org.geogebra.common.kernel.geos.GeoList;
@@ -845,6 +846,74 @@ final class Session {
             geo.runClickScripts(null);
         }
         return scriptErrors.reported;
+    }
+
+    private EditorProbe typing;
+
+    void closeEditor() {
+        if (typing != null) {
+            typing.close();
+            typing = null;
+        }
+    }
+
+    /** Keep the same editor and cursor for the keys of a typing sequence.
+     * Each case has a fresh Session. */
+    void typeKey(String label, String key, Map<String, Object> output) {
+        GeoInputBox box = (GeoInputBox) lookup(label);
+        scripted = true;
+        if (typing == null || !typing.edits(box)) {
+            closeEditor();
+            typing = new EditorProbe(app, box, null);
+        }
+        scriptErrors.reset();
+        typing.press(key, output);
+        output.put("reported", scriptErrors.reported);
+        output.put("message", scriptErrors.reported ? scriptMessage() : null);
+    }
+
+    /** Check the serialized draft using GeoInputBox.validate. Dispatch
+     * from the active editor so GgbScript reads %1 and %2 from it too. */
+    void editorKey(String label, String text, Map<String, Object> output) {
+        GeoInputBox box = (GeoInputBox) lookup(label);
+        if (!box.isSymbolicMode()) {
+            throw new IllegalArgumentException("expected a symbolic input box");
+        }
+        scripted = true;
+        try (EditorProbe probe = new EditorProbe(app, box, text)) {
+            EditorContent editor = probe.getEditorStateWithQuestionMarks();
+            StringBuilder content = new StringBuilder();
+            boolean valid = box.validate(editor, content);
+            output.put("content", content.toString());
+            output.put("valid", valid);
+            scriptErrors.reset();
+            probe.onKeyTyped("");
+        }
+        output.put("reported", scriptErrors.reported);
+        output.put("message", scriptErrors.reported ? scriptMessage() : null);
+    }
+
+    /** SymbolicEditor.applyChanges (single serialized formula). */
+    boolean submitEditor(String label, String text) {
+        GeoInputBox box = (GeoInputBox) lookup(label);
+        if (!box.isSymbolicMode()) {
+            throw new IllegalArgumentException("expected a symbolic input box");
+        }
+        scripted = true;
+        if (typing != null) {
+            if (!typing.edits(box)) {
+                throw new IllegalArgumentException("submit on a different box");
+            }
+            typing.onEnter();
+            closeEditor();
+        } else {
+            try (EditorProbe probe = new EditorProbe(app, box, text)) {
+                probe.submit();
+            }
+        }
+        // A definition such as b + 3 may replace the linked object.
+        refreshObjects();
+        return !((GeoInputBox) lookup(label)).hasError();
     }
 
     /** The end of a drag of the object (`EuclidianController.wrapMouseReleasedND`).
@@ -2050,6 +2119,12 @@ final class Session {
             return "vector";
         }
         if (element instanceof GeoFunction) {
+            return "function";
+        }
+        // A numeric member becomes a constant function if another
+        // member of the literal uses x, including a later one.
+        if (first != null && !expression.contains("\"") && !foldsCoordinates(first)
+                && VARIABLE_X.matcher(expression).find()) {
             return "function";
         }
         return element instanceof GeoPoint || first != null && POINT.matcher(first).matches()

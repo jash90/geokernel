@@ -1309,6 +1309,8 @@ pub struct Construction {
     defs: Vec<Def>,
     values: Vec<Value>,
     function_values: BTreeMap<Id, expr::Entry>,
+    pub(crate) cas_symbols: BTreeMap<Id, algo::calculus::CasSymbols>,
+    pub(crate) cas_nan: BTreeMap<Id, BTreeMap<String, algo::calculus::NanCasState>>,
     labels: Vec<String>,
     output_labels: BTreeMap<Id, output_labels::LateLabel>,
     /// The outputs that still wait at the end of the lines that a replay runs.
@@ -1392,8 +1394,9 @@ pub struct Construction {
     saving: bool,
     /// The sliders that jump to random values (`GeoNumeric.setRandom`).
     random_sliders: std::collections::BTreeSet<Id>,
-    /// The arbitrary constants of CAS answers (see `arbitrary`).
-    arbitrary_constants: std::collections::BTreeSet<Id>,
+    /// Arbitrary constants of CAS answers, true if their creating
+    /// command has been deleted and a cached answer can still read them.
+    arbitrary_constants: std::collections::BTreeMap<Id, bool>,
     /// Saved arbitrary constants no command has taken yet.
     unclaimed_constants: Vec<arbitrary::Unclaimed>,
     /// The numbers random sliders jump to.
@@ -3342,6 +3345,8 @@ impl Construction {
         self.lists.truncate(at.lists.min(self.lists.len()));
         self.exprs.truncate(at.exprs, at.len);
         self.function_values.split_off(&Id(at.len));
+        self.cas_symbols.split_off(&Id(at.len));
+        self.cas_nan.split_off(&Id(at.len));
         self.inequality_helpers.truncate(at.len);
         self.function_roots.clear();
         self.clips.clear();
@@ -3646,12 +3651,17 @@ impl Construction {
                 Kind::Circle => Kind::Conic,
                 kind => kind,
             };
-            if self.input_box_replacement == Some(id)
-                && (input_kind(def.kind()) != input_kind(old.kind())
-                    || old.kind() == Kind::Angle
-                        && def.kind() == Kind::Number
-                        && !self.read_ids(&def).is_empty())
-            {
+            // An expression with dependencies in a formula editor can
+            // turn an angle into a number on replacement. A bare name
+            // has already been checked by InputBoxProcessor's class rule.
+            if self.input_box_replacement.is_some_and(|field| {
+                self.input_box_link(field) == Some(id)
+                    && (input_kind(def.kind()) != input_kind(old.kind())
+                        || !self.symbolic_mode(field)
+                            && old.kind() == Kind::Angle
+                            && def.kind() == Kind::Number
+                            && !self.read_ids(&def).is_empty())
+            }) {
                 return Err(refuse("the input box must keep the linked object's kind"));
             }
             let same_algorithm = old == def
@@ -3708,10 +3718,16 @@ impl Construction {
             if !redefinable(def) && !compatible {
                 return Err(refuse("this replacement cannot be installed in place"));
             }
+            // The input box itself accepts either numeric class. Keep
+            // checking any other reader, even during journal replay.
             if def.kind() != old.kind()
-                && self
-                    .children(id)
-                    .any(|child| !self.is_flexible_cell_dependency(child, id))
+                && self.children(id).any(|child| {
+                    let numeric_box = input_kind(old.kind()) == Kind::Number
+                        && input_kind(def.kind()) == Kind::Number
+                        && self.symbolic_mode(child)
+                        && self.input_box_link(child) == Some(id);
+                    !numeric_box && !self.is_flexible_cell_dependency(child, id)
+                })
             {
                 return Err(refuse("a dependent object requires the original kind"));
             }
@@ -3960,6 +3976,8 @@ impl Construction {
         }
         self.defs[id.0] = def;
         self.function_values.remove(&id);
+        self.cas_symbols.remove(&id);
+        self.cas_nan.remove(&id);
         self.record_cell_lookup(id, def);
         self.parsed_inputs.remove(&id);
         if let Some(inputs) = parsed {
@@ -4043,6 +4061,7 @@ impl Construction {
             for i in 0..self.len() {
                 if let Def::Expr(d) = self.defs[i] {
                     let lists = expr::reset_list_records(self, d);
+                    self.clear_retained_functions(Id(i), d, &mut dirty);
                     let transforms = expr::reset_transform_outputs(self, d);
                     let distributions = expr::reset_distributions(self, d);
                     let random = rebuild_list && expr::restart_random_draws(self, d);
@@ -7545,7 +7564,11 @@ impl Construction {
         let Some(slot) = self.calculus_slot(i) else {
             return false;
         };
-        let (value, record) = algo::calculus::refresh(self, d);
+        let (value, mut record) = algo::calculus::refresh(self, d);
+        record
+            .cas_orders
+            .clone_from(&self.calculus[slot].1.cas_orders);
+        record.remember_derivative_order(self, d);
         let record = self.fit_calculus_record(Some(slot), record);
         self.values[i] = capped(d, &record, value);
         self.calculus[slot].1 = record;
@@ -7870,6 +7893,17 @@ impl Construction {
         true
     }
 
+    pub(crate) fn update_cas_readers(&mut self, source: Id) {
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        for reader in self.children(source) {
+            if matches!(self.def(reader), Def::Calculus(_)) {
+                dirty.insert(self.evaluation_rank(reader));
+            }
+        }
+        self.propagate_dirty(dirty, 0);
+    }
+
     /// Reloading an undo snapshot creates Transpose outputs with fresh flags.
     pub fn reset_transpose_flags(&mut self) -> bool {
         let mut dirty = std::mem::take(&mut self.dirty);
@@ -7901,14 +7935,42 @@ impl Construction {
         Ok(self.reset_transform_outputs())
     }
 
-    /// Reloading an undo snapshot starts each list transformation with fresh outputs.
+    /// Undefined First and Last results hold their last function copies
+    /// only until their algorithms are rebuilt from the XML.
+    pub fn retains_function_copies(&self, id: Id) -> bool {
+        matches!(self.def(id), Def::Expr(d) if expr::has_retained_functions(self, d))
+    }
+
+    fn clear_retained_functions(&mut self, id: Id, d: expr::ExprDef, dirty: &mut DirtySet) {
+        if expr::reset_retained_functions(self, d) {
+            // The list remains undefined, so the usual value comparison
+            // would miss a fold that reads its previous elements.
+            for child in self.children(id) {
+                dirty.insert(self.evaluation_rank(child));
+            }
+        }
+    }
+
+    /// Recompute readers of transient list elements on an export copy.
+    pub fn reset_function_copies(&mut self) -> bool {
+        self.reset_list_outputs(false)
+    }
+
+    /// Reloading an undo snapshot starts each list operation with fresh outputs.
     fn reset_transform_outputs(&mut self) -> bool {
+        self.reset_list_outputs(true)
+    }
+
+    fn reset_list_outputs(&mut self, transforms: bool) -> bool {
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
         for i in 0..self.len() {
             let def = self.defs[i];
-            if matches!(def, Def::Expr(d) if expr::reset_transform_outputs(self, d)) {
-                dirty.insert(self.evaluation_rank(Id(i)));
+            if let Def::Expr(d) = def {
+                self.clear_retained_functions(Id(i), d, &mut dirty);
+                if transforms && expr::reset_transform_outputs(self, d) {
+                    dirty.insert(self.evaluation_rank(Id(i)));
+                }
             }
         }
         if dirty.len == 0 {

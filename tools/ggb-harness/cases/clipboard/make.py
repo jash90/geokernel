@@ -457,6 +457,70 @@ CASES = [
     },
 ]
 
+# InternalClipboard suppresses the dynamic channels and the condition
+# along with the scripts. A file insert still reads the entire XML.
+for title, line, label in [
+    ("point", "A=(2,3)", "A"), ("function", "f(x)=x^2", "f"),
+    ("text", 't="hello"', "t"), ("boolean", "b=true", "b"),
+    ("button", 'p=Button("go")', "p"), ("list", "l={1,2}", "l"),
+    ("dependent", "B=(a,2)", "B"),
+]:
+    style = [
+        ["run", f"SetDynamicColor({label},a,0,1-a)"],
+        ["run", f"SetConditionToShowObject({label},k)"],
+    ]
+    for action, steps in [
+        ("paste", [["select", label], ["copy"], ["paste"], ["undo"], ["redo"],
+                   ["run", "SetValue(a,0)"], ["run", "SetValue(k,false)"]]),
+        ("duplicate", [["select", label], ["duplicate"], ["undo"], ["redo"]]),
+        ("cross", [["select", label], ["copy"], ["other"], ["paste"]]),
+        ("together", [["select", "a", "k", label], ["copy"], ["other"], ["paste"]]),
+    ]:
+        CASES.append({
+            "id": f"clipboard-style-{title}-{action}", "script": ["a=1", "k=true", line],
+            "other": ["D=(8,9)"], "steps": style + steps,
+        })
+
+    for action, steps in [
+        ("hidden", [["run", "SetValue(k,false)"], ["select", label],
+                    ["copy"], ["paste"], ["run", "SetValue(a,0)"]]),
+        ("cut", [["select", label], ["cut"], ["paste"]]),
+    ]:
+        CASES.append({
+            "id": f"clipboard-style-{title}-{action}", "script": ["a=1", "k=true", line],
+            "steps": style + steps,
+        })
+    CASES.append({
+        "id": f"clipboard-style-{title}-insert", "script": ["D=(8,9)"],
+        "other": ["a=1", "k=true", line],
+        "steps": [["other"], *style, ["back"], ["insert", "rename"],
+                  ["run", "SetValue(a,0)"], ["run", "SetValue(k,false)"]],
+    })
+
+    CASES.append({
+        "id": f"clipboard-style-{title}-rename", "script": ["a=0", "k=false", "D=(8,9)"],
+        "other": ["a=1", "k=true", line],
+        "steps": [["other"], *style, ["back"], ["insert", "rename"],
+                  ["run", "SetValue(a_{1},0)"], ["run", "SetValue(k_{1},false)"],
+                  ["run", "SetValue(a,1)"], ["run", "SetValue(k,true)"],
+                  ["undo"], ["redo"]],
+    })
+
+# Reusing a freed label must not revive the appearance of the original.
+for action, steps in [
+    ("reuse", [["select", "A"], ["copy"], ["run", "Delete(A)"], ["paste"],
+               ["undo"], ["undo"], ["redo"], ["redo"]]),
+    ("cutundo", [["select", "A"], ["cut"], ["paste"], ["undo"], ["undo"],
+                 ["redo"], ["redo"]]),
+    ("inputrename", [["run", 'Rename(a, "b")'], ["run", "SetValue(b,0)"],
+                     ["run", "a=1"], ["select", "A"], ["copy"], ["paste"]]),
+]:
+    CASES.append({
+        "id": "clipboard-style-point-" + action, "script": ["a=1", "k=true", "A=(2,3)"],
+        "steps": [["run", "SetDynamicColor(A,a,0,1-a)"],
+                  ["run", "SetConditionToShowObject(A,k)"], *steps],
+    })
+
 if __name__ == "__main__":
     path = pathlib.Path(__file__).with_name("inputs.json")
     path.write_text("[\n" + ",\n".join(json.dumps(case) for case in CASES) + "\n]\n")

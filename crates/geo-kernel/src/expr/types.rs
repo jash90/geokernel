@@ -1215,6 +1215,18 @@ fn type_node(
                     return Err("the command needs a list".into());
                 }
             };
+            // The object keeps its mixed slots. Only this use of the
+            // list as a fold argument has function type.
+            let elem = if matches!(op, ListOp::Sum | ListOp::Product)
+                && matches!(elem, Elem::Any | Elem::Object)
+                && (n == NONE || matches!(state.tys[n as usize], Ty::Num(0)))
+                && super::function_fold_argument(c, nodes[l as usize], Ty::List(elem))
+            {
+                state.tys[l as usize] = Ty::List(Elem::Function);
+                Elem::Function
+            } else {
+                elem
+            };
             let object = commands::takes_object(op);
             let second_list = commands::second_list(op);
             if n != NONE
@@ -1257,7 +1269,9 @@ fn type_node(
                     .saturating_add(nc),
                 state.vars[l as usize]
                     .saturating_add(nv)
-                    .saturating_add(u64::from(op == ListOp::Sum && elem == Elem::Function)),
+                    .saturating_add(u64::from(
+                        matches!(op, ListOp::Sum | ListOp::Product) && elem == Elem::Function,
+                    )),
             )
         }
         Node::Range(..) | Node::Seq(..) => {
@@ -1683,6 +1697,9 @@ fn result_type(kind: Kind) -> Result<Ty, String> {
 fn unary_type(op: Un, a: Ty) -> Result<Ty, String> {
     if let Ty::List(e) = a {
         // `MyList.apply`: element by element
+        if op == Un::FractionalPart && e == Elem::List {
+            return Ok(Ty::List(Elem::List));
+        }
         return Ok(Ty::List(elem_of(scalar_unary_type(op, ty_of(e)?)?)));
     }
     scalar_unary_type(op, a)

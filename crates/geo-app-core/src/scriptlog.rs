@@ -67,6 +67,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 pub(crate) mod clip;
+mod folds;
 pub(crate) mod late;
 mod protocol;
 pub(crate) mod rename;
@@ -156,6 +157,27 @@ impl Entry {
             .or_else(|| geo_kernel::script::saved_clip(rhs).map(|(call, _)| call))
             .or_else(|| geo_kernel::script::saved_path_clip(rhs))
             .unwrap_or(rhs)
+    }
+
+    fn numeric_angle_line(&self, c: &Construction) -> Option<String> {
+        let (name, rhs) = self.line.split_once('=')?;
+        let ("$saved", args) = geo_kernel::script::split_call(rhs.trim())? else {
+            return None;
+        };
+        let [value, definition] = args.as_slice() else {
+            return None;
+        };
+        let number = value.strip_suffix(" rad")?;
+        // A saved undefined angle uses $saved(NaN rad, ?). It has
+        // no expression and must retain the angle class for its readers.
+        if !number.parse::<f64>().ok()?.is_finite() {
+            return None;
+        }
+        c.input_box_number(definition)?;
+        if geo_kernel::expr::is_angle_expression(c, definition) {
+            return None;
+        }
+        Some(format!("{} = $saved({number}, {definition})", name.trim()))
     }
 
     fn replay(&self, c: &mut Construction) -> Result<Option<Id>, String> {
@@ -689,7 +711,10 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
             label: name(label),
             line: *line,
         },
-        Property::ArbitraryConstant { label } => Property::ArbitraryConstant { label: name(label) },
+        Property::ArbitraryConstant { label, detached } => Property::ArbitraryConstant {
+            label: name(label),
+            detached: *detached,
+        },
         Property::UndefinedValue { label } => Property::UndefinedValue { label: name(label) },
         Property::OutlyingIntersections { label, allowed } => Property::OutlyingIntersections {
             label: name(label),
@@ -1569,7 +1594,10 @@ impl Log {
                 labels: vec![label.clone()],
                 line: format!("{label} = {v}"),
             }));
-            self.record_saved_property(Property::ArbitraryConstant { label });
+            self.record_saved_property(Property::ArbitraryConstant {
+                label,
+                detached: false,
+            });
         }
         if !labels.is_empty()
             || geo_kernel::script::is_construction_step_command(line)
@@ -1674,7 +1702,7 @@ impl Log {
     pub(crate) fn release_arbitrary_constant(&mut self, label: &str) {
         self.ops.retain(|op| {
             !matches!(op, Op::SavedProperty(p)
-                if matches!(p.as_ref(), Property::ArbitraryConstant { label: l } if l == label))
+                if matches!(p.as_ref(), Property::ArbitraryConstant { label: l, .. } if l == label))
         });
     }
 
@@ -1739,6 +1767,23 @@ impl Log {
         {
             self.ops
                 .push(Op::SavedProperty(Box::new(Property::ResetTransformOutputs)));
+        }
+        if c.reset_cas_symbols() {
+            self.ops.retain(|op| !matches!(op, Op::SavedProperty(p) if matches!(**p, Property::CasSymbol { .. })));
+        }
+        let functions: Vec<_> = object_ids(c)
+            .filter(|&id| c.kind(id) == Kind::Function)
+            .collect();
+        for id in functions {
+            for key in c.nan_cas_keys(id) {
+                if let Some(state) = c.remember_nan_cas(id, &key) {
+                    self.record_saved_property(Property::NanCasResult {
+                        label: c.label(id).to_owned(),
+                        key,
+                        state,
+                    });
+                }
+            }
         }
         self.reset_distribution_caches(c);
         self.reset_text_boxes(c);
@@ -2167,6 +2212,7 @@ impl Log {
             }
         }
         self.keep_deleted_constants(&labels, c);
+        self.keep_cascade_cas(&labels, c);
         self.drop_labels(&labels);
         self.note_removed(labels);
         true
@@ -2205,8 +2251,24 @@ impl Log {
     /// stays inside the solution's expression. The `$arbitraryConstant` of
     /// the number becomes that value, for the solution's line to take.
     pub(crate) fn keep_deleted_constants(&mut self, labels: &BTreeSet<String>, c: &Construction) {
+        use geo_kernel::algo::calculus::CalculusDef;
+
+        // A second Integral(f) can keep the first one's CAS answer even
+        // after that command is gone. The number keeps its original place
+        // in the construction. On XML load it is a separate free number.
+        let mut detached = BTreeSet::new();
         for label in labels {
             let Some(id) = c.id(label) else { continue };
+            if matches!(
+                c.def(id),
+                Def::Calculus(CalculusDef::IndefiniteIntegral { .. })
+            ) {
+                if let Some(k) = c.arbitrary_constant_of(id) {
+                    if c.arbitrary_constant_creator(k) == Some(id) && !labels.contains(c.label(k)) {
+                        detached.insert(c.label(k));
+                    }
+                }
+            }
             let Some(owner) = c.arbitrary_constant_owner(id) else {
                 continue;
             };
@@ -2219,7 +2281,7 @@ impl Log {
             }
             let at = self.ops.items().iter().position(|op| {
                 matches!(op, Op::SavedProperty(p)
-                    if matches!(p.as_ref(), Property::ArbitraryConstant { label: l } if l == label))
+                    if matches!(p.as_ref(), Property::ArbitraryConstant { label: l, .. } if l == label))
             });
             if let Some(at) = at {
                 self.ops.insert(
@@ -2228,6 +2290,22 @@ impl Log {
                 );
             }
         }
+        if !detached.is_empty() {
+            self.ops.update_tail(|op| {
+                if let Op::SavedProperty(p) = op {
+                    if let Property::ArbitraryConstant {
+                        label,
+                        detached: flag,
+                    } = p.as_mut()
+                    {
+                        if detached.remove(label.as_str()) {
+                            *flag = true;
+                        }
+                    }
+                }
+                (true, !detached.is_empty())
+            });
+        }
     }
 
     /// The journal without the values of deleted arbitrary constants: what
@@ -2235,8 +2313,43 @@ impl Log {
     pub(crate) fn without_deleted_constants(mut self) -> Self {
         self.ops.retain(|op| {
             !matches!(op, Op::SavedProperty(p)
-                if matches!(p.as_ref(), Property::DeletedArbitraryConstant { .. }))
+                if matches!(p.as_ref(), Property::DeletedArbitraryConstant { .. }
+                    | Property::ArbitraryConstant { detached: true, .. }))
         });
+        self
+    }
+
+    /// GeoElement.set initially copies an independent number into an
+    /// angle. The XML reader builds the object from its expression before
+    /// reading the angle element, so a plain number loses the angle class.
+    pub(crate) fn read_angle_definitions(mut self, c: &Construction) -> Self {
+        // Find actual changes before touching the persistent journal.
+        // A genuine angle near the start must not copy all later edits.
+        let changed: Vec<_> = self
+            .ops
+            .items_rev()
+            .enumerate()
+            .filter_map(|(index, op)| {
+                let Op::Define(entry) = op else { return None };
+                if !entry.line.contains(" rad, ") {
+                    return None;
+                }
+                entry.numeric_angle_line(c).map(|line| (index, line))
+            })
+            .collect();
+        if !changed.is_empty() {
+            let mut changed = changed.into_iter().peekable();
+            let mut index = 0;
+            self.ops.update_tail(|op| {
+                if let Some((_, line)) = changed.next_if(|(at, _)| *at == index) {
+                    if let Op::Define(entry) = op {
+                        entry.line = line;
+                    }
+                }
+                index += 1;
+                (true, changed.peek().is_some())
+            });
+        }
         self
     }
 
@@ -2388,7 +2501,54 @@ impl Log {
             start: 0,
             keep_texts: false,
         };
-        self.renamed_all(c, &HashMap::from([(from, label)]))
+        let mut next = self.renamed_all(c, &HashMap::from([(from, label)]))?;
+        // A live rename does not rewrite the symbolic cache. The old
+        // key is retained and misses until its name matches on load.
+        if let Some(id) = c.id(from) {
+            for source in c.direct_dependents(id) {
+                next.keep_nan_cas(c, source);
+                if c.kind(id).is_number() && c.has_symbolic_calls(source) {
+                    next.record_saved_property(Property::CasSymbol {
+                        label: c.label(source).to_owned(),
+                        parameter: to.to_owned(),
+                        previous: from.to_owned(),
+                    });
+                }
+            }
+        }
+        Ok(next)
+    }
+
+    /// A removed bound or order can take a calculus reader with it.
+    /// Keep a surviving function's cached requests once per source.
+    fn keep_cascade_cas(&mut self, labels: &BTreeSet<String>, c: &Construction) {
+        let mut pending = labels
+            .iter()
+            .filter_map(|label| c.id(label))
+            .collect::<Vec<_>>();
+        let mut seen = BTreeSet::new();
+        let mut sources = BTreeSet::new();
+        while let Some(id) = pending.pop() {
+            if seen.insert(id) {
+                pending.extend(c.direct_dependents(id));
+                if let Some(source) = c.nan_cas_source(id) {
+                    sources.insert(source);
+                }
+            }
+        }
+        for &id in sources.difference(&seen) {
+            self.keep_nan_cas(c, id);
+        }
+    }
+
+    fn keep_nan_cas(&mut self, c: &Construction, source: Id) {
+        for key in c.nan_cas_keys(source) {
+            self.record_saved_property(Property::NanCasResult {
+                label: c.label(source).to_owned(),
+                state: c.nan_cas_state(source, &key),
+                key,
+            });
+        }
     }
 
     /// The same for all objects that get a new label at once, by the old ones.
@@ -2987,13 +3147,13 @@ impl Log {
     /// [`Self::rebuild_with_text_anchors`] before the lines take the labels
     /// that outputs got in the replay.
     fn replayed(&self, previous: Option<&Construction>) -> Result<(Construction, Log), String> {
-        let replayed = self.replayed_with(previous, false);
+        let replayed = self.replayed_with(previous, false, None);
         if replayed.is_ok() || previous.is_none() || self.removed.is_empty() {
             return replayed;
         }
         // An earlier end of a slider can have let a line make more outputs
         // than the last one does (the vertices of a polygon).
-        self.replayed_with(previous, true).or(replayed)
+        self.replayed_with(previous, true, None).or(replayed)
     }
 
     /// [`Self::replayed`]; `open` is for [`slider::outliving`].
@@ -3001,6 +3161,7 @@ impl Log {
         &self,
         previous: Option<&Construction>,
         open: bool,
+        folds: Option<&folds::Read<'_>>,
     ) -> Result<(Construction, Log), String> {
         // A live rebuild starts with the application's random stream, just
         // as a reload from the construction XML does.
@@ -3075,6 +3236,11 @@ impl Log {
                             free_label_for(&mut c, label);
                         }
                     }
+                    let rebound = folds.and_then(|read| read.reader(&c, e));
+                    if rebound.is_some() {
+                        diverge(&mut kept, &mut same);
+                    }
+                    let e = rebound.as_ref().unwrap_or(e);
                     let before = c.len();
                     let checkpoint = c.checkpoint();
                     let mut replayed = e.replay(&mut c);

@@ -99,18 +99,10 @@ fn set_dynamic_color(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     let Some(id) = target else {
         return Ok(());
     };
-    // The colour space stays the one the object has.
-    let label = w.construction.label(id);
-    let space = w
-        .file_object_styles
-        .get(label)
-        .and_then(|style| style.dynamic_color.as_ref())
-        .map_or(0, |saved| saved.space.clamp(0, 2) as u8);
+    // Keep the current colour space, even after a snapshot has
+    // dropped the original file styles.
     w.edit_appearance(id, |style| {
-        if !style.dynamic.edited {
-            style.dynamic.edited = true;
-            style.dynamic.space = space;
-        }
+        style.dynamic.edited = true;
         style.dynamic.channels = [None, None, None, None];
         for (slot, source) in style.dynamic.channels.iter_mut().zip(channels) {
             *slot = Some((*source).to_owned());

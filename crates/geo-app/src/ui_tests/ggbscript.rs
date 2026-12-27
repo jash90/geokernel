@@ -170,6 +170,191 @@ fn a_failing_update_script_is_reported_once() {
 }
 
 #[test]
+fn symbolic_editor_keys_run_change_before_the_input_is_submitted() {
+    let fields = [
+        "Value",
+        GGBSCRIPT,
+        "change",
+        "SetValue(n, n + 1)\nSetValue(t, \"%0:%1:%2\")",
+        GGBSCRIPT,
+        CLICK,
+        "SetValue(n, n + 100)",
+    ]
+    .map(encode_text)
+    .join(", ");
+    let mut h = harness(&format!(
+        "a = 1\nn = 0\nt = \"\"\nfield = $inputBox(a, {fields})\n$symbolic(field, true)"
+    ));
+    allow_scripts(&mut h);
+    let c = h.state().wb.construction();
+    let [x, y, ..] = c.input_box_rect(c.id("field").unwrap());
+    click(
+        &mut h,
+        at(
+            ALGEBRA_WIDTH + SPLITTER + x as f32 + 10.0,
+            TOOLBAR_HEIGHT + y as f32 + 13.0,
+        ),
+    );
+    for (count, (key, expected)) in [
+        ("5", "field:5:true"),
+        ("+", "field:5+:false"),
+        ("2", "field:5+2:true"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        h.input_mut().events.push(egui::Event::Text(key.into()));
+        h.step();
+        h.run();
+        assert_eq!(numbers(&h, ["a", "n"]), [1.0, count as f64 + 1.0]);
+        let c = h.state().wb.construction();
+        assert_eq!(c.text(c.id("t").unwrap()), Some(expected));
+    }
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert_eq!(numbers(&h, ["a", "n"]), [7.0, 3.0]);
+    undo(&mut h);
+    assert_eq!(numbers(&h, ["a", "n"]), [1.0, 0.0]);
+}
+
+fn editing_with_script(
+    initial: &str,
+    change: &str,
+) -> egui_kittest::Harness<'static, crate::app::App> {
+    let fields = ["Value", GGBSCRIPT, "change", change]
+        .map(encode_text)
+        .join(", ");
+    let mut h = harness(&format!(
+        "{initial}\nfield = $inputBox(a, {fields})\n$symbolic(field, true)"
+    ));
+    allow_scripts(&mut h);
+    let c = h.state().wb.construction();
+    let [x, y, ..] = c.input_box_rect(c.id("field").unwrap());
+    click(
+        &mut h,
+        at(
+            ALGEBRA_WIDTH + SPLITTER + x as f32 + 10.0,
+            TOOLBAR_HEIGHT + y as f32 + 13.0,
+        ),
+    );
+    h
+}
+
+#[test]
+fn the_window_delivers_the_keys_of_the_reference_math_field() {
+    // Each expected snapshot comes from pressing keys on MathFieldInternal.
+    // The test drives the physical keys, never the recorded draft.
+    let recording: serde_json::Value =
+        serde_json::from_str(include_str!("../../../../golden/scriptevents/typing.json")).unwrap();
+    let cases = recording["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 10);
+    for case in cases {
+        let initial = case["script"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s.as_str().unwrap())
+            .collect::<Vec<_>>()
+            .join("\n");
+        let steps = case["steps"].as_array().unwrap();
+        let change = steps[2]["text"].as_str().unwrap();
+        let mut h = editing_with_script(&initial, change);
+        for (index, step) in steps.iter().enumerate().skip(3) {
+            let press = step["key"]
+                .as_str()
+                .unwrap_or_else(|| step["action"].as_str().unwrap());
+            match press {
+                "undo" => undo(&mut h),
+                "redo" => redo(&mut h),
+                "editor_submit" => h.key_press(egui::Key::Enter),
+                "Backspace" => h.key_press(egui::Key::Backspace),
+                "Delete" => h.key_press(egui::Key::Delete),
+                "Left" => h.key_press(egui::Key::ArrowLeft),
+                "Right" => h.key_press(egui::Key::ArrowRight),
+                input => {
+                    h.input_mut().events.push(egui::Event::Text(input.into()));
+                    h.step();
+                }
+            }
+            h.run();
+            let expected = &case["snapshots"][index];
+            let message = format!("{} {index} {press}", case["id"]);
+            assert_eq!(
+                numbers(&h, ["n"])[0],
+                expected["n"]["value"].as_f64().unwrap(),
+                "{message}"
+            );
+            let c = h.state().wb.construction();
+            let a = c.id("a").unwrap();
+            assert_eq!(
+                c.kind(a).to_string(),
+                expected["a"]["type"].as_str().unwrap(),
+                "{message}"
+            );
+            let Value::Number(value) = c.value(a) else {
+                panic!("{message}: {:?}", c.value(a))
+            };
+            assert!(
+                (value - expected["a"]["value"].as_f64().unwrap()).abs() < 1e-9,
+                "{message}: {value}"
+            );
+            assert_eq!(
+                c.text(c.id("T").unwrap()),
+                expected["T"]["text"].as_str(),
+                "{message}"
+            );
+            assert_eq!(
+                c.value(c.id("ok").unwrap()),
+                Value::Bool(expected["ok"]["value"].as_bool().unwrap()),
+                "{message}"
+            );
+        }
+    }
+}
+
+#[test]
+fn several_keys_in_one_frame_deliver_the_intermediate_drafts() {
+    let mut h = editing_with_script(
+        "a = 5\nn = 0\nT = \"\"",
+        "SetValue(T, T + \"[%1]\")\nSetValue(n, n + 1)",
+    );
+    // The selection is replaced with the very same value on the first key.
+    for key in ["5", "+", "2"] {
+        h.input_mut().events.push(egui::Event::Text(key.into()));
+    }
+    h.step();
+    h.run();
+    assert_eq!(numbers(&h, ["a", "n"]), [5.0, 3.0]);
+    let c = h.state().wb.construction();
+    assert_eq!(c.text(c.id("T").unwrap()), Some("[5][5+][5+2]"));
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert_eq!(numbers(&h, ["a", "n"]), [7.0, 3.0]);
+}
+
+#[test]
+fn a_change_script_can_delete_or_rename_its_editor() {
+    for script in ["Delete(field)", "Rename(field, \"other\")"] {
+        let mut h = editing_with_script("a = 1", script);
+        h.input_mut().events.push(egui::Event::Text("5".into()));
+        h.step();
+        h.run();
+        assert!(h.state().wb.construction().id("field").is_none());
+        let renamed = script.starts_with("Rename");
+        assert_eq!(
+            h.state()
+                .input_box_edit
+                .as_ref()
+                .map(|edit| edit.label.as_str()),
+            renamed.then_some("other")
+        );
+        h.key_press(egui::Key::Enter);
+        h.run();
+        assert_eq!(numbers(&h, ["a"]), [if renamed { 5.0 } else { 1.0 }]);
+    }
+}
+
+#[test]
 fn the_submitted_text_of_an_input_box_is_the_argument_of_its_click_script() {
     let fields = ["Value", GGBSCRIPT, CLICK, "SetValue(a, %0 + 1)"]
         .map(encode_text)

@@ -114,6 +114,11 @@ pub(super) fn take_from(op: &mut Op, c: &Construction) -> Result<bool, String> {
             })?;
         }
         Op::SavedProperty(property) => {
+            if let Property::Appearance { style, .. } = &mut **property {
+                // Keep the static object colour and alpha. The conditional
+                // channels are absent from GeoElement.appendObjectColorXML.
+                style.dynamic = Default::default();
+            }
             if let Property::ObjectScripts { label, .. } = &**property {
                 let keeps = |id| matches!(c.kind(id), Kind::Boolean | Kind::Text);
                 return Ok(c.id(label).is_some_and(keeps));
