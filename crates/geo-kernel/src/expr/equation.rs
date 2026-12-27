@@ -973,7 +973,8 @@ impl Builder {
             return None;
         };
         let slots = super::list_slots(c, id)?;
-        (slots.first()?.kind == Kind::Function).then_some(slots)
+        (slots.first()?.kind == Kind::Function || super::mixed_function_items(c, id))
+            .then_some(slots)
     }
 
     /// The tree of the terms of [`Self::is_function_fold`], one by one:
@@ -1011,6 +1012,10 @@ impl Builder {
                 };
                 for slot in slots.get(..count)? {
                     terms.push(match slot.object_id() {
+                        _ if slot.numeric_cell().is_some() => {
+                            self.charge_fold_node()?;
+                            self.push(Node::Num(slot.numeric_cell()?))
+                        }
                         Some(function) => {
                             self.charge_fold_node()?;
                             let x = self.push(Node::Var);

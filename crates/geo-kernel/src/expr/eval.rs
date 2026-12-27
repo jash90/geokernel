@@ -2981,6 +2981,19 @@ impl<const M: bool> Ctx<'_, M> {
                     return commands::dilate_slot(self.c, &slot, r, sx, sy)
                         .unwrap_or_else(|| Slot::undefined(slot.kind));
                 }
+                Node::ListOp(
+                    op @ (ListOp::Element(Some(Kind::Function))
+                    | ListOp::ObjectIndex(Some(Kind::Function))),
+                    list,
+                    index,
+                ) => {
+                    let mark = self.lists.map(Lists::len);
+                    let selected = self.pick(op, list, index);
+                    if let (Some(lists), Some(mark)) = (self.lists, mark) {
+                        lists.truncate(mark);
+                    }
+                    return selected.unwrap_or_else(|| Slot::undefined(Kind::Function));
+                }
                 Node::Local(..) if literal_item => return self.element(i),
                 Node::Iteration {
                     collect: false,
@@ -3606,12 +3619,17 @@ impl<const M: bool> Ctx<'_, M> {
         super::list_slots(self.c, id)?.get(..count as usize)
     }
 
+    pub(super) fn fold_value(&self, term: &Slot, x: f64) -> Option<f64> {
+        term.numeric_cell()
+            .or_else(|| self.apply_slot(term, x, None))
+    }
+
     fn function_fold(&self, op: ListOp, list: u32, limit: u32) -> Option<f64> {
         let x = self.variable();
         let mut terms = self.function_fold_terms(list, limit)?.iter();
-        let mut result = self.apply_slot(terms.next()?, x, None)?;
+        let mut result = self.fold_value(terms.next()?, x)?;
         for term in terms {
-            let value = self.apply_slot(term, x, None)?;
+            let value = self.fold_value(term, x)?;
             result = if op == ListOp::Product {
                 result * value
             } else {

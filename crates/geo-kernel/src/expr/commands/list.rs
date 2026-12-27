@@ -365,9 +365,10 @@ fn product(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             return Ok(None);
         }
         (&[l] | &[l, _], _)
-            if matches!(p.node(l), Node::Obj(_))
-                && (lists.len() == 1 || !lists[1])
-                && p.list_element_type(l) == Some(Elem::Function) =>
+            if (lists.len() == 1 || !lists[1])
+                && p.list_element_type(l).is_some_and(|elem| {
+                    super::super::function_fold_argument(p.c, p.node(l), Ty::List(elem))
+                }) =>
         {
             if matches!(p.node(l), Node::Obj(id) if super::super::sequence_product::invalid_operand(p.c, id))
             {

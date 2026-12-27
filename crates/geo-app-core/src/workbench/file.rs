@@ -48,6 +48,17 @@ impl Workbench {
         self.load_document(bytes, name, true)
     }
 
+    /// Reprocess this construction while keeping its undo manager, as
+    /// processXMLString on the current document does. Opening another
+    /// document through load_bytes or load_for_export still clears it.
+    pub fn reload_saved_construction(&mut self) -> Result<(), String> {
+        let bytes = self.export_ggb(None).map_err(|error| error.to_string())?;
+        let undo = std::mem::take(&mut self.undo);
+        let result = self.load_for_export(&bytes, "roundtrip.ggb");
+        self.undo = undo;
+        result
+    }
+
     fn load_document(&mut self, bytes: &[u8], name: &str, complete: bool) -> Result<(), String> {
         if geo_import::looks_like_construction(bytes) {
             let protocol_colors = self.protocol_uses_colors();
@@ -773,8 +784,12 @@ impl Workbench {
     ) -> Result<Vec<u8>, export::ExportError> {
         // The reference reports what a file could not load
         // (`MyXMLHandler.endDocument`) and saves what it did load.
-        let c = self.construction();
-        let log = self.log.in_current_labels(c);
+        let current = self.construction();
+        let saved = self.log.reread_fold_types(current);
+        let (c, journal) = saved
+            .as_ref()
+            .map_or((current, &self.log), |(c, log)| (c, log));
+        let log = journal.in_current_labels(c);
         // Only a cell can be read before its line.
         let renamed = matches!(log, std::borrow::Cow::Owned(_));
         let rigid_replacements = c.rigid_vertices_need_definitions();

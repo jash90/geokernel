@@ -2346,8 +2346,14 @@ impl Converter {
             // A list literal containing the function variable is folded
             // as written. Lowering it to a saved list first would turn a
             // mixed input such as Sum({x, 2}) into a numeric expression.
-            "Sum" | "Product" if count == 1 && arg.starts_with('{') => {
-                expression_names(arg).contains(&"x")
+            "Sum" | "Product" if count <= 2 && index == 0 && arg.starts_with('{') => {
+                expression_names(arg).iter().any(|&label| {
+                    label == "x"
+                        || self
+                            .kernel
+                            .id(label)
+                            .is_some_and(|id| self.kernel.kind(id) == Kind::Function)
+                })
             }
             "BarChart" if count >= 6 => {
                 index == 3 || index == 2 && expression_names(arg).contains(&inputs[3].trim())

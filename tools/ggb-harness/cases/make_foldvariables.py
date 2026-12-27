@@ -157,4 +157,135 @@ for command in ["Sum", "Product"]:
             cases.case("sourceedits", lines,
                        [setn("c", 3), setn("n", 4), setn("c", 5), setn("c", 0),
                         setn("n", 1), setn("c", -1)] + history)
+# Does a constant take the function type of a neighbouring element?
+# Compare direct and explicitly headed commands with and without a limit.
+for command in ["Sum", "Product"]:
+    for head in ["f", "f(x)"]:
+        for arg in ["{x, 2}, 2", "{2, x}, n", "{g, x^2, 3}", "{g, 3}", "{3, g}",
+                    "{g, 3}, n", "{g, x^2, 3}, n", "{g, a}, n", "{x, a}, n",
+                    "{g, 3, h}", "{3, g, x^2}", "{x, 2, g}"]:
+            cases.case("constantmembers", ["a = 3", "n = 2", "g(x) = a x", "h(x) = x^3"],
+                       [{"action": "run", "line": line} for line in
+                        [f"{head} = {command}({arg})", "u = f(2)", "v = f'(1)", "s = Text(f)"]]
+                       + [setn("a", 4), setn("n", 1), setn("n", 3)] + history)
+            cases.cases[-1]["track_live_labels"] = True
+# A named list exposes the element type independently of the fold.
+# A limited fold still examines all members to choose the result type.
+for command in ["Sum", "Product"]:
+    for arg in ["{g, 2}", "{2, g}", "{g, a}", "{a, g}", "{g, x^2, 3}", "{x, a}",
+                "{2, x}", "{x, 2}", "{x, 2, g}", "{2, a}", "{g, 2a}", "{g, -2}"]:
+        cases.case("namedconstants", ["a = 3", "n = 2", "g(x) = a x", "l = " + arg],
+                   [{"action": "run", "line": line} for line in
+                    [f"f = {command}(l, n)", "u = f(2)", "s = Text(f)",
+                     "b = Element(l, 1)", "d = Element(l, 2)"]]
+                   + [setn("a", 5), setn("n", 1), setn("n", 3)] + history)
+        cases.cases[-1]["track_live_labels"] = True
+# Classify all elements before applying the count. Exercise polynomial
+# readers and the algorithms that alter the list seen by the fold.
+def mixed(topic, setup, body, edits, extra=()):
+    base = ["n = 2", "k = 3", "g(x) = x - 1", "h(x) = x^2 - 4"]
+    calls = ["f = " + body, "u = f(2)", "d = f'(1)", "t = Text(f)", *extra]
+    cases.case(topic, base + setup,
+               [{"action": "run", "line": line} for line in calls] + edits + history)
+    cases.cases[-1]["track_live_labels"] = True
+
+
+reload = [{"action": "reload_ggb"}]
+for command in ["Sum", "Product"]:
+    for items in ["{2, k, g}", "{g, k, h}"]:
+        for named in [False, True]:
+            setup = [f"l = {items}"] if named else []
+            operand = "l" if named else items
+            mixed("mixedlimits", setup, f"{command}({operand}, n)",
+                  [setn("n", v) for v in [1, 2.9, 3, 4, 0, -0.5, 2]]
+                  + reload + [setn("k", 0)])
+    for take in ["First", "Last"]:
+        mixed("mixedchanges", ["l = {2, k, g}"], f"{command}({take}(l, n))",
+              [setn("n", v) for v in [3, 1, 2]] + reload)
+    for initial in [1, 2]:
+        mixed("mixedchanges", [f"m = {initial}", "l = If(m > 1, {g, k}, {k, 2})"],
+              f"{command}(l)", [setn("m", 3 - initial)] + reload + [setn("m", initial)])
+    mixed("mixedchanges", ["m = 1", "l = {g, k, h}",
+                           "r = {Element(l, m), Element(l, 4 - m)}"],
+          f"{command}(r, n)", [setn("m", 2), setn("n", 1), setn("m", 3)] + reload)
+    mixed("mixedchanges", ["l = {g, k, h}"], f"{command}(Reverse(l), n)",
+          [setn("n", 1), setn("k", 0), setn("n", 3)])
+    for items in ["{45°, g}", "{g, 45°}", "{1 / k, g}", "{g, 1 / k}"]:
+        mixed("mixedlimits", [], f"{command}({items}, n)",
+              [setn("n", 1), setn("k", 0), setn("n", 2), setn("k", 3)])
+for args in ["x, k, g", "g, k, h", "k, g, x", "k, 2, g"]:
+    mixed("mixedchanges", [], f"Sum({args})", [setn("k", 0)] + reload)
+for body in ["Product({g, k, h})", "Product({k, g}, n)", "Product({g, g, k})",
+             "Sum({h, k})", "Sum({k x^2, g, 2})"]:
+    mixed("mixedroots", [], body, [setn("k", v) for v in [0, -1, 4]]
+          + [setn("n", 1)] + reload, ["R = Root(f)", "E = Extremum(f)"])
+for operand in ["{g, k}", "{k, g}"]:
+    cases.case("mixedroots", ["n = 2", "k = 3", "g(x) = n x", f"l = {operand}",
+                              "f = Product(l, 2)", "q(x) = f(x) + g(x)", "u = q(2)"],
+               [setn("n", 0), setn("k", 0), setn("n", 3)] + reload + history)
+    cases.cases[-1]["track_live_labels"] = True
+
+# Read the selected objects again after the fold changes type. Follow
+# both undo steps to distinguish the reopened state from the live one.
+undo = {"action": "undo"}
+redo = {"action": "redo"}
+
+
+def retyped(topic, setup, calls, edits):
+    for tail in [reload, [setn("k", 5), undo, undo, redo, redo] + reload]:
+        cases.case(topic, ["k = 3", "g(x) = x - 1"] + setup,
+                   [run(c) for c in calls] + edits + tail)
+        cases.cases[-1]["track_live_labels"] = True
+
+
+def run(line):
+    return {"action": "run", "line": line}
+
+
+def pick(test):
+    return f"If({test}, {{g, k}}, {{k, 2}})"
+
+
+conditional = pick("m > 1")
+for cmd in ["Sum", "Product"]:
+    for a, b in [(1, 2), (2, 1)]:
+        m, flip = f"m = {a}", [setn("m", b)]
+        for setup, arg in [([], conditional), ([f"l = {conditional}"], "Reverse(l)"),
+                           ([f"l = {conditional}", "r = Reverse(l)"], "r")]:
+            retyped("foldoperands", [m] + setup,
+                    [f"f = {cmd}({arg})", "u = f(2)"], flip)
+        for reader in ["u = f(2) + 1", "v = f'(1) + 1", "w = f''(1)",
+                       "u = f * 2", "v = f(k + 1) - k", "w = f(k) + f(2)"]:
+            retyped("foldreaders", [m, f"l = {conditional}"],
+                    [f"f = {cmd}(l)", reader], flip)
+    for a, b in [(2, 3), (3, 2)]:
+        retyped("foldoperands", [f"n = {a}", "l = {2, k, g}"],
+                [f"f = {cmd}(First(l, n))", "u = f(2)"], [setn("n", b)])
+    for control, test, move in [
+            ("b = true", "b", "SetValue(b, false)"),
+            ("A = (2, 0)", "x(A) > 1", "SetCoords(A, 0, 0)")]:
+        retyped("foldselectors", [control, "l = " + pick(test)],
+                [f"f = {cmd}(l)", "u = f(2)"], [run(move)])
+
+retyped("foldunrelated",
+        ["m = 1", f"l = {conditional}", "s = Segment((0, 0), (4, m))", "P = Point(s)"],
+        ["f = Sum(l)", "SetCoords(P, 2, 0.5)"], [setn("m", 2)])
+retyped("foldunrelated",
+        ["m = 6", "l = " + pick("m > 3"), "A = (0, 0)", "B = (1, 0)"],
+        ["f = Sum(l)", "pol = Polygon(A, B, m)", "q = x(F)"],
+        [setn("m", 3)])
+
+# The same control can change both a fold and a regular polygon.
+# Replacing one of its sides may leave a numeric result that refers to
+# another former output. An ordinary endpoint remains live.
+for command in ["Sum", "Product"]:
+    for reader in ["q = x(F)", "q = y(F)", "q = x(F) + k", "q = x(E)",
+                   "h = x(C)", "q = x(F) + x(B)", "q = y(E) + y(F)", "q = x(A)"]:
+        cases.case("foldsiblings", ["k = 3", "g(x) = x - 1", "m = 6",
+                                    "l = " + pick("m > 3"), "A = (0, 0)", "B = (1, 0)"],
+                   [run(f"f = {command}(l)"), run("pol = Polygon(A, B, m)"),
+                    run(reader), undo, redo, run("SetCoords(A, 1, 2)"),
+                    setn("k", 5), setn("m", 3)] + reload + [setn("k", 3)] + history)
+        cases.cases[-1]["track_live_labels"] = True
+
 cases.write()

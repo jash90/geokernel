@@ -1434,6 +1434,10 @@ impl Workbench {
         };
         let mut published = Vec::new();
         if snapshot {
+            if let Some((replayed, journal)) = kept.reread_fold_types(&c) {
+                c = replayed;
+                kept = journal;
+            }
             if let Some(frozen) = kept.with_frozen_data_functions(&c) {
                 if let Ok((replayed, journal)) = self.replay(&frozen) {
                     c = replayed;

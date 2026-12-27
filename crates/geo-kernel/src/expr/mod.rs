@@ -3661,6 +3661,142 @@ pub(crate) fn list_value_revision(c: &Construction, id: Id) -> Option<u64> {
     Some(entry(c, d).list_value_revision)
 }
 
+fn function_fold_argument(c: &Construction, node: Node, ty: Ty) -> bool {
+    let Node::Obj(id) = node else {
+        return false;
+    };
+    ty == Ty::List(Elem::Function)
+        || (matches!(ty, Ty::List(Elem::Any | Elem::Object)) && function_terms(c, id).is_some())
+}
+
+/// CmdSum chooses the fold over the whole list, even when the limit
+/// selects a numeric prefix. A list of only numbers remains numeric.
+fn mixed_function_items(c: &Construction, id: Id) -> bool {
+    function_terms(c, id) == Some(true)
+}
+
+/// A list of Element calls has no single declared element type.
+/// Inspect the copies themselves. Return whether there are scalar
+/// terms beside the functions, or None for a non-function fold.
+fn function_terms(c: &Construction, id: Id) -> Option<bool> {
+    let Value::List { len } = c.value(id) else {
+        return None;
+    };
+    let items = list_slots(c, id)?.get(..len as usize)?;
+    if !eval::reserve_work(u64::from(len)) {
+        return None;
+    }
+    let mut function = false;
+    let mut number = false;
+    for item in items {
+        match item.kind {
+            Kind::Function => function = true,
+            Kind::Number | Kind::Angle => number = true,
+            _ => return None,
+        }
+    }
+    function.then_some(number)
+}
+
+/// A list fold chooses its result class once, when read.
+pub fn is_list_fold(c: &Construction, id: Id) -> bool {
+    let Def::Expr(d) = c.def(id) else {
+        return false;
+    };
+    let e = entry(c, d);
+    matches!(c.kind(id), Kind::Function | Kind::Number)
+        && matches!(
+            e.nodes[e.root as usize],
+            Node::ListOp(ListOp::Sum | ListOp::Product, ..)
+        )
+}
+
+/// Reproduce the explicit multiplications in the file. A numeric
+/// coefficient f(2) reads as f * 2. A function used as a coefficient
+/// instead reads as f(x). The distinction matters when f changes kind.
+pub fn saved_fold_product(
+    c: &Construction,
+    id: Id,
+    body: &str,
+    variable: &str,
+    changed: impl Fn(&str) -> Option<Kind>,
+) -> Option<String> {
+    let function = c.kind(id) == Kind::Function;
+    let bound = crate::bound::Bound::of_saved_text(body, false);
+    let mut result = String::new();
+    let mut last = 0;
+    for token in lex::tokens(body).ok()? {
+        let lex::Tok::Name { text, call } = token.tok else {
+            continue;
+        };
+        if bound.binds(&text, token.start) {
+            continue;
+        }
+        let base = text.trim_end_matches(['\'', '′']);
+        if base != text && call && c.id(&text).is_none() && changed(base) == Some(Kind::Number) {
+            // A derivative of what is now a number loses its parent.
+            let Value::Number(v) = c.value(id) else {
+                return None;
+            };
+            return Some(format!("{} = {v}", c.label(id)));
+        }
+        let multiply = match changed(&text) {
+            Some(Kind::Function) => call,
+            Some(Kind::Number) if function && !call => false,
+            _ => continue,
+        };
+        result.push_str(&body[last..token.end]);
+        result.push('(');
+        result.push_str(variable);
+        result.push(')');
+        if multiply {
+            result.push_str(" * ");
+        }
+        last = token.end;
+        if result.len() > crate::spreadsheet::MAX_INPUT_BYTES {
+            return None;
+        }
+    }
+    if last == 0 {
+        return None;
+    }
+    result.push_str(&body[last..]);
+    let line = format!("{}({variable}) = {result}", c.label(id));
+    (line.len() <= crate::spreadsheet::MAX_INPUT_BYTES).then_some(line)
+}
+
+/// Only the selector can change which alternative or element a list
+/// contributes. Do not replay changes to the values of the terms.
+pub fn list_selectors(c: &Construction, list: Id) -> Vec<Id> {
+    let Def::Expr(d) = c.def(list) else {
+        return Vec::new();
+    };
+    let e = entry(c, d);
+    let mut selected = vec![false; e.nodes.len()];
+    let mut sources = Vec::new();
+    for (i, node) in e.nodes.iter().enumerate().rev() {
+        match *node {
+            Node::If(_, test, ..) => selected[test as usize] = true,
+            Node::ListOp(
+                ListOp::Element(_) | ListOp::ObjectIndex(_) | ListOp::First | ListOp::Last,
+                _,
+                index,
+            ) if index != NONE => selected[index as usize] = true,
+            _ => {}
+        }
+        if selected[i] {
+            if let Node::Obj(id) = *node {
+                sources.push(id);
+            } else {
+                for j in children(node) {
+                    selected[j as usize] = true;
+                }
+            }
+        }
+    }
+    sources
+}
+
 /// Use the declared element type even for an empty Sequence.
 pub(crate) fn is_function_list(c: &Construction, id: Id) -> bool {
     matches!(c.def(id), Def::Expr(d) if entry(c, d).root_ty() == Ty::List(Elem::Function))
@@ -4793,6 +4929,9 @@ fn define_object(
     if let Some(result) = function_comparison(c, name, rhs) {
         return result;
     }
+    if let Some(id) = mixed_function_fold(c, name, rhs) {
+        return Ok(id);
+    }
     if let Some(result) = function_list(c, name, rhs) {
         return result;
     }
@@ -5293,6 +5432,64 @@ fn function_comparison(c: &mut Construction, name: &str, rhs: &str) -> Option<Re
         c.discard_since(start);
     }
     Some(result)
+}
+
+/// Lower a mixed literal to a hidden list before parsing the fold.
+/// The named and anonymous forms then share the same type checks,
+/// including for a numeric limit. Element still sees the scalar slots.
+fn mixed_function_fold(c: &mut Construction, name: &str, rhs: &str) -> Option<Id> {
+    if !rhs.starts_with("Sum") && !rhs.starts_with("Product") {
+        return None;
+    }
+    let (command @ ("Sum" | "Product"), args) = crate::script::split_call(rhs)? else {
+        return None;
+    };
+    if c.id(command).is_some() || !matches!(args.len(), 1 | 2) {
+        return None;
+    }
+    if args[0].starts_with('{') {
+        if !expression_names(args[0])
+            .iter()
+            .any(|&item| item == "x" || c.id(item).is_some_and(|id| c.kind(id) == Kind::Function))
+        {
+            return None;
+        }
+    } else {
+        let (nested, input) = crate::script::split_call(args[0])?;
+        match nested {
+            "If" => {}
+            "First" | "Last" | "Reverse" if mixed_function_items(c, c.id(input.first()?)?) => {}
+            _ => return None,
+        }
+    }
+    let start = c.checkpoint();
+    let label = format!("\0arg{}", c.len());
+    // A slice of a mixed list can contain only functions at creation.
+    // It still needs a list object for the later changes of its length.
+    if !define_object(c, &label, args[0], None).is_ok_and(|id| {
+        if args[0].starts_with('{') {
+            mixed_function_items(c, id)
+        } else {
+            function_terms(c, id).is_some()
+        }
+    }) {
+        c.discard_since(start);
+        return None;
+    }
+    let call = match args.get(1) {
+        Some(limit) => format!("{command}({label}, {limit})"),
+        None => format!("{command}({label})"),
+    };
+    match define_object(c, name, &call, None) {
+        Ok(id) => {
+            c.remember_construction_source(id, rhs);
+            Some(id)
+        }
+        Err(_) => {
+            c.discard_since(start);
+            None
+        }
+    }
 }
 
 /// `{x, 2x, ...}`: a list of functions of `x`. GeoGebra makes each element

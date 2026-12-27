@@ -11,6 +11,13 @@ use crate::expr::eval::{Ctx, Env, Val};
 use crate::expr::{self, Bin, Entry, Lit, Node, Un, NONE};
 use crate::kernel::{Def, Id};
 
+fn fold_entry<'a>(c: &'a crate::kernel::Construction, term: &'a expr::Slot) -> Option<&'a Entry> {
+    match term.object_id() {
+        Some(id) => expr::function_object_entry(c, id),
+        None => term.function_tree(),
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Printed {
     Zero,
@@ -1508,23 +1515,43 @@ impl Format {
         let product = op == expr::ListOp::Product;
         let level = if product { 50 } else { 40 };
         let mut result = String::new();
-        let mut previous: Option<&Entry> = None;
+        let mut previous: Option<expr::Slot> = None;
         for term in terms {
-            let entry = if let Some(id) = term.object_id() {
-                expr::function_object_entry(ctx.c, id)?
+            let angle = (term.kind == crate::kernel::Kind::Angle)
+                .then(|| term.numeric_cell())
+                .flatten();
+            let term = if let Some(value) = term.numeric_cell() {
+                let parsed = expr::reparse(
+                    ctx.c,
+                    crate::kernel::Kind::Function,
+                    &[Node::Num(value)],
+                    &[Lit::default()],
+                    0,
+                )?;
+                expr::Slot::function_copy(expr::function_entry(ctx.c, parsed))
             } else {
-                term.function_tree()?
+                term.clone()
             };
+            let entry = fold_entry(ctx.c, &term)?;
             let current = Ctx::<M> {
                 meter: ctx.meter,
                 ..Ctx::new(ctx.c, entry, &Env::None)
             };
+            let mut value = match angle {
+                Some(angle) => self.angle(angle),
+                None => self.expression(
+                    &current,
+                    entry.root,
+                    true,
+                    if terms.len() == 1 { outer } else { level },
+                )?,
+            };
             if terms.len() == 1 {
-                return self.expression(&current, entry.root, true, outer);
+                return Some(value);
             }
-            let mut value = self.expression(&current, entry.root, true, level)?;
-            if let Some(last) = previous {
+            if let Some(last) = &previous {
                 if product {
+                    let last = fold_entry(ctx.c, last)?;
                     if self.simplify_coefficients
                         && result == "0"
                         && polynomial_expression(&current, entry.root)?
@@ -1538,7 +1565,11 @@ impl Format {
                     let sep = product_separator(
                         self, &prior, last.root, &current, entry.root, &result, &value,
                     );
-                    self.append(&mut result, sep)?;
+                    if self.simplify_coefficients && matches!(result.as_str(), "1" | "-1") {
+                        result.pop();
+                    } else {
+                        self.append(&mut result, sep)?;
+                    }
                     if value.starts_with('-') {
                         value = self.parenthesize(value);
                     }
@@ -1549,14 +1580,14 @@ impl Format {
                 } else if let Some(rest) = value.strip_prefix('-') {
                     self.append(&mut result, " - ")?;
                     self.append(&mut result, rest)?;
-                    previous = Some(entry);
+                    previous = Some(term);
                     continue;
                 } else {
                     self.append(&mut result, " + ")?;
                 }
             }
             self.append(&mut result, &value)?;
-            previous = Some(entry);
+            previous = Some(term);
         }
         self.finish(result, level, outer)
     }

@@ -67,6 +67,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 pub(crate) mod clip;
+mod folds;
 pub(crate) mod late;
 mod protocol;
 pub(crate) mod rename;
@@ -2919,13 +2920,13 @@ impl Log {
     /// [`Self::rebuild_with_text_anchors`] before the lines take the labels
     /// that outputs got in the replay.
     fn replayed(&self, previous: Option<&Construction>) -> Result<(Construction, Log), String> {
-        let replayed = self.replayed_with(previous, false);
+        let replayed = self.replayed_with(previous, false, None);
         if replayed.is_ok() || previous.is_none() || self.removed.is_empty() {
             return replayed;
         }
         // An earlier end of a slider can have let a line make more outputs
         // than the last one does (the vertices of a polygon).
-        self.replayed_with(previous, true).or(replayed)
+        self.replayed_with(previous, true, None).or(replayed)
     }
 
     /// [`Self::replayed`]; `open` is for [`slider::outliving`].
@@ -2933,6 +2934,7 @@ impl Log {
         &self,
         previous: Option<&Construction>,
         open: bool,
+        folds: Option<&folds::Read<'_>>,
     ) -> Result<(Construction, Log), String> {
         // A live rebuild starts with the application's random stream, just
         // as a reload from the construction XML does.
@@ -3007,6 +3009,11 @@ impl Log {
                             free_label_for(&mut c, label);
                         }
                     }
+                    let rebound = folds.and_then(|read| read.reader(&c, e));
+                    if rebound.is_some() {
+                        diverge(&mut kept, &mut same);
+                    }
+                    let e = rebound.as_ref().unwrap_or(e);
                     let before = c.len();
                     let checkpoint = c.checkpoint();
                     let mut replayed = e.replay(&mut c);

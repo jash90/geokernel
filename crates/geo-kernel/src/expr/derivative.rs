@@ -526,12 +526,13 @@ impl Walker<'_> {
         let mut result = 0.0;
         for (index, term) in terms.iter().enumerate() {
             let slope = match (term.object_id(), term.function_tree()) {
+                _ if term.numeric_cell().is_some() => 0.0,
                 (Some(id), _) => applied_slope(c, id, self.x, self.budget, depth)?,
                 (None, Some(tree)) => gradient_at(c, tree, self.x, self.budget, depth)?,
                 (None, None) => f64::NAN,
             };
             if op == ListOp::Product {
-                let factor = self.ctx.apply_slot(term, self.x, None)?;
+                let factor = self.ctx.fold_value(term, self.x)?;
                 result = if index == 0 {
                     slope
                 } else {
