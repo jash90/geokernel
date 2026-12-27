@@ -129,6 +129,9 @@ pub(super) fn evaluate<const M: bool>(
                     for (label, height) in labels {
                         match label {
                             BarLabel::Number(value) => rows.body.push_str(&format_number(*value)),
+                            BarLabel::Angle(value) => {
+                                rows.body.push_str(&super::format_angle_in(*value, None))
+                            }
                             BarLabel::Text(text) => {
                                 ctx.bounded_text(text.as_str().len())?;
                                 rows.body.push_str(text.as_str());

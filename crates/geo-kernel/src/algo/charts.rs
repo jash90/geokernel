@@ -379,7 +379,19 @@ pub(crate) enum FrequencySource {
 #[derive(Debug, PartialEq)]
 pub(crate) enum BarLabel {
     Number(f64),
+    Angle(f64),
     Text(expr::TextItem),
+}
+
+impl BarLabel {
+    // The label comes from GeoElement.toValueString, independently of
+    // the horizontal coordinate used to paint the bar.
+    fn read(list: List<'_>, i: usize, x: f64) -> Self {
+        match list.get(i) {
+            Some(Element::Value(Kind::Angle, Value::Number(angle))) => Self::Angle(angle),
+            _ => list.text_item(i).map_or(Self::Number(x), Self::Text),
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -619,7 +631,21 @@ impl Inputs<'_> {
             &[data, width] | &[data, width, _] if self.c.kind(width).is_number() => {
                 let width = self.number(width).filter(|w| *w >= 0.0)?;
                 let scale = args.get(2).map_or(Some(1.0), |&id| self.number(id))?;
-                let rows = frequencies(self.list(data)?, self.work, |x, count, label| {
+                let list = self.list(data)?;
+                // AlgoFrequency requires numeric or text data. An angle
+                // list leaves its two result lists empty, so the chart
+                // has zero intervals and the table still has a header.
+                if !self.work.charge(list.len() as u64) {
+                    return None;
+                }
+                if list
+                    .iter()
+                    .any(|e| matches!(e, Element::Value(Kind::Angle, _)))
+                {
+                    self.counted.set(Some(0));
+                    return self.bars(std::iter::empty(), width);
+                }
+                let rows = frequencies(list, self.work, |x, count, label| {
                     (x, count as f64 * scale, label)
                 })?;
                 self.counted.set(Some(rows.len()));
@@ -647,12 +673,9 @@ impl Inputs<'_> {
                 };
                 let source = self.c.elements(x)?;
                 self.bars(
-                    rows.into_iter().enumerate().map(|(i, (x, height))| {
-                        let label = source
-                            .text_item(i)
-                            .map_or(BarLabel::Number(x), BarLabel::Text);
-                        (x, height, label)
-                    }),
+                    rows.into_iter()
+                        .enumerate()
+                        .map(|(i, (x, height))| (x, height, BarLabel::read(source, i, x))),
                     width,
                 )
             }
@@ -827,12 +850,7 @@ impl Inputs<'_> {
         let labels = rows
             .iter()
             .enumerate()
-            .map(|(i, &(x, y))| {
-                let label = list
-                    .text_item(i)
-                    .map_or(BarLabel::Number(x), BarLabel::Text);
-                (label, y)
-            })
+            .map(|(i, &(x, y))| (BarLabel::read(list, i, x), y))
             .collect();
         let flag = style.first().is_some_and(|&id| self.flag(id));
         let mut marks = Vec::new();

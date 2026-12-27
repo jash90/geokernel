@@ -187,4 +187,24 @@ for expr in ["BarChart({1, n, 2}, 0)", "BarChart({1, 3, 5}, {2, n, 3}, 0)",
 for val in ["42", "n", "3.5", "{}", "{true, false}"]:
     cases.case("nonchart", ["n = 2", f"v = FrequencyTable({val})"], edits)
 
+# A bar's stored label and a table's numeric formatter are distinct.
+for chart in ["BarChart({30°, 60°}, {1.23456, n})",
+              "BarChart({0°, n * 30°}, {1.23456, 2})",
+              "BarChart({1.23456, 2.34567}, {n, 2})",
+              "BarChart({30°, 60°, n°}, 1)",
+              "BarChart({30°, 60°}, {1.23456, n}, 1)",
+              "BarChart({1, 2}, {30°, n * 30°})",
+              "BarChart({π, 10^18}, {1, n})",
+              "StepGraph({30°, 60°}, {1.23456, n})",
+              "StickGraph({0°, n * 30°}, {1.23456, 2})",
+              "Histogram(true, {0, 1, 3}, {0.5, 1.5, 2, 2.5}, n > 1, 2)",
+              "Histogram({0, 1, 3}, {2, n})"]:
+    cases.case("barangles", ["n = 2", "h = " + chart, "v = FrequencyTable(h)",
+               "m = Length(v)"], edits)
+    cases.case("barangles", ["n = 2", f"v = FrequencyTable({chart})"], edits)
+
+for expr in ['{1, "a", n, "50%"}', '{"a", n, "50%"}',
+             'true, {0, 1, 3}, {0.5, 1.5, n}, true, 2']:
+    cases.case("mixedtypes", ["n = 2", f"v = FrequencyTable({expr})"], edits)
+
 cases.write()
