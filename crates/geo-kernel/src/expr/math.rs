@@ -188,11 +188,19 @@ pub(super) fn trig(v: f64, cosine: bool) -> f64 {
     if v.abs() < 7.450580596923828e-9 {
         return if cosine { 1.0 } else { v };
     }
+    // Successive f64 parts of π/2. When v is the nearest double to
+    // n * π/2, even the rounding error of HALF_PI_LOW can exceed many
+    // ulps of the residual used by the unsnapped evaluator.
     const HALF_PI_LOW: f64 = 6.123233995736766e-17;
+    const HALF_PI_TAIL: f64 = -1.4973849048591698e-33;
     let n = (v * FRAC_2_PI).round();
     let z = (-n).mul_add(FRAC_PI_2, v);
     let r = (-n).mul_add(HALF_PI_LOW, z);
-    let dr = (-n).mul_add(HALF_PI_LOW, z - r);
+    // If the remainder is tiny, z - r can itself discard its low
+    // bits. Carry that subtraction error into the compensated term.
+    let delta = z - r;
+    let lost = (z - delta) - r;
+    let dr = (-n).mul_add(HALF_PI_TAIL, (-n).mul_add(HALF_PI_LOW, delta) + lost);
     let q = ((n as i32) + i32::from(cosine)).rem_euclid(4);
     let sq = r * r;
     let tail = r.mul_add(r, -sq) + 2.0 * r * dr;
@@ -832,6 +840,24 @@ mod tests {
             assert_eq!(sin(t).to_bits(), f64::to_bits(s));
             let (x, y) = (trig(t, true), trig(t, false));
             assert_eq!(x * x + y * y, squared);
+        }
+    }
+
+    #[test]
+    fn unsnapped_values_near_quadrant_boundaries_match_desktop() {
+        // Math.sin and Math.cos on the reference JVM, at the double
+        // nearest to a multiple of pi/2. Test the raw coordinate bits.
+        for (x, cosine, expected) in [
+            (29.845130209103036, true, 6.12942380210265e-16_f64),
+            (45.553093477052, true, -6.189806365883577e-19),
+            (1570.7963267948967, false, 6.666535247945037e-14),
+            (49780.10639245707, true, 1.127254176055294e-12),
+            (321307.9594422229, true, -4.429600834596129e-17),
+            (524286.26079065946, true, 2.446694520328837e-11),
+        ] {
+            assert_eq!(trig(x, cosine).to_bits(), expected.to_bits());
+            let reflected = if cosine { expected } else { -expected };
+            assert_eq!(trig(-x, cosine).to_bits(), reflected.to_bits());
         }
     }
 

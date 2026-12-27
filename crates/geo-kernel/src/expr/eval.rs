@@ -1642,7 +1642,7 @@ impl<const M: bool> Ctx<'_, M> {
             Node::Tuple(a, b) => Ex::plain(V(self.fast(a), self.fast(b))),
             Node::Polar(r, phi) => {
                 let (r, phi) = (self.fast(r), self.fast(phi));
-                Ex::plain(V(r * phi.cos(), r * phi.sin()))
+                Ex::plain(V(r * math::trig(phi, true), r * math::trig(phi, false)))
             }
             // `MyDouble.betaIncomplete` of the pair `(a, b)` and `x`
             Node::BetaIncomplete {
