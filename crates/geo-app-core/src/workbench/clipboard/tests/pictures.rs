@@ -576,3 +576,74 @@ fn a_thumbnail_does_not_replace_the_icon_of_its_name() {
         assert_eq!(tool_icons(&again)["Mid"], (NAME.into(), one.clone()));
     }
 }
+
+#[test]
+fn copied_buttons_and_bars_keep_the_preset_when_a_neighbour_is_cleared() {
+    use crate::chart_parts::Parts;
+    use crate::fill::PRESET_IMAGES;
+    let preset = &PRESET_IMAGES[1];
+    let (btn, chart) = (["btn".to_owned()], ["bars".to_owned()]);
+    let mut source = wb("btn = Button(\"Pause\")\nbars = BarChart({1, 2}, {3, 4})");
+    source.set_fill_preset(&btn, 0, Some(preset)).unwrap();
+    source.set_fill_preset(&chart, 1, Some(preset)).unwrap();
+    source.set_fill_preset(&chart, 2, Some(preset)).unwrap();
+    let source = reopened(&source);
+    let tile = png(7);
+    let mut target = file(&circle("c", "a.png"), &[("a.png", &tile)]);
+    target
+        .paste_objects(&mut copy(&source, &["btn", "bars"]))
+        .unwrap();
+    let check = |doc: &Workbench, show_button: bool, first: bool| {
+        let c = doc.construction();
+        let pictures = shown(doc);
+        assert_eq!(pictures["c"], tile);
+        assert_eq!(
+            pictures.get("btn").map(Vec::as_slice),
+            show_button.then_some(preset.path.as_bytes())
+        );
+        let parts = Parts::of(c, doc.saved_style("bars"), c.id("bars").unwrap());
+        let shown = |number| parts.get(number).and_then(|part| part.image.cloned());
+        assert_eq!(shown(1), if first { preset.asset() } else { None });
+        assert_eq!(shown(2), preset.asset());
+        assert_eq!(c.image_asset_count(), 1);
+    };
+    check(&target, true, true);
+    check(&reopened(&target), true, true);
+    target.set_fill_preset(&btn, 0, None).unwrap();
+    target.set_fill_preset(&chart, 1, None).unwrap();
+    check(&target, false, false);
+    check(&reopened(&target), false, false);
+    assert!(target.undo());
+    check(&target, false, true);
+    assert!(target.undo());
+    check(&target, true, true);
+    assert!(target.delete_label("btn"));
+    check(&reopened(&target), false, true);
+    assert!(target.undo());
+    check(&reopened(&target), true, true);
+}
+
+#[test]
+fn the_last_widget_picture_does_not_replace_another_objects_archive_entry() {
+    let (a, b) = (png(50), png(180));
+    let color = r#"<objColor r="0" g="0" b="0" alpha="0" image="a.png"/>"#;
+    let tag = r#"<file name="b.png"/>"#;
+    for (first, last, active) in [(color, tag, &b), (tag, color, &a)] {
+        let elements = format!(
+            r#"{}{}
+            <element type="button" label="run">{first}{last}</element>
+            <element type="textfield" label="field">{first}{last}</element>"#,
+            image("im1", "a.png"),
+            image("im2", "b.png")
+        );
+        let w = file(&elements, &[("a.png", &a), ("b.png", &b)]);
+        let pictures = expected(&[("im1", &a), ("im2", &b), ("run", active), ("field", active)]);
+        assert_eq!(shown(&w), pictures);
+        for doc in [&w, &restored(&w)] {
+            assert_eq!(shown(doc), pictures);
+            let archive = reopened(doc);
+            assert_eq!(shown(&archive), pictures);
+            assert_eq!(shown(&restored(&archive)), pictures);
+        }
+    }
+}

@@ -1442,3 +1442,52 @@ fn button_picture_chooser_hides_patterns_even_when_a_circle_is_first() {
         assert!(h.state().wb.construction().appearance(run).fill.is_some());
     }
 }
+
+#[test]
+fn button_preset_menu_changes_and_clears_the_picture_in_single_steps() {
+    use geo_app_core::fill::{image, FillImage, PRESET_IMAGES};
+    let mut h = harness("b = Button(\"Run\")\nc = Button(\"Other\")");
+    let b = h.state().wb.construction().id("b").unwrap();
+    let c = h.state().wb.construction().id("c").unwrap();
+    let check = |h: &Harness<'_, App>, icon: Option<usize>, depth| {
+        let w = &h.state().wb;
+        let doc = w.construction();
+        assert_eq!(doc.image_asset_count(), 0);
+        assert_eq!(
+            image(doc, None, b),
+            icon.map(|index| FillImage::Internal(PRESET_IMAGES[index].path.into()))
+        );
+        assert!(image(doc, None, c).is_none());
+        assert_eq!(w.undo_depth().0, depth);
+    };
+    h.state_mut().open_properties(b);
+    h.run();
+    pick(&mut h, "Styl");
+    pick(&mut h, "Wybierz ikonę…");
+    h.get_by_label("Usuń obraz");
+    h.get_by_label("Ikona „Powiększ”");
+    h.get_by_label("Ikona „Ustawienia”");
+    pick(&mut h, "Ikona „Odtwórz”");
+    check(&h, Some(0), 1);
+    pick(&mut h, "Wybierz ikonę…");
+    pick(&mut h, "Ikona „Wstrzymaj”");
+    check(&h, Some(1), 2);
+    pick(&mut h, "Wybierz ikonę…");
+    pick(&mut h, "Usuń obraz");
+    check(&h, None, 3);
+    pick(&mut h, "Cofnij zmianę");
+    check(&h, Some(1), 2);
+    pick(&mut h, "Ponów zmianę");
+    check(&h, None, 3);
+}
+
+#[test]
+fn button_preset_menu_is_not_offered_for_a_chart_without_a_button() {
+    let mut h = harness("p = PieChart({1, 3, 2})");
+    let p = h.state().wb.construction().id("p").unwrap();
+    h.state_mut().open_properties(p);
+    h.run();
+    pick(&mut h, "Styl");
+    h.get_by_label("Wypełnienie");
+    assert!(h.query_by_label("Wybierz ikonę…").is_none());
+}

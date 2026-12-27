@@ -5,6 +5,17 @@ Altenbergerstr. 69, 4040 Linz, Austria, under the EUPL 1.2.
 The original file references and notices are retained in the sources.
 Upstream: https://github.com/geogebra/geogebra
 
+Material Icons
+--------------
+
+The preset fill and button symbols are Material Icons by Google.
+Source: https://github.com/google/material-design-icons
+Revision: 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7
+The 25 SVG files in crates/geo-import/assets/material-icons are distributed
+under the Apache License, Version 2.0. The licence is included in
+licenses/material-icons/LICENSE in the binary packages and in
+tools/release/licenses/material-icons/LICENSE in the source tree.
+
 Optional Giac backend
 ---------------------
 

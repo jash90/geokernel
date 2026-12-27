@@ -31,7 +31,8 @@ pub struct PartStyle {
     pub angle: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub symbol: Option<String>,
-    /// The name of a raster asset, as in `FillStyle::image`.
+    /// Resource path or asset name, as in `FillStyle::image`. An explicit
+    /// empty name clears the picture while keeping the image fill.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
 }

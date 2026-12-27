@@ -269,37 +269,37 @@ impl Workbench {
                 .then(|| super::properties::saved_number_rounding(style.rounding?))
                 .flatten();
             let kind = self.construction.kind(id);
-            let picture_fill = crate::fill::saved_image(style, kind).and_then(|image| {
-                let asset = match image {
-                    export::FillImage::Raster(asset) => asset,
-                    export::FillImage::Internal(name) if kind == Kind::Button => {
-                        return Some(FillStyle {
-                            pattern: style.fill.as_deref().map_or(0, |fill| fill.pattern),
-                            image: Some(name),
-                            ..Default::default()
-                        });
+            let picture_fill = (|| {
+                let image = match crate::fill::saved_image(style, kind) {
+                    Some(export::FillImage::Raster(asset)) => {
+                        Some(journaled(&mut self.construction, &mut self.log, &asset)?)
                     }
-                    export::FillImage::Internal(_) => return None,
+                    Some(export::FillImage::Internal(name)) => Some(name),
+                    None if style.fill.as_ref()?.image_name.as_deref() == Some("") => {
+                        Some(String::new())
+                    }
+                    None if matches!(kind, Kind::Button | Kind::InputBox)
+                        || self.construction.turtle(id).is_some() =>
+                    {
+                        None
+                    }
+                    None => return None,
                 };
-                let name = journaled(&mut self.construction, &mut self.log, &asset)?;
-                if kind == Kind::Button {
-                    // `setFillImage` of a file tag leaves the fill type
-                    // alone, so such an icon is saved without an objColor image.
-                    return Some(FillStyle {
-                        pattern: style.fill.as_deref().map_or(0, |fill| fill.pattern),
-                        image: Some(name),
-                        ..Default::default()
+                // A widget's file tag changes the picture independently
+                // of a hatch or symbol set by objColor.
+                let mut record = style
+                    .fill
+                    .as_deref()
+                    .map_or_else(FillStyle::default, |fill| FillStyle {
+                        pattern: fill.pattern,
+                        hatch: fill.hatch,
+                        symbol: fill.symbol.clone(),
+                        inverse: fill.inverse,
+                        image: None,
                     });
-                }
-                let fill = style.fill.as_deref()?;
-                Some(FillStyle {
-                    pattern: fill.pattern,
-                    hatch: fill.hatch,
-                    symbol: fill.symbol.clone(),
-                    inverse: fill.inverse,
-                    image: Some(name),
-                })
-            });
+                record.image = image;
+                Some(record)
+            })();
             let saved_fill = (matches!(
                 self.construction.kind(id),
                 Kind::Circle
@@ -327,13 +327,16 @@ impl Workbench {
             // The file of a pie names the colour of every slice, so its record
             // can be empty.
             let named = |parts: &_| kind == Kind::PieChart || !SavedParts::is_empty(parts);
-            let parts = parts.filter(|parts| named(parts)).map(|parts| {
+            let parts = parts.filter(|parts| named(parts)).and_then(|parts| {
                 let part = |(&number, part): (&u32, &geo_import::SavedPart)| {
                     let mut style = part.style.clone();
-                    let image = part.image.as_ref();
-                    style.image = image
-                        .and_then(|asset| journaled(&mut self.construction, &mut self.log, asset));
-                    (number, style)
+                    if let Some(asset) = part.image.as_ref() {
+                        // If any picture cannot enter the journal, retain
+                        // the file's parts as a whole instead of shadowing one.
+                        style.image =
+                            Some(journaled(&mut self.construction, &mut self.log, asset)?);
+                    }
+                    Some((number, style))
                 };
                 parts.iter().map(part).collect()
             });
@@ -1259,16 +1262,24 @@ impl Workbench {
                     hatch: fill.hatch,
                     symbol: fill.symbol.clone().filter(|_| symbols),
                     inverse: fill.inverse.filter(|&on| on),
-                    image_name: original_fill
-                        .filter(|_| unchanged)
-                        .and_then(|saved| saved.image_name.clone()),
+                    image_name: if fill.image.as_deref() == Some("") {
+                        Some(String::new())
+                    } else {
+                        original_fill
+                            .filter(|_| unchanged)
+                            .and_then(|saved| saved.image_name.clone())
+                    },
                     image,
                 }));
                 // `GeoButton` and `GeoTurtle` save the picture as a file too.
-                let holds_icon = c.kind(id) == Kind::Button || c.turtle(id).is_some();
+                let holds_icon =
+                    matches!(c.kind(id), Kind::Button | Kind::InputBox) || c.turtle(id).is_some();
                 // Journaling an imported image for snapshots must preserve
                 // the original file tag. Only an edit replaces it.
-                if holds_icon && fill.image.is_some() && !unchanged {
+                if holds_icon && fill.image.as_deref() == Some("") {
+                    style.widget_icon = None;
+                    style.widget_icon_path = None;
+                } else if holds_icon && fill.image.is_some() && !unchanged {
                     match style.fill.as_ref().and_then(|fill| fill.image.clone()) {
                         Some(export::FillImage::Raster(asset)) => {
                             style.widget_icon = Some((c.kind(id), asset));

@@ -11,8 +11,8 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-/// The style a file gives one bar or slice. It holds the picture itself, so
-/// `style.image` is not set.
+/// The style a file gives one bar or slice. A built-in picture keeps its
+/// resource name in `style.image`. For archive images we hold the raster.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SavedPart {
     pub style: PartStyle,
@@ -74,6 +74,9 @@ fn read_parts<'a>(class: &str, tags: impl Iterator<Item = TagRef<'a>>) -> SavedP
             "barFillType" => style.fill = value.parse().ok().filter(|&fill| fill != 0),
             "barHatchDistance" => style.distance = int(),
             "barHatchAngle" => style.angle = int(),
+            "barImage" if crate::widget_icons::find(value).is_some() => {
+                style.image = Some(value.to_owned());
+            }
             "barSymbol" => style.symbol = Some(value.to_owned()),
             _ => {}
         }
@@ -145,6 +148,8 @@ impl Properties {
             if let Some(image) = image {
                 let image = TagExtra::ChartImage(ChartImage(image.clone()));
                 tag("barImage", None, Some(Box::new(image)));
+            } else if let Some(name) = &style.image {
+                tag("barImage", Some(name.clone()), None);
             }
             if style.symbol.is_some() {
                 tag("barSymbol", style.symbol.clone(), None);

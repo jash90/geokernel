@@ -43,6 +43,7 @@ cp NOTICE LICENSE "$root/"
 # NOTICE names these files; the binaries embed the fonts and crates.
 mkdir "$root/licenses"
 cp -R tools/release/licenses/fonts "$root/licenses/fonts"
+cp -R tools/release/licenses/material-icons "$root/licenses/material-icons"
 "$python" -I - "$messages" "$root/licenses" <<'PY'
 import sys
 from pathlib import Path
