@@ -2317,7 +2317,9 @@ fn fixed_segment_line(c: &mut Construction, name: &str, a: &str, n: &str) -> Res
     let plan = Plan::new(c, name)?;
     let end = next_indexed_label(c, &plan.taken, POINT_LABELS);
     let length = count_arg(c, n)?;
-    fixed_segment(c, name, &end, a, length).map(|(_, endpoint)| endpoint)
+    // CmdSegment returns the segment first even though the point is
+    // required to construct it, as for the explicitly labelled pair.
+    fixed_segment(c, name, &end, a, length).map(|(segment, _)| segment)
 }
 
 pub(crate) fn is_fixed_segment_length(c: &Construction, n: &str) -> bool {

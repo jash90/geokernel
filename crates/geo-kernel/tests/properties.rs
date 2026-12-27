@@ -2108,24 +2108,37 @@ fn world(points: [(f64, f64); 4], r: f64, q: f64) -> String {
     )
 }
 
-/// In expressionargs-shapes-004 the point C precedes the fixed segment u.
-/// The length operand is internal, so it must never become the returned id.
+/// In expressionargs-shapes-004 C is constructed before u. CmdSegment
+/// returns [u, C]. Transform returns [u, A', B'] for a translation.
 #[test]
-fn first_output_of_a_fixed_segment_with_a_named_length() {
-    let mut c = build("A = (0, 0)\nB = (0, 2)\ns = Segment(A, B)\n");
-    let start = c.len();
-    let first = exec(&mut c, "u = Segment(A, s)").unwrap().unwrap();
-    let names = c
-        .ids_from(start)
-        .map(|id| c.label(id))
-        .filter(|name| !name.starts_with('\0'))
-        .collect::<Vec<_>>();
-    assert_eq!(names, ["C", "u"]);
-    assert_eq!(c.label(first), "C");
-    let u = c.id("u").unwrap();
-    assert_eq!(c.segment_endpoints(u), Some((c.id("A").unwrap(), first)));
-    c.move_point(c.id("B").unwrap(), 3., 4.).unwrap();
-    assert_eq!(c.value(first), Value::Point { x: 5., y: 0. });
+fn a_new_segment_is_returned_before_its_dependent_endpoints() {
+    for (command, names) in [
+        ("Segment(A, s)", &["C", "u"][..]),
+        ("Segment(A, 2)", &["C", "u"]),
+        ("Translate(s, v)", &["A'", "B'", "u"]),
+        ("Translate(s, (1, 0))", &["A'", "B'", "u"]),
+    ] {
+        let mut c = build("A = (0, 0)\nB = (0, 2)\ns = Segment(A, B)\nv = Vector(A, B)\n");
+        let start = c.len();
+        let first = exec(&mut c, &format!("u = {command}")).unwrap().unwrap();
+        let visible = c
+            .ids_from(start)
+            .map(|id| c.label(id))
+            .filter(|name| !name.starts_with('\0'))
+            .collect::<Vec<_>>();
+        assert_eq!(visible, names);
+        assert_eq!(c.label(first), "u", "{command}");
+        assert_eq!(first_command_output(&c, start), Some(first));
+        let (a, b) = c.segment_endpoints(first).unwrap();
+        assert_eq!(c.label(a), if names.len() == 2 { "A" } else { "A'" });
+        assert_eq!(c.label(b), if names.len() == 2 { "C" } else { "B'" });
+        c.move_point(c.id("B").unwrap(), 3., 4.).unwrap();
+        let ((x, y), (u, v)) = segment(&c, "u");
+        assert_eq!(
+            (u - x).hypot(v - y),
+            if command == "Segment(A, 2)" { 2. } else { 5. }
+        );
+    }
 }
 
 /// Every command with every combination of arguments in three worlds: an
@@ -2242,12 +2255,7 @@ fn every_command_with_every_argument_kind() {
                 match result {
                     Ok(Some(first)) => {
                         accepted += 1;
-                        // exec returns the first output. A named argument can
-                        // now introduce internal operands too, e.g. the live
-                        // length consumed by Segment(A, s). All preceding
-                        // objects must be internal and the result public.
-                        let output = c.ids_from(len).find(|&id| !c.label(id).starts_with('\0'));
-                        if output != Some(first) {
+                        if first_command_output(&c, len) != Some(first) {
                             problems.push(format!(
                                 "[{world_name}] `{line}` reported id {} with {} -> {} objects",
                                 first.index(),

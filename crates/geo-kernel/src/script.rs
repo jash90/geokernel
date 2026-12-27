@@ -164,7 +164,8 @@ impl Drop for FileLabels {
 
 /// Runs one line. An assignment returns its first output and a bare label
 /// returns the existing object. Directives with no output return `Ok(None)`.
-/// Internal objects for inline arguments precede the outputs.
+/// Internal arguments and dependent endpoints can precede the first
+/// command output in construction order.
 pub fn exec(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
     // A standalone script can replace an object too. A redefinition with
     // readers rebuilds the document even when the pair is unrelated.
