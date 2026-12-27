@@ -44,6 +44,7 @@ import org.geogebra.common.kernel.RelationNumerical;
 import org.geogebra.common.kernel.Construction;
 import org.geogebra.common.kernel.Kernel;
 import org.geogebra.common.kernel.advanced.AlgoLeftRightSide;
+import org.geogebra.common.kernel.algos.AlgoListElement;
 import org.geogebra.common.kernel.algos.AlgoAttachCopyToView;
 import org.geogebra.common.kernel.algos.AlgoConicPartCircle;
 import org.geogebra.common.kernel.algos.AlgoConicPartCircumcircle;
@@ -1143,6 +1144,33 @@ final class Session {
         String transformed = functionLine ? null : transformedType(definition);
         String expected = functionLine ? (m.group(2).contains(",") ? "function_nvar" : "function")
                 : transformed != null ? transformed : expectedType(label, definition);
+        // FunctionParser may turn a function assignment containing just
+        // one command into that command with the assigned label. Check
+        // its normal schema here, including non-function outputs.
+        if (functionLine && isSingleCall(definition)) {
+            Matcher call = COMMAND.matcher(definition);
+            if (call.matches() && !objects.containsKey(call.group(1))) {
+                switch (call.group(1)) {
+                    case "Length", "Area", "Distance", "Slope", "Midpoint", "Line",
+                         "Spline", "FitLine", "Segment", "Circle", "Tangent", "Point",
+                         "Root", "Roots", "Element", "First", "Last", "If", "Sum",
+                         "Derivative", "NDerivative", "Function", "ParametricDerivative" ->
+                        expected = expectedType(label, definition);
+                    case "Integral", "NIntegral", "IntegralBetween" -> {
+                        List<String> args = arguments(definition);
+                        // CmdIntegral's numeric interval form returns a
+                        // function. A final boolean requests a number.
+                        boolean interval = "NIntegral".equals(call.group(1)) && args.size() == 4
+                                && !List.of("true", "false").contains(args.get(3).trim())
+                                && !(objects.get(args.get(3).trim()) instanceof GeoBoolean);
+                        expected = interval || args.size() < 3 ? "function" : "number";
+                    }
+                    case "Sequence" -> expected = "list";
+                    case "Min", "Max", "Mod", "GCD", "min", "max", "mod" -> expected = "number";
+                    default -> { }
+                }
+            }
+        }
         GeoElement existing = kernel.lookupLabel(label);
         // A command can create a slider that a later assignment names explicitly.
         if (objects.containsKey(label) || (existing != null
@@ -1376,8 +1404,11 @@ final class Session {
             throw new IllegalStateException("expected a " + expected + " from '" + line
                     + "', got " + geo.getClass().getSimpleName());
         }
+        // An expression can shadow an existing slider with its
+        // formal parameter. A command reads the actual object.
+        String formals = functionLine ? m.group(2) : null;
         boolean free = expression || equationLine || functionLine
-                ? !readsObjects(definition) && !callsCommand(definition)
+                ? !readsObjects(definition, formals) && !callsCommand(definition)
                 : (expected.equals("point") || expected.equals("vector"))
                         && POINT.matcher(definition).matches()
                         || definition.startsWith("Vector($vector(") && geo instanceof GeoVector
@@ -2023,10 +2054,13 @@ final class Session {
         return false;
     }
 
-    private boolean readsObjects(String definition) {
+    private boolean readsObjects(String definition, String formals) {
+        List<String> bound = formals == null ? List.of()
+                : List.of(formals.substring(1, formals.length() - 1).split(", *"));
         Matcher m = LABEL.matcher(definition);
         while (m.find()) {
-            if (objects.containsKey(m.group()) || generated.contains(m.group())) {
+            if (!bound.contains(m.group())
+                    && (objects.containsKey(m.group()) || generated.contains(m.group()))) {
                 return true;
             }
         }
@@ -2138,7 +2172,10 @@ final class Session {
 
     /** The schema type of a scripted object, including two-variable slopes. */
     private String schemaType(GeoElement geo) {
+        // An Element copies the actual class, even when its source is
+        // empty and its definition has no parameter list.
         if (geo instanceof GeoFunctionNVar
+                && !(geo.getParentAlgorithm() instanceof AlgoListElement)
                 && !(geo.getParentAlgorithm() instanceof AlgoLeftRightSide) && !namedMultivariate.contains(geo)) {
             return "function";
         }

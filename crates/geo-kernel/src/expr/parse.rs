@@ -2555,10 +2555,27 @@ impl Parser<'_> {
             ) else {
                 return Ok(None);
             };
+            let list = (list - start as u32) as usize;
+            // An empty named list may have a class from its previous
+            // contents or the file. A new empty list has none.
+            if let Node::Obj(id) = parsed.nodes[list] {
+                if matches!(self.c.value(id), crate::Value::List { len: 0 }) {
+                    return Ok(self.c.list_type(id).filter(|kind| {
+                        matches!(
+                            kind,
+                            Kind::Point
+                                | Kind::Vector
+                                | Kind::Angle
+                                | Kind::Boolean
+                                | Kind::Text
+                                | Kind::List
+                        ) || super::list::is_element_object(*kind)
+                    }));
+                }
+            }
             // A list of points, of functions, a mixed list, or a list of
             // geometric objects (`AlgoListElement` copies the element of
             // any class).
-            let list = (list - start as u32) as usize;
             if !matches!(
                 (parsed.tys[list], parsed.nodes[list]),
                 (Ty::List(Elem::Vec | Elem::Complex | Elem::Any | Elem::Object | Elem::Function), _)

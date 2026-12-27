@@ -698,6 +698,10 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
             label: name(label),
             angle: *angle,
         },
+        Property::ListType { label, kind } => Property::ListType {
+            label: name(label),
+            kind: *kind,
+        },
         Property::CommonTangents { label, lines } => Property::CommonTangents {
             label: name(label),
             lines: lines.clone(),

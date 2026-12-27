@@ -466,6 +466,15 @@ fn round_trip(name: &str, wb: &Workbench, view: Option<FileView>) -> (Vec<u8>, W
             "{name}: {label}"
         );
         assert_eq!(original.text(id), restored.text(new_id), "{name}: {label}");
+        if original.kind(id) == Kind::List
+            && !matches!(original.value(id), geo_kernel::Value::List { len: 1.. })
+        {
+            assert_eq!(
+                original.list_type(id).and_then(Kind::list_type_name),
+                restored.list_type(new_id).and_then(Kind::list_type_name),
+                "{name}: {label} empty list class"
+            );
+        }
         if let Some(mut text) = original.text_presentation(id) {
             let resolve = |point| restored.id(original.label(point)).unwrap();
             text.position = match text.position {
