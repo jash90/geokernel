@@ -2680,6 +2680,186 @@ fn geogebra_reloads_point_list_increments_after_deletion() {
     }
 }
 
+const STEP_CACHED_DERIVATIVES: &str = r#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="q" exp="q(x) = 1/(x-n)" type="function"/><element type="function" label="q"/>
+<expression label="h" exp="h(x) = sin(n*x)" type="function"/><element type="function" label="h"/>
+<element type="point" label="P"><coords x="0" y="1" z="1"/><incrementY val="Defined[Integral[Derivative[q], 0, 1]]"/></element>
+<element type="point" label="Q"><coords x="1" y="1" z="1"/><incrementY val="Defined[Integral[h&apos;, 0, n]]"/></element>
+<element type="point" label="R"><coords x="2" y="2" z="1"/><incrementY val="Integral[Derivative[q], 1, 1]"/></element>
+<element type="point" label="S"><coords x="3" y="3" z="1"/><incrementY val="Integral[Derivative[h], 0, 0]"/></element>
+<element type="point" label="T"><coords x="4" y="3" z="1"/><incrementY val="Defined[Derivative[h]]"/></element>
+</construction></geogebra>"#;
+
+#[test]
+fn the_function_keeps_a_failed_step_derivative_under_its_original_symbols() {
+    const OLD: &str = "Derivative[1 / (x - n),x,1]";
+    const NEW: &str = "Derivative[1 / (x - m),x,1]";
+    let check = |wb: &Workbench, expected: &[&str]| {
+        let c = wb.construction();
+        let mut got = c.nan_cas_keys(c.id("q").unwrap());
+        got.sort_unstable();
+        assert_eq!(got, expected);
+        if let Some(id) = c.id("P") {
+            let src = wb.file_tag(id, "incrementY", "val").unwrap();
+            assert_eq!(c.vertical_increment(id, src), Some(0.));
+        }
+    };
+    geo_kernel::expr::without_cas(|| {
+        for rename in [true, false] {
+            let mut wb = review_workbench(STEP_CACHED_DERIVATIVES.as_bytes());
+            check(&wb, &[OLD]);
+            if rename {
+                wb.run_line(r#"Rename(n, "m")"#).unwrap();
+                check(&wb, &[OLD]);
+                wb = review_workbench(&wb.export_ggb(None).unwrap());
+                check(&wb, &[NEW, OLD]);
+            }
+            wb.run_line("Delete(P)").unwrap();
+            wb.run_line("Delete(R)").unwrap();
+            assert!(wb.construction().id("P").is_none());
+            assert!(wb.construction().id("R").is_none());
+            let expected: &[&str] = if rename { &[NEW, OLD] } else { &[OLD] };
+            check(&wb, expected);
+            check(&review_workbench(&wb.export_ggb(None).unwrap()), expected);
+        }
+    });
+}
+
+#[test]
+fn the_nan_result_of_a_symbolic_derivative_is_rebound_after_a_file_read() {
+    fn check(wb: &Workbench, restored: bool) {
+        let c = wb.construction();
+        let want = if restored {
+            [1., 1., 0., 0., 0.]
+        } else {
+            [0., 0., f64::NAN, f64::NAN, 0.]
+        };
+        assert_eq!(wb.file_import_losses(), (0, 0));
+        for (name, expected) in INTEGRAL_LABELS.into_iter().zip(want) {
+            let id = c.id(name).unwrap();
+            let src = wb.file_tag(id, "incrementY", "val").unwrap();
+            let got = c.vertical_increment(id, src).unwrap();
+            assert!(
+                got == expected || (got.is_nan() && expected.is_nan()),
+                "{name} {src}: {got} expected {expected}"
+            );
+        }
+        for (name, key) in [
+            ("h", "Derivative[sin(n x),x,1]"),
+            ("q", "Derivative[1 / (x - n),x,1]"),
+        ] {
+            assert_eq!(c.nan_cas_keys(c.id(name).unwrap()), [key]);
+        }
+    }
+    geo_kernel::expr::without_cas(|| {
+        let mut wb = review_workbench(STEP_CACHED_DERIVATIVES.as_bytes());
+        check(&wb, false);
+        let initial = wb.export_ggb(None).unwrap();
+        check(&wb, false);
+        check(&review_workbench(&initial), true);
+        let n = wb.construction().id("n").unwrap();
+        for v in [1., 3.] {
+            assert!(wb.set_number(n, v));
+            check(&wb, false);
+        }
+        let bytes = wb.export_ggb(None).unwrap();
+        let read = review_workbench(&bytes);
+        check(&read, true);
+        check(&review_workbench(&read.export_ggb(None).unwrap()), true);
+    });
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_the_same_cached_derivatives_in_point_steps() {
+    let (initial, edited) = geo_kernel::expr::without_cas(|| {
+        let mut wb = review_workbench(STEP_CACHED_DERIVATIVES.as_bytes());
+        let before = wb.export_ggb(None).unwrap();
+        let n = wb.construction().id("n").unwrap();
+        assert!(wb.set_number(n, 1.));
+        assert!(wb.set_number(n, 3.));
+        (before, wb.export_ggb(None).unwrap())
+    });
+    let (before, after) = review_oracle(&initial, &edited);
+    for record in [before, after] {
+        assert_eq!(record["reported"], json!([]));
+        assert_eq!(
+            record["pointIncrements"],
+            json!({"P":1.0,"Q":1.0,"R":0.0,"S":0.0,"T":0.0})
+        );
+    }
+}
+
+const STEP_INTEGRALS: &str = r#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="f" exp="f(x) = n*x" type="function"/><element type="function" label="f"/>
+<expression label="g" exp="g(x) = x^3+n*x^2-1" type="function"/><element type="function" label="g"/>
+<expression label="K" exp="{1,n,3}"/><element type="list" label="K"/>
+<element type="point" label="P"><coords x="0" y="1" z="1"/><incrementY val="Integral[f, 0, n]"/></element>
+<element type="point" label="Q"><coords x="1" y="1" z="1"/><incrementY val="IntegralBetween[g, f, 0, n]"/></element>
+<element type="point" label="R"><coords x="2" y="2" z="1"/><incrementY val="Integral[Derivative[g], 0, 1]"/></element>
+<element type="point" label="S"><coords x="3" y="3" z="1"/><incrementY val="Sum[Zip[Integral[f, 0, k], k, K]]"/></element>
+<element type="point" label="T"><coords x="4" y="3" z="1"/><incrementY val="Integral[g&apos;(x), 0, 1]"/></element>
+</construction></geogebra>"#;
+
+const INTEGRAL_LABELS: [&str; 5] = ["P", "Q", "R", "S", "T"];
+const INITIAL_AREAS: [f64; 5] = [4., 10. / 3., 3., 14., 3.];
+const EDITED_AREAS: [f64; 5] = [13.5, 30.75, 4., 28.5, 4.];
+
+#[test]
+fn the_integrand_and_each_zip_bound_follow_the_number_through_export() {
+    fn check(w: &Workbench, want: [f64; 5]) {
+        assert_eq!(w.file_import_losses(), (0, 0));
+        let c = w.construction();
+        for (name, expected) in INTEGRAL_LABELS.into_iter().zip(want) {
+            let id = c.id(name).unwrap();
+            let src = w.file_tag(id, "incrementY", "val").unwrap();
+            let got = c.vertical_increment(id, src).unwrap();
+            assert!(
+                (got - expected).abs() <= 1e-9,
+                "{src} got {got} expected {expected}"
+            );
+        }
+    }
+    let mut wb = review_workbench(STEP_INTEGRALS.as_bytes());
+    check(&wb, INITIAL_AREAS);
+    let initial = wb.export_ggb(None).unwrap();
+    check(&review_workbench(&initial), INITIAL_AREAS);
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    check(&wb, [0.5, -11. / 12., 2., 5.5, 2.]);
+    assert!(wb.set_number(n, 3.));
+    check(&wb, EDITED_AREAS);
+    let bytes = wb.export_ggb(None).unwrap();
+    check(&wb, EDITED_AREAS);
+    check(&review_workbench(&bytes), EDITED_AREAS);
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_the_function_derivatives_and_nested_bounds_in_saved_point_steps() {
+    let mut wb = review_workbench(STEP_INTEGRALS.as_bytes());
+    let initial = wb.export_ggb(None).unwrap();
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    assert!(wb.set_number(n, 3.));
+    let bytes = wb.export_ggb(None).unwrap();
+    let (before, after) = review_oracle(&initial, &bytes);
+    for (record, want) in [(before, INITIAL_AREAS), (after, EDITED_AREAS)] {
+        assert_eq!(record["reported"], json!([]));
+        let steps = &record["pointIncrements"];
+        assert_eq!(steps.as_object().unwrap().len(), INTEGRAL_LABELS.len());
+        for (key, expected) in INTEGRAL_LABELS.into_iter().zip(want) {
+            let got = steps[key].as_f64().unwrap();
+            assert!(
+                (got - expected).abs() <= 1e-9,
+                "{key} got {got} expected {expected}"
+            );
+        }
+    }
+}
+
 const STEP_PRIMES: &str = r#"<geogebra format="5.0"><construction>
 <expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
 <expression label="f" exp="f(x) = n*x" type="function"/><element type="function" label="f"/>

@@ -17,6 +17,7 @@ const MAX_OBJECTS: usize = 64;
 /// additionally retains its placement, in traversal order for nested calls.
 /// The path itself is resolved again in the current construction.
 pub(crate) struct SavedPaths {
+    step: Option<eval::StepMemory>,
     element_classes: Vec<(u32, Kind)>,
     source: String,
     increment: bool,
@@ -26,8 +27,16 @@ pub(crate) struct SavedPaths {
 
 impl SavedPaths {
     pub(crate) fn new(c: &Construction, source: &str, increment: bool) -> Option<Self> {
-        if source.len() > MAX_PRESENTATION_WORK as usize
-            || !(source.contains("Point")
+        if source.len() > MAX_PRESENTATION_WORK as usize {
+            return None;
+        }
+        let mut step = (increment
+            && ((source.contains("Defined") && source.contains("Integral"))
+                || source.contains("Derivative")
+                || source.contains(['\'', '’'])))
+        .then(eval::StepMemory::default);
+        if step.is_none()
+            && !(source.contains("Point")
                 || (increment
                     && (source.contains("If")
                         || source.contains("Element")
@@ -42,8 +51,15 @@ impl SavedPaths {
             next: Some(&mut states),
         };
         let mut element_classes = Vec::new();
-        let (mut inputs, _) = attached(c, source, increment, paths, Some(&mut element_classes))?;
-        if !states.iter().any(Option::is_some) {
+        let (mut inputs, _) = attached(
+            c,
+            source,
+            increment,
+            paths,
+            Some(&mut element_classes),
+            &mut step,
+        )?;
+        if step.is_none() && !states.iter().any(Option::is_some) {
             if element_classes.is_empty() {
                 return None;
             }
@@ -51,12 +67,27 @@ impl SavedPaths {
             inputs.clear();
         }
         Some(Self {
+            step,
             element_classes,
             source: source.into(),
             increment,
             inputs,
             states,
         })
+    }
+
+    pub(crate) fn derivative_sources(&self) -> impl Iterator<Item = Id> + '_ {
+        self.step
+            .iter()
+            .flat_map(|m| m.derivatives.iter().map(|&(id, _)| id))
+    }
+
+    pub(crate) fn commit_derivatives(&self, c: &mut Construction) {
+        if let Some(memory) = &self.step {
+            for &(source, order) in &memory.derivatives {
+                c.remember_step_derivative(source, order);
+            }
+        }
     }
 
     pub(crate) fn matches(&self, source: &str) -> bool {
@@ -68,19 +99,24 @@ impl SavedPaths {
         // owner. Read from the current carrier and its previous parameter
         // once. Already updated placements must not run pathChanged again.
         if c.anchor_paths.pending.contains(&owner) {
-            self.follow(c, Some(&mut Vec::new()))
+            self.follow(c, Some(&mut Vec::new()), &mut self.step.clone())
         } else {
-            self.follow(c, None)
+            self.follow(c, None, &mut self.step.clone())
         }
     }
 
-    fn follow(&self, c: &Construction, next: Option<&mut Vec<Option<PathState>>>) -> Option<Value> {
+    fn follow(
+        &self,
+        c: &Construction,
+        next: Option<&mut Vec<Option<PathState>>>,
+        step: &mut Option<eval::StepMemory>,
+    ) -> Option<Value> {
         let paths = Paths {
             element_classes: &self.element_classes,
             previous: self.states.iter(),
             next,
         };
-        attached(c, &self.source, self.increment, paths, None).map(|(_, value)| value)
+        attached(c, &self.source, self.increment, paths, None, step).map(|(_, value)| value)
     }
 }
 
@@ -92,6 +128,7 @@ fn attached(
     increment: bool,
     paths: Paths<'_>,
     elements: Option<&mut Vec<(u32, Kind)>>,
+    memory: &mut Option<eval::StepMemory>,
 ) -> Option<(Vec<Id>, Value)> {
     if increment {
         return with_evaluation_budget(MAX_PRESENTATION_WORK, || {
@@ -100,7 +137,7 @@ fn attached(
                 classes.extend(super::point_increment::element_classes(&parsed));
             }
             let parents = parsed.parents.clone();
-            let step = super::parsed_step_value(c, parsed)?;
+            let step = super::parsed_step_value(c, parsed, memory)?;
             Some((parents, Value::Number(step)))
         });
     }
@@ -143,8 +180,20 @@ impl Placements {
         }
     }
 
-    pub(crate) fn into_owners(self) -> impl Iterator<Item = Id> {
-        self.owners.into_keys()
+    pub(crate) fn reload(c: &mut Construction) {
+        let owners = std::mem::take(&mut c.anchor_paths).owners;
+        // Initial evaluation must see the stored result. In particular
+        // an undefined upper bound on the next edit keeps this state.
+        let mut sources = std::collections::BTreeSet::new();
+        for paths in owners.values() {
+            sources.extend(paths.derivative_sources());
+        }
+        for source in sources {
+            c.reload_step_derivatives(source);
+        }
+        for owner in owners.into_keys() {
+            c.remember_anchor_paths(owner);
+        }
     }
 
     pub(crate) fn discard_since(&mut self, first: Id) {
@@ -174,8 +223,9 @@ impl Placements {
             let refusals = eval::shared_work_refusals();
             let mut next = Vec::new();
             if let Some(paths) = c.anchor_paths.get(&owner) {
-                let complete =
-                    paths.follow(c, Some(&mut next)).is_some() && next.len() == paths.states.len();
+                let mut step = paths.step.clone();
+                let complete = paths.follow(c, Some(&mut next), &mut step).is_some()
+                    && next.len() == paths.states.len();
                 // Do not discard this owner or drain the rest of the queue
                 // if the shared budget cut a placement short. Normal parse
                 // failures with a full allowance cannot block later owners.
@@ -187,7 +237,21 @@ impl Placements {
                     break;
                 }
                 if complete {
-                    c.anchor_paths.owners.get_mut(&owner)?.states = next;
+                    if let Some(memory) = &step {
+                        let previous = paths.step.as_ref().map(|s| &s.derivatives);
+                        let requests: Vec<_> = memory
+                            .derivatives
+                            .iter()
+                            .copied()
+                            .filter(|pair| previous.is_none_or(|old| !old.contains(pair)))
+                            .collect();
+                        for (source, order) in requests {
+                            c.remember_step_derivative(source, order);
+                        }
+                    }
+                    let paths = c.anchor_paths.owners.get_mut(&owner)?;
+                    paths.states = next;
+                    paths.step = step;
                 }
             }
             c.anchor_paths.pending.remove(&owner);

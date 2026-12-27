@@ -571,6 +571,19 @@ pub(crate) enum CallOp {
     /// increment. The first item names its original function. A
     /// second item applies that derivative to a number or a list.
     StepDerivative(u32),
+    /// A prime with a free variable as its argument, bound by an
+    /// enclosing command. Unlike a numeric call it checks the function.
+    StepFormalDerivative(u32),
+    /// Sample a function operand of an integrand at its variable.
+    StepFunctionValue,
+    /// Integral and derivative commands inside a saved point step.
+    /// Their functions have no object id in the document.
+    StepIntegral {
+        numeric: bool,
+    },
+    StepDifferentiate {
+        numeric: bool,
+    },
 }
 
 /// The commands that read a list.
@@ -4897,11 +4910,31 @@ pub(crate) fn presentation_value(c: &Construction, entry: &Entry) -> Option<f64>
 }
 
 fn evaluate_presentation(c: &Construction, entry: &Entry, work: u64) -> Option<f64> {
+    tracked_presentation(c, entry, work, &mut None)
+}
+
+fn tracked_presentation(
+    c: &Construction,
+    entry: &Entry,
+    work: u64,
+    memory: &mut Option<eval::StepMemory>,
+) -> Option<f64> {
     let work = work.min(MAX_PRESENTATION_WORK);
     let deadline = work_done().saturating_add(work);
     with_evaluation_budget(work, || {
         let lists = reads_list(&entry.nodes, &entry.tys).then(|| eval::Lists::new(Vec::new()));
-        match eval::root(c, entry, lists.as_ref()).0 {
+        let tracking = lists
+            .as_ref()
+            .filter(|_| memory.is_some())
+            .map(|l| &l.step_cache().memory);
+        if let Some(slot) = tracking {
+            slot.replace(memory.take());
+        }
+        let result = eval::root(c, entry, lists.as_ref()).0;
+        if let Some(slot) = tracking {
+            *memory = slot.take();
+        }
+        match result {
             Raw::Num(value)
                 if work_done() <= deadline && !lists.is_some_and(|lists| lists.over()) =>
             {
@@ -5144,10 +5177,14 @@ pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
 }
 
 fn current_step(c: &Construction, text: &str) -> Option<f64> {
-    parsed_step_value(c, parse::parse_point_increment(c, text).ok()?)
+    parsed_step_value(c, parse::parse_point_increment(c, text).ok()?, &mut None)
 }
 
-fn parsed_step_value(c: &Construction, parsed: parse::Parsed) -> Option<f64> {
+fn parsed_step_value(
+    c: &Construction,
+    parsed: parse::Parsed,
+    memory: &mut Option<eval::StepMemory>,
+) -> Option<f64> {
     if parsed.uses_y {
         return None;
     }
@@ -5170,7 +5207,12 @@ fn parsed_step_value(c: &Construction, parsed: parse::Parsed) -> Option<f64> {
     if point_increment::reads_step_list(c, &parsed) {
         point_list_increment(c, &parsed)?;
     }
-    presentation_value(c, &Entry::new(c, parsed, false))
+    tracked_presentation(
+        c,
+        &Entry::new(c, parsed, false),
+        MAX_PRESENTATION_WORK,
+        memory,
+    )
 }
 
 pub(crate) mod point_anchor;

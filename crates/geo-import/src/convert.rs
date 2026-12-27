@@ -2736,7 +2736,11 @@ impl Converter {
             self.restore_list_properties(el)?;
         } else if el.kind == "function" && !el.nan_cas_keys.is_empty() {
             if let Some(id) = self.kernel.id(&el.label) {
-                for key in &el.nan_cas_keys {
+                // The Desktop XML handler fills the per-function map
+                // in key order before evaluating its dependents.
+                let mut keys: Vec<_> = el.nan_cas_keys.iter().collect();
+                keys.sort_unstable();
+                for key in keys {
                     if let Some(state) = self.kernel.remember_nan_cas(id, key) {
                         if state == geo_kernel::algo::calculus::NanCasState::Inactive
                             && key.starts_with("Integral[")

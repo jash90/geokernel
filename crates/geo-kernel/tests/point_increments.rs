@@ -1989,3 +1989,995 @@ fn checking_a_derivative_function_and_checking_its_value_are_different() {
         }
     }
 }
+
+// Read from XML by the pinned Desktop after each edit to n. These
+// are signed areas. Reversing either the bounds or the two functions
+// reverses the sign, including when their graphs cross.
+#[test]
+fn definite_integrals_in_steps_consume_the_integrand_variable_only() {
+    const NAN: f64 = f64::NAN;
+    let mut c = load("n = 2\nf(x) = n*x\ng(x) = x^3+n*x^2-1\nh(x) = sin(n*x)\nA = (n,4)\nK = {1,n,3}\nq(x) = 1/(x-n)\np(x) = If(x < 2,x,n*x)\nb = n>1\nr(x) = x^2\nj(x) = If(x<=2,x,n*x)\nl(x) = If(x>2,n*x,x)\nm(x) = If(x>=2,n*x,x)\ns(x) = If(x<n,x,x^2)\nd(x) = If(x<2,n*x,x)\nu(x) = 1\nv(x) = 3\nw(x) = cos(0.001*x)").unwrap();
+    let size = c.len();
+    let mut failures = Vec::new();
+    geo_kernel::expr::without_cas(|| {
+        for (stage, n) in [2., 1., 3.].into_iter().enumerate() {
+            c.set_number(c.id("n").unwrap(), n).unwrap();
+            for (src, want) in [
+                (
+                    "Integral(NIntegral(f,0,1,4),2,0)",
+                    [-4.666666666666667, -3.3333333333333335, -6.],
+                ),
+                (
+                    "Integral(NIntegral(f,1,2,4),2,3)",
+                    [7.333333333333334, 4.666666666666667, 10.],
+                ),
+                (
+                    "Integral(NIntegral(f,0,1,4),0,n)",
+                    [4.666666666666667, 1.1666666666666667, 16.5],
+                ),
+                (
+                    "Integral(NIntegral(f,0,1,n),0,2)",
+                    [4.666666666666667, NAN, 6.],
+                ),
+                ("Integral(NIntegral(f,2,1,0),0,2)", [NAN; 3]),
+                ("Integral(NIntegral(f,0,1,2),1,3)", [NAN; 3]),
+                (
+                    "Integral(NIntegral(h,0,0,4),0,3)",
+                    [1.5698538745825803, 2.85887999194013, 0.9542090556642869],
+                ),
+                (
+                    "Integral(NIntegral(g,0,1,2),0,2)",
+                    [4.266666666666667, 2.933333333333333, 5.6000000000000005],
+                ),
+                (
+                    "Sum(Zip(Integral(NIntegral(f,0,1,4),0,k),k,K))",
+                    [18., 9.833333333333336, 34.5],
+                ),
+                (
+                    "If(IsDefined(Integral(NIntegral(f,0,1,n),0,2)),1,0)",
+                    [1.; 3],
+                ),
+                ("Sum(Zip(NIntegral(g'(x),0,k),k,K))", [64., 40., 112.]),
+                (
+                    "Sum(Sequence(NIntegral(x*f'(x),0,k),k,1,3))",
+                    [14., 7., 21.],
+                ),
+                ("NIntegral(g'(x),0,NIntegral(f'(x),0,1))", [16., 2., 54.]),
+                (
+                    "Sum(Sequence(If(k<n,NIntegral(g'(x),0,k),0),k,1,3))",
+                    [3., 0., 24.],
+                ),
+                (
+                    "Sum(Sequence(Sum(Zip(NIntegral(f'(x),j,k),k,K)),j,1,2))",
+                    [6., 1., 15.],
+                ),
+                ("IsDefined(If(b,Derivative(h)))", [0.; 3]),
+                ("IsDefined(If(b,f))", [1., 0., 1.]),
+                ("IsDefined(If(b,h',f'))", [0., 1., 0.]),
+                (
+                    "Integral(NIntegral(h),0,1)",
+                    [
+                        -0.2273243567064205,
+                        -0.8414709848078968,
+                        -0.015680000895928737,
+                    ],
+                ),
+                ("IsDefined(NIntegral(h))", [1.; 3]),
+                ("IsDefined(NIntegral(q))", [0.; 3]),
+                ("IsDefined(NIntegral(p))", [1.; 3]),
+                (
+                    "Integral(sin(0.0000001*x),-25000000,42000000)",
+                    [-3108827.942062339; 3],
+                ),
+                (
+                    "Integral(sin(0.0000001*x),0,20000000)",
+                    [1.4161468365471425E7; 3],
+                ),
+                (
+                    "Integral(sin(0.0000001*x),0,100000000)",
+                    [1.8390715290764526E7; 3],
+                ),
+                ("IsDefined(Integral(NIntegral(q,0,3,n),0,n))", [1.; 3]),
+                (
+                    "Integral(NIntegral(q,0,3,1),0,0.5)",
+                    [1.4313842672916746, 1.3457421775043268, 1.4557483439141892],
+                ),
+                (
+                    "Integral(NIntegral(q,0,3,1),0,1)",
+                    [2.6927307561858087, 2.0407408711372828, 2.8107913517401046],
+                ),
+                ("Integral(NIntegral(q,0,3,1),0,1.1)", [NAN; 3]),
+                (
+                    "Integral(NIntegral(q,0,3,1),0.2,0.6)",
+                    [1.1095637716937952, 0.986963511014115, 1.1423148872506965],
+                ),
+                (
+                    "Integral(NIntegral(q,0,3,1),0,0.05)",
+                    [0.14935883382015566, 0.1486829935542772, 0.149576230604054],
+                ),
+                ("Integral(NIntegral(p,0,3,3),0,1)", [3.1675; 3]),
+                (
+                    "Integral(NIntegral(p,0,3,3),0,3)",
+                    [14.669999999999998, 13.5025, 15.837499999999999],
+                ),
+                ("Integral(NIntegral(p,0,3,3),0,4)", [NAN; 3]),
+                (
+                    "Integral(NIntegral(h,0,3,3),0,3)",
+                    [10.569853874582583, 11.85887999194011, 9.954209055664286],
+                ),
+                ("Integral(NIntegral(g,1,2,3),1,3)", [25.6, 19.6, 31.6]),
+                (
+                    "Integral(NIntegral(f,0,1,4),0,3)",
+                    [12., 7.500000000000002, 16.5],
+                ),
+                ("IsDefined(Integral(q,0,1))", [1.; 3]),
+                ("IsDefined(NIntegral(q,0,1))", [1., 0., 1.]),
+                ("IsDefined(Integral(q,0,1,false))", [1.; 3]),
+                ("IsDefined(NIntegral(q,0,1,false))", [1.; 3]),
+                ("IsDefined(Integral(1/x,0,1))", [1.; 3]),
+                ("IsDefined(IntegralBetween(q,f,0,1))", [1., 0., 1.]),
+                ("IsDefined(IntegralBetween(q,f,0,1,false))", [1.; 3]),
+                ("IsDefined(Integral(q,f,0,1,true))", [1., 0., 1.]),
+                ("IsDefined(Integral(Derivative(q),0,1))", [0.; 3]),
+                ("IsDefined(Integral(Derivative(h),0,n))", [0.; 3]),
+                ("IsDefined(Integral(NIntegral(p,0,3,1),0,n))", [0., 1., 0.]),
+                ("IsDefined(Integral(If(x<1,1),0,2))", [1.; 3]),
+                ("IsDefined(Integral(p,0,1,0))", [1.; 3]),
+                ("IsDefined(IntegralBetween(g,f,n,n,false))", [1.; 3]),
+                ("IsDefined(Integral(1/0,0,n))", [1.; 3]),
+                ("IsDefined(Integral(If(b,f),0,n))", [1., 0., 1.]),
+                ("IsDefined(Integral(If(b,g),0,1))", [1., 0., 1.]),
+                (
+                    "Integral(NIntegral(p,0,3,1),0,1.05)",
+                    [3.3438125000000003; 3],
+                ),
+                ("Integral(NIntegral(p,0,3,1),1,0)", [-3.1675; 3]),
+                ("Integral(NIntegral(p,0,3,1),0,1.1)", [NAN; 3]),
+                (
+                    "Integral(NIntegral(q,0,3,1),0,1.05)",
+                    [2.8067563907120885, 2.0409542574664625, 2.939876930154852],
+                ),
+                (
+                    "Integral(NIntegral(q,0,3,1),1,0)",
+                    [
+                        -2.6927307561858087,
+                        -2.0407408711372828,
+                        -2.8107913517401046,
+                    ],
+                ),
+                ("Integral(If(!b,f),0,1)", [NAN, 0.5, NAN]),
+                ("Integral(If(b,f),1,1)", [0., NAN, 0.]),
+                ("Integral(If(b,f),0,0,false)", [0., NAN, 0.]),
+                ("Integral(Derivative(q),1,1)", [NAN; 3]),
+                ("IsDefined(Integral(Derivative(h),0,0))", [0.; 3]),
+                (
+                    "Integral(NIntegral(p,0,0,3),0,3)",
+                    [5.67, 4.5025, 6.837499999999999],
+                ),
+                ("Integral(f,n,0)", [-4., -0.5, -13.5]),
+                ("Integral(f,1,n+2)", [15., 4., 36.]),
+                (
+                    "Integral(g,-1,n)",
+                    [6.749999999999999, -1.3333333333333335, 44.],
+                ),
+                (
+                    "NIntegral(h,0,n)",
+                    [0.8268218108206168, 0.45969769413186046, 0.637043420729609],
+                ),
+                (
+                    "NIntegral(q,n+1,5)",
+                    [1.0986122886678933, 1.386294361119245, 0.6931471805598362],
+                ),
+                ("Integral(p,0,n+1)", [7.000000000000001, 2., 20.]),
+                (
+                    "IntegralBetween(r,f,0,x(A))",
+                    [-1.3333333333333335, -0.16666666666666669, -4.5],
+                ),
+                (
+                    "IntegralBetween(f,r,n+1,1)",
+                    [0.6666666666666661, 0.833333333333333, -1.5],
+                ),
+                (
+                    "Integral(r,0,x(Intersect(f,y=4)))",
+                    [2.6666666666666665, 21.333333333333332, 0.7901234567901232],
+                ),
+                (
+                    "Integral(r,Element(K,1),Element(K,2))",
+                    [2.333333333333333, 0., 8.666666666666666],
+                ),
+                ("Integral(f,0,If(b,n,4))", [4., 8., 13.5]),
+                ("Integral(r,0,3)", [9.; 3]),
+                ("Integral(f, 2, 0)", [-4., -2., -6.]),
+                (
+                    "Integral(g, 0, n)",
+                    [7.333333333333332, -0.41666666666666674, 44.25],
+                ),
+                (
+                    "NIntegral(h, 0, pi)",
+                    [-2.179917811255395E-17, 2.00000000007913, 0.6666666668370014],
+                ),
+                (
+                    "NIntegral(h, n, 0)",
+                    [
+                        -0.8268218108206168,
+                        -0.45969769413186046,
+                        -0.637043420729609,
+                    ],
+                ),
+                (
+                    "IntegralBetween(f, g, 0, 1)",
+                    [1.0833333333333335, 0.9166666666666667, 1.25],
+                ),
+                (
+                    "IntegralBetween(f, g, n, 0)",
+                    [3.333333333333332, -0.9166666666666667, 30.75],
+                ),
+                (
+                    "If(n > 1, Integral(f, 0, n), Integral(f, n, 0))",
+                    [4., -0.5, 13.5],
+                ),
+                ("Integral(f, Element(K, 1), Element(K, 2))", [3., 0., 12.]),
+                ("Integral(g, x(A), y(A))", [95.33333333333333, 81.75, 79.75]),
+                ("Integral(f,n,n,false)", [0.; 3]),
+                ("Integral(f,0,n,false)", [NAN; 3]),
+                ("Integral(f,0,n,b)", [4., NAN, 13.5]),
+                ("NIntegral(f,0,n,false)", [NAN; 3]),
+                ("Integral(7, 0, n)", [14., 7., 21.]),
+                ("Integral(n, 1, n)", [2., 0., 6.]),
+                ("Integral(x,0,n)", [2., 0.5, 4.5]),
+                (
+                    "Integral(g,0,n,true)",
+                    [7.333333333333332, -0.41666666666666674, 44.25],
+                ),
+                (
+                    "Integral(g,0,n,0)",
+                    [-7.333333333333332, 0.41666666666666674, -44.25],
+                ),
+                ("Integral(g,0,1,n)", [7.416666666666665, 0., 44.]),
+                (
+                    "Integral(g,f,0,n)",
+                    [3.333333333333332, -0.9166666666666667, 30.75],
+                ),
+                (
+                    "IntegralBetween(g,1,0,n)",
+                    [5.333333333333332, -1.4166666666666667, 41.25],
+                ),
+                (
+                    "IntegralBetween(1,g,0,n)",
+                    [-5.333333333333332, 1.4166666666666667, -41.25],
+                ),
+                ("IntegralBetween(f,g,0,n,false)", [NAN; 3]),
+                ("IntegralBetween(f,0,n)", [4., 0.5, 13.5]),
+                (
+                    "Integral(g,x,0,n)",
+                    [5.333333333333332, -0.9166666666666667, 39.75],
+                ),
+                (
+                    "Integral(g,t,0,n)",
+                    [5.333333333333332, -0.9166666666666667, 39.75],
+                ),
+                (
+                    "Integral(1/x,1,n)",
+                    [0.6931471805598362, 0., 1.0986122886678933],
+                ),
+                (
+                    "Integral(sin(n*x),0,1)",
+                    [0.7080734182735715, 0.45969769413186046, 0.6633308322165599],
+                ),
+                ("Integral(p,1,3)", [6.500000000000001, 4., 9.]),
+                ("Integral(p,3,1)", [-6.500000000000001, -4., -9.]),
+                ("Integral(f,1/0,n)", [NAN; 3]),
+                ("Integral(f,0/0,n)", [NAN; 3]),
+                ("Integral(q,n,n)", [0.; 3]),
+                ("Integral(q,0,n)", [NAN; 3]),
+                ("Integral(f,0,n+1)", [9., 2., 24.]),
+                ("Integral(f,0,Element(K,n))", [4., 0.5, 13.5]),
+                ("Integral(f,0,f(n))", [16., 0.5, 121.5]),
+                ("Integral(f,0,g'(n))", [400., 12.5, 3037.5]),
+                ("Integral(f,0,2,n>1)", [4., NAN, 6.]),
+                ("Integral(7,0,2,false)", [NAN; 3]),
+                ("Integral(f, g, n, 2, b)", [0., NAN, 26.75]),
+                ("Integral(f, f, n, 2)", [0.; 3]),
+                (
+                    "Integral(x^2,n,2)",
+                    [0., 2.333333333333333, -6.333333333333334],
+                ),
+                ("Integral(1/x,n,n)", [0.; 3]),
+                ("Integral(g,(n+1),n,b)", [-27.916666666666668, NAN, -79.75]),
+                ("Integral(g,true,n)", [7.416666666666665, 0., 44.]),
+                (
+                    "Integral(g,b,n)",
+                    [7.416666666666665, -0.41666666666666674, 44.],
+                ),
+                ("Integral(f,1,b,n)", [2., -0.5, 10.]),
+                ("IntegralBetween(f,g,n,2,n>1)", [0., NAN, 26.75]),
+                ("Integral(1/x,-1,1)", [-9.71445146547012E-17; 3]),
+                (
+                    "Integral(q,0,2*n)",
+                    [
+                        -5.648259637780484E-15,
+                        -5.648259637780484E-15,
+                        2.0816681711721685E-17,
+                    ],
+                ),
+                (
+                    "Integral(q,0,2)",
+                    [NAN, -5.648259637780484E-15, -1.0986122886678933],
+                ),
+                ("Integral(p,1,2)", [1.5; 3]),
+                (
+                    "Integral(p,2,3)",
+                    [5.000000000000001, 2.5000000000000004, 7.500000000000001],
+                ),
+                ("IntegralBetween(f,g,n,n,false)", [NAN; 3]),
+                ("Integral(f,0,0.000000001,false)", [0.; 3]),
+                (
+                    "Integral(t^2+n,0,n)",
+                    [6.666666666666666, 1.3333333333333333, 18.],
+                ),
+                ("Integral(If(x<2,x,n*x),1,3)", [6.500000000000001, 4., 9.]),
+                ("Integral(2*f,1,n)", [6., 0., 24.]),
+                ("Integral(If(b,f,g),0,1)", [1., -0.41666666666666674, 1.5]),
+                ("Sum(Sequence(Integral(f,0,k),k,1,n))", [5., 0.5, 21.]),
+                ("Sum(Zip(Integral(f,0,k),k,K))", [14., 5.5, 28.5]),
+                ("Integral(Integral(f,0,1),1,3)", [2., 1., 3.]),
+                ("Integral(x*Integral(x,0,1),0,1)", [0.25; 3]),
+                (
+                    "Sum(Zip(Integral(sin(k*x),0,1),k,{1,2}))",
+                    [1.167771112405432; 3],
+                ),
+                ("Integral(Sum(Zip(k*x,k,{1,2,3})),0,1)", [3.; 3]),
+                ("Integral(1/x,0,1)", [NAN; 3]),
+                ("Integral(If(x<1,x,n*x),0,2)", [3.5, 2., 5.]),
+                ("Integral(x^2,0,-1)", [-0.3333333333333333; 3]),
+                ("Integral(sin(x),0,pi)", [2.00000000007913; 3]),
+                ("Integral(2x,0,n)", [4., 1., 9.]),
+                // Derivatives, nested operations and variable binding.
+                ("Integral(Derivative(f),0,1)", [2., 1., 3.]),
+                ("Integral(Derivative(g,n),0,1)", [7., 2., 6.]),
+                (
+                    "Integral(Derivative(g,n-1),0,1)",
+                    [3., -0.41666666666666674, 9.],
+                ),
+                ("IsDefined(Derivative(g,n-2))", [1., 0., 1.]),
+                ("Integral(Derivative(g,4),0,1)", [0.; 3]),
+                ("Integral(Derivative(r),n,0)", [-4., -1., -9.]),
+                ("Integral(NDerivative(r),0,Element(K,2))", [4., 1., 9.]),
+                ("Integral(Derivative(p),0,3)", [NAN; 3]),
+                ("Integral(Derivative(q),0,1)", [NAN; 3]),
+                ("IsDefined(Derivative(q))", [0.; 3]),
+                ("IsDefined(If(b,Derivative(f)))", [1., 0., 1.]),
+                ("Integral(Derivative(g,x,n),0,1)", [7., 2., 6.]),
+                ("Integral(Derivative(g,t,2),0,1)", [7., 5., 9.]),
+                ("Integral(Derivative(g,t),0,1)", [3., 2., 4.]),
+                (
+                    "Integral(Derivative(g,0),0,1)",
+                    [-0.08333333333333337, -0.41666666666666674, 0.25],
+                ),
+                ("Integral(Derivative(g,1.4),0,1)", [3., 2., 4.]),
+                ("IsDefined(Derivative(g,-1))", [0.; 3]),
+                ("IsDefined(Derivative(g,0))", [1.; 3]),
+                ("IsDefined(Integral(f))", [1.; 3]),
+                ("IsDefined(NIntegral(f))", [1.; 3]),
+                ("IsDefined(Integral(f,n))", [1.; 3]),
+                (
+                    "Integral(Integral(f),0,1)",
+                    [0.3333333333333333, 0.16666666666666666, 0.5],
+                ),
+                ("Integral(Derivative(2*x+n),1,3)", [4.; 3]),
+                ("Integral(Derivative(x^3+n*x^2-1),0,1)", [3., 2., 4.]),
+                ("Integral(g'(x),0,1)", [3., 2., 4.]),
+                ("Integral(g'(x),0,n)", [16., 2., 54.]),
+                ("Integral(q',0,1)", [NAN; 3]),
+                (
+                    "Integral(NDerivative(q),0,1)",
+                    [-0.4999999993877321, NAN, -0.16666666666614907],
+                ),
+                ("Integral(NDerivative(p),0,3)", [4., 3., 5.]),
+                (
+                    "Integral(p',0,3)",
+                    [4.000000009999994, 3., 5.000000020000015],
+                ),
+                ("IsDefined(Derivative(h))", [0.; 3]),
+                ("IsDefined(NDerivative(h))", [1.; 3]),
+                ("IsDefined(Derivative(p))", [0.; 3]),
+                ("IsDefined(NDerivative(p))", [1.; 3]),
+                ("IsDefined(NDerivative(q))", [1.; 3]),
+                ("IsDefined(Derivative(g,n))", [1.; 3]),
+                ("IsDefined(Derivative(x^3+n))", [1.; 3]),
+                ("IsDefined(Integral(q))", [0.; 3]),
+                ("IsDefined(Integral(p))", [0.; 3]),
+                ("IsDefined(Integral(h))", [0.; 3]),
+                ("Integral(Derivative(h),0,1)", [NAN; 3]),
+                (
+                    "Integral(Derivative(h,0),0,1)",
+                    [0.7080734182735715, 0.45969769413186046, 0.6633308322165599],
+                ),
+                ("Integral(Derivative(h,2),0,1)", [NAN; 3]),
+                ("Integral(h'(x+1),0,1)", [NAN; 3]),
+                (
+                    "Integral(h'(n),0,1)",
+                    [-1.3072872417272239, 0.5403023058681398, -2.7333907856540307],
+                ),
+                ("Integral(2+g',0,1)", [5., 4., 6.]),
+                ("Integral(g'*2,0,1)", [6., 4., 8.]),
+                ("Integral(g'(x)+1,0,1)", [4., 3., 5.]),
+                (
+                    "Integral(g'(x)^2,0,1)",
+                    [13.133333333333333, 6.133333333333333, 22.8],
+                ),
+                ("Integral(Derivative(g)+1,0,1)", [4., 3., 5.]),
+                ("Integral(1-Derivative(g),0,1)", [-2., -1., -3.]),
+                ("Integral(2*Derivative(g),0,1)", [6., 4., 8.]),
+                (
+                    "Integral(Derivative(g)(x),0,1)",
+                    [2.083333333333333, 1.4166666666666665, 2.75],
+                ),
+                (
+                    "Integral(Derivative(g,n)(x),0,1)",
+                    [4., 1.4166666666666665, 3.],
+                ),
+                ("Integral(g'(x+n),0,1)", [29., 10., 58.]),
+                (
+                    "Integral(2*f+g,0,1)",
+                    [1.9166666666666665, 0.5833333333333333, 3.25],
+                ),
+                ("Integral((g*x+f)/2,0,1)", [0.6, 0.225, 0.975]),
+                ("Integral(x(x),0,1)", [0.3333333333333333; 3]),
+                ("Integral(f(g'),0,1)", [6., 2., 12.]),
+                (
+                    "Integral(sin(n*x),0,n+1)",
+                    [0.019914856684182018, 1.416146836547143, 0.05204868042252381],
+                ),
+                (
+                    "NIntegral(cos(n*x),0,n+1)",
+                    [-0.13970774916516013, 0.909297426825682, -0.1788576393335511],
+                ),
+                (
+                    "Sum(Sequence(Integral(x*Integral(f,0,k),0,1),k,1,3))",
+                    [7., 3.5, 10.5],
+                ),
+                (
+                    "Sum(Zip(Integral(x*Integral(f,0,k),0,1),k,K))",
+                    [7., 2.75, 14.25],
+                ),
+                ("Integral(q'(x+n),0,1)", [NAN; 3]),
+                ("Integral(Derivative(h)(x),0,1)", [NAN; 3]),
+                ("Integral(If(n>1,g',f'),0,1)", [3., 1., 4.]),
+                ("Integral(If(n>1,g'(x),f'(x)),0,1)", [3., 1., 4.]),
+                ("Integral(If(n>1,h',g'),0,1)", [NAN, 2., NAN]),
+                // The sampled transition of a prime can differ from the
+                // algebraic split used for an explicit derivative.
+                (
+                    "Integral(p'(x),0,3)",
+                    [4.000000009999994, 3., 5.000000020000015],
+                ),
+                ("Integral(p'(x),0,4)", [6., 4., 7.999999999999998]),
+                ("Integral(p',2,3)", [2., 1., 2.9999999999999996]),
+                ("Integral(p',0,2)", [2.; 3]),
+                (
+                    "Integral(j',0,3)",
+                    [3.9999999899882823, 3., 4.999999979976565],
+                ),
+                ("Integral(j'(x),0,4)", [6., 4., 7.999999999999998]),
+                ("Integral(j',2,3)", [2., 1., 2.9999999999999996]),
+                ("Integral(j',0,2)", [2.; 3]),
+                ("Integral(NDerivative(j),0,3)", [4., 3., 5.]),
+                (
+                    "Integral(l',0,3)",
+                    [3.9999999899882823, 3., 4.999999979976565],
+                ),
+                (
+                    "Integral(m',0,3)",
+                    [4.000000009999988, 3., 5.000000019999998],
+                ),
+                (
+                    "Integral(d',0,3)",
+                    [4.999999990000006, 3., 6.999999979999983],
+                ),
+                ("Integral(d',0,2)", [4., 2., 5.999999999999999]),
+                (
+                    "Integral(s',0,3)",
+                    [7.000000030000024, 9.000000010011718, 3.],
+                ),
+                ("Integral(p',1,3)", [3., 2., 3.999999999999999]),
+                (
+                    "Integral(p',1,4)",
+                    [5.000000010011718, 3., 7.000000020023434],
+                ),
+                ("Integral(p',0,8)", [14., 8., 19.999999999999996]),
+                (
+                    "Integral(p',1.999999999,3)",
+                    [2.000000002, 1.000000001, 3.000000003],
+                ),
+                (
+                    "Integral(p',1.9,2.1)",
+                    [
+                        0.30000000000000027,
+                        0.20000000000000018,
+                        0.40000000000000024,
+                    ],
+                ),
+                ("Integral(j',0,8)", [14., 8., 19.999999999999996]),
+                (
+                    "Integral(s',0,6)",
+                    [34.000000030000024, 36.00000001001172, 30.],
+                ),
+                (
+                    "Integral(s',0,3.5)",
+                    [10.250000030035153, 12.25000001, 6.25000005000004],
+                ),
+                // Numeric intervals retain their starting value and domain.
+                // The quadrature compares absolute errors in the original scale.
+                ("Integral(NIntegral(2x,0,5,1),0,1)", [5.333333333333334; 3]),
+                (
+                    "Integral(NIntegral(f,0,5,1),0,1)",
+                    [5.333333333333334, 5.166666666666666, 5.5],
+                ),
+                (
+                    "NIntegral(NIntegral(f,0,5,1),0,1)",
+                    [5.333333333333334, 5.166666666666666, 5.5],
+                ),
+                ("Integral(NIntegral(f,0,5,1),0,2)", [NAN; 3]),
+                ("IsDefined(NIntegral(f,0,5,1))", [1.; 3]),
+                (
+                    "Integral(NIntegral(f,0,0,1),0,1)",
+                    [0.3333333333333333, 0.16666666666666666, 0.49999999999999994],
+                ),
+                ("Integral(cos(0.001*x),0,10000)", [-544.0211108893698; 3]),
+                ("Integral(w,0,10000)", [-544.0211108893698; 3]),
+                ("Integral(cos(0.0001*x),0,100000)", [-5440.211108893693; 3]),
+                (
+                    "Integral(cos(0.0000001*x),0,100000000)",
+                    [-5440211.108893702; 3],
+                ),
+                (
+                    "Sum(Zip(Integral(cos(k*x),0,1),k,{1,2}))",
+                    [1.296119698220738; 3],
+                ),
+                (
+                    "Sum(Sequence(Integral(Derivative(k*x^2),0,1),k,1,3))",
+                    [6.; 3],
+                ),
+                (
+                    "Integral(sin(Integral(x+1,0,1)*x),sin(Integral(x+2,0,1)*x),0,1)",
+                    [-0.10094891400003281; 3],
+                ),
+                ("Integral(If(x<1,u,v),0,2)", [3.9999999999999996; 3]),
+                ("Integral(If(x<n,u,v),0,2)", [2., 3.9999999999999996, 2.]),
+                (
+                    "Integral(If(x<n,u(x),v(x)),0,2)",
+                    [2., 3.9999999999999996, 2.],
+                ),
+                ("Integral(If(x<1,1,3),0,2)", [3.9999999999999996; 3]),
+                (
+                    "Integral(sin(Integral(x+1,0,1)*x),0,1)",
+                    [0.6195085322215454; 3],
+                ),
+                (
+                    "Integral(sin(Integral(x+2,0,1)*x),0,1)",
+                    [0.7204574462215783; 3],
+                ),
+                ("Integral(If(x<1,x,x^2),0,2)", [2.8333333333333335; 3]),
+            ] {
+                let before = geo_kernel::expr::work_done();
+                let got = point_increment_value(&c, src);
+                let work = geo_kernel::expr::work_done() - before;
+                let want = want[stage];
+                if !(got.is_some_and(|x| (x - want).abs() <= 1e-9 || (x.is_nan() && want.is_nan()))
+                    && matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)))
+                    && work <= 2048)
+                {
+                    failures.push(format!(
+                        "n={n} {src}: expected {want} got {got:?}, work {work}"
+                    ));
+                }
+            }
+            assert_eq!(size, c.len());
+        }
+        for src in [
+            "Integral(f,A,n)",
+            "IsDefined(Integral(f,1))",
+            "Integral(f(Derivative(g)),0,1)",
+            "Derivative(n)",
+            "Derivative(7)",
+            "Derivative(g,1,2)",
+            "Integral(f,0,x)",
+            "Integral(f,0)",
+            "Integral(f,1)",
+            "Integral(g,0,1,1,1)",
+            "Integral(b,0,n)",
+            "NIntegral(f,g,0,n)",
+            "NIntegral(f,x,0,n)",
+            "Length(Integral(f,K,n))",
+            "Length(Integral(f,0,K))",
+        ] {
+            assert!(
+                matches!(validate_point_increment(&c, src, 2048), Ok(None)),
+                "{src}"
+            );
+        }
+        for src in [
+            "Derivative(g)(n)",
+            "Derivative(g,x)",
+            "NDerivative(f)",
+            "Integral(f)",
+            "Integral(f,x)",
+            "Integral(f,n)",
+            "IntegralBetween(f)",
+            "NIntegral(f)",
+            "NIntegral(g,0,n,0)",
+        ] {
+            assert!(
+                matches!(
+                    validate_point_increment(&c, src, 2048),
+                    Ok(Some(PointIncrement::ConstantNaN))
+                ),
+                "{src}"
+            );
+        }
+    });
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// A shade-only integral and a completely undefined one both have
+/// numeric value NaN. Only the former passes IsDefined. A missing bound
+/// on the next edit leaves the previous status until a file is opened.
+#[test]
+fn a_step_keeps_the_last_special_integral_until_inputs_return_or_reload() {
+    geo_kernel::expr::without_cas(|| {
+        for (src, want) in [
+            ("IsDefined(Integral(q,z_1,n))", [0., 1., 1., 0.]),
+            ("IsDefined(Integral(If(b,1/x),0,1))", [1., 1., 1., 1.]),
+            ("IsDefined(Integral(If(b,c),0,1))", [1., 1., 1., 1.]),
+            ("IsDefined(Integral(If(b,f),0,1))", [1., 0., 1., 1.]),
+        ] {
+            for repaint in [true, false] {
+                let mut c = load("n = 2\nf(x) = n*x\nA = (n,4)\nq(x) = 1/(x-n)\nb = n>1\nz_1 = sqrt(1-n)\nc(x) = sqrt(x-n)").unwrap();
+                let a = c.id("A").unwrap();
+                let n = c.id("n").unwrap();
+                let mut style = c.appearance(a).clone();
+                style
+                    .file_tags
+                    .insert("incrementY".into(), vec![("val".into(), src.into())]);
+                c.set_appearance(a, style).unwrap();
+                let check = |c: &geo_kernel::Construction, stage: usize| {
+                    assert_eq!(
+                        c.vertical_increment(a, src),
+                        Some(want[stage]),
+                        "{src} at {stage}"
+                    );
+                };
+                if repaint {
+                    check(&c, 0);
+                }
+                c.set_number(n, 1.).unwrap();
+                if repaint {
+                    check(&c, 1);
+                }
+                c.set_number(n, 3.).unwrap();
+                check(&c, 2);
+                c.reload_anonymous_placements();
+                check(&c, 3);
+                c.set_number(n, 1.).unwrap();
+                check(&c, 1);
+                c.reload_anonymous_placements();
+                assert_eq!(
+                    c.vertical_increment(a, src),
+                    Some(f64::from(src.contains("z_1"))),
+                    "{src}"
+                );
+            }
+        }
+    });
+}
+
+#[test]
+fn undefined_functions_are_checked_before_equal_bounds_in_both_positions() {
+    let mut c = load(
+        "n = 2\nb = n>1\nf(x) = n*x\nu(x) = If(b,x)\nv(x) = If(b,f)\nw(x) = If(n<1,f)\nt(x) = ?",
+    )
+    .unwrap();
+    geo_kernel::expr::without_cas(|| {
+        for n in [2., 1., 3.] {
+            c.set_number(c.id("n").unwrap(), n).unwrap();
+            for label in ["u", "v", "w", "t"] {
+                let defined = n > 1. && matches!(label, "u" | "v");
+                for src in [
+                    format!("Integral({label},1,1)"),
+                    format!("Integral({label},1,1,false)"),
+                    format!("IntegralBetween({label},f,1,1)"),
+                    format!("IntegralBetween(f,{label},1,1)"),
+                ] {
+                    let actual = point_increment_value(&c, &src).unwrap();
+                    assert!(
+                        if defined {
+                            actual == 0.
+                        } else {
+                            actual.is_nan()
+                        },
+                        "{src} at {n} gave {actual}"
+                    );
+                }
+                for (bounds, expected) in [("0,1", defined), ("1,1,false", true)] {
+                    let src = format!("IsDefined(Integral({label},{bounds}))");
+                    assert_eq!(
+                        point_increment_value(&c, &src),
+                        Some(f64::from(expected)),
+                        "{src} at {n}"
+                    );
+                }
+            }
+        }
+    });
+}
+
+#[test]
+fn a_refused_quadrature_stops_sampling_and_releases_the_shared_budget() {
+    let c = load("n = 3\nh(x) = sin(n*x)\ng(x) = x^3+n*x^2-1").unwrap();
+    let init = c.len();
+    geo_kernel::expr::without_cas(|| {
+        for src in [
+            "Integral(h,0,300)",
+            "Integral(sin(x*1000000),1,2)",
+            "IsDefined(Integral(sin(100000*x),1,1000))",
+            "Integral(Derivative(g,1000000000),0,1)",
+            "Integral(Sum(Zip(x*k,k,Sequence(1,2000))),0,1)",
+        ] {
+            let before = geo_kernel::expr::work_done();
+            assert_eq!(point_increment_value(&c, src), None, "{src}");
+            // The final sample charges at most one function call
+            // past the deadline. No further interval is evaluated.
+            let used = geo_kernel::expr::work_done() - before;
+            assert!(used <= 2048 + 4, "{src}: {used}");
+            assert_eq!(point_increment_value(&c, "Integral(g,1,1)"), Some(0.));
+        }
+        let m = load("a = Integral(sin(x^2),0,10)").unwrap();
+        let geo_kernel::Value::Number(v) = m.value(m.id("a").unwrap()) else {
+            panic!()
+        };
+        assert!((v - 0.5836709001935538).abs() <= 1e-9, "{v}");
+    });
+    assert_eq!(c.len(), init);
+}
+
+#[test]
+fn failed_step_derivatives_survive_removing_the_reader_and_rebind_before_an_edit() {
+    // Desktop 112919f. No point is required to keep the key on q.
+    const S: &str = "IsDefined(Integral(Derivative(q),0,a))";
+    const KEY: &str = "Derivative[1 / (x - n),x,1]";
+    let attach = |c: &mut geo_kernel::Construction, source: &str| {
+        let id = c.id("A").unwrap();
+        let mut style = c.appearance(id).clone();
+        style
+            .file_tags
+            .insert("incrementY".into(), vec![("val".into(), source.into())]);
+        c.set_appearance(id, style).unwrap();
+    };
+    geo_kernel::expr::without_cas(|| {
+        for detach in [false, true] {
+            let mut c = load("n = 2\nb = 1\na = sqrt(b)\nq(x) = 1/(x-n)\nA = (n,4)").unwrap();
+            let id = c.id("A").unwrap();
+            let q = c.id("q").unwrap();
+            attach(&mut c, S);
+            assert_eq!(c.vertical_increment(id, S), Some(0.));
+            assert_eq!(c.nan_cas_keys(q), [KEY]);
+            if detach {
+                attach(&mut c, "1");
+                assert_eq!(c.nan_cas_keys(q), [KEY]);
+                attach(&mut c, S);
+                assert_eq!(c.vertical_increment(id, S), Some(0.));
+            }
+            c.reload_anonymous_placements();
+            assert_eq!(c.vertical_increment(id, S), Some(1.));
+            c.set_number(c.id("b").unwrap(), -1.).unwrap();
+            assert_eq!(c.vertical_increment(id, S), Some(1.));
+            c.set_number(c.id("b").unwrap(), 1.).unwrap();
+            assert_eq!(c.vertical_increment(id, S), Some(1.));
+            attach(&mut c, "IsDefined(Derivative(q))");
+            assert_eq!(
+                c.vertical_increment(id, "IsDefined(Derivative(q))"),
+                Some(0.)
+            );
+        }
+        let mut c = load("m = 2\na = 1\nq(x) = 1/(x-m)\nA = (m,4)").unwrap();
+        let q = c.id("q").unwrap();
+        assert_eq!(
+            c.remember_nan_cas(q, KEY),
+            Some(geo_kernel::algo::calculus::NanCasState::Inactive)
+        );
+        attach(&mut c, S);
+        assert_eq!(c.vertical_increment(c.id("A").unwrap(), S), Some(0.));
+        assert_eq!(c.nan_cas_keys(q), [KEY, "Derivative[1 / (x - m),x,1]"]);
+        attach(&mut c, "1");
+        assert_eq!(c.nan_cas_keys(q), [KEY, "Derivative[1 / (x - m),x,1]"]);
+    });
+}
+
+#[test]
+fn derivative_results_evict_the_oldest_request_per_function() {
+    use geo_kernel::algo::calculus::{MAX_CAS_KEY_BYTES, MAX_CAS_RESULTS};
+    geo_kernel::expr::without_cas(|| {
+        let mut c = load("n = 2\nh(x) = sin(n*x)\ng(x) = cos(n*x)").unwrap();
+        let h = c.id("h").unwrap();
+        let key = |i| format!("Derivative[sin(n x),x,{i}]");
+        let first = format!("Derivative[{},x,1]", "t".repeat(MAX_CAS_KEY_BYTES));
+        assert!(c.remember_nan_cas(h, &first).is_none());
+        assert_eq!(MAX_CAS_RESULTS, 100);
+        for i in 1..=102 {
+            let name = format!("P_{i}");
+            geo_kernel::script::exec(&mut c, &format!("{name} = (1,1)")).unwrap();
+            let id = c.id(&name).unwrap();
+            let mut style = c.appearance(id).clone();
+            let source = if i == 102 { "g" } else { "h" };
+            let src = format!("Defined[Derivative[{source},{i}]]");
+            style
+                .file_tags
+                .insert("incrementY".into(), vec![("val".into(), src)]);
+            c.set_appearance(id, style).unwrap();
+        }
+        let mut keys: std::collections::VecDeque<_> = (2..=101).map(key).collect();
+        assert_eq!(keys, c.nan_cas_keys(h));
+        assert_eq!(
+            c.nan_cas_keys(c.id("g").unwrap()),
+            ["Derivative[cos(n x),x,102]"]
+        );
+        // XML handler inserts the stored keys in lexicographic order.
+        // Querying 1 removes 100, later queries can evict more old keys.
+        keys.make_contiguous().sort_unstable();
+        for i in 1..=101 {
+            if !keys.contains(&key(i)) {
+                keys.pop_front();
+                keys.push_back(key(i));
+            }
+        }
+        c.reload_anonymous_placements();
+        assert_eq!(keys, c.nan_cas_keys(h));
+    });
+}
+
+#[test]
+fn steps_integrate_quadratic_phases_and_endpoint_radicals_with_the_desktop_rule() {
+    // Desktop 112919f. Some results (e.g. cos(x^2) at 10) differ from
+    // the exact Fresnel integral by more than the comparison tolerance.
+    const NAN: f64 = f64::NAN;
+    let mut c = load("n = 2\nc(x) = sqrt(x-n)\no(x) = sin(x^2)\ns(x) = cos(x^2)\nj(x) = sqrt(n-x)\nk(x) = sqrt(x)").unwrap();
+    let n = c.id("n").unwrap();
+    for (stage, number) in [2., 1., 3.].into_iter().enumerate() {
+        c.set_number(n, number).unwrap();
+        for (src, want) in [
+            ("Integral(sin(x^2),0,-12)", [-0.590431598432836; 3]),
+            (
+                "Integral(sin(x^2),-5.2031884621828794,1.9963744143024087)",
+                [1.4671949499145613; 3],
+            ),
+            (
+                "Integral(cos(x^2),-18.259990327060223,15.120509373955429)",
+                [1.2859229838380222; 3],
+            ),
+            (
+                "Integral(sin(x^2),-5.184811180457473,1.718694757670164)",
+                [1.5318033327593334; 3],
+            ),
+            (
+                "Integral(sin(x^2),4.151422040304169,8.836167227244005)",
+                [0.04169856431500852; 3],
+            ),
+            (
+                "Integral(sin(x^2),0,8.96787654608488)",
+                [0.60986371301322; 3],
+            ),
+            (
+                "Integral(sin(x^2),-1.7845856584608555,12.164509012363851)",
+                [1.5602806119152004; 3],
+            ),
+            (
+                "Integral(cos(x^2),-1.398253047838807,5.042997673153877)",
+                [1.6044226571884586; 3],
+            ),
+            (
+                "Integral(sin(x^2),-0.41961558628827333,5.355125945061445)",
+                [0.7376761033228025; 3],
+            ),
+            ("Integral(sin(x^2),0,2)", [0.8047764803162921; 3]),
+            ("Integral(sin(x^2),0,3)", [0.7735625265774915; 3]),
+            ("Integral(sin(x^2),0,5)", [0.5279172814456687; 3]),
+            ("Integral(sin(x^2),0,10)", [0.5836709001935538; 3]),
+            ("Integral(sin(x^2),0,13)", [0.5960149766566831; 3]),
+            ("Integral(sin(x^2),0,16)", [0.6279614989998695; 3]),
+            ("Integral(sin(x^2),0,20)", [0.6398160064398044; 3]),
+            ("Integral(cos(x^2),0,2)", [0.46146146968069723; 3]),
+            ("Integral(cos(x^2),0,3)", [0.7028635577450626; 3]),
+            ("Integral(cos(x^2),0,4)", [0.5944603275070881; 3]),
+            ("Integral(cos(x^2),0,10)", [0.6011251833316769; 3]),
+            ("Integral(cos(x^2),0,16)", [0.5954346033939961; 3]),
+            ("Integral(cos(x^2),0,20)", [0.6054005980225263; 3]),
+            ("NIntegral(o,-9,9)", [1.1674573274733402; 3]),
+            ("NIntegral(o,-4,9)", [1.3308625060312647; 3]),
+            ("NIntegral(s,-4,9)", [1.1858614091411976; 3]),
+            ("NIntegral(o,10,1)", [-0.27340259824765284; 3]),
+            ("NIntegral(s,0.1,10.2)", [0.5092697612328335; 3]),
+            (
+                "NIntegral(o,n,10)",
+                [
+                    -0.22110558942626307,
+                    0.27340259824765284,
+                    -0.18989162696446926,
+                ],
+            ),
+            (
+                "NIntegral(s,n,10)",
+                [
+                    0.1396637224349035,
+                    -0.30339905300298103,
+                    -0.10173837291501885,
+                ],
+            ),
+            ("Integral(c,1,4)", [NAN, 3.4641016151380724, NAN]),
+            ("Integral(c,n,n+1)", [0.6666666666671498; 3]),
+            (
+                "Integral(c,n,5)",
+                [3.464101615138073, 5.333333333333821, 1.8856180831646108],
+            ),
+            (
+                "Integral(c,n,100)",
+                [646.7670025252958, 656.6917084903696, 636.8928045161485],
+            ),
+            (
+                "Integral(j,-1,n)",
+                [3.4641016151380724, 1.885618083164611, 5.3333333333338215],
+            ),
+            ("Integral(j,n,n-3)", [-3.4641016151380724; 3]),
+            (
+                "Integral(k,0,n)",
+                [1.885618083164611, 0.6666666666671499, 3.4641016151380724],
+            ),
+            ("Integral(k,0,100)", [666.666666666667; 3]),
+            ("Integral(sqrt(x),0,1)", [0.6666666666671499; 3]),
+            (
+                "Integral(sqrt(x-n),n,2*n)",
+                [1.8856180831646108, 0.6666666666671498, 3.464101615138073],
+            ),
+            (
+                "Integral(sqrt(n-x),0,n)",
+                [1.8856180831646108, 0.6666666666671499, 3.4641016151380724],
+            ),
+            ("Integral(sin(x^2),-10,10)", [1.1673418003871026; 3]),
+            (
+                "Integral(cos(x^2),-0.001,0.001)",
+                [0.0019999999999998005; 3],
+            ),
+            (
+                "Integral(sin(x^2),0,10.026513098524001)",
+                [0.5767929813628583; 3],
+            ),
+            ("Integral(sin(x^2),100,100.01)", [-0.008131354932762888; 3]),
+            ("Integral(cos(x^2),100,100.01)", [-0.0021646880853470308; 3]),
+            ("Integral(sin(x^2),-50,50)", [1.2381202376639067; 3]),
+            ("Integral(cos(x^2),-50,50)", [1.2403085491389896; 3]),
+            ("Integral(sin(x^2),1,5)", [0.21764897879175382; 3]),
+            ("Integral(sin(x^2),-1,4)", [1.0574021464016665; 3]),
+            ("Integral(cos(x^2),-1,2)", [1.365985700824667; 3]),
+            ("Integral(sin(x^2),0.1,1.3)", [0.5955194381307017; 3]),
+            ("Integral(cos(x^2),0,4.75)", [0.5717646344256357; 3]),
+            ("Integral(sin(x^2),0,3.8)", [0.6614858320879959; 3]),
+            ("Integral(cos(x^2),0,5.25)", [0.6901098954371433; 3]),
+            ("Integral(cos(x^2),0,5.5)", [0.5425759882624973; 3]),
+            ("Integral(sin(x^2),0,6.5)", [0.6399177180672532; 3]),
+            ("Integral(cos(x^2),0.1,9.3)", [0.4731187415620702; 3]),
+            ("Integral(cos(x^2),0.1,5.2)", [0.6179124524742745; 3]),
+            ("Integral(cos(x^2),2,2.25)", [-0.04543578694841114; 3]),
+            ("Integral(cos(x^2),0.015,2.575)", [0.6639484777933344; 3]),
+            ("Integral(cos(x^2),2.1,2.5)", [0.19224142134517208; 3]),
+            ("Integral(sin(x^2),3,2)", [0.031213962534099964; 3]),
+        ] {
+            let got = point_increment_value(&c, src)
+                .unwrap_or_else(|| panic!("{src} exceeded work at {number}"));
+            let expected: f64 = want[stage];
+            assert!(
+                (got - expected).abs() <= 1e-9 || (got.is_nan() && expected.is_nan()),
+                "{src} at {number}: {got} vs {expected}"
+            );
+        }
+    }
+}

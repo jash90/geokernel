@@ -2578,6 +2578,7 @@ impl Log {
                 if let Some(source) = c.nan_cas_source(id) {
                     sources.insert(source);
                 }
+                sources.extend(c.step_derivative_sources(id));
             }
         }
         for &id in sources.difference(&seen) {

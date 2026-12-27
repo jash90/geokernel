@@ -833,6 +833,10 @@ pub(crate) fn call_type(
         }),
         CallOp::Lambda => Ty::Function,
         CallOp::LocalApply => Ty::Num(0),
+        CallOp::StepIntegral { .. } | CallOp::StepDifferentiate { .. } => {
+            return crate::expr::point_increment::step_call_type(op, _nodes, tys, first, len);
+        }
+        CallOp::StepFunctionValue | CallOp::StepFormalDerivative(_) => Ty::Num(0),
         CallOp::StepDerivative(_) if len == 1 => Ty::Function,
         CallOp::StepDerivative(_) => match tys[(first + 1) as usize] {
             Ty::Num(_) | Ty::Bool | Ty::Vec => Ty::Num(0),
@@ -925,6 +929,17 @@ pub(crate) fn call_value<const M: bool>(
         CallOp::IndexOf => Val::N(ctx.index_of(first, len)),
         CallOp::ElementOf => Val::N(crate::expr::element_of::value(ctx, first, len)),
         CallOp::LocalApply => ctx.local_apply(first, len),
+        CallOp::StepIntegral { numeric } if len >= 3 => {
+            Val::N(ctx.step_integral(first, len, numeric).unwrap_or(f64::NAN))
+        }
+        CallOp::StepFunctionValue => Val::N(ctx.step_function_value(first)),
+        CallOp::StepFormalDerivative(order) => {
+            Val::N(if ctx.step_derivative_defined(first, order)? {
+                ctx.step_derivative(first, order)?
+            } else {
+                f64::NAN
+            })
+        }
         CallOp::StepDerivative(order) if len == 2 => Val::N(ctx.step_derivative(first, order)?),
         CallOp::Percentile => Val::N(ctx.percentile(first, len).unwrap_or(f64::NAN)),
         CallOp::Fold => ctx.fold(first, len, true),

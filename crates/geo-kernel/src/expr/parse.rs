@@ -2065,6 +2065,11 @@ impl Parser<'_> {
             }
         }
         if call {
+            if self.point_increment {
+                if let Some(node) = self.step_calculus(text)? {
+                    return Ok(node);
+                }
+            }
             if let Some(node) = self.spreadsheet_command(text)? {
                 return Ok(node);
             }
@@ -2120,6 +2125,31 @@ impl Parser<'_> {
             return self.command();
         }
         self.unresolved_name(text)
+    }
+
+    pub(super) fn in_step_calculus(&self) -> bool {
+        self.point_increment && self.function_operands
+    }
+
+    fn step_calculus(&mut self, name: &str) -> Result<Option<u32>, String> {
+        use super::CallOp;
+        let op = match name {
+            "Integral" | "NIntegral" | "IntegralBetween" => CallOp::StepIntegral {
+                numeric: name == "NIntegral",
+            },
+            "Derivative" | "NDerivative" => CallOp::StepDifferentiate {
+                numeric: name == "NDerivative",
+            },
+            _ => return Ok(None),
+        };
+        // Keep a bare function as an object, but bind arithmetic such
+        // as 2*f at the integration variable before the command runs.
+        let old = std::mem::replace(&mut self.function_operands, true);
+        let args = self.arguments();
+        self.function_operands = old;
+        let args = args?;
+        let first = self.call_run(&args);
+        Ok(Some(self.push(Node::Call(op, first, args.len() as u32))))
     }
 
     fn local_name(&mut self, text: &str, call: bool, depth: usize) -> Result<u32, String> {

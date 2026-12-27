@@ -2,6 +2,9 @@
 //! Every branch is checked, even if an If does not select it at import.
 //! Evaluation shares the presentation work allowance in the caller.
 
+mod calculus;
+pub(super) use calculus::step_call_type;
+
 use super::{
     parse, Bin, CallOp, Construction, Elem, Kind, ListOp, Node, PointIncrement, Ty, Un, NONE,
 };
@@ -12,6 +15,11 @@ impl parse::Parser<'_> {
     // already parsed as Apply. Never sample a function just to read
     // the length or definedness of these products.
     pub(super) fn point_step_node(&mut self, node: Node) -> Node {
+        if self.in_step_calculus() {
+            if let Some(result) = self.integrand_expression(node) {
+                return result;
+            }
+        }
         // CmdProduct chooses the same TextFold as CmdSum. The XML
         // reader only needs its result class to bind a numeric step.
         if let Node::ListOp(ListOp::Product, list, NONE) = node {
@@ -27,6 +35,8 @@ impl parse::Parser<'_> {
             match self.node(i) {
                 Node::FunctionObject(_)
                 | Node::Call(CallOp::StepDerivative(_), _, 1)
+                | Node::Call(CallOp::StepDifferentiate { .. }, ..)
+                | Node::Call(CallOp::StepIntegral { .. }, _, 1 | 2)
                 | Node::Call(CallOp::FunctionShape, ..)
                 | Node::ListOp(
                     ListOp::Element(Some(Kind::Function))
@@ -129,6 +139,29 @@ impl<const M: bool> super::eval::Ctx<'_, M> {
                 return Some(used > 0 && used <= len && !self.stop(u64::from(used)));
             }
         }
+        if let Node::Call(CallOp::StepIntegral { numeric }, first, len @ 3..=5) = self.node(i) {
+            if self.e.tys[i as usize] == Ty::Function {
+                // AlgoIntegralNumericInterval has a function even if it
+                // has to construct a data table instead of a formula.
+                return Some(true);
+            }
+            return Some(
+                self.step_integral(first, len, numeric)
+                    .is_none_or(|n| !n.is_nan()),
+            );
+        }
+        if matches!(self.node(i), Node::If(..)) && self.e.tys[i as usize] == Ty::Function {
+            return self
+                .if_alternative(i)
+                .map_or(Some(false), |arg| self.is_defined_argument(arg, false));
+        }
+        if matches!(
+            self.node(i),
+            Node::Call(CallOp::StepDifferentiate { .. }, ..)
+                | Node::Call(CallOp::StepIntegral { .. }, _, 1 | 2)
+        ) {
+            return Some(self.step_function_defined(i));
+        }
         if let Node::Call(CallOp::StepDerivative(order), first, 1) = self.node(i) {
             return self.step_derivative_defined(first, order);
         }
@@ -218,7 +251,9 @@ pub(super) fn bind_formals(
         && !parsed.nodes.iter().any(|node| {
             matches!(
                 node,
-                Node::Var | Node::ListOp(ListOp::Sum | ListOp::Product, ..)
+                Node::Var
+                    | Node::ListOp(ListOp::Sum | ListOp::Product, ..)
+                    | Node::Call(CallOp::StepDifferentiate { .. }, ..)
             )
         })
     {
@@ -241,7 +276,35 @@ pub(super) fn bind_formals(
         let depends = |arg: u32| arg != NONE && formal[arg as usize];
         let function = match node {
             Node::Var => !inserted[i],
+            Node::Call(CallOp::StepDerivative(order), first, 2) if depends(first + 1) => {
+                if matches!(parsed.tys[i], Ty::Num(_)) {
+                    parsed.nodes[i] = Node::Call(CallOp::StepFormalDerivative(order), first, 2);
+                }
+                true
+            }
             Node::Call(CallOp::FunctionShape, ..) => true,
+            Node::Call(CallOp::StepIntegral { numeric }, first, len) => {
+                if len >= 3 {
+                    let n = calculus::integrand_count(
+                        numeric,
+                        len,
+                        parsed.tys[(first + len - 1) as usize],
+                    );
+                    if (first + n..first + len).any(depends) {
+                        return Err("an integral bound must be a number".into());
+                    }
+                }
+                false
+            }
+            Node::Call(CallOp::StepDifferentiate { .. }, first, len) => {
+                if parsed.tys[first as usize] != Ty::Function && !depends(first) {
+                    return Err("a derivative needs a function".into());
+                }
+                if len == 3 && depends(first + 2) {
+                    return Err("the order of a derivative must be a number".into());
+                }
+                false
+            }
             Node::Iteration { initial, count, .. } => depends(initial) || depends(count),
             Node::Range(a, b, d) | Node::Seq(_, a, b, d, _)
                 if depends(a) || depends(b) || depends(d) =>
@@ -330,7 +393,16 @@ pub(super) fn reads_step_list(c: &Construction, parsed: &parse::Parsed) -> bool 
 pub(super) fn element_classes(parsed: &parse::Parsed) -> impl Iterator<Item = (u32, Kind)> + '_ {
     parsed.nodes.iter().enumerate().filter_map(|(i, node)| {
         if let Node::Defined(arg, function) = *node {
-            let function = function || parsed.tys[arg as usize] == Ty::Function;
+            // A typed function (for example If(b,Derivative(h)))
+            // can be checked as an object. Preserve the formal flag
+            // chosen on read. Only an anonymous fold has its type
+            // promoted by bind_formals and needs that promotion again.
+            let function = function
+                || (parsed.tys[arg as usize] == Ty::Function
+                    && matches!(
+                        parsed.nodes[arg as usize],
+                        Node::ListOp(ListOp::Sum | ListOp::Product, ..)
+                    ));
             return Some((
                 i as u32,
                 if function {
@@ -581,6 +653,10 @@ pub(super) fn point_list_increment(
                 | CallOp::Zip
                 | CallOp::FunctionShape
                 | CallOp::StepDerivative(_)
+                | CallOp::StepFormalDerivative(_)
+                | CallOp::StepFunctionValue
+                | CallOp::StepDifferentiate { .. }
+                | CallOp::StepIntegral { .. }
                 | CallOp::Fold
                 | CallOp::SumFold,
                 _,
@@ -646,6 +722,7 @@ pub(super) fn point_list_increment(
                         Ty::Num(_) | Ty::Vec | Ty::Bool | Ty::List(_)
                     )
                     && scalar_or_list(i as u32) => {}
+            Node::Un(Un::Not, arg) if parsed.tys[arg as usize] == Ty::Bool => {}
             Node::Un(Un::X | Un::Y | Un::Z, arg) if parsed.tys[arg as usize] == Ty::Vec => {}
             Node::Un(_, arg) if scalar_or_list(arg) => {}
             Node::Bin(_, left, right) if numeric(left) && numeric(right) => {}

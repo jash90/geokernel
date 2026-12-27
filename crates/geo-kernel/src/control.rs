@@ -358,18 +358,24 @@ impl Construction {
         self.anchor_paths.get(&id).is_some()
     }
 
+    /// Sources that retain a symbolic result when a point is deleted.
+    pub fn step_derivative_sources(&self, id: Id) -> impl Iterator<Item = Id> + '_ {
+        self.anchor_paths
+            .get(&id)
+            .into_iter()
+            .flat_map(|p| p.derivative_sources())
+    }
+
     /// Undo reads XML after the inputs have their restored values.
     /// A replayed journal may have evaluated Point(path) before the
     /// last move. Rebind the points and the types of Element branches.
     pub fn reload_anonymous_placements(&mut self) {
-        for owner in std::mem::take(&mut self.anchor_paths).into_owners() {
-            self.remember_anchor_paths(owner);
-        }
+        crate::expr::point_anchor::Placements::reload(self);
     }
 
     /// Capture placement when an expression is attached or read from XML.
     /// Editing another property does not reposition the point.
-    pub(super) fn remember_anchor_paths(&mut self, id: Id) {
+    pub(crate) fn remember_anchor_paths(&mut self, id: Id) {
         let (class, tag) = match self.kind(id) {
             Kind::Vector => ("vector", "startPoint"),
             Kind::List => ("list", "startPoint"),
@@ -389,6 +395,9 @@ impl Construction {
             }
             name.and_then(|s| crate::expr::point_anchor::SavedPaths::new(self, s, increment))
         };
+        if let Some(saved) = &paths {
+            saved.commit_derivatives(self);
+        }
         self.anchor_paths.assign(id, paths);
     }
 

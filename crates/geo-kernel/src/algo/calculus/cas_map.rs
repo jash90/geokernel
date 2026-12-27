@@ -197,6 +197,10 @@ impl Construction {
     }
 
     fn cas_source(&self, id: Id) -> Option<(&str, String)> {
+        self.cas_input(id, false)
+    }
+
+    fn cas_input(&self, id: Id, derivative: bool) -> Option<(&str, String)> {
         if self.kind(id) != Kind::Function || self.label(id).starts_with('\0') {
             return None;
         }
@@ -204,10 +208,19 @@ impl Construction {
         // The no-CAS Desktop reports NaN for fractionalPart when a
         // symbolic request reaches the CAS. Polynomials with a constant
         // fractionalPart coefficient are handled before that request.
-        if !fractional(e) {
+        if !derivative && !fractional(e) {
             return None;
         }
-        if Builder::function(e).expand(self, e.root).is_ok() {
+        let work = expr::work_deadline()
+            .saturating_sub(expr::work_done())
+            .min(expr::MAX_PRESENTATION_WORK);
+        let mut builder = Builder::function(e);
+        builder.limit_expansion(work);
+        let polynomial = builder.expand(self, e.root).is_ok();
+        if !expr::reserve_work(work - builder.expansion_left())
+            || builder.expansion_spent()
+            || polynomial
+        {
             return None;
         }
         Some((e.variable(self), self.symbolic_cas_expression(e)?))
@@ -222,17 +235,80 @@ impl Construction {
         Some(source)
     }
 
+    /// Persist the symbolic expression at the time of the request. A
+    /// subsequent rename reuses that expression until the next file read.
+    pub(crate) fn remember_step_derivative(&mut self, id: Id, order: u32) {
+        if order == 0 || expr::has_cas() {
+            return;
+        }
+        let operation = CasOperation::Derivative(order);
+        let saved = self.cas_nan.get(&id);
+        if saved.is_some_and(|s| {
+            s.iter().any(|(key, state)| {
+                *state != NanCasState::Inactive && CasOperation::from_key(key) == Some(operation)
+            })
+        }) {
+            return;
+        }
+        let Some((variable, body)) = self.cas_input(id, true) else {
+            return;
+        };
+        let body = saved
+            .into_iter()
+            .flat_map(|map| map.iter())
+            .find_map(|(key, state)| {
+                if *state == NanCasState::Inactive {
+                    return None;
+                }
+                CasOperation::from_key(key)?.body(key, variable)
+            })
+            .unwrap_or(&body);
+        let key = operation.key(body, variable);
+        if key.len() <= MAX_KEY_BYTES {
+            self.store_nan_cas(id, &key, NanCasState::Pending);
+        }
+    }
+
+    pub(crate) fn reload_step_derivatives(&mut self, id: Id) {
+        if let Some(saved) = self.cas_nan.get_mut(&id) {
+            // The XML handler collects the text in key order before
+            // inserting it into FunctionNVar's bounded map.
+            saved
+                .make_contiguous()
+                .sort_unstable_by(|a, b| a.0.cmp(&b.0));
+            let keys: Vec<_> = saved
+                .iter()
+                .map(|(key, _)| key)
+                .filter(|key| key.starts_with("Derivative["))
+                .cloned()
+                .collect();
+            for key in keys {
+                self.remember_nan_cas(id, &key);
+            }
+        }
+    }
+
     /// Results for the XML of a named source, including calls whose
     /// dependent object has since been deleted.
     pub fn nan_cas_keys(&self, id: Id) -> Vec<String> {
-        let Some((variable, body)) = self.cas_source(id) else {
+        let saved = self.cas_nan.get(&id);
+        let derivative = saved.is_some();
+        let Some((variable, body)) = self.cas_input(id, derivative) else {
             return Vec::new();
         };
-        let saved = self.cas_nan.get(&id);
-        let mut keys: BTreeSet<String> = saved
-            .into_iter()
-            .flat_map(|map| map.keys().cloned())
-            .collect();
+        let keys = saved.into_iter().flatten().map(|(key, _)| key);
+        if !source_entry(self, id).is_some_and(fractional) {
+            return keys
+                .filter(|key| {
+                    matches!(
+                        CasOperation::from_key(key),
+                        Some(CasOperation::Derivative(_))
+                    )
+                })
+                .cloned()
+                .collect();
+        }
+        let mut keys: BTreeSet<String> = keys.cloned().collect();
         if expr::has_cas() {
             return keys.into_iter().collect();
         }
@@ -282,7 +358,7 @@ impl Construction {
             return None;
         }
         let op = CasOperation::from_key(key)?;
-        let (variable, body) = self.cas_source(id)?;
+        let (variable, body) = self.cas_input(id, matches!(op, CasOperation::Derivative(_)))?;
         let current = op.key(&body, variable);
         let state = if key == current {
             NanCasState::Restored
@@ -341,21 +417,49 @@ impl Construction {
     /// A live rename keeps the active rendering, including its original
     /// key. Only the next XML load reclassifies the saved results.
     pub(crate) fn replay_nan_cas(&mut self, id: Id, key: &str, state: NanCasState) {
-        if key.len() <= MAX_KEY_BYTES
-            && CasOperation::from_key(key).is_some()
-            && self.cas_source(id).is_some()
-        {
-            self.store_nan_cas(id, key, state);
+        if key.len() > MAX_KEY_BYTES {
+            return;
         }
+        let Some(op) = CasOperation::from_key(key) else {
+            return;
+        };
+        if self
+            .cas_input(id, matches!(op, CasOperation::Derivative(_)))
+            .is_none()
+        {
+            return;
+        }
+        // Journal replay may already have evaluated a step under a new
+        // parameter name. Its transient request is replaced by the one
+        // made before the rename. Keep inactive keys from earlier loads.
+        if state != NanCasState::Inactive && matches!(op, CasOperation::Derivative(_)) {
+            if let Some(saved) = self.cas_nan.get_mut(&id) {
+                saved.retain(|(other, old)| {
+                    *old != NanCasState::Pending
+                        || other == key
+                        || CasOperation::from_key(other) != Some(op)
+                });
+            }
+        }
+        self.store_nan_cas(id, key, state);
     }
 
     fn store_nan_cas(&mut self, id: Id, key: &str, state: NanCasState) -> bool {
         let saved = self.cas_nan.entry(id).or_default();
-        let old = saved.get(key).copied();
-        if old == Some(state) || (old.is_none() && saved.len() >= MAX_RESULTS) {
-            return false;
-        }
-        saved.insert(key.to_owned(), state);
+        let old = if let Some((_, previous)) = saved.iter_mut().find(|(k, _)| k == key) {
+            if *previous == state {
+                return false;
+            }
+            Some(std::mem::replace(previous, state))
+        } else {
+            // MaxSizeHashMap uses insertion order. Looking up an
+            // existing request does not make it the newest entry.
+            if saved.len() >= MAX_RESULTS {
+                saved.pop_front();
+            }
+            saved.push_back((key.to_owned(), state));
+            None
+        };
         if state == NanCasState::Restored || old == Some(NanCasState::Restored) {
             self.update_cas_readers(id);
         }
@@ -365,8 +469,12 @@ impl Construction {
     pub fn nan_cas_state(&self, id: Id, key: &str) -> NanCasState {
         self.cas_nan
             .get(&id)
-            .and_then(|saved| saved.get(key))
-            .copied()
+            .and_then(|saved| {
+                saved
+                    .iter()
+                    .find(|(k, _)| k == key)
+                    .map(|(_, value)| *value)
+            })
             .unwrap_or(NanCasState::Pending)
     }
 
@@ -414,10 +522,14 @@ impl Construction {
 
 fn restored(c: &Construction, id: Id, op: CasOperation) -> bool {
     c.cas_nan.get(&id).is_some_and(|map| {
-        map.iter().any(|(key, &state)| {
-            state == NanCasState::Restored && CasOperation::from_key(key) == Some(op)
+        map.iter().any(|(key, state)| {
+            *state == NanCasState::Restored && CasOperation::from_key(key) == Some(op)
         })
     })
+}
+
+pub(crate) fn restored_step_derivative(c: &Construction, id: Id, order: u32) -> bool {
+    restored(c, id, CasOperation::Derivative(order))
 }
 
 pub(super) fn restored_integral(c: &Construction, id: Id) -> bool {

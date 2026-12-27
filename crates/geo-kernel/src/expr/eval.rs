@@ -117,7 +117,7 @@ pub const MAX_OVERRUN: u64 = FULL_VISIT + 4 * super::decimal::MAX_CHARGE;
 pub(super) const FULL_VISIT: u64 = 3;
 const FAST_VISIT: u64 = 1;
 const POWER: u64 = 8;
-const FUNCTION: u64 = 4;
+pub(super) const FUNCTION: u64 = 4;
 
 #[cfg(test)]
 thread_local! {
@@ -298,10 +298,7 @@ const MAX_OBJECTS: usize = 32;
 /// documentation), the elements built so far, and where its work ends.
 pub(super) struct Lists {
     pub(super) calls: RefCell<Option<Box<super::FunctionCalls>>>,
-    /// Only for a saved point step. The same immutable function can
-    /// be applied on every row of a Zip or a Sequence. A new read
-    /// starts with an empty map, including after a parameter edit.
-    step_derivatives: RefCell<std::collections::BTreeMap<(Id, u32), std::rc::Rc<Entry>>>,
+    step_cache: std::cell::OnceCell<Box<StepCache>>,
     arena: RefCell<Vec<Slot>>,
     /// The list objects read in place (`AlgoDependentList` and the commands
     /// read a list object without copying it): the elements of the `k`th
@@ -324,12 +321,34 @@ pub(super) struct Lists {
     helpers_share_deadline: bool,
 }
 
+/// Only a live increment keeps this across changes of its inputs.
+/// The coordinates and function values are always read afresh.
+#[derive(Clone, Default)]
+pub(super) struct StepMemory {
+    pub(super) shaded: std::collections::BTreeSet<u32>,
+    pub(super) derivatives: std::collections::BTreeSet<(Id, u32)>,
+}
+
+/// Storage needed only for a saved point step, scoped to one read.
+/// No borrowed entry or sampled value survives a parameter edit.
+#[derive(Default)]
+pub(super) struct StepCache {
+    pub(super) memory: RefCell<Option<StepMemory>>,
+    derivatives: RefCell<std::collections::BTreeMap<(Id, u32), std::rc::Rc<Entry>>>,
+    symbolic: RefCell<std::collections::BTreeMap<Id, bool>>,
+    pub(super) area: Cell<Option<(u32, f64, f64, f64)>>,
+}
+
 impl Lists {
+    pub(super) fn step_cache(&self) -> &StepCache {
+        self.step_cache.get_or_init(Box::default)
+    }
+
     pub(super) fn new(mut arena: Vec<Slot>) -> Lists {
         arena.clear();
         Lists {
             arena: RefCell::new(arena),
-            step_derivatives: RefCell::default(),
+            step_cache: std::cell::OnceCell::new(),
             calls: RefCell::new(None),
             objects: RefCell::new(([Id(0); MAX_OBJECTS], 0)),
             built: Cell::new(0),
@@ -573,7 +592,7 @@ impl Lists {
     }
 
     /// Puts this evaluation past its bound.
-    fn give_up(&self) {
+    pub(super) fn give_up(&self) {
         self.built.set(MAX_ELEMENTS + 1);
     }
 
@@ -865,7 +884,7 @@ impl<'a, const M: bool> Ctx<'a, M> {
     /// The depth budget of an evaluation inside the tree `e` of an applied
     /// function: a tree that can grow takes its depth. `None` when the
     /// budget is spent; the caller answers `NaN` then.
-    fn enter(&self, e: &Entry) -> Option<u32> {
+    pub(super) fn enter(&self, e: &Entry) -> Option<u32> {
         if e.grows {
             self.budget.checked_sub(e.depth)
         } else {
@@ -2061,7 +2080,7 @@ impl<const M: bool> Ctx<'_, M> {
     /// The entry of the subtree at `root` as a function of `x` (and `y`):
     /// its nodes from the first one it reaches, as `AlgoZip` copies the
     /// template element of its list.
-    fn subtree_entry(&self, root: u32) -> Option<Entry> {
+    pub(super) fn subtree_entry(&self, root: u32) -> Option<Entry> {
         // Walk the contiguous range backwards, including every dependency
         // of a shared node. Charge before allocating the copy.
         let mut lo = root;
@@ -3627,18 +3646,44 @@ impl<const M: bool> Ctx<'_, M> {
             return Some(false);
         };
         let available = matches!(entry.nodes[entry.root as usize], Node::If(..))
-            || self.step_symbolic_available(entry)?;
+            || self.step_symbolic_available(entry, Some(id))?;
+        if !available {
+            self.note_step_derivative(id, order);
+        }
         Some(available && self.step_derivative_entry(first, order).is_some())
+    }
+
+    /// Record a failed symbolic request, never a result of a scalar
+    /// derivative application. The request belongs to the source.
+    pub(super) fn note_step_derivative(&self, id: Id, order: u32) {
+        if let Some(m) = self.meter.or(self.lists).filter(|m| !m.over()) {
+            if let Some(step) = m.step_cache().memory.borrow_mut().as_mut() {
+                // A step can read more than one source. Each function
+                // has its own result limit, regardless of reader count.
+                if step.derivatives.len() < super::MAX_PRESENTATION_WORK as usize {
+                    step.derivatives.insert((id, order));
+                }
+            }
+        }
     }
 
     /// Check if the symbolic operation is available without starting a
     /// CAS session from a style read. The kernel-only backend expands
     /// polynomials within the work left in this expression.
-    pub(super) fn step_symbolic_available(&self, entry: &Entry) -> Option<bool> {
+    pub(super) fn step_symbolic_available(
+        &self,
+        entry: &Entry,
+        source: Option<Id>,
+    ) -> Option<bool> {
         if super::has_cas() {
             return Some(true);
         }
         let meter = self.meter.or(self.lists)?;
+        if let Some(id) = source {
+            if let Some(value) = meter.step_cache().symbolic.borrow().get(&id) {
+                return meter.charge(1).then_some(*value);
+            }
+        }
         if !meter.charge(entry.nodes.len() as u64) {
             return None;
         }
@@ -3650,16 +3695,27 @@ impl<const M: bool> Ctx<'_, M> {
             meter.give_up();
             return None;
         }
+        if let Some(id) = source {
+            meter
+                .step_cache()
+                .symbolic
+                .borrow_mut()
+                .insert(id, polynomial);
+        }
         Some(polynomial)
     }
 
     /// Build each order of the fast derivative once for this read,
     /// without creating helper objects or asking the CAS. The source,
     /// result and each later application share the enclosing meter.
-    fn step_derivative_entry(&self, first: u32, order: u32) -> Option<std::rc::Rc<Entry>> {
+    pub(super) fn step_derivative_entry(
+        &self,
+        first: u32,
+        order: u32,
+    ) -> Option<std::rc::Rc<Entry>> {
         let (id, sampled) = self.step_derivative_source(first)?;
         let meter = self.meter.or(self.lists)?;
-        if let Some(tree) = meter.step_derivatives.borrow().get(&(id, order)) {
+        if let Some(tree) = meter.step_cache().derivatives.borrow().get(&(id, order)) {
             return Some(tree.clone());
         }
         if sampled {
@@ -3679,7 +3735,8 @@ impl<const M: bool> Ctx<'_, M> {
             )?;
             let tree = std::rc::Rc::new(super::function_entry(self.c, parsed));
             meter
-                .step_derivatives
+                .step_cache()
+                .derivatives
                 .borrow_mut()
                 .insert((id, order), tree.clone());
             return Some(tree);
@@ -3687,7 +3744,7 @@ impl<const M: bool> Ctx<'_, M> {
         let source = self.application_entry(id)?;
         let mut current = None;
         for offset in 1..=order {
-            if let Some(tree) = meter.step_derivatives.borrow().get(&(id, offset)) {
+            if let Some(tree) = meter.step_cache().derivatives.borrow().get(&(id, offset)) {
                 if !meter.charge(1) {
                     return None;
                 }
@@ -3710,7 +3767,8 @@ impl<const M: bool> Ctx<'_, M> {
             }
             let tree = std::rc::Rc::new(super::function_entry(self.c, parsed));
             meter
-                .step_derivatives
+                .step_cache()
+                .derivatives
                 .borrow_mut()
                 .insert((id, offset), tree.clone());
             current = Some(tree);
