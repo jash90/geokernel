@@ -102,11 +102,29 @@ pub(crate) fn length(c: &Construction, id: Id, a: f64, b: f64) -> Option<f64> {
 
 /// Search for stationary points of squared distance in the interval that
 /// can improve on the point at the source's x coordinate.
-pub(crate) fn closest(c: &Construction, id: Id, (px, py): (f64, f64)) -> Option<(f64, f64)> {
+pub(crate) fn closest(c: &Construction, id: Id, point: (f64, f64)) -> Option<(f64, f64)> {
+    closest_graph(c, id, point, false)
+}
+
+pub(crate) fn closest_graph(
+    c: &Construction,
+    id: Id,
+    (px, py): (f64, f64),
+    anchor: bool,
+) -> Option<(f64, f64)> {
     let f = |x| c.function_value(id, x).unwrap_or(f64::NAN);
     let squared = |x: f64| (x - px).powi(2) + (f(x) - py).powi(2);
+    // AlgoDistancePointObject first solves the polynomial equation for
+    // stationary distance. Use the same solver as a point on the graph.
+    let work = IntersectionWork::new();
+    if let Some(fraction) = work.fraction(c, id).filter(|(_, q)| q.len() == 1) {
+        let x = super::path::closest_polynomial_x(&work, fraction, px, py)?;
+        let y = f(x);
+        return (x.is_finite() && y.is_finite()).then_some((x, y));
+    }
     let mut best = px;
-    let mut distance = squared(px);
+    let mut best_y = f(px);
+    let mut distance = (best_y - py).powi(2);
     if !distance.is_finite() {
         let boundary = |sign: f64| {
             let mut offset = sign * 0.1;
@@ -134,6 +152,7 @@ pub(crate) fn closest(c: &Construction, id: Id, (px, py): (f64, f64)) -> Option<
         } else {
             right
         };
+        best_y = f(best);
     } else if distance > 0.0 && !crate::expr::is_sampled_function(c, id) {
         // The fast derivative of a sampled function is undefined, so the
         // reference has no stationary roots to replace the point at px.
@@ -141,64 +160,76 @@ pub(crate) fn closest(c: &Construction, id: Id, (px, py): (f64, f64)) -> Option<
         let steps = (20.0 * radius).clamp(200.0, 10_000.0) as usize;
         let left = px - radius;
         let right = px + radius;
-        let work = IntersectionWork::new();
-        let polynomial = work
-            .fraction(c, id)
-            .is_some_and(|(_, denominator)| denominator.len() == 1);
         let start = crate::expr::work_done();
-        let exhausted = || crate::expr::work_done() - start > crate::expr::MAX_EVALUATION_WORK;
-        if polynomial {
-            let derivative = |x| x - px + (f(x) - py) * slope(f, x);
-            let mut lo = left;
-            let mut before = derivative(lo);
-            for i in 1..=steps {
-                if exhausted() {
-                    return None;
+        let exhausted = || {
+            work.exhausted() || crate::expr::work_done() - start > crate::expr::MAX_EVALUATION_WORK
+        };
+        // AlgoDistancePointObject builds the derivative of squared distance
+        // and passes its roots through AlgoRoots' residual and hole checks.
+        let samples = work.restricted_samples(c, id);
+        let direct = if anchor { work.elementary(c, id) } else { None };
+        let analytic = std::cell::LazyCell::new(|| FunctionDerivative::new(c, id));
+        // The bracket solver resamples the two grid endpoints and checks
+        // the residual at the returned root. Keep the last four elementary
+        // samples within this solve. Signed zero matters at a pole.
+        let recent = std::cell::Cell::new([(f64::NAN.to_bits(), (f64::NAN, f64::NAN)); 4]);
+        let derivative = |x: f64| {
+            if let Some(graph) = &direct {
+                let mut values = recent.get();
+                let (y, dy) =
+                    if let Some((_, pair)) = values.iter().find(|(t, _)| *t == x.to_bits()) {
+                        if !work.charge(1) {
+                            return f64::NAN;
+                        }
+                        *pair
+                    } else {
+                        let pair = graph.sample::<true>(&work, x);
+                        values.rotate_right(1);
+                        values[0] = (x.to_bits(), pair);
+                        recent.set(values);
+                        pair
+                    };
+                if y.is_nan() || dy.is_finite() {
+                    return 2.0 * (x - px) + 2.0 * ((y - py) * dy);
                 }
-                let hi = px + radius * (2.0 * i as f64 / steps as f64 - 1.0);
-                let after = derivative(hi);
-                if before <= 0.0 && after >= 0.0 {
-                    let root = bisect(lo, hi, derivative);
-                    let value = squared(root);
-                    if value < distance {
-                        best = root;
-                        distance = value;
-                    }
-                }
-                (lo, before) = (hi, after);
             }
-        } else {
-            // AlgoDistancePointObject builds the derivative of squared distance
-            // and passes its roots through AlgoRoots' residual and hole checks.
-            let analytic = FunctionDerivative::new(c, id);
-            let derivative = |x| {
-                let dy = analytic
-                    .as_ref()
-                    .map(|function| function.slope(x))
-                    .filter(|slope| slope.is_finite())
-                    .unwrap_or_else(|| slope(f, x));
-                2.0 * (x - px) + 2.0 * ((f(x) - py) * dy)
-            };
-            for root in super::intersect::function_roots::fixed_steps_roots(
-                &derivative,
-                left,
-                right,
-                steps,
-                exhausted,
-            ) {
-                let value = squared(root);
-                if distance > value + STANDARD_PRECISION {
-                    best = root;
-                    distance = value;
-                }
+            if let Some(sample) = &samples {
+                let (y, dy) = sample(x);
+                return 2.0 * (x - px) + 2.0 * ((y - py) * dy);
+            }
+            let dy = analytic
+                .as_ref()
+                .map(|function| function.slope(x))
+                .filter(|slope| slope.is_finite())
+                .unwrap_or_else(|| slope(f, x));
+            2.0 * (x - px) + 2.0 * ((f(x) - py) * dy)
+        };
+        for root in super::intersect::function_roots::fixed_steps_roots(
+            &derivative,
+            left,
+            right,
+            steps,
+            exhausted,
+        ) {
+            // The horizontal component alone can rule out a better foot.
+            // Retain the winning ordinate instead of sampling it twice.
+            let dx2 = (root - px).powi(2);
+            if distance <= dx2 + STANDARD_PRECISION {
+                continue;
+            }
+            let y = f(root);
+            let value = dx2 + (y - py).powi(2);
+            if distance > value + STANDARD_PRECISION {
+                best = root;
+                best_y = y;
+                distance = value;
             }
         }
         if exhausted() {
             return None;
         }
     }
-    let y = f(best);
-    (best.is_finite() && y.is_finite()).then_some((best, y))
+    (best.is_finite() && best_y.is_finite()).then_some((best, best_y))
 }
 
 /// A Cartesian curve evaluated with a shared work limit across coordinates.
@@ -1011,39 +1042,49 @@ impl<'a> Cartesian<'a> {
             let (dx, dy) = (x - px, y - py);
             dx * dx + dy * dy
         };
-        // GeoCurveCartesianND samples before refining one bracket.
-        let step = (self.end - self.start) / 100.0;
-        let mut t = self.start;
-        let mut best = t;
-        let mut distance = squared(t);
-        for _ in 0..100 {
-            t += step;
-            let d = squared(t);
-            if d < distance || distance.is_nan() {
-                best = t;
-                distance = d;
-            }
-        }
-        let left = self.start.max(best - step);
-        let right = self.end.min(best + step);
-        let adjust = |t| {
-            if t < self.start {
-                t + (self.end - self.start)
-            } else if t > self.end {
-                t - (self.end - self.start)
-            } else {
-                t
-            }
-        };
-        let result = adjust(minimum(left, right, squared));
-        if seed < left || right < seed {
-            let alternate = adjust(minimum(seed - step, seed + step, squared));
-            if squared(alternate) < squared(result) + crate::tol::MIN_PRECISION / 2.0 {
-                return alternate;
-            }
-        }
-        result
+        closest_parameter(self.start, self.end, seed, squared)
     }
+}
+
+/// The same projection and branch selection for named and inline curves.
+pub(super) fn closest_parameter(
+    start: f64,
+    end: f64,
+    seed: f64,
+    squared: impl Fn(f64) -> f64 + Copy,
+) -> f64 {
+    // GeoCurveCartesianND samples before refining one bracket.
+    let step = (end - start) / 100.0;
+    let mut t = start;
+    let mut best = t;
+    let mut distance = squared(t);
+    for _ in 0..100 {
+        t += step;
+        let d = squared(t);
+        if d < distance || distance.is_nan() {
+            best = t;
+            distance = d;
+        }
+    }
+    let left = start.max(best - step);
+    let right = end.min(best + step);
+    let adjust = |t| {
+        if t < start {
+            t + (end - start)
+        } else if t > end {
+            t - (end - start)
+        } else {
+            t
+        }
+    };
+    let result = adjust(minimum(left, right, squared));
+    if seed < left || right < seed {
+        let alternate = adjust(minimum(seed - step, seed + step, squared));
+        if squared(alternate) < squared(result) + crate::tol::MIN_PRECISION / 2.0 {
+            return alternate;
+        }
+    }
+    result
 }
 
 /// Whether a transformation keeps a function a function: a dilation, a
@@ -1375,6 +1416,79 @@ impl Construction {
         false
     }
 
+    /// Recover a saved ClosestPoint parameter for checking the live
+    /// coordinates and their readers, before XML runs the minimizer again.
+    /// The old parameter itself is not part of the file.
+    pub(crate) fn saved_curve_parameter(
+        &self,
+        path: Id,
+        source: (f64, f64),
+        saved: (f64, f64),
+        same_distance: bool,
+    ) -> Option<(f64, (f64, f64))> {
+        let curve = Cartesian::new(self, path)?;
+        let (start, end) = curve.parameter_bounds();
+        if !(start.is_finite() && end.is_finite() && start <= end) {
+            return None;
+        }
+        let distance = |(x, y): (f64, f64)| (source.0 - x).hypot(source.1 - y);
+        let fresh = || {
+            let t = curve.closest(source);
+            let xy = curve.value(t);
+            curve.has_budget().then_some((t, xy))
+        };
+        // A live search can finish near an endpoint while a fresh seed
+        // is already there. In this direction require the search result.
+        if !same_distance && distance(saved) >= crate::tol::MIN_PRECISION {
+            return fresh();
+        }
+        let mut t = curve.closest(saved);
+        for _ in 0..4 {
+            if !t.is_finite() || !curve.has_budget() {
+                return None;
+            }
+            let (x, y) = curve.value(t);
+            let (dx, dy) = curve.first(t);
+            let correction = ((saved.0 - x) * dx + (saved.1 - y) * dy) / (dx * dx + dy * dy);
+            if !correction.is_finite() || correction == 0. {
+                break;
+            }
+            t = (t + correction).clamp(start, end);
+        }
+        let foot = curve.value(t);
+        let d = distance(foot);
+        // In the reverse direction, GeoCurveCartesianND keeps its path
+        // parameter without running the minimizer. Match the retention
+        // check in curve_point_parameter. The caller verifies the exact
+        // foot and all dependents against the file at the normal tolerance.
+        if d < crate::tol::MIN_PRECISION && curve.has_budget() {
+            return Some((t, foot));
+        }
+        if !same_distance {
+            return fresh();
+        }
+        // Equal distance alone accepts points off the path and small
+        // changes along it. A saved minimum must also be locally minimal
+        // within ExtremumFinder's final bracket, allowing roundoff on a
+        // flat minimum. The reader still checks both coordinates at 1e-9.
+        let step = 2.0 * (1.2e-16_f64.sqrt() * t.abs() + crate::tol::MIN_PRECISION / 3.0);
+        // An endpoint can hide the closer side of the bracket. Verify
+        // the search from the recovered parameter instead of dropping
+        // the probe that would have landed outside the domain.
+        if t - step < start || t + step > end {
+            let t = curve.closest_from(source, t);
+            let xy = curve.value(t);
+            return curve.has_budget().then_some((t, xy));
+        }
+        let roundoff = 16.0 * f64::EPSILON * d.max(1.0);
+        for u in [t - step, t + step] {
+            if distance(curve.value(u)) + roundoff < d {
+                return None;
+            }
+        }
+        (curve.has_budget() && d.is_finite()).then_some((t, foot))
+    }
+
     /// Evaluates a Cartesian curve at its parameter and keeps finite points.
     pub fn curve_point(&self, id: Id, parameter: f64) -> Option<(f64, f64)> {
         self.curve_sample(id, parameter)
@@ -1413,4 +1527,16 @@ fn calculus_sample(c: &Construction, id: Id, t: f64) -> (f64, f64) {
 /// search fails.
 fn minimum(left: f64, right: f64, f: impl Fn(f64) -> f64) -> f64 {
     super::optimize::local_min(left, right, crate::tol::MIN_PRECISION, f).unwrap_or(f64::NAN)
+}
+
+#[test]
+fn tangent_stationary_search_stays_within_the_presentation_allowance() {
+    let c = crate::script::load("f(x) = tan(x)").unwrap();
+    let f = c.id("f").unwrap();
+    let before = crate::expr::work_done();
+    let (x, y) = closest_graph(&c, f, (2., 7.), true).unwrap();
+    let used = crate::expr::work_done() - before;
+    assert!(used <= 2048, "used {used} for ({x}, {y})");
+    assert!((x - 4.5694413091133965).abs() <= 1e-9);
+    assert!((y - 6.947852655541505).abs() <= 1e-9);
 }

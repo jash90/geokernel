@@ -18,6 +18,8 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
+#[path = "export/anchors.rs"]
+mod anchors;
 #[path = "export/chart_parts.rs"]
 mod chart_parts;
 #[path = "export/frequency.rs"]

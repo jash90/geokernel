@@ -252,8 +252,21 @@ fn retained_spline(c: &Construction, curve: Id) -> Option<Cartesian<'_>> {
 }
 
 fn line_roots(c: &Construction, curve: Id, line: Id) -> CurveRoots {
+    on_line(c, curve, c, line)
+}
+
+pub(crate) fn anchor(c: &Construction, curve: Id, local: &Construction, line: Id) -> Value {
+    on_line(c, curve, local, line)
+        .first()
+        .copied()
+        .flatten()
+        .map_or(Value::Undefined, |(x, y)| Value::Point { x, y })
+}
+
+fn on_line(c: &Construction, curve: Id, local: &Construction, line: Id) -> CurveRoots {
     let cartesian = Cartesian::new(c, curve).or_else(|| retained_spline(c, curve));
-    let Some((cartesian, carrier)) = cartesian.zip(Carrier::intersection_carrier(c, line)) else {
+    let Some((cartesian, carrier)) = cartesian.zip(Carrier::intersection_carrier(local, line))
+    else {
         return Vec::new();
     };
     let (start, end) = cartesian.parameter_bounds();
@@ -305,6 +318,24 @@ fn pair_roots(c: &Construction, first: Id, second: Id) -> Option<CurveRoots> {
     if let Some(roots) = giac_pair_roots(c, first, second) {
         return roots;
     }
+    polynomial_pair_roots(c, first, second)
+}
+
+/// Anonymous points may not populate the ordinary intersection cache or
+/// start a symbolic solve on each redraw. Use the bounded polynomial solver
+/// when this edition supports the unseeded command.
+pub(crate) fn pair_anchor(c: &Construction, a: Id, b: Id, seeds: Option<[f64; 2]>) -> Value {
+    let point = match seeds {
+        Some([u, v]) => from_seeds(c, a, b, u, v),
+        None if crate::expr::has_cas() => {
+            polynomial_pair_roots(c, a, b).and_then(|points| points.first().copied().flatten())
+        }
+        None => None,
+    };
+    point.map_or(Value::Undefined, |(x, y)| Value::Point { x, y })
+}
+
+fn polynomial_pair_roots(c: &Construction, first: Id, second: Id) -> Option<CurveRoots> {
     let left = Cartesian::new(c, first)?;
     let right = Cartesian::new(c, second)?;
     let work = IntersectionWork::new();
@@ -391,14 +422,18 @@ fn giac_pair_roots(c: &Construction, first: Id, second: Id) -> Option<Option<Cur
 }
 
 fn seeded(c: &Construction, first: Id, second: Id, seeds: [u32; 2]) -> Option<Point> {
-    let left = Cartesian::new(c, first)?;
-    let right = Cartesian::new(c, second)?;
-    let [Raw::Num(mut u), Raw::Num(mut v)] = [
+    let [Raw::Num(u), Raw::Num(v)] = [
         c.intersection_argument_value(seeds[0])?,
         c.intersection_argument_value(seeds[1])?,
     ] else {
         return None;
     };
+    from_seeds(c, first, second, u, v)
+}
+
+fn from_seeds(c: &Construction, first: Id, second: Id, mut u: f64, mut v: f64) -> Option<Point> {
+    let left = Cartesian::new(c, first)?;
+    let right = Cartesian::new(c, second)?;
     let mut previous = (u + 1.0, v + 1.0);
     for _ in 0..100 {
         if !(u.is_finite() && v.is_finite()) {
