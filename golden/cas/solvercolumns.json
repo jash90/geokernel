@@ -1,0 +1,3451 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "cas-solvercolumns-001",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solve({x + y = b, x - y = 2}, {y, x})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-002",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solve({y - x = 1, x^2 = b}, {y, x})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 1.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 2.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -5.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 4.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -5.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 4.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-003",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solve({y - x = 1, x^2 = b}, {x, y})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -2.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 2.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 1.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -4.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -5.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 4.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -4.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -5.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": 4.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-004",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solve({x + y = b, x - y = 2, z - x = 3}, {z, x, y})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 6.0],
+                      [-4.0, 9.0, 6.0],
+                      [-2.0, 5.0, 6.0],
+                      [-1.0, 3.0, 6.0],
+                      [-0.5, 2.0, 6.0],
+                      [0.0, 1.0, 6.0],
+                      [0.5, 0.0, 6.0],
+                      [1.0, -1.0, 6.0],
+                      [2.0, -3.0, 6.0],
+                      [4.0, -7.0, 6.0],
+                      [8.0, -15.0, 6.0]
+                    ]
+                  },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 8.5],
+                      [-4.0, 9.0, 8.5],
+                      [-2.0, 5.0, 8.5],
+                      [-1.0, 3.0, 8.5],
+                      [-0.5, 2.0, 8.5],
+                      [0.0, 1.0, 8.5],
+                      [0.5, 0.0, 8.5],
+                      [1.0, -1.0, 8.5],
+                      [2.0, -3.0, 8.5],
+                      [4.0, -7.0, 8.5],
+                      [8.0, -15.0, 8.5]
+                    ]
+                  },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 8.5],
+                      [-4.0, 9.0, 8.5],
+                      [-2.0, 5.0, 8.5],
+                      [-1.0, 3.0, 8.5],
+                      [-0.5, 2.0, 8.5],
+                      [0.0, 1.0, 8.5],
+                      [0.5, 0.0, 8.5],
+                      [1.0, -1.0, 8.5],
+                      [2.0, -3.0, 8.5],
+                      [4.0, -7.0, 8.5],
+                      [8.0, -15.0, 8.5]
+                    ]
+                  },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 12.0],
+                      [-4.0, 9.0, 12.0],
+                      [-2.0, 5.0, 12.0],
+                      [-1.0, 3.0, 12.0],
+                      [-0.5, 2.0, 12.0],
+                      [0.0, 1.0, 12.0],
+                      [0.5, 0.0, 12.0],
+                      [1.0, -1.0, 12.0],
+                      [2.0, -3.0, 12.0],
+                      [4.0, -7.0, 12.0],
+                      [8.0, -15.0, 12.0]
+                    ]
+                  },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 12.0],
+                      [-4.0, 9.0, 12.0],
+                      [-2.0, 5.0, 12.0],
+                      [-1.0, 3.0, 12.0],
+                      [-0.5, 2.0, 12.0],
+                      [0.0, 1.0, 12.0],
+                      [0.5, 0.0, 12.0],
+                      [1.0, -1.0, 12.0],
+                      [2.0, -3.0, 12.0],
+                      [4.0, -7.0, 12.0],
+                      [8.0, -15.0, 12.0]
+                    ]
+                  },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-005",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solve({x + y = b, x - y = 2, z - x = 3}, {y, z, x})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 6.0],
+                      [-4.0, 9.0, 6.0],
+                      [-2.0, 5.0, 6.0],
+                      [-1.0, 3.0, 6.0],
+                      [-0.5, 2.0, 6.0],
+                      [0.0, 1.0, 6.0],
+                      [0.5, 0.0, 6.0],
+                      [1.0, -1.0, 6.0],
+                      [2.0, -3.0, 6.0],
+                      [4.0, -7.0, 6.0],
+                      [8.0, -15.0, 6.0]
+                    ]
+                  },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 8.5],
+                      [-4.0, 9.0, 8.5],
+                      [-2.0, 5.0, 8.5],
+                      [-1.0, 3.0, 8.5],
+                      [-0.5, 2.0, 8.5],
+                      [0.0, 1.0, 8.5],
+                      [0.5, 0.0, 8.5],
+                      [1.0, -1.0, 8.5],
+                      [2.0, -3.0, 8.5],
+                      [4.0, -7.0, 8.5],
+                      [8.0, -15.0, 8.5]
+                    ]
+                  },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 8.5],
+                      [-4.0, 9.0, 8.5],
+                      [-2.0, 5.0, 8.5],
+                      [-1.0, 3.0, 8.5],
+                      [-0.5, 2.0, 8.5],
+                      [0.0, 1.0, 8.5],
+                      [0.5, 0.0, 8.5],
+                      [1.0, -1.0, 8.5],
+                      [2.0, -3.0, 8.5],
+                      [4.0, -7.0, 8.5],
+                      [8.0, -15.0, 8.5]
+                    ]
+                  },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 12.0],
+                      [-4.0, 9.0, 12.0],
+                      [-2.0, 5.0, 12.0],
+                      [-1.0, 3.0, 12.0],
+                      [-0.5, 2.0, 12.0],
+                      [0.0, 1.0, 12.0],
+                      [0.5, 0.0, 12.0],
+                      [1.0, -1.0, 12.0],
+                      [2.0, -3.0, 12.0],
+                      [4.0, -7.0, 12.0],
+                      [8.0, -15.0, 12.0]
+                    ]
+                  },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 12.0],
+                      [-4.0, 9.0, 12.0],
+                      [-2.0, 5.0, 12.0],
+                      [-1.0, 3.0, 12.0],
+                      [-0.5, 2.0, 12.0],
+                      [0.0, 1.0, 12.0],
+                      [0.5, 0.0, 12.0],
+                      [1.0, -1.0, 12.0],
+                      [2.0, -3.0, 12.0],
+                      [4.0, -7.0, 12.0],
+                      [8.0, -15.0, 12.0]
+                    ]
+                  },
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-006",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solve({x + y = b, x - y = 2, z - x = 3}, {x, y, z})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 6.0],
+                      [-4.0, 9.0, 6.0],
+                      [-2.0, 5.0, 6.0],
+                      [-1.0, 3.0, 6.0],
+                      [-0.5, 2.0, 6.0],
+                      [0.0, 1.0, 6.0],
+                      [0.5, 0.0, 6.0],
+                      [1.0, -1.0, 6.0],
+                      [2.0, -3.0, 6.0],
+                      [4.0, -7.0, 6.0],
+                      [8.0, -15.0, 6.0]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 8.5],
+                      [-4.0, 9.0, 8.5],
+                      [-2.0, 5.0, 8.5],
+                      [-1.0, 3.0, 8.5],
+                      [-0.5, 2.0, 8.5],
+                      [0.0, 1.0, 8.5],
+                      [0.5, 0.0, 8.5],
+                      [1.0, -1.0, 8.5],
+                      [2.0, -3.0, 8.5],
+                      [4.0, -7.0, 8.5],
+                      [8.0, -15.0, 8.5]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 8.5],
+                      [-4.0, 9.0, 8.5],
+                      [-2.0, 5.0, 8.5],
+                      [-1.0, 3.0, 8.5],
+                      [-0.5, 2.0, 8.5],
+                      [0.0, 1.0, 8.5],
+                      [0.5, 0.0, 8.5],
+                      [1.0, -1.0, 8.5],
+                      [2.0, -3.0, 8.5],
+                      [4.0, -7.0, 8.5],
+                      [8.0, -15.0, 8.5]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 12.0],
+                      [-4.0, 9.0, 12.0],
+                      [-2.0, 5.0, 12.0],
+                      [-1.0, 3.0, 12.0],
+                      [-0.5, 2.0, 12.0],
+                      [0.0, 1.0, 12.0],
+                      [0.5, 0.0, 12.0],
+                      [1.0, -1.0, 12.0],
+                      [2.0, -3.0, 12.0],
+                      [4.0, -7.0, 12.0],
+                      [8.0, -15.0, 12.0]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 12.0],
+                      [-4.0, 9.0, 12.0],
+                      [-2.0, 5.0, 12.0],
+                      [-1.0, 3.0, 12.0],
+                      [-0.5, 2.0, 12.0],
+                      [0.0, 1.0, 12.0],
+                      [0.5, 0.0, 12.0],
+                      [1.0, -1.0, 12.0],
+                      [2.0, -3.0, 12.0],
+                      [4.0, -7.0, 12.0],
+                      [8.0, -15.0, 12.0]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-007",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solutions({x + y = b, x - y = 2}, {y, x})",
+        "u = Element(r, 1, 1)",
+        "v = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 5.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.5 },
+          "v": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 5.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.5 },
+          "v": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "number", "defined": true, "value": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-008",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solutions({y - x = 1, x^2 = b}, {y, x})",
+        "u = Element(r, 1, 1)",
+        "v = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": -2.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -2.0 },
+                  { "type": "number", "defined": true, "value": -3.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -2.0 },
+                  { "type": "number", "defined": true, "value": -3.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -3.0 },
+                  { "type": "number", "defined": true, "value": -4.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -3.0 },
+                  { "type": "number", "defined": true, "value": -4.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "number", "defined": true, "value": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-009",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solutions({y - x = 1, x^2 = b}, {x, y})",
+        "u = Element(r, 1, 1)",
+        "v = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -2.0 },
+                  { "type": "number", "defined": true, "value": -1.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -3.0 },
+                  { "type": "number", "defined": true, "value": -2.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -3.0 },
+                  { "type": "number", "defined": true, "value": -2.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -4.0 },
+                  { "type": "number", "defined": true, "value": -3.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -4.0 },
+                  { "type": "number", "defined": true, "value": -3.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "number", "defined": true, "value": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-010",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solutions({x + y = b, x - y = 2, z - x = 3}, {z, x, y})",
+        "u = Element(r, 1, 1)",
+        "v = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.0 },
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.5 },
+                  { "type": "number", "defined": true, "value": 5.5 },
+                  { "type": "number", "defined": true, "value": 3.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 8.5 },
+          "v": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.5 },
+                  { "type": "number", "defined": true, "value": 5.5 },
+                  { "type": "number", "defined": true, "value": 3.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 8.5 },
+          "v": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 12.0 },
+                  { "type": "number", "defined": true, "value": 9.0 },
+                  { "type": "number", "defined": true, "value": 7.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 12.0 },
+          "v": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 12.0 },
+                  { "type": "number", "defined": true, "value": 9.0 },
+                  { "type": "number", "defined": true, "value": 7.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 12.0 },
+          "v": { "type": "number", "defined": true, "value": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-011",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solutions({x + y = b, x - y = 2, z - x = 3}, {y, z, x})",
+        "u = Element(r, 1, 1)",
+        "v = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 6.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 8.5 },
+                  { "type": "number", "defined": true, "value": 5.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.5 },
+          "v": { "type": "number", "defined": true, "value": 8.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 8.5 },
+                  { "type": "number", "defined": true, "value": 5.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.5 },
+          "v": { "type": "number", "defined": true, "value": 8.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 12.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "number", "defined": true, "value": 12.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 12.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "number", "defined": true, "value": 12.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-012",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = Solutions({x + y = b, x - y = 2, z - x = 3}, {x, y, z})",
+        "u = Element(r, 1, 1)",
+        "v = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 5.5 },
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 8.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 5.5 },
+          "v": { "type": "number", "defined": true, "value": 3.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 5.5 },
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 8.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 5.5 },
+          "v": { "type": "number", "defined": true, "value": 3.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 9.0 },
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "number", "defined": true, "value": 7.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 9.0 },
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "number", "defined": true, "value": 7.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-013",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolve({x + y = b, x - y = 2}, {y, x})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-014",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolve({y - x = 1, x^2 = b}, {y, x})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -2.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -4.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -5.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -4.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -5.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-015",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolve({y - x = 1, x^2 = b}, {x, y})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -2.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -4.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -5.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -4.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -5.0 }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-016",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolve({x + y = b, x - y = 2, z - x = 3}, {z, x, y})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 6.0],
+                      [-4.0, 9.0, 6.0],
+                      [-2.0, 5.0, 6.0],
+                      [-1.0, 3.0, 6.0],
+                      [-0.5, 2.0, 6.0],
+                      [0.0, 1.0, 6.0],
+                      [0.5, 0.0, 6.0],
+                      [1.0, -1.0, 6.0],
+                      [2.0, -3.0, 6.0],
+                      [4.0, -7.0, 6.0],
+                      [8.0, -15.0, 6.0]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 8.5],
+                      [-4.0, 9.0, 8.5],
+                      [-2.0, 5.0, 8.5],
+                      [-1.0, 3.0, 8.5],
+                      [-0.5, 2.0, 8.5],
+                      [0.0, 1.0, 8.5],
+                      [0.5, 0.0, 8.5],
+                      [1.0, -1.0, 8.5],
+                      [2.0, -3.0, 8.5],
+                      [4.0, -7.0, 8.5],
+                      [8.0, -15.0, 8.5]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 8.5],
+                      [-4.0, 9.0, 8.5],
+                      [-2.0, 5.0, 8.5],
+                      [-1.0, 3.0, 8.5],
+                      [-0.5, 2.0, 8.5],
+                      [0.0, 1.0, 8.5],
+                      [0.5, 0.0, 8.5],
+                      [1.0, -1.0, 8.5],
+                      [2.0, -3.0, 8.5],
+                      [4.0, -7.0, 8.5],
+                      [8.0, -15.0, 8.5]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 12.0],
+                      [-4.0, 9.0, 12.0],
+                      [-2.0, 5.0, 12.0],
+                      [-1.0, 3.0, 12.0],
+                      [-0.5, 2.0, 12.0],
+                      [0.0, 1.0, 12.0],
+                      [0.5, 0.0, 12.0],
+                      [1.0, -1.0, 12.0],
+                      [2.0, -3.0, 12.0],
+                      [4.0, -7.0, 12.0],
+                      [8.0, -15.0, 12.0]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 12.0],
+                      [-4.0, 9.0, 12.0],
+                      [-2.0, 5.0, 12.0],
+                      [-1.0, 3.0, 12.0],
+                      [-0.5, 2.0, 12.0],
+                      [0.0, 1.0, 12.0],
+                      [0.5, 0.0, 12.0],
+                      [1.0, -1.0, 12.0],
+                      [2.0, -3.0, 12.0],
+                      [4.0, -7.0, 12.0],
+                      [8.0, -15.0, 12.0]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-017",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolve({x + y = b, x - y = 2, z - x = 3}, {y, z, x})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 6.0],
+                      [-4.0, 9.0, 6.0],
+                      [-2.0, 5.0, 6.0],
+                      [-1.0, 3.0, 6.0],
+                      [-0.5, 2.0, 6.0],
+                      [0.0, 1.0, 6.0],
+                      [0.5, 0.0, 6.0],
+                      [1.0, -1.0, 6.0],
+                      [2.0, -3.0, 6.0],
+                      [4.0, -7.0, 6.0],
+                      [8.0, -15.0, 6.0]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 8.5],
+                      [-4.0, 9.0, 8.5],
+                      [-2.0, 5.0, 8.5],
+                      [-1.0, 3.0, 8.5],
+                      [-0.5, 2.0, 8.5],
+                      [0.0, 1.0, 8.5],
+                      [0.5, 0.0, 8.5],
+                      [1.0, -1.0, 8.5],
+                      [2.0, -3.0, 8.5],
+                      [4.0, -7.0, 8.5],
+                      [8.0, -15.0, 8.5]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 8.5],
+                      [-4.0, 9.0, 8.5],
+                      [-2.0, 5.0, 8.5],
+                      [-1.0, 3.0, 8.5],
+                      [-0.5, 2.0, 8.5],
+                      [0.0, 1.0, 8.5],
+                      [0.5, 0.0, 8.5],
+                      [1.0, -1.0, 8.5],
+                      [2.0, -3.0, 8.5],
+                      [4.0, -7.0, 8.5],
+                      [8.0, -15.0, 8.5]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 12.0],
+                      [-4.0, 9.0, 12.0],
+                      [-2.0, 5.0, 12.0],
+                      [-1.0, 3.0, 12.0],
+                      [-0.5, 2.0, 12.0],
+                      [0.0, 1.0, 12.0],
+                      [0.5, 0.0, 12.0],
+                      [1.0, -1.0, 12.0],
+                      [2.0, -3.0, 12.0],
+                      [4.0, -7.0, 12.0],
+                      [8.0, -15.0, 12.0]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 12.0],
+                      [-4.0, 9.0, 12.0],
+                      [-2.0, 5.0, 12.0],
+                      [-1.0, 3.0, 12.0],
+                      [-0.5, 2.0, 12.0],
+                      [0.0, 1.0, 12.0],
+                      [0.5, 0.0, 12.0],
+                      [1.0, -1.0, 12.0],
+                      [2.0, -3.0, 12.0],
+                      [4.0, -7.0, 12.0],
+                      [8.0, -15.0, 12.0]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-018",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolve({x + y = b, x - y = 2, z - x = 3}, {x, y, z})",
+        "n = Length(r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 6.0],
+                      [-4.0, 9.0, 6.0],
+                      [-2.0, 5.0, 6.0],
+                      [-1.0, 3.0, 6.0],
+                      [-0.5, 2.0, 6.0],
+                      [0.0, 1.0, 6.0],
+                      [0.5, 0.0, 6.0],
+                      [1.0, -1.0, 6.0],
+                      [2.0, -3.0, 6.0],
+                      [4.0, -7.0, 6.0],
+                      [8.0, -15.0, 6.0]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 8.5],
+                      [-4.0, 9.0, 8.5],
+                      [-2.0, 5.0, 8.5],
+                      [-1.0, 3.0, 8.5],
+                      [-0.5, 2.0, 8.5],
+                      [0.0, 1.0, 8.5],
+                      [0.5, 0.0, 8.5],
+                      [1.0, -1.0, 8.5],
+                      [2.0, -3.0, 8.5],
+                      [4.0, -7.0, 8.5],
+                      [8.0, -15.0, 8.5]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.5 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.5 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 8.5],
+                      [-4.0, 9.0, 8.5],
+                      [-2.0, 5.0, 8.5],
+                      [-1.0, 3.0, 8.5],
+                      [-0.5, 2.0, 8.5],
+                      [0.0, 1.0, 8.5],
+                      [0.5, 0.0, 8.5],
+                      [1.0, -1.0, 8.5],
+                      [2.0, -3.0, 8.5],
+                      [4.0, -7.0, 8.5],
+                      [8.0, -15.0, 8.5]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 12.0],
+                      [-4.0, 9.0, 12.0],
+                      [-2.0, 5.0, 12.0],
+                      [-1.0, 3.0, 12.0],
+                      [-0.5, 2.0, 12.0],
+                      [0.0, 1.0, 12.0],
+                      [0.5, 0.0, 12.0],
+                      [1.0, -1.0, 12.0],
+                      [2.0, -3.0, 12.0],
+                      [4.0, -7.0, 12.0],
+                      [8.0, -15.0, 12.0]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -9.0 },
+                  { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -7.0 },
+                  {
+                    "type": "function_nvar",
+                    "defined": true,
+                    "samples_xy": [
+                      [-8.0, 17.0, 12.0],
+                      [-4.0, 9.0, 12.0],
+                      [-2.0, 5.0, 12.0],
+                      [-1.0, 3.0, 12.0],
+                      [-0.5, 2.0, 12.0],
+                      [0.0, 1.0, 12.0],
+                      [0.5, 0.0, 12.0],
+                      [1.0, -1.0, 12.0],
+                      [2.0, -3.0, 12.0],
+                      [4.0, -7.0, 12.0],
+                      [8.0, -15.0, 12.0]
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-019",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolutions({x + y = b, x - y = 2}, {y, x})",
+        "u = Element(r, 1, 1)",
+        "v = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 5.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.5 },
+          "v": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 5.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.5 },
+          "v": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "number", "defined": true, "value": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-020",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolutions({y - x = 1, x^2 = b}, {y, x})",
+        "u = Element(r, 1, 1)",
+        "v = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": -2.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -2.0 },
+                  { "type": "number", "defined": true, "value": -3.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -2.0 },
+                  { "type": "number", "defined": true, "value": -3.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -3.0 },
+                  { "type": "number", "defined": true, "value": -4.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -3.0 },
+                  { "type": "number", "defined": true, "value": -4.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "number", "defined": true, "value": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-021",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolutions({y - x = 1, x^2 = b}, {x, y})",
+        "u = Element(r, 1, 1)",
+        "v = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -2.0 },
+                  { "type": "number", "defined": true, "value": -1.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -3.0 },
+                  { "type": "number", "defined": true, "value": -2.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -3.0 },
+                  { "type": "number", "defined": true, "value": -2.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -4.0 },
+                  { "type": "number", "defined": true, "value": -3.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -4.0 },
+                  { "type": "number", "defined": true, "value": -3.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "number", "defined": true, "value": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-022",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolutions({x + y = b, x - y = 2, z - x = 3}, {z, x, y})",
+        "u = Element(r, 1, 1)",
+        "v = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.0 },
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.5 },
+                  { "type": "number", "defined": true, "value": 5.5 },
+                  { "type": "number", "defined": true, "value": 3.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 8.5 },
+          "v": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.5 },
+                  { "type": "number", "defined": true, "value": 5.5 },
+                  { "type": "number", "defined": true, "value": 3.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 8.5 },
+          "v": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 12.0 },
+                  { "type": "number", "defined": true, "value": 9.0 },
+                  { "type": "number", "defined": true, "value": 7.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 12.0 },
+          "v": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 12.0 },
+                  { "type": "number", "defined": true, "value": 9.0 },
+                  { "type": "number", "defined": true, "value": 7.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 12.0 },
+          "v": { "type": "number", "defined": true, "value": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-023",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolutions({x + y = b, x - y = 2, z - x = 3}, {y, z, x})",
+        "u = Element(r, 1, 1)",
+        "v = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 6.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 8.5 },
+                  { "type": "number", "defined": true, "value": 5.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.5 },
+          "v": { "type": "number", "defined": true, "value": 8.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 8.5 },
+                  { "type": "number", "defined": true, "value": 5.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.5 },
+          "v": { "type": "number", "defined": true, "value": 8.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 12.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "number", "defined": true, "value": 12.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 12.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "number", "defined": true, "value": 12.0 }
+        }
+      ]
+    },
+    {
+      "id": "cas-solvercolumns-024",
+      "group": "cas",
+      "script": [
+        "b = 4",
+        "r = NSolutions({x + y = b, x - y = 2, z - x = 3}, {x, y, z})",
+        "u = Element(r, 1, 1)",
+        "v = Element(r, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 9.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "b", "value": 16.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 5.5 },
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 8.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 5.5 },
+          "v": { "type": "number", "defined": true, "value": 3.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 5.5 },
+                  { "type": "number", "defined": true, "value": 3.5 },
+                  { "type": "number", "defined": true, "value": 8.5 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 5.5 },
+          "v": { "type": "number", "defined": true, "value": 3.5 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 9.0 },
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "number", "defined": true, "value": 7.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 16.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 9.0 },
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              }
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "number", "defined": true, "value": 7.0 }
+        }
+      ]
+    }
+  ]
+}

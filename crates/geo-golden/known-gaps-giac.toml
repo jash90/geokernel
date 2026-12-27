@@ -1072,10 +1072,6 @@ id = "cas-shape-033"
 agrees = true
 
 [[gap]]
-id = "cas-solve-013"
-agrees = true
-
-[[gap]]
 id = "cas-solve-040"
 agrees = true
 
@@ -1566,10 +1562,6 @@ agrees = true
 
 [[gap]]
 id = "cas-implicitrewrite-012"
-agrees = true
-
-[[gap]]
-id = "cas-name-004"
 agrees = true
 
 [[gap]]
