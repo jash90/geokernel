@@ -1263,6 +1263,79 @@ mod chart_export_tests {
     use super::*;
 
     #[test]
+    fn step_endpoints_follow_the_paths_and_keep_separate_rims() {
+        // DrawBarGraph draws the whole collection of paths, then all
+        // left points and finally all right points. See saved-chart-pixels-010.
+        let mut c = crate::script::load(
+        "n = 3\nL = Sequence((k,1),k,1,n)\ng = StepGraph(L, false, -2)\ns = StickGraph({(2,1)})\nh = StepGraph(L,true,2)",
+    ).unwrap();
+        let render_marks = |c: &crate::Construction, label: &str| {
+            let svg = render(
+                c,
+                View {
+                    xmin: 0.,
+                    xmax: 4.,
+                    ymin: -1.,
+                    ymax: 3.,
+                },
+                400,
+                400,
+            );
+            let part = svg
+                .split_once(&format!("data-label=\"{label}\""))
+                .unwrap()
+                .1;
+            part.split_once("</g>").unwrap().0.to_owned()
+        };
+        for (name, width) in [("g", 14), ("h", 2), ("s", 8)] {
+            let id = c.id(name).unwrap();
+            let mut style = c.drawing_style(id);
+            style.line_thickness = width;
+            c.set_drawing_style(id, style);
+        }
+        let check = |c: &crate::Construction| {
+            for (name, radius, fill) in [("g", 7, "#2e7d32"), ("h", 3, "none")] {
+                let svg = render_marks(c, name);
+                let first = svg.find("<circle").unwrap();
+                assert!(svg.rfind("<line").unwrap() < first, "{svg}");
+                let dots: Vec<_> = svg
+                    .split("<circle ")
+                    .skip(1)
+                    .map(|s| s.split_once("/>").unwrap().0)
+                    .collect();
+                assert_eq!(dots.len(), 5, "{svg}");
+                for (i, dot) in dots.iter().enumerate() {
+                    let left = i < 3;
+                    let hollow = left == (fill == "none");
+                    let color = if hollow { "none" } else { "#2e7d32" };
+                    let width = if hollow { f64::from(radius) / 2. } else { 1. };
+                    assert!(dot.contains(&format!("r=\"{radius}\"")), "{dot}");
+                    assert!(dot.contains(&format!("fill=\"{color}\"")), "{dot}");
+                    assert!(dot.contains(&format!("stroke-width=\"{width}\"")), "{dot}");
+                    assert_eq!(dot.contains("stroke=\"#000000\""), !hollow, "{dot}");
+                }
+                for i in [1, 2] {
+                    assert_eq!(
+                        dots[i].split_once(" r=").unwrap().0,
+                        dots[i + 2].split_once(" r=").unwrap().0
+                    );
+                }
+            }
+        };
+        check(&c);
+        let n = c.id("n").unwrap();
+        c.set_number(n, 1.).unwrap();
+        for label in ["g", "h"] {
+            let svg = render_marks(&c, label);
+            assert!(!svg.contains("<circle") && !svg.contains("<line"), "{svg}");
+            assert_eq!(c.chart(c.id(label).unwrap()).unwrap().parts(), 1);
+        }
+        assert!(render_marks(&c, "s").contains("r=\"5\""));
+        c.set_number(n, 3.).unwrap();
+        check(&c);
+    }
+
+    #[test]
     fn exports_chart_marks() {
         let c = crate::script::load(
             "f(x) = x\ngraph = LineGraph({-3, 3}, {0, 0})\npie = PieChart({1, 2})\nbars = BarChart({1, 2}, {2, 3})\nzeroWidth = BarChart({1, 2}, 0)\nbox = BoxPlot(0, 1, {1, 2, 3})\ndots = DotPlot({1, 2, 3})",

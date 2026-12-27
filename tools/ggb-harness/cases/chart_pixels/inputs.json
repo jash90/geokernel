@@ -131,6 +131,23 @@
    "later step over an earlier one": [400, 200],
    "dot under a later step": [448, 200]
   }},
+  {"file": "saved-chart-pixels-010.xml", "points": {
+   "single left point without a segment": [100, 250],
+   "single joined row": [200, 250],
+   "a stick with one row": [400, 250],
+   "open right over closed left": [150, 93],
+   "closed right over open left, edge": [450, 93],
+   "closed left centre": [50, 100],
+   "the outside of the open left rim": [350, 92],
+   "the outside of the open right rim": [250, 92],
+   "open left hollow": [350, 95],
+   "open right hollow": [250, 95],
+   "closed right centre": [550, 100],
+   "right over left at tied x and y": [400, 393],
+   "no left on the first row": [49, 495],
+   "the first joined right endpoint": [153, 503],
+   "the last joined right endpoint": [253, 453]
+  }},
   {"file": "saved-chart-parts-002.ggb", "points": {
    "bar 1, picture without opacity": [400, 250],
    "bar 2": [450, 250],
