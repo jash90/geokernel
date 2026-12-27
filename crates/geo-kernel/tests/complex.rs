@@ -786,6 +786,21 @@ fn conversions_keep_the_coordinate_style() {
 }
 
 #[test]
+fn polar_coordinates_use_unsnapped_desktop_trigonometry_after_an_edit() {
+    let mut c = build("t = 1.3069631097630552\nP = (1; t)\nv = (1; t)");
+    for (t, x, y) in [
+        (1.3069631097630552, 0.2607830366329706, 0.9653974351553285),
+        (260.0, -0.7301941571456378, 0.6832397038158508),
+        (std::f64::consts::FRAC_PI_2, 6.123233995736766e-17, 1.0),
+        (321307.9594422229, -4.429600834596129e-17, -1.0),
+    ] {
+        c.set_number(c.id("t").unwrap(), t).unwrap();
+        assert_eq!(point(&c, "P"), (x, y));
+        assert_eq!(c.value(c.id("v").unwrap()), Value::Vector { x, y });
+    }
+}
+
+#[test]
 fn polar_input() {
     let c = build("p1 = (2; pi/4)\np2 = 2 \u{212f}^(i pi/4)\np3 = 2 exp(i pi/4)\np5 = (1 + i) \u{212f}^(i pi/2)");
     // a polar pair with a lower-case label is a vector

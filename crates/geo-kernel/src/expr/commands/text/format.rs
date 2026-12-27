@@ -12,7 +12,7 @@
 
 mod curve_image;
 mod expand;
-pub(crate) use expand::expanded as expand_function_calls;
+pub(crate) use expand::{expanded as expand_function_calls, expanded_body};
 mod expression;
 mod object;
 pub(in crate::expr) use object::conic_index_equation;
@@ -774,7 +774,12 @@ impl Format {
         if let Some(entry) = ctx.c.assigned_function(id).filter(|_| value.is_defined()) {
             return self.assigned_function_text(ctx, entry, substitute);
         }
-        if !substitute && matches!(def, Def::Equation(_)) {
+        if !substitute
+            && (matches!(def, Def::Equation(_))
+                || self.latex
+                    && matches!(def, Def::ImplicitCurve(_))
+                    && ctx.c.equation_form(id) == Some(&crate::kernel::EquationForm::User))
+        {
             return self.user_equation::<M>(ctx.c, id, ctx.meter, false);
         }
         // the definition of a dependent vector, its coordinates in a column

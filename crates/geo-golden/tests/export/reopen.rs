@@ -9,11 +9,7 @@ use std::sync::Mutex;
 const LOSSES: &str = include_str!("reopen_losses.txt");
 
 /// Why the scripts of a group still lose objects.
-const REASONS: [(&str, &str); 5] = [
-    (
-        "cas-",
-        "an unknown other than `x` in an argument of a CAS command (`{x, y}`) is read as an object",
-    ),
+const REASONS: [(&str, &str); 4] = [
     (
         "geomextras-rigidpolygon-",
         "the file has the points and the sides of a copied polygon, the kernel makes one object",
@@ -383,5 +379,66 @@ fn a_conic_without_an_expression_shows_its_equation() {
             let row = wb.rows().iter().find(|row| row.label == "c").unwrap();
             assert_eq!(row.head, equation, "{name}");
         }
+    }
+}
+
+/// Check the values read by Element as well as the labels. A stale value
+/// or a local variable escaping to the construction would spoil the next
+/// edit even if the solver's list kept its original kind and length.
+fn edit_solver_input(script: &str, expected: [f64; 3]) {
+    let mut wb = Workbench::from_script(script).unwrap();
+    let shape = |wb: &Workbench| {
+        let c = wb.construction();
+        labelled(c)
+            .into_iter()
+            .map(|(label, id)| (label.to_owned(), c.kind(id)))
+            .collect::<BTreeMap<_, _>>()
+    };
+    for (i, want) in expected.into_iter().enumerate() {
+        let before = shape(&wb);
+        let mut read = Workbench::default();
+        read.load_for_export(&wb.export_ggb(None).unwrap(), "solver.ggb")
+            .unwrap();
+        assert_eq!(shape(&read), before);
+        let c = read.construction();
+        for local in ["t", "x", "y"] {
+            assert!(c.id(local).is_none(), "unexpected {local}");
+        }
+        assert_eq!(c.value(c.id("n").unwrap()), geo_kernel::Value::Number(want));
+        assert_eq!(c.kind(c.id("r").unwrap()), Kind::List);
+        match i {
+            0 => {
+                assert!(read.set_number(c.id("b").unwrap(), 9.0));
+            }
+            1 => {
+                read.rename_object("b", "a").unwrap();
+                assert!(read.set_number(read.construction().id("a").unwrap(), 16.0));
+            }
+            _ => {}
+        }
+        wb = read;
+    }
+}
+
+#[test]
+fn solver_variables_stay_local_across_reopening_and_renaming_a_coefficient() {
+    edit_solver_input(
+        "b = 4\nr = Solutions(t^2=b, t)\nn = Element(r, 2)",
+        [2., 3., 4.],
+    );
+    edit_solver_input(
+        "b = 4\nr = Solutions({x+y=b,x-y=2}, {x,y})\nn = Element(r,1,1)",
+        [3., 5.5, 9.],
+    );
+}
+
+#[cfg(feature = "giac")]
+#[test]
+fn numerical_solver_restores_the_starting_value_with_its_variable() {
+    if geo_kernel::giac_backend_active() {
+        edit_solver_input(
+            "b = 4\nr = NSolutions(t^2=b, t=1)\nn = Element(r,1)",
+            [2., 3., 4.],
+        );
     }
 }

@@ -780,6 +780,7 @@ impl Expected {
             |p: &Option<(f64, f64)>| p.is_some_and(|(x, y)| !x.is_finite() || !y.is_finite());
         match &self.data {
             Some(ExpectedData::Function { samples }) => samples.iter().any(infinite),
+            Some(ExpectedData::Residual { samples, .. }) => samples.iter().any(infinite),
             Some(ExpectedData::FunctionNVar(samples)) => samples.iter().any(|s| infinite(&s.2)),
             Some(ExpectedData::Curve { samples, .. }) => samples.iter().any(|s| nonfinite(&s.1)),
             Some(ExpectedData::Pie { fractions, .. }) => fractions.iter().any(infinite),
@@ -810,6 +811,11 @@ struct Encoding {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum ExpectedData {
+    Residual {
+        samples: [Option<f64>; 5],
+        equation: String,
+        input_form: bool,
+    },
     Implicit {
         coefficients: Vec<Vec<f64>>,
         equation: String,
@@ -1395,19 +1401,39 @@ impl TryFrom<RawObject> for Expected {
                     .cloned()
                     .ok_or_else(|| format!("missing {name}"))
             };
-            let coefficients =
-                serde_json::from_value(field("coefficients")?).map_err(|e| e.to_string())?;
             let equation = serde_json::from_value(field("equation")?).map_err(|e| e.to_string())?;
             let input_form =
                 serde_json::from_value(field("input_form")?).map_err(|e| e.to_string())?;
-            return Ok(Expected {
-                legacy_angle_number: false,
-                kind,
-                data: Some(ExpectedData::Implicit {
+            let data = if let Some(residual) = raw.fields.get("residual") {
+                if raw.fields.contains_key("coefficients") {
+                    return Err("implicit equation carries both coefficients and residual".into());
+                }
+                let samples = residual
+                    .as_array()
+                    .filter(|s| s.len() == 5)
+                    .ok_or("expected five samples of an implicit equation")?;
+                let mut values = [None; 5];
+                for (value, sample) in values.iter_mut().zip(samples) {
+                    *value = sample_value(sample)?;
+                }
+                ExpectedData::Residual {
+                    samples: values,
+                    equation,
+                    input_form,
+                }
+            } else {
+                let coefficients =
+                    serde_json::from_value(field("coefficients")?).map_err(|e| e.to_string())?;
+                ExpectedData::Implicit {
                     coefficients,
                     equation,
                     input_form,
-                }),
+                }
+            };
+            return Ok(Expected {
+                legacy_angle_number: false,
+                kind,
+                data: Some(data),
             });
         }
         if kind == Kind::Conic {
@@ -3102,6 +3128,7 @@ fn atoms(d: &ExpectedData) -> Vec<Atom<'_>> {
         }
         // sampled data and lists are walked by `restore_data`
         ExpectedData::Curve { .. }
+        | ExpectedData::Residual { .. }
         | ExpectedData::Function { .. }
         | ExpectedData::FunctionNVar(_)
         | ExpectedData::Pie { .. }
@@ -3130,6 +3157,23 @@ fn restore_data(old: &mut ExpectedData, new: &ExpectedData, signed: bool) -> Res
         old.iter_mut().zip(new).map(|(o, n)| restore(o, n)).sum()
     }
     match (old, new) {
+        (
+            ExpectedData::Residual {
+                samples: a,
+                equation: ea,
+                input_form: ua,
+            },
+            ExpectedData::Residual {
+                samples: b,
+                equation: eb,
+                input_form: ub,
+            },
+        ) => {
+            if ea != eb || ua != ub {
+                return Err("implicit equation text or input form changed".into());
+            }
+            each(a, b, |o, n| restore_sample(o, *n, signed))
+        }
         (ExpectedData::Function { samples: a }, ExpectedData::Function { samples: b }) => {
             each(a, b, |o, n| restore_sample(o, *n, signed))
         }
