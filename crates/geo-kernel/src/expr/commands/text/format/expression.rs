@@ -405,27 +405,10 @@ impl Format {
             {
                 return self.function_sum(ctx, first, substitute, outer);
             }
-            Node::ListOp(expr::ListOp::Sum, list, limit)
+            Node::ListOp(op @ (expr::ListOp::Sum | expr::ListOp::Product), list, limit)
                 if ctx.e.tys[list as usize] == expr::Ty::List(expr::Elem::Function) =>
             {
-                let mut terms = String::new();
-                for term in ctx.function_sum_terms(list, limit)? {
-                    let entry = if let Some(id) = term.object_id() {
-                        expr::function_object_entry(ctx.c, id)?
-                    } else {
-                        term.function_tree()?
-                    };
-                    let value = self.entry_value::<M>(ctx.c, entry, ctx.meter, true)?;
-                    if !terms.is_empty() {
-                        self.append(&mut terms, " + ")?;
-                    }
-                    self.append(&mut terms, &value)?;
-                }
-                return Some(if outer > 0 {
-                    self.parenthesize(terms)
-                } else {
-                    terms
-                });
+                return self.folded_value(ctx, op, list, limit, outer);
             }
             Node::List(start, len) => match (self.latex, matrix_columns(ctx, start, len)) {
                 (true, Some(cols)) => {
@@ -1287,6 +1270,19 @@ impl Format {
                     }
                 }
                 let left = term(a, 50)?;
+                // A zero term can disappear from a sum while the sum
+                // still has a lower precedence than this product.
+                let left = if substitute
+                    && self.simplify_coefficients
+                    && left != "0"
+                    && matches!(ctx.node(a), Node::Bin(Bin::Add | Bin::Sub, ..))
+                    && !left.starts_with('(')
+                    && !self.latex
+                {
+                    self.parenthesize(left)
+                } else {
+                    left
+                };
                 // `handleSpecialMultiplier` reads the printed factor: a
                 // product or a difference that prints as `1` or `-1` is one too
                 // (`append` with the product's order: a product or a quotient
@@ -1297,6 +1293,12 @@ impl Format {
                         && matches!(ctx.node(a), Node::Bin(..))
                 {
                     match left.as_str() {
+                        "0" if substitute
+                            && self.simplify_coefficients
+                            && polynomial_expression(ctx, b)? =>
+                        {
+                            return Some(left)
+                        }
                         "1" => return term(b, 50),
                         "-1" => {
                             let right = term(b, 50)?;
@@ -1313,7 +1315,7 @@ impl Format {
                 // a product or a quotient on the right needs no brackets
                 // (`requiresBrackets`), a negative one does: `2(-b)`
                 let right = term(b, 50)?;
-                let sep = product_separator(self, ctx, a, b, &left, &right);
+                let sep = product_separator(self, ctx, a, ctx, b, &left, &right);
                 let right = if right.starts_with('-') {
                     self.parenthesize(right)
                 } else {
@@ -1489,6 +1491,74 @@ impl Format {
             }
         }
         Some(text.unwrap_or_else(|| "0".into()))
+    }
+
+    /// FunctionFold joins the copied expressions with addition or
+    /// multiplication. Print terms at the precedence of that operation
+    /// without building a potentially very deep binary tree.
+    fn folded_value<const M: bool>(
+        self,
+        ctx: &Ctx<'_, M>,
+        op: expr::ListOp,
+        list: u32,
+        limit: u32,
+        outer: u8,
+    ) -> Option<String> {
+        let terms = ctx.function_fold_terms(list, limit)?;
+        let product = op == expr::ListOp::Product;
+        let level = if product { 50 } else { 40 };
+        let mut result = String::new();
+        let mut previous: Option<&Entry> = None;
+        for term in terms {
+            let entry = if let Some(id) = term.object_id() {
+                expr::function_object_entry(ctx.c, id)?
+            } else {
+                term.function_tree()?
+            };
+            let current = Ctx::<M> {
+                meter: ctx.meter,
+                ..Ctx::new(ctx.c, entry, &Env::None)
+            };
+            if terms.len() == 1 {
+                return self.expression(&current, entry.root, true, outer);
+            }
+            let mut value = self.expression(&current, entry.root, true, level)?;
+            if let Some(last) = previous {
+                if product {
+                    if self.simplify_coefficients
+                        && result == "0"
+                        && polynomial_expression(&current, entry.root)?
+                    {
+                        continue;
+                    }
+                    let prior = Ctx::<M> {
+                        meter: ctx.meter,
+                        ..Ctx::new(ctx.c, last, &Env::None)
+                    };
+                    let sep = product_separator(
+                        self, &prior, last.root, &current, entry.root, &result, &value,
+                    );
+                    self.append(&mut result, sep)?;
+                    if value.starts_with('-') {
+                        value = self.parenthesize(value);
+                    }
+                } else if self.simplify_coefficients && value == "0" {
+                    continue;
+                } else if self.simplify_coefficients && result == "0" {
+                    result.clear();
+                } else if let Some(rest) = value.strip_prefix('-') {
+                    self.append(&mut result, " - ")?;
+                    self.append(&mut result, rest)?;
+                    previous = Some(entry);
+                    continue;
+                } else {
+                    self.append(&mut result, " + ")?;
+                }
+            }
+            self.append(&mut result, &value)?;
+            previous = Some(entry);
+        }
+        self.finish(result, level, outer)
     }
 
     /// `Sum(f, k, a, b)` of a function: the expression at `k = a, a + 1,
@@ -1880,6 +1950,7 @@ fn product_separator<const M: bool>(
     format: Format,
     ctx: &Ctx<'_, M>,
     left_node: u32,
+    right_ctx: &Ctx<'_, M>,
     right_node: u32,
     left: &str,
     right: &str,
@@ -1888,13 +1959,13 @@ fn product_separator<const M: bool>(
     let digit = |c: char| c.is_ascii_digit();
     let (last, first) = (left.chars().next_back(), right.chars().next());
     // the call of a secret function binds like the root of its hidden tree
-    let right_kind = match (format.expanded, ctx.node(right_node)) {
-        (true, Node::Apply(id, _)) => ctx
+    let right_kind = match (format.expanded, right_ctx.node(right_node)) {
+        (true, Node::Apply(id, _)) => right_ctx
             .c
             .calculus_record(id)
             .and_then(|record| record.tree.as_ref())
-            .map_or(ctx.node(right_node), |e| e.nodes[e.root as usize]),
-        _ => ctx.node(right_node),
+            .map_or(right_ctx.node(right_node), |e| e.nodes[e.root as usize]),
+        _ => right_ctx.node(right_node),
     };
     // `canOmitSpaceBeforeBracket`
     let coefficient = |node| ends_in_number(ctx, node) || product_brackets(ctx.node(node));

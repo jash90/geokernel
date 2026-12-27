@@ -1271,6 +1271,25 @@ pub(crate) fn has_transform_outputs(c: &Construction, d: ExprDef) -> bool {
     e.root_transform.is_some() || !e.nested_transforms.is_empty()
 }
 
+pub(crate) fn has_retained_functions(c: &Construction, d: ExprDef) -> bool {
+    if d.kind != Kind::List {
+        return false;
+    }
+    let e = entry(c, d);
+    !e.items.is_empty() && !matches!(e.raw, Raw::List(_)) && e.retains_function_items()
+}
+
+pub(crate) fn reset_retained_functions(c: &mut Construction, d: ExprDef) -> bool {
+    if !has_retained_functions(c, d) {
+        return false;
+    }
+    let e = &mut c.exprs.entries[d.index as usize];
+    e.items.clear();
+    e.list_canvas_drawable = false;
+    e.list_value_revision = new_list_value_revision();
+    true
+}
+
 pub(crate) fn reset_transform_outputs(c: &mut Construction, d: ExprDef) -> bool {
     let e = &mut c.exprs.entries[d.index as usize];
     let had_outputs = e.root_transform.take().is_some() || !e.nested_transforms.is_empty();
@@ -1324,6 +1343,14 @@ impl Entry {
         }
     }
 
+    fn retains_function_items(&self) -> bool {
+        self.root_ty() == Ty::List(Elem::Function)
+            && matches!(
+                self.nodes[self.root as usize],
+                Node::ListOp(ListOp::First | ListOp::Last, ..)
+            )
+    }
+
     fn kept_list_shape(&self, node: u32) -> Option<std::sync::Arc<[list::ListShape]>> {
         self.list_history
             .records()
@@ -1353,7 +1380,7 @@ impl Entry {
     fn new(c: &Construction, p: parse::Parsed, function: bool) -> Self {
         let multivariate = matches!(p.nodes[p.root as usize], Node::SystemFunction(..));
         let checks_branches = p.nodes.iter().any(|n| match *n {
-            Node::ListOp(ListOp::Sum, list, _)
+            Node::ListOp(ListOp::Sum | ListOp::Product, list, _)
                 if p.tys[list as usize] == Ty::List(Elem::Function) =>
             {
                 function
@@ -1866,7 +1893,9 @@ fn reads_no_list(nodes: &[Node], tys: &[Ty], calls: bool) -> bool {
         Node::Apply2(..) if calls => children(node).all(|child| !is_list(child)),
         Node::Obj(_) => true,
         Node::List(..) | Node::Item(_) => children(node).all(|child| !is_list(child)),
-        Node::ListOp(ListOp::Sum, list, _) if tys[*list as usize] == Ty::List(Elem::Function) => {
+        Node::ListOp(ListOp::Sum | ListOp::Product, list, _)
+            if tys[*list as usize] == Ty::List(Elem::Function) =>
+        {
             true
         }
         // `Sum` and `Product` of an expression in `x` over a range
@@ -3105,8 +3134,19 @@ fn update_lists(c: &mut Construction, id: Id, d: ExprDef) -> ((Value, bool), boo
     let e = &mut c.exprs.entries[d.index as usize];
     e.root_transform = root_transform;
     e.nested_transforms.extend(transforms);
-    let items_changed = !list::same_slots(&e.items, &items);
+    // AlgoFirst and AlgoLast flag an invalid result without clearing
+    // their previous function copies. AlgoFoldFunctions reads those
+    // copies by size even while the list itself is undefined.
+    let retained =
+        !matches!(out.raw, Raw::List(_)) && items.is_empty() && e.retains_function_items();
+    let items_changed = !retained && !list::same_slots(&e.items, &items);
     if items_changed {
+        if e.retains_function_items() {
+            // A later invalid count must see this particular copy, even
+            // if the two count changes would otherwise coalesce on redo.
+            let mut records = e.list_history.records();
+            records.revision = records.revision.wrapping_add(1);
+        }
         // The compact list is already bounded by the list evaluator.
         e.list_canvas_drawable = list::canvas_drawable_slots(&items);
         e.list_value_revision = new_list_value_revision();
@@ -3246,10 +3286,10 @@ fn defined_below(ctx: &eval::Ctx<'_, true>, i: u32) -> bool {
         // The predicate returns a boolean even when its operand is undefined.
         Node::Defined(..) | Node::ObjectDefined(_) => true,
         Node::IntervalBound(..) => !ctx.full_number(i).is_nan(),
-        Node::ListOp(ListOp::Sum, list, count)
+        Node::ListOp(ListOp::Sum | ListOp::Product, list, count)
             if ctx.e.tys[list as usize] == Ty::List(Elem::Function) =>
         {
-            ctx.function_sum_terms(list, count)
+            ctx.function_fold_terms(list, count)
                 .is_some_and(|terms| terms.iter().all(|term| term.value.is_defined()))
         }
         // CmdLength supplies a numeric helper for a point or vector.
@@ -3565,6 +3605,11 @@ pub(crate) fn refresh_list_members(
 pub(crate) fn list_value_revision(c: &Construction, id: Id) -> Option<u64> {
     let Def::Expr(d) = c.def(id) else { return None };
     Some(entry(c, d).list_value_revision)
+}
+
+/// Use the declared element type even for an empty Sequence.
+pub(crate) fn is_function_list(c: &Construction, id: Id) -> bool {
+    matches!(c.def(id), Def::Expr(d) if entry(c, d).root_ty() == Ty::List(Elem::Function))
 }
 
 pub(crate) fn list_slots(c: &Construction, id: Id) -> Option<&[Slot]> {

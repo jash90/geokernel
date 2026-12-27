@@ -1248,7 +1248,9 @@ fn type_node(
                     .saturating_add(nc),
                 state.vars[l as usize]
                     .saturating_add(nv)
-                    .saturating_add(u64::from(op == ListOp::Sum && elem == Elem::Function)),
+                    .saturating_add(u64::from(
+                        matches!(op, ListOp::Sum | ListOp::Product) && elem == Elem::Function,
+                    )),
             )
         }
         Node::Range(..) | Node::Seq(..) => {

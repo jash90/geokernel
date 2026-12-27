@@ -364,6 +364,14 @@ fn product(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             p.reset(saved);
             return Ok(None);
         }
+        (&[l] | &[l, _], _)
+            if matches!(p.node(l), Node::Obj(_))
+                && (lists.len() == 1 || !lists[1])
+                && p.list_element_type(l) == Some(Elem::Function) =>
+        {
+            p.push_var();
+            Node::ListOp(ListOp::Product, l, args.get(1).copied().unwrap_or(NONE))
+        }
         (&[l], _) => Node::ListOp(ListOp::Product, l, NONE),
         // `AlgoProduct`, an `AlgoStats1D`, of a list with frequencies
         (&[l, n], [_, true]) => super::statistics::angle_result(
@@ -664,6 +672,9 @@ pub(super) fn list_type(
         // `AlgoStats1D` reads numbers
         ListOp::Product if n != NONE && matches!(tys[n as usize], Ty::List(_)) => {
             of_numbers(numbers)?
+        }
+        ListOp::Product if elem == Elem::Function && matches!(nodes[l as usize], Node::Obj(_)) => {
+            Ty::Num(0)
         }
         ListOp::Product if elem == Elem::List => Ty::List(Elem::Any),
         // `Product` of points, vectors or complex numbers multiplies them as

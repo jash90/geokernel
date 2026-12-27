@@ -343,10 +343,10 @@ impl Walker<'_> {
             {
                 self.fold(op, first, depth)?
             }
-            Node::ListOp(ListOp::Sum, list, limit)
+            Node::ListOp(op @ (ListOp::Sum | ListOp::Product), list, limit)
                 if self.ctx.e.tys[list as usize] == Ty::List(Elem::Function) =>
             {
-                self.function_sum(list, limit, depth)?
+                self.function_fold(op, list, limit, depth)?
             }
             // a command is an object of its own: constant where it does not
             // read the variable
@@ -516,21 +516,33 @@ impl Walker<'_> {
         Some(result.map_or(f64::NAN, |(_, slope)| slope))
     }
 
-    /// The gradient of the `Sum` of a list of functions.
-    fn function_sum(&self, list: u32, limit: u32, depth: u32) -> Option<f64> {
+    /// Apply the product rule directly so a zero factor is well-defined.
+    fn function_fold(&self, op: ListOp, list: u32, limit: u32, depth: u32) -> Option<f64> {
         let c = self.ctx.c;
-        let Some(terms) = self.ctx.function_sum_terms(list, limit) else {
+        let Some(terms) = self.ctx.function_fold_terms(list, limit) else {
             return Some(f64::NAN);
         };
-        let mut sum = 0.0;
-        for term in terms {
-            sum += match (term.object_id(), term.function_tree()) {
+        let mut product = 1.0;
+        let mut result = 0.0;
+        for (index, term) in terms.iter().enumerate() {
+            let slope = match (term.object_id(), term.function_tree()) {
                 (Some(id), _) => applied_slope(c, id, self.x, self.budget, depth)?,
                 (None, Some(tree)) => gradient_at(c, tree, self.x, self.budget, depth)?,
                 (None, None) => f64::NAN,
             };
+            if op == ListOp::Product {
+                let factor = self.ctx.apply_slot(term, self.x, None)?;
+                result = if index == 0 {
+                    slope
+                } else {
+                    product * slope + factor * result
+                };
+                product *= factor;
+            } else {
+                result += slope;
+            }
         }
-        Some(sum)
+        Some(result)
     }
 
     /// `Derivative.get` of a unary operation. The auxiliary operations are
@@ -792,7 +804,7 @@ impl Walker<'_> {
     fn reads_variable(&self, i: u32) -> Option<bool> {
         self.reads(i, |node| match node {
             Node::Var | Node::VarY => true,
-            Node::ListOp(ListOp::Sum, list, _) => {
+            Node::ListOp(ListOp::Sum | ListOp::Product, list, _) => {
                 self.ctx.e.tys[list as usize] == Ty::List(Elem::Function)
             }
             Node::Local(_, element) => element != Elem::Num,

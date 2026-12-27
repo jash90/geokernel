@@ -2051,6 +2051,12 @@ final class Session {
         if (element instanceof GeoFunction) {
             return "function";
         }
+        // A numeric member becomes a constant function if another
+        // member of the literal uses x, including a later one.
+        if (first != null && !expression.contains("\"") && !foldsCoordinates(first)
+                && VARIABLE_X.matcher(expression).find()) {
+            return "function";
+        }
         return element instanceof GeoPoint || first != null && POINT.matcher(first).matches()
                 ? "point" : null;
     }

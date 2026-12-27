@@ -771,7 +771,11 @@ fn function_command(
         let call = bound.as_ref().map_or(rhs, |(call, _)| call);
         let id = define_after_label(c, label, call).ok()??;
         let function = matches!(c.kind(id), Kind::Function | Kind::FunctionNVar);
-        if reads_formal && !definite && command != "Sequence" && !function {
+        if reads_formal
+            && !definite
+            && !matches!(command, "Sequence" | "First" | "Last")
+            && !function
+        {
             return None;
         }
         if let Some((_, saved)) = bound {
@@ -1950,8 +1954,10 @@ fn define_from_arguments(
                 if transforms_list(c, &call)
                     || finds_object(&call)
                     || operands.iter().any(|(label, _)| {
-                        c.id(label)
-                            .is_some_and(|id| matches!(c.def(id), Def::Walk(_)))
+                        c.id(label).is_some_and(|id| {
+                            matches!(c.def(id), Def::Walk(_))
+                                || crate::expr::is_function_list(c, id)
+                        })
                     }) =>
             {
                 crate::expr::define(c, name, &call, false).map_or(Err(error), |id| Ok(Some(id)))

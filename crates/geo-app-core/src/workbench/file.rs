@@ -1088,7 +1088,48 @@ impl Workbench {
                 .iter()
                 .map(|(&label, style)| (label, style)),
         );
+        self.saved_list_values(&mut presentation)?;
         export::ggb(c, definitions, &presentation)
+    }
+
+    /// The XML stores an algorithm's inputs, but not the old contents of
+    /// an undefined list. Cache its readers as the file will compute them.
+    /// Keep unrelated values and the live document untouched.
+    fn saved_list_values(
+        &self,
+        presentation: &mut Presentation<'_>,
+    ) -> Result<(), export::ExportError> {
+        let c = self.construction();
+        let mut pending: Vec<_> = c
+            .ids()
+            .filter(|&id| c.retains_function_copies(id))
+            .collect();
+        if pending.is_empty() {
+            return Ok(());
+        }
+        let mut readers = std::collections::BTreeSet::new();
+        while let Some(id) = pending.pop() {
+            for child in c.direct_dependents(id) {
+                if readers.insert(child) {
+                    pending.push(child);
+                }
+            }
+        }
+        let mut log = self.log.clone();
+        log.record_random_values(c);
+        let (mut copy, _) = self.replay(&log).map_err(export::ExportError::replay)?;
+        copy.reset_function_copies();
+        for id in readers {
+            if let Some(other) = copy
+                .id(c.label(id))
+                .filter(|&other| copy.kind(other) == c.kind(id))
+            {
+                presentation
+                    .rebuilt_list_values
+                    .insert(id, copy.stored_value(other));
+            }
+        }
+        Ok(())
     }
 
     /// The style a saved file would give the object, the edits included.

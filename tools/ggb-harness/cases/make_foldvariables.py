@@ -64,4 +64,64 @@ cases.case(listed, functions + ["f = Sum(l)", "R = Root(f)", "E = Extremum(f)", 
 cases.case(listed, functions + ["n = 2", "f(x) = Sum(l, n) + 1", "E = Extremum(f)", "t = Tangent(1, f)"],
            [setn("n", 1)])
 
+# An inline list of functions behaves like the same list with a label.
+# Read the result and change a dependency of the anonymous list.
+edits = [setn("n", 4), setn("n", 1), setn("n", 0), setn("n", 3)]
+history = [{"action": "undo"}, {"action": "redo"}, {"action": "reload_ggb"}]
+for call in [
+        "Sum(Sequence(x^k, k, 0, n))", "Product(Sequence(x + k, k, 1, n))",
+        "Sum(Sequence(sin(k x) / k, k, 1, 5))", "Sum({n x, x^2})",
+        "Product({x, n x^2})", "Sum({g, h})", "Product({g, h})"]:
+    for head in ["f", "f(x)"]:
+        cases.case("inlinelists", ["n = 2", "g(x) = n x", "h(x) = x^2", head + " = " + call,
+                                   "a = f(0.5)", "b = f(2)", "d = NDerivative(f)", "c = d(1)",
+                                   "t = Tangent(1, f)", "v = Integral(f, 0, 1)"], edits + history)
+for call in [
+        "Sum(Sequence(x^k, k, 0, n))", "Product(Sequence(x + k, k, 1, n))",
+        "Sum({x, n x^2})", "Product({n x, x^2})"]:
+    for head in ["f", "f(x)"]:
+        cases.case("inlinelists", ["n = 2", head + " = 2 " + call + " + 1", "a = f(2)",
+                                   "b = f'(2)", "u = f(0)"], edits + history)
+for command in ["First", "Last"]:
+    for operand in ["{x, x^2}", "{g, h}", "Sequence(x^k, k, 1, n)"]:
+        for head in ["l", "l(x)"]:
+            cases.case("inlinelists", ["n = 2", "g(x) = n x", "h(x) = x^2",
+                                       f"{head} = {command}({operand})", "a = Length(l)",
+                                       "f = Element(l, 1)", "b = f(2)"], edits + history)
+for command in ["Sum", "Product"]:
+    for operand in ["First({g, h}, n)", "Last({g, h}, n)", "Reverse({g,h})"]:
+        cases.case("inlinelists", ["n = 2", "g(x) = n x", "h(x) = x^2",
+                                   f"f = {command}({operand})", "u = f(2)"], edits + history)
+# AlgoFoldFunctions picks a function class even for a typed empty
+# sequence. A bare empty list has no such class.
+for command in ["Sum", "Product"]:
+    cases.case("inlinelists", ["n = 0", f"f = {command}(Sequence(x^k, k, 1, n))", "u = f(2)"],
+               [{"action": "reload_ggb"}] + edits + history)
+    cases.case("inlinelists", ["n = 2", f"f = {command}({{}})"], [setn("n", 0)] + history)
+    for operand in ["{x, 2}", "{2, x}", "{0x, 1/x}", "{x, 0x}", "{x - 1, x + 1}",
+                    "{(x - 1)^2, x + 2}", "{x, x, x}", "{n x, x^2}"]:
+        cases.case("inlinelists", ["n = 2", f"f = {command}({operand})", "a = f(0)", "b = f(1)",
+                                   "c = f(2)", "d = f'(0)", "e = f'(1)", "t = Text(f)"],
+                   [setn("n", 0)] + history)
+    for operand in ["l", "{g, h}", "Sequence(x^k, k, 1, 2)"]:
+        cases.case("inlinelists", ["n = 2", "g(x) = x + 1", "h(x) = x^2", "l = {g, h}",
+                                   f"f = {command}({operand}, n)", "a = f(2)", "d = f'(1)",
+                                   "s = Text(f)"],
+                   [setn("n", value) for value in [1.5, 1, 0, -1, 3, 2]] + history)
+# AlgoFirst/AlgoLast flag an invalid count without clearing a previous
+# result. The number of retained elements is observable in FunctionFold.
+for take in ["First", "Last"]:
+    for fold in ["Sum", "Product"]:
+        for initial in [1, 2]:
+            script = [f"n = {initial}", "g(x) = n x", "h(x) = x^2",
+                      f"f = {fold}({take}({{g, h}}, n))", "u = f(2)"]
+            cases.case("retained", script,
+                       [setn("n", 4), {"action": "reload_ggb"}, setn("n", 2),
+                        setn("n", 0), setn("n", 3)] + history)
+            cases.case("retained", script,
+                       [setn("n", 4), setn("n", 0)] + history + [setn("n", 1)])
+for body in ["(n x) x^2", "(n x) (x + 2)", "(n x) sin(x)", "(0 x) (1/x)",
+             "(n + 0) x^2", "(n - n) x^2", "Product({n x, x^2})"]:
+    cases.case("retained", ["n = 2", "f(x) = " + body, "u = f(2)", "t = Text(f)"],
+               [setn("n", 0)] + history)
 cases.write()
