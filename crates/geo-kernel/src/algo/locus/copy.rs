@@ -292,10 +292,10 @@ impl Construction {
         found
     }
 
-    /// Whether a new definition of `id` reads such a document again, as a
-    /// locus samples the object.
-    pub(crate) fn is_copied_point(&self, id: Id) -> bool {
-        self.has_locus_copies() && self.loci_sampling(id).next().is_some()
+    /// Even a locus with no copied tangents reads its sampled point
+    /// when Construction.replace rebuilds the document.
+    pub(crate) fn is_sampled_point(&self, id: Id) -> bool {
+        self.loci_sampling(id).next().is_some()
     }
 
     /// `updateCascade` of the locus `id`, or of those that sample `id`.

@@ -170,6 +170,7 @@ pub(crate) fn convert_tool(
     }
     let mut flags = Flags::default();
     let mut elements = BTreeMap::new();
+    let mut repeated = BTreeSet::new();
     let mut polygon_inputs = BTreeMap::new();
     let mut images: Vec<Option<&Element>> = Vec::new();
     let mut deferred_images: BTreeMap<&str, usize> = BTreeMap::new();
@@ -208,7 +209,9 @@ pub(crate) fn convert_tool(
                 }
             }
             Item::Element(el) => {
-                elements.insert(el.label.as_str(), el.as_ref());
+                if elements.insert(el.label.as_str(), el.as_ref()).is_some() {
+                    repeated.insert(el.label.as_str());
+                }
             }
         }
     }
@@ -240,6 +243,21 @@ pub(crate) fn convert_tool(
             c.intersect_siblings.insert(label.clone(), group);
         }
     }
+    let saved_polygon = |el: &Element| {
+        polygon_inputs.get(el.label.as_str()).and_then(|inputs| {
+            inputs
+                .iter()
+                .map(|label| {
+                    let point = elements
+                        .get(label.as_str())
+                        .filter(|el| el.kind == "point")?;
+                    let [x, y, z] = coords3(point)?;
+                    let (x, y) = (x / z, y / z);
+                    (x.is_finite() && y.is_finite()).then_some([x, y])
+                })
+                .collect::<Option<Vec<_>>>()
+        })
+    };
     for item in &doc.items {
         match item {
             Item::Expression { label, exp } => {
@@ -303,19 +321,7 @@ pub(crate) fn convert_tool(
                     }
                     continue;
                 }
-                let points = polygon_inputs.get(el.label.as_str()).and_then(|inputs| {
-                    inputs
-                        .iter()
-                        .map(|label| {
-                            let point = elements
-                                .get(label.as_str())
-                                .filter(|el| el.kind == "point")?;
-                            let [x, y, z] = coords3(point)?;
-                            let (x, y) = (x / z, y / z);
-                            (x.is_finite() && y.is_finite()).then_some([x, y])
-                        })
-                        .collect::<Option<Vec<_>>>()
-                });
+                let points = saved_polygon(el);
                 c.element(
                     el,
                     points,
@@ -834,6 +840,40 @@ pub(crate) fn convert_tool(
                 reason,
             }),
         }
+    }
+    // A document keeps the script and the tools only. A macro needs its
+    // kernel, so never move its objects while checking saved values.
+    if !c.in_tool && !c.out.mismatched.is_empty() && c.kernel.has_tangents() {
+        let agrees = |kernel: &Construction, id| {
+            let label = kernel.label(id);
+            // The map contains only the last occurrence. It cannot
+            // explain a mismatch on an earlier element of that name.
+            if repeated.contains(label) {
+                return false;
+            }
+            let Some(el) = elements.get(label) else {
+                return true;
+            };
+            let expression = c.expressions.get(label).map(String::as_str);
+            cross_check(el, kernel, id, expression, saved_polygon(el).as_deref()).is_none()
+        };
+        let mut suspects: Vec<_> = c
+            .out
+            .mismatched
+            .iter()
+            .filter_map(|mismatch| c.kernel.id(&mismatch.label))
+            .filter(|&id| !agrees(&c.kernel, id))
+            .collect();
+        suspects.sort_unstable();
+        let reader_cost = |label: &str| polygon_inputs.get(label).map_or(0, |points| points.len());
+        let verified = c
+            .kernel
+            .check_nested_tangents(&suspects, reader_cost, agrees);
+        c.out.mismatched.retain(|mismatch| {
+            c.kernel
+                .id(&mismatch.label)
+                .is_none_or(|id| !verified.contains(&id) || suspects.binary_search(&id).is_err())
+        });
     }
     let mut out = c.out;
     out.settings = doc.settings;

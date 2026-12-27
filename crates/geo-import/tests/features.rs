@@ -1908,3 +1908,42 @@ fn a_file_may_hold_an_object_named_like_a_function() {
     assert_eq!(c.value(c.id("sin").unwrap()), Value::Number(3.0));
     assert_eq!(c.value(c.id("d").unwrap()), Value::Number(6.0));
 }
+
+#[test]
+fn nested_tangent_readers_must_agree_on_one_order() {
+    // nestedtangent-exchange-003: R immediately before and after reload.
+    let before = ("1.7151456800114544", "2.0645103311554793");
+    let after = ("-2.227256406655053", "-3.5247179436122265");
+    let input = |r: (&str, &str), t: (&str, &str), extra: &str| {
+        let doc = ok(&(free("O", "0", "0")
+            + &free("P", "-2", "0.5")
+            + &free("Q", "2", "1")
+            + r#"<command name="Circle"><input a0="O" a1="1"/><output a0="c"/></command>
+            <command name="Mirror"><input a0="Q" a1="Tangent(P, c)"/><output a0="R"/></command>"#
+            + extra
+            + &free("R", r.0, r.1)
+            + r#"<command name="Midpoint"><input a0="R" a1="R"/><output a0="T"/></command>"#
+            + &free("T", t.0, t.1)));
+        assert!(doc.skipped.is_empty(), "{:?}", doc.skipped);
+        doc
+    };
+    for saved in [before, after] {
+        let doc = input(saved, saved, "");
+        assert!(doc.mismatched.is_empty(), "{:?}", doc.mismatched);
+        let c = geo_kernel::script::load(&doc.script.join("\n")).unwrap();
+        let geo_kernel::Value::Point { x, y } = c.value(c.id("R").unwrap()) else {
+            panic!("missing R")
+        };
+        assert!((x - after.0.parse::<f64>().unwrap()).abs() < 1e-12);
+        assert!((y - after.1.parse::<f64>().unwrap()).abs() < 1e-12);
+    }
+    for (r, t) in [
+        (before, after),
+        (after, before),
+        (("1.72", before.1), before),
+    ] {
+        assert!(!input(r, t, "").mismatched.is_empty());
+    }
+    let repeated = input(before, before, &free("R", "4", "5"));
+    assert!(repeated.mismatched.iter().any(|m| m.label == "R"));
+}
