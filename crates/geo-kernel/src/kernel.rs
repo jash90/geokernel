@@ -1538,8 +1538,10 @@ pub struct Construction {
     /// The records of the arcs and sectors, with the index of each object,
     /// in creation order.
     arcs: Vec<(usize, ArcData)>,
-    /// The records of the [`Def::Equation`] objects, with the index of each
-    /// object, in creation order (see [`EquationRecord`]).
+    /// Equation records in allocation order. Redefining an earlier object
+    /// can append a record with a smaller owner ID. A successful replacement
+    /// invalidates older checkpoints. The slot stays reserved for that owner
+    /// if it temporarily stops being an equation.
     pub(crate) equations: Vec<(usize, EquationRecord)>,
     pub(crate) implicit_curves: Vec<(usize, expr::equation::implicit::Record)>,
     /// The points of the loci, with the index of each object, in creation
@@ -3695,12 +3697,21 @@ impl Construction {
                         Def::Locus(LocusDef::Numeric(_))
                     )
                 );
-            // The input bar can turn X from coordinates into a
-            // parametric line and back. The normal kind and cycle
-            // checks below still apply to every other reader of X.
-            let parametric = (self.is_parametric_line(new)
-                && (redefinable(old) || self.is_parametric_line(id)))
-                || (self.is_parametric_line(id) && redefinable(def));
+            // The input bar can turn X from a point or an ordinary
+            // line into a parametric line and back. Keep the kind and
+            // cycle checks below for every other reader of X.
+            let can_switch = |d| {
+                redefinable(d)
+                    || matches!(
+                        d,
+                        Def::Equation(EquationDef { conic: false, .. })
+                            | Def::Line(..)
+                            | Def::Parallel { .. }
+                            | Def::Perpendicular { .. }
+                    )
+            };
+            let parametric = (self.is_parametric_line(new) && can_switch(old))
+                || (self.is_parametric_line(id) && can_switch(def));
             let compatible = parametric
                 || same_algorithm
                 || typed_conic
@@ -4004,8 +4015,17 @@ impl Construction {
         }
         self.defs[id.0] = def;
         if is_parametric && !was_parametric {
-            self.equation_forms.insert(id, (EquationForm::User, 0));
-        } else if was_parametric && !is_parametric {
+            // A typed equation keeps its chosen display form, as does
+            // a constructed line whose default is implicit. Record that
+            // default explicitly before writing a parametric expression.
+            if old.kind() == Kind::Line {
+                self.equation_forms
+                    .entry(id)
+                    .or_insert((EquationForm::Implicit, 0));
+            } else {
+                self.equation_forms.insert(id, (EquationForm::User, 0));
+            }
+        } else if was_parametric && def.kind() != Kind::Line {
             self.equation_forms.remove(&id);
         }
         self.function_values.remove(&id);

@@ -2634,6 +2634,70 @@ mod tests {
         assert!(c.is_parametric_line(line));
     }
 
+    #[test]
+    fn parametric_line_replacements_keep_the_line_form_and_live_dependents() {
+        for (initial, form) in [
+            ("X: y = 2x+1", EquationForm::User),
+            ("X = Line(A, B)", EquationForm::Implicit),
+        ] {
+            let mut c = load(&format!("A=(0,0)\nB=(1,1)\n{initial}\np=x(X)\ng: y=3x+1")).unwrap();
+            let x = c.id("X").unwrap();
+            let p = c.id("p").unwrap();
+            let g = line(&c, "g");
+            for (edit, abc, parametric) in [
+                ("X = (1,t)", (-1., 0., 1.), true),
+                ("X: y=2x+1", (-2., 1., -1.), false),
+                ("X = (2t,3t+1)", (-3., 2., -2.), true),
+                ("X = Line(A,B)", (-1., 1., 0.), false),
+                ("X = (1,t)", (-1., 0., 1.), true),
+                ("X = Line((0,0),(1,1))", (-1., 1., 0.), false),
+            ] {
+                assert_eq!(
+                    exec(&mut c, edit).unwrap_or_else(|e| panic!("{initial} then {edit}: {e}")),
+                    Some(x)
+                );
+                assert_eq!(line(&c, "X"), abc, "{edit}");
+                assert_eq!(c.value(p), Value::Number(abc.0), "{edit}");
+                assert_eq!(c.equation_form(x), Some(&form), "{edit}");
+                assert_eq!(c.is_parametric_line(x), parametric, "{edit}");
+                assert_eq!(line(&c, "g"), g);
+                assert!(c.id("eq1").is_none());
+                assert_eq!(c.equations.len(), 2);
+            }
+        }
+    }
+
+    #[test]
+    fn parametric_line_cycles_preserve_the_old_equation_and_its_readers() {
+        let mut c = load("A=(0,0)\nB=(1,1)\nX=Line(A,B)\ng: y=2x+1\na=3").unwrap();
+        let x = c.id("X").unwrap();
+        let g = line(&c, "g");
+        let checkpoint = c.checkpoint();
+        exec(&mut c, "X=(a,t)").unwrap();
+        assert!(c.rollback(checkpoint).is_err());
+        let q = exec(&mut c, "Q=(x(X),0)").unwrap().unwrap();
+        let count = c.len();
+        let before = c.equation_coefficients(x).unwrap();
+        assert!(exec(&mut c, "X=(x(Q),t)").is_err());
+        assert_eq!(c.equation_coefficients(x).as_ref(), Some(&before));
+        assert_eq!(c.len(), count);
+        assert_eq!(line(&c, "X"), (-1., 0., 3.));
+        assert_eq!(c.value(q), Value::Point { x: -1., y: 0. });
+        assert_eq!(c.equation_form(x), Some(&EquationForm::Implicit));
+        exec(&mut c, "X=Line(A,B)").unwrap();
+        assert!(c.equation_coefficients(x).is_none());
+        c.set_number(c.id("a").unwrap(), 4.).unwrap();
+        assert_eq!(line(&c, "X"), (-1., 1., 0.));
+        let at = c.checkpoint();
+        exec(&mut c, "h: y=3x+1").unwrap();
+        c.rollback(at).unwrap();
+        exec(&mut c, "X=(2t,3t+1)").unwrap();
+        assert_eq!(line(&c, "X"), (-3., 2., -2.));
+        assert_eq!(c.value(q), Value::Point { x: -3., y: 0. });
+        assert_eq!(line(&c, "g"), g);
+        assert_eq!(c.equations.len(), 2);
+    }
+
     // A reduced mutation of locusdriver. The new input Q follows X
     // in the original construction, so changing X also changes its rank.
     #[test]
