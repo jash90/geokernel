@@ -1231,3 +1231,215 @@ fn step_measurements_read_coordinate_equations_and_recover_after_an_undefined_in
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[test]
+fn point_steps_measure_anonymous_paths_and_fitted_lines() {
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // These are the three live samples, before the next XML read.
+    let mut c = load("n = 2\nL = {2, n, 8}\nK = {1, 3, 5}\nA = (0, 0)\nf(x) = x^2 + n\ng(x) = 2 x + 1\nT = {f, g}\nS = {(2, n), (3, 4), (5, 6)}\nW = {1, n, 3}\nM = {{1, n}, {3, 5}}\nD = {\"a\", \"b\", \"a\"}\nb = n > 1\nh: x = n\nB = (1, n)\nq = Circle(B,2)").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("Slope(FitLine(First(S,2)))", [2.0, 3.0, 1.0]),
+        (
+            "Distance(A,FitLine(First(S,2)))",
+            [
+                0.894427190999916,
+                1.5811388300841898,
+                std::f64::consts::FRAC_1_SQRT_2,
+            ],
+        ),
+        ("x(Point(f))", [0.0, 0.0, 0.0]),
+        ("y(Point(f))", [2.0, 1.0, 3.0]),
+        ("x(Point(g))", [-0.4, -0.4, -0.4]),
+        ("x(Intersect(f,g))", [1.0, 0.0, f64::NAN]),
+        ("x(Intersect(f,g,1))", [1.0, 0.0, f64::NAN]),
+        ("y(Intersect(f,g,2))", [f64::NAN, 5.0, f64::NAN]),
+        ("x(Intersect(f,h))", [2.0, 1.0, 3.0]),
+        ("y(Intersect(f,h))", [6.0, 2.0, 12.0]),
+        (
+            "x(Point(f,0.5))",
+            [3.7000000000000006, 3.7000000000000006, 3.7000000000000006],
+        ),
+        (
+            "y(Point(g,0.25))",
+            [
+                0.40000000000000124,
+                0.40000000000000124,
+                0.40000000000000124,
+            ],
+        ),
+        (
+            "y(Point(q,0.125))",
+            [0.5857864376269049, -0.41421356237309515, 1.5857864376269049],
+        ),
+        ("x(Point(S))", [2.0, 2.0, 2.0]),
+        ("x(Point(First(S,2)))", [2.0, 2.0, 2.0]),
+        ("x(Point(First(L,2)))", [2.0, 2.0, 2.0]),
+        ("y(Point(Last(L,2)))", [8.0, 8.0, 8.0]),
+        (
+            "x(Point(First(T,2)))",
+            [
+                -0.4000000000000008,
+                -0.4000000000000008,
+                -0.4000000000000008,
+            ],
+        ),
+        ("x(Point(Sequence(i,i,1,2)))", [1.0, 1.0, 1.0]),
+        (
+            "x(Point(FitLine(S),0.25))",
+            [2.4717948717948715, 1.295098039215688, 0.08333333333333326],
+        ),
+        (
+            "y(Point(FitLine(S),0.75))",
+            [
+                -3.1076923076923086,
+                -1.3696078431372563,
+                -0.08333333333333326,
+            ],
+        ),
+        ("Slope(Line(A,Point(f)))", [f64::NAN, f64::NAN, f64::NAN]),
+        (
+            "Distance(Point(g),B)",
+            [2.280350850198276, 1.6124515496597098, 3.1304951684997055],
+        ),
+        (
+            "x(ClosestPoint(f,B))",
+            [0.5897545123014584, 0.5897545123014584, 0.5897545123014584],
+        ),
+        ("y(ClosestPoint(g,B))", [2.2, 1.4, 3.0]),
+        (
+            "Length(Vector(A,Point(f,0.5)))",
+            [16.120362899140954, 15.14879863223484, 17.095206930599],
+        ),
+        ("x(Point(Segment(A,B),0.25))", [0.25, 0.25, 0.25]),
+        ("x(Intersect(FitLine(S),h))", [2.0, 1.0, 3.0]),
+        ("x(Point(h))", [2.0, 1.0, 3.0]),
+        (
+            "x(Point(f,1))",
+            [11.700000000000001, 11.700000000000001, 11.700000000000001],
+        ),
+        ("y(Point(g,0))", [-7.6, -7.6, -7.6]),
+        (
+            "x(Point(f,2))",
+            [11.700000000000001, 11.700000000000001, 11.700000000000001],
+        ),
+        (
+            "y(Point(q,-0.25))",
+            [1.9999999999999998, 0.9999999999999998, 2.9999999999999996],
+        ),
+        (
+            "y(Intersect(h,q,2))-y(Intersect(h,q,1))",
+            [-3.4641016151377544, -4.0, f64::NAN],
+        ),
+        ("y(Intersect(f,g,1))-y(A)", [3.0, 1.0, f64::NAN]),
+        (
+            "Distance(Intersect(f,g,1),Intersect(f,g,2))",
+            [f64::NAN, 4.47213595499958, f64::NAN],
+        ),
+        ("x((y(Intersect(h,g))-y(B),0))", [3.0, 2.0, 4.0]),
+        (
+            "Distance(B,Point(q))",
+            [1.9999999999999998, 1.9999999999999998, 1.9999999999999998],
+        ),
+        (
+            "y(ClosestPoint(g,B))-y(B)",
+            [0.20000000000000018, 0.3999999999999999, 0.0],
+        ),
+        (
+            "Length(Segment(Intersect(h,g),Element(S,1)))",
+            [3.0, 2.23606797749979, 4.123105625617661],
+        ),
+        ("y(Point(q,0.25))-y(Point(q,0.75))", [-4.0, -4.0, -4.0]),
+        ("y(Point(Segment(A,B),0.5))-y(A)", [1.0, 0.5, 1.5]),
+        ("Slope(Line(B,Intersect(h,f)))", [4.0, f64::NAN, 4.5]),
+        (
+            "Slope(Segment(Intersect(h,g),Element(S,1)))",
+            [f64::NAN, -2.0, 4.0],
+        ),
+        (
+            "y(Intersect(q,g,2))-y(Intersect(q,g,1))",
+            [3.4871191548325386, 3.2, 3.577708763999663],
+        ),
+        (
+            "Slope(FitLine(S))",
+            [1.2857142857142865, 1.5714285714285727, 1.0],
+        ),
+        (
+            "Slope(FitLineX(S))",
+            [1.3333333333333333, 1.7272727272727264, 1.0],
+        ),
+        (
+            "Slope(FitLine({Element(S,1),Element(S,3)}))",
+            [1.3333333333333333, 1.6666666666666667, 1.0],
+        ),
+        ("Slope(FitLine(Last(S,2)))", [1.0, 1.0, 1.0]),
+        (
+            "y(Intersect(FitLine(S),h))",
+            [2.2857142857142847, -3.8064789415719675e-15, 4.0],
+        ),
+        (
+            "x(Intersect(FitLine(S),g))",
+            [
+                -1.800000000000005,
+                -6.00000000000003,
+                -3.3306690738754696e-16,
+            ],
+        ),
+        (
+            "x(Intersect(FitLine(S),FitLine(Last(S,2))))",
+            [4.499999999999997, 4.499999999999999, f64::NAN],
+        ),
+        (
+            "Distance(B,FitLine(S))",
+            [0.6139406135149212, 0.5368754921931612, 0.7071067811865477],
+        ),
+        (
+            "f(Slope(FitLine(S)))",
+            [3.653061224489798, 3.469387755102045, 4.0],
+        ),
+        (
+            "x(ClosestPoint(q,A))",
+            [0.10557280900008414, -0.4142135623730949, 0.3675444679663239],
+        ),
+        (
+            "x(ClosestPoint(FitLine(S),ClosestPoint(q,A)))",
+            [0.2805787813462681, 0.4047593596528847, 0.23508893593264837],
+        ),
+        (
+            "Slope(FitLine({ClosestPoint(q,A),Element(S,1)}))",
+            [0.9442719099991588, 0.585786437626905, 1.1622776601683789],
+        ),
+        ("x(Point(q))", [0.10557280900008414; 3]),
+    ];
+    let mut owners = Vec::new();
+    for (i, &(src, _)) in cases.iter().enumerate() {
+        let id = c
+            .add(
+                &format!("P{}", i + 1),
+                geo_kernel::Def::FreePoint { x: 0., y: 0. },
+            )
+            .unwrap();
+        let mut style = c.appearance(id).clone();
+        style
+            .file_tags
+            .insert("incrementY".into(), vec![("val".into(), src.into())]);
+        c.set_appearance(id, style).unwrap();
+        owners.push(id);
+    }
+    let mut failures = Vec::new();
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for (&(src, expected), &id) in cases.iter().zip(&owners) {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = c.vertical_increment(id, src);
+            let want = expected[column];
+            if !accepted
+                || !value.is_some_and(|v| (v - want).abs() <= 1e-9 || (v.is_nan() && want.is_nan()))
+            {
+                failures.push(format!(
+                    "n={n} {src}: expected {want}, got {value:?}, accepted {accepted}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

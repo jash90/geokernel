@@ -5066,7 +5066,10 @@ pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
 }
 
 fn current_step(c: &Construction, text: &str) -> Option<f64> {
-    let parsed = parse::parse_point_increment(c, text).ok()?;
+    parsed_step_value(c, parse::parse_point_increment(c, text).ok()?)
+}
+
+fn parsed_step_value(c: &Construction, parsed: parse::Parsed) -> Option<f64> {
     if parsed.uses_var
         || parsed.uses_y
         || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool)

@@ -394,7 +394,7 @@ impl Workbench {
                 self.detached_steps
                     .get(self.construction.label(source))
                     .copied()
-                    .or_else(|| geo_kernel::expr::point_increment_value(&self.construction, raw))
+                    .or_else(|| self.construction.vertical_increment(source, raw))
             })
             .unwrap_or(step);
         (step.is_finite() && vertical.is_finite()).then_some((step, vertical))
@@ -748,6 +748,65 @@ mod tests {
             assert!(press(&mut w, &[label], MoveKey::Up), "{label}");
             assert_eq!(value(&w, label), Value::Point { x: 0.0, y }, "{label}");
         }
+    }
+
+    #[test]
+    fn vertical_increments_keep_separate_path_placements_until_an_xml_read() {
+        const STEP: &str = "Length(Segment(O, Point(q)))";
+        fn set(w: &mut Workbench, label: &str, text: &str) {
+            w.edit_property(&[label.to_owned()], Field::VerticalIncrement, text, None)
+                .unwrap();
+        }
+        fn check(w: &mut Workbench, label: &str, expected: f64) {
+            let at = w.construction().id(label).unwrap();
+            let step = w.arrow_increment(at).unwrap().1;
+            assert!(
+                (step - expected).abs() <= 1e-9,
+                "{label} expected {expected}, got {step}"
+            );
+        }
+        fn moves(w: &mut Workbench, label: &str, expected: f64) {
+            let Value::Point { y: before, .. } = value(w, label) else {
+                panic!()
+            };
+            assert!(press(w, &[label], MoveKey::Up));
+            let Value::Point { y, .. } = value(w, label) else {
+                panic!()
+            };
+            assert!(
+                (y - before - expected).abs() <= 1e-9,
+                "{label} moved by {}",
+                y - before
+            );
+        }
+        let mut w = document(
+            "n = 2\nA = (1, 0)\nB = (2, 0)\nO = (0, 0)\nM = (3*(n - 1),3*(2 - n))\nq = Circle(M,1)",
+        );
+        set(&mut w, "A", STEP);
+        check(&mut w, "A", 2.);
+        assert!(w.set_number(w.construction().id("n").unwrap(), 1.));
+        let kept = 10f64.sqrt();
+        check(&mut w, "A", kept);
+        set(&mut w, "B", STEP);
+        check(&mut w, "A", kept);
+        check(&mut w, "B", 2.);
+        moves(&mut w, "A", kept);
+        moves(&mut w, "B", 2.);
+        assert!(w.undo());
+        // Kernel.undo reads XML. Even an unrelated step places the points afresh.
+        check(&mut w, "A", 2.);
+        assert!(w.redo());
+        check(&mut w, "A", 2.);
+        assert!(w.set_number(w.construction().id("n").unwrap(), 3.));
+        check(&mut w, "A", 7.211102550927979);
+        set(&mut w, "B", "");
+        check(&mut w, "B", 0.1);
+        check(&mut w, "A", 7.211102550927979);
+        let saved = w.export_ggb(None).unwrap();
+        w.load_bytes(&saved, "step.ggb").unwrap();
+        check(&mut w, "A", 5.708203932499369);
+        check(&mut w, "B", 0.1);
+        moves(&mut w, "A", 5.708203932499369);
     }
 
     #[test]

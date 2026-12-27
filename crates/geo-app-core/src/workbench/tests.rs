@@ -4227,3 +4227,44 @@ fn replacing_a_point_sum_with_readers_reloads_an_unrelated_tangent() {
         assert!(second(&wb));
     }
 }
+
+#[test]
+fn undo_repositions_anonymous_anchors_on_the_current_circle() {
+    use crate::properties::Field;
+    let mut w = Workbench::from_script(
+        "n = 2\nB = (2, 0)\nM = (3*(n - 1),3*(2 - n))\nq = Circle(M,1)\nv = (1,2)\nL = {2,n,8}",
+    )
+    .unwrap();
+    let check = |w: &Workbench, x: f64, y: f64| {
+        let c = w.construction();
+        let v = c.vector_anchor(c.id("v").unwrap()).unwrap().unwrap();
+        let [a, b, z] = crate::start_point::tag(c, c.id("L").unwrap())
+            .unwrap()
+            .unwrap();
+        let l = (a / z, b / z);
+        for (u, t) in [v, l] {
+            assert!(
+                (u - x).abs() <= 1e-9 && (t - y).abs() <= 1e-9,
+                "expected ({x},{y}), got ({u},{t})"
+            );
+        }
+    };
+    w.edit_property(
+        &["v".into(), "L".into()],
+        Field::StartPoint,
+        "Point(q)",
+        None,
+    )
+    .unwrap();
+    check(&w, 2., 0.);
+    assert!(w.set_number(w.construction().id("n").unwrap(), 1.));
+    check(&w, -1., 3.);
+    assert!(w.move_point(w.construction().id("B").unwrap(), 2., 1.));
+    check(&w, -1., 3.);
+    assert!(w.undo());
+    check(&w, 0., 2.);
+    assert!(w.redo());
+    check(&w, 0., 2.);
+    assert!(w.set_number(w.construction().id("n").unwrap(), 3.));
+    check(&w, 6., -4.);
+}

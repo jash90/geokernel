@@ -139,6 +139,23 @@ pub(super) fn parse_point_increment(c: &Construction, src: &str) -> Result<Parse
     parse_in(c, src, Mode::PointIncrement)
 }
 
+pub(super) fn parse_step_with_paths(
+    c: &Construction,
+    src: &str,
+    paths: super::point_anchor::Paths<'_>,
+) -> Result<Parsed, String> {
+    // Point increments never bind free function operands.
+    parse_once(
+        c,
+        src,
+        Mode::PointIncrement,
+        &mut Some(MAX_CELL_VISITS),
+        false,
+        false,
+        paths,
+    )
+}
+
 pub(super) fn parse_parameter(c: &Construction, src: &str, name: &str) -> Result<Parsed, String> {
     parse_in(c, src, Mode::Parameter(name))
 }
@@ -259,10 +276,24 @@ fn parse_in_with_work(
     work: &mut Option<usize>,
     share_cell_work: bool,
 ) -> Result<Parsed, String> {
-    match parse_once(c, src, mode, work, share_cell_work, true) {
-        Err(error) if error == TEXT_WITH_FUNCTION => {
-            parse_once(c, src, mode, work, share_cell_work, false)
-        }
+    match parse_once(
+        c,
+        src,
+        mode,
+        work,
+        share_cell_work,
+        true,
+        Default::default(),
+    ) {
+        Err(error) if error == TEXT_WITH_FUNCTION => parse_once(
+            c,
+            src,
+            mode,
+            work,
+            share_cell_work,
+            false,
+            Default::default(),
+        ),
         result => result,
     }
 }
@@ -325,6 +356,7 @@ fn parse_once(
     work: &mut Option<usize>,
     share_cell_work: bool,
     function_operands: bool,
+    step_paths: super::point_anchor::Paths<'_>,
 ) -> Result<Parsed, String> {
     let equation = matches!(
         mode,
@@ -364,6 +396,7 @@ fn parse_once(
         open_calls: u32::from(!equation),
         line_operand: 0,
         point_increment,
+        step_paths,
         split_names: equation && !whole_name,
         inline_argument: mode == Mode::Argument || point_increment,
         only_parameter: match mode {
@@ -512,6 +545,7 @@ pub(super) struct Parser<'a> {
     /// by a command is accepted there.
     line_operand: u32,
     point_increment: bool,
+    step_paths: super::point_anchor::Paths<'a>,
     inline_argument: bool,
     parameter: Option<&'a str>,
     /// Whether `x` is free beside the parameter: not in the body of a
@@ -1798,7 +1832,7 @@ impl Parser<'_> {
             if self.locals.is_empty()
                 && matches!(
                     text,
-                    "x" | "y" | "z" | "IsDefined" | "Defined" | "Slope" | "Distance"
+                    "x" | "y" | "z" | "IsDefined" | "Defined" | "Slope" | "Distance" | "Length"
                 )
             {
                 if let Some(value) = self.step_geometry(text) {
@@ -3168,6 +3202,9 @@ impl Parser<'_> {
                 text.as_str(),
                 "Intersect"
                     | "ClosestPoint"
+                    | "Point"
+                    | "PointIn"
+                    | "Segment"
                     | "Line"
                     | "FitLine"
                     | "FitLineX"
@@ -3182,7 +3219,7 @@ impl Parser<'_> {
             return None;
         }
         let source = &self.src[self.toks[self.pos - 1].start..self.toks[end].end];
-        let (inputs, value) = super::point_anchor::measurement(self.c, source)?;
+        let (inputs, value) = self.step_paths.measurement(self.c, source)?;
         for id in inputs {
             self.read(id, true);
         }

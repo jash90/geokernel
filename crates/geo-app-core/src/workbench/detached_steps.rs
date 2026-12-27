@@ -57,7 +57,7 @@ impl Workbench {
                 .detached_steps
                 .get(label)
                 .copied()
-                .or_else(|| point_increment_value(old, text))
+                .or_else(|| old.vertical_increment(old.id(label)?, text))
             else {
                 continue;
             };
