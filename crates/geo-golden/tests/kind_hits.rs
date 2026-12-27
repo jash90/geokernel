@@ -158,7 +158,75 @@ fn the_recording_is_of_the_pinned_reference() {
         recorded["geogebra"],
         "112919f2d450ec7430a5cd3b65dba226fdc43b74"
     );
-    assert!(recorded["cases"].as_array().unwrap().len() >= 30);
+    assert_eq!(recorded["size"], 400);
+    assert_eq!(recorded["step"], 5);
+    assert_eq!(recorded["threshold"], 3);
+}
+
+#[test]
+fn the_recording_covers_every_probe_and_edit() {
+    let inputs: Value = serde_json::from_str(include_str!(
+        "../../../tools/ggb-harness/cases/kindhits/inputs.json"
+    ))
+    .unwrap();
+    let recorded = recorded();
+    let probes = inputs["cases"].as_array().unwrap();
+    let cases = recorded["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), probes.len());
+    assert!(cases.len() >= 214);
+    let mut ids = BTreeSet::new();
+    for (probe, case) in probes.iter().zip(cases) {
+        let id = probe["id"].as_str().unwrap();
+        assert!(ids.insert(id), "duplicate probe {id}");
+        assert_eq!(case["id"], id);
+        assert!(
+            case["hits"].is_array() && case["missing"] != true,
+            "{id}: missing target"
+        );
+        let fields = [
+            "target",
+            "script",
+            "window",
+            "scale",
+            "thickness",
+            "opacity",
+            "line_type",
+        ];
+        for key in probe.as_object().unwrap().keys() {
+            let key = key.as_str();
+            assert!(
+                matches!(key, "id" | "topic" | "note" | "then") || fields.contains(&key),
+                "{id}: untested field {key}"
+            );
+        }
+        for key in fields {
+            assert_eq!(case.get(key), probe.get(key), "{id}: {key}");
+        }
+        let edits = probe.get("then").map(|lines| lines.as_array().unwrap());
+        let states = case.get("then").map(|states| states.as_array().unwrap());
+        assert_eq!(edits.map(Vec::len), states.map(Vec::len), "{id}: edits");
+        if let (Some(lines), Some(states)) = (edits, states) {
+            for (line, state) in lines.iter().zip(states) {
+                assert_eq!(&state["line"], line, "{id}: edit");
+                assert!(
+                    state["hits"].is_array() && state["missing"] != true,
+                    "{id}: missing hits after {line}"
+                );
+            }
+        }
+    }
+    // Both the input and the recording can shrink together on regeneration.
+    for (key, minimum) in [
+        ("window", 91),
+        ("scale", 21),
+        ("thickness", 65),
+        ("opacity", 37),
+        ("line_type", 1),
+        ("then", 4),
+    ] {
+        let count = cases.iter().filter(|case| case.get(key).is_some()).count();
+        assert!(count >= minimum, "only {count} probes with {key}");
+    }
 }
 
 #[test]

@@ -1130,19 +1130,42 @@ fn the_nested_sequence_mutation_does_bounded_work() {
     assert_eq!(c.value(c.id("l").unwrap()), geo_kernel::Value::Undefined);
 }
 
+fn nested_operands(n: usize) -> String {
+    format!("l = {}B{}", "{Midpoint(A, ".repeat(n), ") + A}".repeat(n))
+}
+
 #[test]
 fn nested_operands_in_lists_do_bounded_work() {
     // 1.9 million units; 8.9 million when each level was tried anew with all
     // levels inside it. The time would depend on the machine.
     with_timeout("nested operands", 120, || {
-        let n = 400;
-        let line = format!("l = {}B{}", "{Midpoint(A, ".repeat(n), ") + A}".repeat(n));
+        let line = nested_operands(400);
         let start = geo_kernel::expr::work_done();
-        if let Err(p) = check_line(&mut context(), &line) {
-            panic!("{}: {}", p.key, p.detail);
-        }
+        let created =
+            check_line(&mut context(), &line).unwrap_or_else(|p| panic!("{}: {}", p.key, p.detail));
+        assert!(!created, "unexpectedly accepted nested lists");
         let work = geo_kernel::expr::work_done() - start;
         assert!(work < 4_000_000, "{work} units of work");
+    });
+}
+
+#[test]
+fn deeply_nested_operands_leave_the_construction_intact() {
+    // At this depth parsing alone can outlast the per-line fuzz clock.
+    // Keep the hang guard and measure the evaluation work independently.
+    with_timeout("deeply nested operands", GUARD_TIMEOUT, || {
+        let mut c = context();
+        let before = values(&c);
+        let len = c.len();
+        let line = nested_operands(2_000);
+        let start = geo_kernel::expr::work_done();
+        let result = exec(&mut c, &line);
+        let work = geo_kernel::expr::work_done() - start;
+        // About 9.6 million units with a single pass through the operands.
+        assert!(work < 20_000_000, "{work} units of work");
+        assert!(result.is_err(), "{result:?}");
+        assert_eq!(c.len(), len);
+        assert_eq!(values(&c), before);
     });
 }
 
