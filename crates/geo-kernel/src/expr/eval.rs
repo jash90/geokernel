@@ -808,6 +808,8 @@ pub(super) struct Ctx<'a, const M: bool> {
     pub(super) sequence_list_draws_prepared: bool,
     pub(super) zip_sources: Option<&'a ZipSources<'a>>,
     pub(super) use_zip_templates: bool,
+    /// Each term of an expanded function fold uses the enclosing parameter.
+    pub(super) fold_variable: Option<&'a Entry>,
     /// A saved template override for the text being evaluated.
     pub(super) text_latex_override: Option<bool>,
     /// Whether a dependent text's template allows symbolic fractions.
@@ -835,6 +837,7 @@ impl<'a, const M: bool> Ctx<'a, M> {
             sequence_list_draws_prepared: false,
             zip_sources: None,
             use_zip_templates: false,
+            fold_variable: None,
             text_latex_override: None,
             text_symbolic: false,
             text_rounding: c.document_text_rounding(),
@@ -2986,6 +2989,19 @@ impl<const M: bool> Ctx<'_, M> {
                     return commands::dilate_slot(self.c, &slot, r, sx, sy)
                         .unwrap_or_else(|| Slot::undefined(slot.kind));
                 }
+                Node::ListOp(
+                    op @ (ListOp::Element(Some(Kind::Function))
+                    | ListOp::ObjectIndex(Some(Kind::Function))),
+                    list,
+                    index,
+                ) => {
+                    let mark = self.lists.map(Lists::len);
+                    let selected = self.pick(op, list, index);
+                    if let (Some(lists), Some(mark)) = (self.lists, mark) {
+                        lists.truncate(mark);
+                    }
+                    return selected.unwrap_or_else(|| Slot::undefined(Kind::Function));
+                }
                 Node::Local(..) if literal_item => return self.element(i),
                 Node::Iteration {
                     collect: false,
@@ -3565,8 +3581,10 @@ impl<const M: bool> Ctx<'_, M> {
     /// is a helper object, and what it built is dropped.
     #[inline(never)]
     fn list_command(&self, i: u32, op: ListOp, l: u32, n: u32) -> Ex {
-        if op == ListOp::Sum && self.e.tys[l as usize] == Ty::List(Elem::Function) {
-            return Ex::plain(Val::N(self.function_sum(l, n).unwrap_or(f64::NAN)));
+        if matches!(op, ListOp::Sum | ListOp::Product)
+            && self.e.tys[l as usize] == Ty::List(Elem::Function)
+        {
+            return Ex::plain(Val::N(self.function_fold(op, l, n).unwrap_or(f64::NAN)));
         }
         let Some(lists) = self.lists else {
             return Ex::plain(Val::N(f64::NAN));
@@ -3580,12 +3598,23 @@ impl<const M: bool> Ctx<'_, M> {
         }
     }
 
-    pub(super) fn function_sum_terms(&self, list: u32, limit: u32) -> Option<&[Slot]> {
+    pub(super) fn function_fold_terms(&self, list: u32, limit: u32) -> Option<&[Slot]> {
         let Node::Obj(id) = self.node(list) else {
             return None;
         };
-        let Value::List { len } = self.c.value(id) else {
-            return None;
+        let len = match self.c.value(id) {
+            Value::List { len } => len,
+            Value::Undefined => {
+                let Def::Expr(d) = self.c.def(id) else {
+                    return None;
+                };
+                let source = super::entry(self.c, d);
+                if !source.retains_function_items() {
+                    return None;
+                }
+                source.items.len() as u32
+            }
+            _ => return None,
         };
         let count = if limit == super::NONE {
             len
@@ -3598,13 +3627,24 @@ impl<const M: bool> Ctx<'_, M> {
         super::list_slots(self.c, id)?.get(..count as usize)
     }
 
-    fn function_sum(&self, list: u32, limit: u32) -> Option<f64> {
+    pub(super) fn fold_value(&self, term: &Slot, x: f64) -> Option<f64> {
+        term.numeric_cell()
+            .or_else(|| self.apply_slot(term, x, None))
+    }
+
+    fn function_fold(&self, op: ListOp, list: u32, limit: u32) -> Option<f64> {
         let x = self.variable();
-        let mut sum = 0.0;
-        for term in self.function_sum_terms(list, limit)? {
-            sum += self.apply_slot(term, x, None)?;
+        let mut terms = self.function_fold_terms(list, limit)?.iter();
+        let mut result = self.fold_value(terms.next()?, x)?;
+        for term in terms {
+            let value = self.fold_value(term, x)?;
+            result = if op == ListOp::Product {
+                result * value
+            } else {
+                result + value
+            };
         }
-        Some(sum)
+        Some(result)
     }
 
     /// A command of more arguments than a [`Node::ListOp`] holds that gives

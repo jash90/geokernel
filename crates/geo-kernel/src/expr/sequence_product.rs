@@ -14,6 +14,24 @@ use crate::{Construction, Kind};
 /// Same expansion ceiling as the function trees used in equations.
 const MAX_NODES: usize = 4096;
 
+/// Do not retry an invalid fixed sequence as a product of an
+/// anonymous list. A live bound may come back into range on an edit.
+pub(super) fn invalid_operand(c: &Construction, id: crate::Id) -> bool {
+    if !c.label(id).starts_with('\0') {
+        return false;
+    }
+    let crate::Def::Expr(d) = c.def(id) else {
+        return false;
+    };
+    let e = super::entry(c, d);
+    let Node::Seq(_, from, to, step, _) = e.nodes[e.root as usize] else {
+        return false;
+    };
+    let literal = |i: u32| i == NONE || matches!(e.nodes[i as usize], Node::Num(_));
+    (step != NONE && matches!(e.nodes[step as usize], Node::Num(0.0)))
+        || ([from, to, step].into_iter().all(literal) && !c.value(id).is_defined())
+}
+
 pub(super) fn expand(c: &Construction, source: &Parsed) -> Option<Parsed> {
     if source.depth > parse::MAX_NESTING
         || !source

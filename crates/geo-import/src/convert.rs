@@ -2346,6 +2346,18 @@ impl Converter {
             // variable lists and initial values, e.g. Solutions(t^2=4,t=1).
             "Solve" | "Solutions" | "NSolve" | "NSolutions" => matches!(count, 1 | 2),
             "TriangleCurve" => index == 3,
+            // A list literal containing the function variable is folded
+            // as written. Lowering it to a saved list first would turn a
+            // mixed input such as Sum({x, 2}) into a numeric expression.
+            "Sum" | "Product" if count <= 2 && index == 0 && arg.starts_with('{') => {
+                expression_names(arg).iter().any(|&label| {
+                    label == "x"
+                        || self
+                            .kernel
+                            .id(label)
+                            .is_some_and(|id| self.kernel.kind(id) == Kind::Function)
+                })
+            }
             // A free t in Slope(2 t) gets its local meaning only in Slope.
             "Slope" if count == 1 => {
                 self.kernel.id("t").is_none() && expression_names(arg).contains(&"t")

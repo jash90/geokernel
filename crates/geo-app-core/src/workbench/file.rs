@@ -774,8 +774,12 @@ impl Workbench {
     ) -> Result<Vec<u8>, export::ExportError> {
         // The reference reports what a file could not load
         // (`MyXMLHandler.endDocument`) and saves what it did load.
-        let c = self.construction();
-        let log = self.log.in_current_labels(c);
+        let current = self.construction();
+        let saved = self.log.reread_fold_types(current);
+        let (c, journal) = saved
+            .as_ref()
+            .map_or((current, &self.log), |(c, log)| (c, log));
+        let log = journal.in_current_labels(c);
         // Only a cell can be read before its line.
         let renamed = matches!(log, std::borrow::Cow::Owned(_));
         let rigid_replacements = c.rigid_vertices_need_definitions();
@@ -1089,7 +1093,52 @@ impl Workbench {
                 .iter()
                 .map(|(&label, style)| (label, style)),
         );
+        Self::saved_list_values(c, journal, &mut presentation)?;
         export::ggb(c, definitions, &presentation)
+    }
+
+    /// The XML stores an algorithm's inputs, but not the old contents of
+    /// an undefined list. Cache its readers as the file will compute them.
+    /// Keep unrelated values and the live document untouched.
+    fn saved_list_values(
+        c: &geo_kernel::Construction,
+        journal: &Log,
+        presentation: &mut Presentation<'_>,
+    ) -> Result<(), export::ExportError> {
+        let mut pending: Vec<_> = c
+            .ids()
+            .filter(|&id| c.retains_function_copies(id))
+            .collect();
+        if pending.is_empty() {
+            return Ok(());
+        }
+        let mut readers = std::collections::BTreeSet::new();
+        while let Some(id) = pending.pop() {
+            for child in c.direct_dependents(id) {
+                if readers.insert(child) {
+                    pending.push(child);
+                }
+            }
+        }
+        // Use the same ID space as the exported definitions. Reading a
+        // selector at its final value can change construction order.
+        let mut log = journal.clone();
+        log.record_random_values(c);
+        let (mut copy, _) = log
+            .rebuild_with_text_anchors(Some(c))
+            .map_err(export::ExportError::replay)?;
+        copy.reset_function_copies();
+        for id in readers {
+            if let Some(other) = copy
+                .id(c.label(id))
+                .filter(|&other| copy.kind(other) == c.kind(id))
+            {
+                presentation
+                    .rebuilt_list_values
+                    .insert(id, copy.stored_value(other));
+            }
+        }
+        Ok(())
     }
 
     /// The style a saved file would give the object, the edits included.
