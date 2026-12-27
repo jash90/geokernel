@@ -396,4 +396,36 @@ for reader in [
                    [setn("n", 4), reload, setn("n", 3), *history])
         cases.cases[-1]["track_live_labels"] = True
 
+# Calculus must see the expanded function, including repeated arguments
+# and a local variable passed in a non-leading position.
+for definition, call in [
+    ("F(a,b,c) = a + 2 b + 3 c", "F(x, 1, 2)"),
+    ("G(a,b) = a^2 + b", "G(x, 1)"),
+    ("F(a,b,c) = a + 2 b + 3 c", "F(2, n, x)"),
+    ("F(a,b,c) = a b + n c", "F(x, x, n)"),
+    ("F(a,b,c) = a + n b + 3 c", "F(x^2, F(x, 1, 2), x + 1)"),
+    ("G(a,b) = a^2 + b", "G(1 + x, x)"),
+    ("F(a,b,c,d) = a b + c d", "F(2, 1, x, n)"),
+    ("F(a,b,c) = a + b c", "F(3, x, n) + F(2, 1, x)"),
+]:
+    for reader in ["v = Derivative(h)", "v = h'(2)", "R = Root(h)",
+                   "v = Integral(h)", "r = Tangent(1, h)", "k = Degree(h)",
+                   "k = Length(h, 0, 1)", "k = Integral(h, 0, 1)",
+                   "R = Root(h, -20, 20)", "v = NDerivative(h)"]:
+        cases.case("callcalculus", ["n = 2", definition, "h(x) = " + call, reader],
+                   [setn("n", 4), reload, setn("n", 3), *history])
+        cases.cases[-1]["track_live_labels"] = True
+
+# A non-default parameter can occur in two slots. A reader through
+# another function must substitute the translated argument both times.
+for variable in ["t", "x", "u"]:
+    for reader in ["v = h'(2)", "v = k'(2)", "v = Derivative(h)", "v = Derivative(k)",
+                   "r = Tangent(1, k)", "v = Degree(k)", "v = Integral(h)"]:
+        cases.case("callparameters",
+                   ["n = 2", "F(a,b,c) = a + n b c",
+                    f"h({variable}) = F(1, {variable}, {variable})", "k(x) = h(x + 1)", reader],
+                   [setn("n", 4), reload, setn("n", 3), *history,
+                    dict(action="redefine", line="F(a,b,c) = a + n b + c"), *history])
+        cases.cases[-1]["track_live_labels"] = True
+
 cases.write()

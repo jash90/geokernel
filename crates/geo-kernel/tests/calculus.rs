@@ -710,3 +710,70 @@ fn polynomial_work_stays_inside_the_budget() {
     let c = load("f(x) = x*sin(x)*cos(x)\nh = NDerivative(f, 25)");
     assert!(!defined(&c, "h"));
 }
+
+fn assert_num_near(c: &Construction, label: &str, expected: f64) {
+    let actual = num(c, label);
+    assert!(
+        (actual - expected).abs() < 1e-9,
+        "{label}: {actual} != {expected}"
+    );
+}
+
+fn assert_function_near(c: &Construction, label: &str, x: f64, expected: f64) {
+    let actual = c.function_value(c.id(label).unwrap(), x).unwrap();
+    assert!(
+        (actual - expected).abs() < 1e-9,
+        "{label}({x}): {actual} != {expected}"
+    );
+}
+
+/// `F(x, 1, 2)` is `x + 8` for every calculus reader.
+#[test]
+fn calculus_expands_a_three_variable_call() {
+    let c = load(
+        "F(a,b,c) = a + 2 b + 3 c\nh(x) = F(x, 1, 2)\ng = Derivative(h)\n\
+         v = h'(2)\nk = Degree(h)\nl = Length(h, 0, 1)\nw = F(3, 4, 5)",
+    );
+    assert_function_near(&c, "h", 2.0, 10.0);
+    assert_function_near(&c, "g", 2.0, 1.0);
+    assert_num_near(&c, "v", 1.0);
+    assert_num_near(&c, "k", 1.0);
+    assert_num_near(&c, "l", std::f64::consts::SQRT_2);
+    let f = c.id("F").unwrap();
+    assert_eq!(c.function_value_xy(f, 3.0, 4.0), Some(11.0));
+    assert_eq!(c.function_slice_value_xy(f, 3.0, 4.0), Some(26.0));
+    assert_num_near(&c, "w", 26.0);
+}
+
+/// A repeated parameter, a repeated argument and a nested call follow
+/// edits of the coefficient in `h(x) = x^2 + (n + 1) x + 8`.
+#[test]
+fn calculus_follows_edits_through_a_nested_four_variable_call() {
+    let mut c = load(
+        "n = 2\nF(a,b,c) = a + 2 b + 3 c\nQ(a,b,c,d) = a b + a c + d\n\
+         h(x) = Q(x, x, n, F(x, 1, 2))\ng = Derivative(h)\n\
+         v = h'(2)\nk = Degree(h)\nw = F(n, 4, 5)",
+    );
+    for n in [2.0, 4.0, 3.0] {
+        set_number(&mut c, "n", n);
+        assert_function_near(&c, "h", 2.0, 2.0 * n + 14.0);
+        assert_function_near(&c, "g", 2.0, n + 5.0);
+        assert_num_near(&c, "v", n + 5.0);
+        assert_num_near(&c, "k", 2.0);
+        assert_num_near(&c, "w", n + 23.0);
+    }
+}
+
+/// `G(x, 1)` is `x^2 + 1`.
+#[test]
+fn calculus_expands_a_two_variable_call() {
+    let c = load(
+        "G(a,b) = a^2 + b\nh(x) = G(x, 1)\ng = Derivative(h)\n\
+         v = h'(2)\nk = Degree(h)\nw = G(3, 4)",
+    );
+    assert_function_near(&c, "h", 2.0, 5.0);
+    assert_function_near(&c, "g", 2.0, 4.0);
+    assert_num_near(&c, "v", 4.0);
+    assert_num_near(&c, "k", 2.0);
+    assert_num_near(&c, "w", 13.0);
+}

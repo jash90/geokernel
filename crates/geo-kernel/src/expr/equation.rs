@@ -142,7 +142,7 @@ const MAX_COEFFICIENT_DEPTH: u32 = 2 * MAX_TERMS as u32;
 /// Upper bound on the nodes the bodies of the function calls of one
 /// equation may add to the arena, so that nested calls cannot grow without
 /// end.
-const MAX_FUNCTION_NODES: usize = 4096;
+pub(super) const MAX_FUNCTION_NODES: usize = 4096;
 
 /// Upper bound on the nodes that the terms of `Sum` and `Product` add to a
 /// tree that needs them one by one.
@@ -1095,6 +1095,7 @@ impl Builder {
         if let Node::List(first, len)
         | Node::CellRange(first, len, _)
         | Node::TextCmd(_, first, len)
+        | Node::ApplyN(_, first, len)
         | Node::Call(_, first, len) = &mut node
         {
             let mut slots = Vec::with_capacity(*len as usize);
@@ -1784,6 +1785,10 @@ impl Builder {
                 Node::Apply2(f, x, y) => {
                     read(f, true);
                     stack.extend([y, x]);
+                }
+                Node::ApplyN(f, first, len) => {
+                    read(f, true);
+                    stack.extend((first..first + len).rev());
                 }
                 Node::Cmd(def, _) => {
                     for &p in def.parents().as_slice() {

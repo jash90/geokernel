@@ -12,7 +12,7 @@
 
 mod curve_image;
 mod expand;
-pub(crate) use expand::expanded as expand_function_calls;
+pub(crate) use expand::{expanded as expand_function_calls, expanded_body};
 mod expression;
 mod object;
 pub(in crate::expr) use object::conic_index_equation;

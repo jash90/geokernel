@@ -2,9 +2,9 @@
 //!
 //! `AlgoDependentFunction` expands every call of a function into the
 //! callee's expression, the argument in place of its variable, and keeps
-//! that tree: the value string of the function shows it. The kernel
-//! evaluates a call in place and keeps no expanded tree, so the text
-//! builds one when a function is printed.
+//! that tree. Text can build it on demand. A dependent one-variable
+//! function with full multivariable calls also keeps a bounded expansion
+//! for symbolic readers, which need the actual argument substitutions.
 
 use crate::algo::calculus::CalculusDef;
 use crate::expr::{
@@ -75,14 +75,34 @@ pub(crate) fn expanded(c: &Construction, e: &Entry) -> Option<Entry> {
 }
 
 pub(super) fn expanded_at(c: &Construction, e: &Entry, node: u32) -> Option<Entry> {
+    expand(c, e, node, None)
+}
+
+/// Use the same node allowance as the equation builder. Charge visits
+/// before descending, including substitutions that add no new node.
+pub(crate) fn expanded_body(c: &Construction, e: &Entry) -> Option<Entry> {
+    let limit = crate::expr::equation::MAX_FUNCTION_NODES;
+    let mut result = expand(c, e, e.root, Some(limit))?;
+    result.interval = e.interval;
+    result.grows = true;
+    Some(result)
+}
+
+fn expand(c: &Construction, e: &Entry, node: u32, remaining: Option<usize>) -> Option<Entry> {
     let mut copier = Copier {
         c,
+        remaining,
         nodes: Vec::new(),
         lits: Vec::new(),
     };
     let root = copier.copy(e, node, Subst::default(), 0)?;
     let (tys, depth, cost, vars) = types::check(c, &copier.nodes, root).ok()?;
     let at = |v: &[u64]| v[root as usize];
+    // One substituted argument may be referenced many times. A small
+    // arena can therefore still give a very large walk for a derivative.
+    if remaining.is_some_and(|limit| depth[root as usize] > MAX_DEPTH || at(&cost) > limit as u64) {
+        return None;
+    }
     let mut expanded = Entry::new(
         c,
         Parsed {
@@ -118,6 +138,7 @@ struct Subst<'a> {
 
 struct Copier<'a> {
     c: &'a Construction,
+    remaining: Option<usize>,
     nodes: Vec<Node>,
     lits: Vec<Lit>,
 }
@@ -128,6 +149,12 @@ impl Copier<'_> {
     fn copy(&mut self, source: &Entry, i: u32, argument: Subst<'_>, depth: u32) -> Option<u32> {
         if depth > MAX_DEPTH || self.nodes.len() >= MAX_EXPANDED_NODES {
             return None;
+        }
+        if let Some(left) = &mut self.remaining {
+            *left = left.checked_sub(1)?;
+            if !crate::expr::reserve_work(1) {
+                return None;
+            }
         }
         let node = source.nodes[i as usize];
         match (node, argument) {
@@ -276,7 +303,9 @@ impl Copier<'_> {
         argument: Subst<'_>,
         depth: u32,
     ) -> Option<u32> {
-        if len as usize > MAX_EXPANDED_NODES.saturating_sub(self.nodes.len()) {
+        if len as usize > MAX_EXPANDED_NODES.saturating_sub(self.nodes.len())
+            || self.remaining.is_some_and(|left| (len as usize) > left)
+        {
             return None;
         }
         let mut run = Vec::with_capacity(len as usize);
@@ -306,5 +335,27 @@ impl Copier<'_> {
         self.nodes.push(node);
         self.lits.push(lit);
         Some(index)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::Def;
+
+    #[test]
+    fn repeated_arguments_cannot_hide_a_large_expansion() {
+        let mut call = "x".to_owned();
+        for _ in 0..15 {
+            call = format!("F({call},1,2)");
+        }
+        let c = crate::script::load(&format!("F(a,b,c) = a+a\nh(x) = {call}")).unwrap();
+        let h = c.id("h").unwrap();
+        let Def::Expr(d) = c.def(h) else {
+            panic!("expected expression")
+        };
+        let e = crate::expr::source_entry(&c, d);
+        assert!(e.expands_body);
+        assert!(e.expanded_body.is_none());
+        assert_eq!(c.function_value(h, 2.0), Some(65536.0));
     }
 }

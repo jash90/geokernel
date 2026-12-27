@@ -1161,6 +1161,7 @@ pub(crate) struct Entry {
     /// Whether a function's tree requires checking its branches or transforms
     /// to decide whether it is defined (see [`inputs_defined`]).
     checks_branches: bool,
+    expands_body: bool,
     /// Whether the expression contains a separate AlgoIf predecessor.
     pub(crate) has_if_algorithm: bool,
     /// Whether the tree has a scalar distribution command that keeps a
@@ -1183,6 +1184,9 @@ pub(crate) struct Entry {
     raw: Raw,
     extra: StoredExtra,
     graph_rewrites: cas::graph::Rewrites,
+    // Preserve the definition for file reads and initial argument tracking.
+    // Calculus and polynomial readers need the substituted value tree.
+    expanded_body: Option<std::sync::Arc<Entry>>,
     /// Whether the tree has a list in it, which its evaluation builds in a
     /// scratch buffer.
     lists: bool,
@@ -1459,6 +1463,11 @@ impl Entry {
                     .any(|node| matches!(node, Node::Random(..) | Node::RandomList(..))),
             ),
             checks_branches,
+            expands_body: function
+                && p.nodes
+                    .iter()
+                    .any(|node| matches!(node, Node::Apply2(..) | Node::ApplyN(..))),
+            expanded_body: None,
             has_if_algorithm,
             has_cell_lookup,
             tool_cells: has_cell_lookup
@@ -2754,6 +2763,7 @@ pub(crate) struct SavedResult {
     raw: Raw,
     extra: StoredExtra,
     graph_rewrites: cas::graph::Rewrites,
+    expanded_body: Option<std::sync::Arc<Entry>>,
     interval: Option<FunctionInterval>,
     items: Vec<Slot>,
     list_canvas_drawable: bool,
@@ -2797,6 +2807,7 @@ impl SavedResult {
             raw: e.raw,
             extra: e.extra.clone(),
             graph_rewrites: e.graph_rewrites.clone(),
+            expanded_body: e.expanded_body.clone(),
             interval: e.interval,
             items: e.items.clone(),
             list_canvas_drawable: e.list_canvas_drawable,
@@ -2818,6 +2829,7 @@ impl SavedResult {
         e.raw = self.raw;
         e.extra = self.extra;
         e.graph_rewrites = self.graph_rewrites;
+        e.expanded_body = self.expanded_body;
         e.interval = self.interval;
         e.items = self.items;
         e.list_canvas_drawable = self.list_canvas_drawable;
@@ -3046,7 +3058,15 @@ pub(crate) fn reset_distributions(c: &Construction, d: ExprDef) -> bool {
     entry(c, d).distributions.reset()
 }
 
+fn refresh_expanded_body(c: &mut Construction, d: ExprDef) {
+    let expanded = commands::text::expanded_body(c, entry(c, d));
+    c.exprs.entries[d.index as usize].expanded_body = expanded.map(std::sync::Arc::new);
+}
+
 fn update_value(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
+    if d.kind == Kind::Function && entry(c, d).expands_body {
+        refresh_expanded_body(c, d);
+    }
     let e = entry(c, d);
     if matches!(e.nodes[e.root as usize], Node::FunctionAsymptotes(a) if matches!(e.nodes[a as usize], Node::Obj(_)))
         && c.exists(id)
@@ -3605,7 +3625,10 @@ pub(crate) fn function_object_entry(c: &Construction, id: Id) -> Option<&Entry> 
     let id = copied_object(c, id).unwrap_or(id);
     match c.def(id) {
         Def::Expr(d) if entry(c, d).copies_element() => element_slot(c, id)?.function_tree(),
-        Def::Expr(d) => Some(entry(c, d)),
+        Def::Expr(d) => {
+            let e = entry(c, d);
+            Some(e.expanded_body.as_deref().unwrap_or(e))
+        }
         Def::Calculus(d) if d.has_record() => c.calculus_record(id)?.tree.as_ref(),
         _ => None,
     }
@@ -5811,6 +5834,9 @@ fn read_function(nodes: &[Node]) -> Option<Id> {
 fn set_variable(c: &mut Construction, id: Id, variable: Option<Variable>) {
     if let Def::Expr(def) = c.def(id) {
         c.exprs.entries[def.index as usize].variable = variable;
+        if entry(c, def).expands_body {
+            refresh_expanded_body(c, def);
+        }
     }
 }
 
