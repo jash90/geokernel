@@ -7978,8 +7978,33 @@ impl Construction {
         }
     }
 
-    /// Recompute readers of transient list elements on an export copy.
-    pub fn reset_function_copies(&mut self) -> bool {
+    /// A table may be reading unused slots of a histogram that shrank.
+    pub fn retains_histogram_rows(&self, id: Id) -> bool {
+        matches!(self.chart(id).and_then(|chart| chart.frequency.as_ref()),
+            Some(algo::charts::FrequencySource::Histogram(h)) if h.retains_rows())
+    }
+
+    fn clear_histogram_rows(&mut self, id: Id, dirty: &mut DirtySet) -> bool {
+        let Some(chart) = self.charts.get_mut(&id) else {
+            return false;
+        };
+        let Some(algo::charts::FrequencySource::Histogram(h)) = &mut chart.frequency else {
+            return false;
+        };
+        if !h.retains_rows() {
+            return false;
+        }
+        h.reset();
+        chart.bump_revision();
+        for child in self.children(id) {
+            dirty.insert(self.evaluation_rank(child));
+        }
+        true
+    }
+
+    /// Recompute readers of transient list elements and frequency tables
+    /// on an export copy, using a single pass in dependency order.
+    pub fn reset_list_outputs_for_export(&mut self) -> bool {
         self.reset_list_outputs(false)
     }
 
@@ -7991,18 +8016,23 @@ impl Construction {
     fn reset_list_outputs(&mut self, transforms: bool) -> bool {
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
+        let mut cleared = false;
         for i in 0..self.len() {
             let def = self.defs[i];
             if let Def::Expr(d) = def {
                 self.clear_retained_functions(Id(i), d, &mut dirty);
-                if transforms && expr::reset_transform_outputs(self, d) {
+                if (transforms && expr::reset_transform_outputs(self, d))
+                    || expr::initial_frequency_table(self, d)
+                {
                     dirty.insert(self.evaluation_rank(Id(i)));
                 }
+            } else if matches!(def, Def::Chart(_)) {
+                cleared |= self.clear_histogram_rows(Id(i), &mut dirty);
             }
         }
         if dirty.len == 0 {
             self.dirty = dirty;
-            return false;
+            return cleared;
         }
         self.propagate_dirty(dirty, 0);
         true

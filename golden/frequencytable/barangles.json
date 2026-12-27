@@ -1,0 +1,1217 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "frequencytable-barangles-001",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = BarChart({30°, 60°}, {1.23456, n})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 1.6936116555992338 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.1700128800009348 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.1700128800009348 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.7408092067958316 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.1700128800009348 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.7408092067958316 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.7408092067958316 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-002",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(BarChart({30°, 60°}, {1.23456, n}))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-003",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = BarChart({0°, n * 30°}, {1.23456, 2})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 3.3872233111984675 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 60°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.6936116555992338 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 30°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.6936116555992338 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 30°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.774446622396935 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 120°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.6936116555992338 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 30°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.774446622396935 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 120°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.774446622396935 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 120°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-004",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(BarChart({0°, n * 30°}, {1.23456, 2}))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 60°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 30°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 30°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 120°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 30°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 120°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 120°&2\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-005",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = BarChart({1.23456, 2.34567}, {n, 2})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 4.44444 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&2\\\\ 2.35&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 3.33333 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&1\\\\ 2.35&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 3.33333 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&1\\\\ 2.35&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.66666 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&4\\\\ 2.35&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 3.33333 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&1\\\\ 2.35&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.66666 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&4\\\\ 2.35&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 6.66666 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&4\\\\ 2.35&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-006",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(BarChart({1.23456, 2.34567}, {n, 2}))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&2\\\\ 2.35&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&1\\\\ 2.35&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&1\\\\ 2.35&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&4\\\\ 2.35&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&1\\\\ 2.35&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&4\\\\ 2.35&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1.23&4\\\\ 2.35&2\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-007",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = BarChart({30°, 60°, n°}, 1)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 57.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 57.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 57.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 57.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 57.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 57.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 57.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-008",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(BarChart({30°, 60°, n°}, 1))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-009",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = BarChart({30°, 60°}, {1.23456, n}, 1)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 3.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 2.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 2.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 5.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 2.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 5.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 5.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-010",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(BarChart({30°, 60°}, {1.23456, n}, 1))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-011",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = BarChart({1, 2}, {30°, n * 30°})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 1.5707963267948968 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&1.05\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0471975511965979 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&0.52\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0471975511965979 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&0.52\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.617993877991495 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&2.09\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 1.0471975511965979 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&0.52\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.617993877991495 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&2.09\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 2.617993877991495 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&2.09\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-012",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(BarChart({1, 2}, {30°, n * 30°}))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&1.05\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&0.52\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&0.52\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&2.09\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&0.52\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&2.09\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 1&0.52\\\\ 2&2.09\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-013",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = BarChart({π, 10^18}, {1, n})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 3.0E18 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0E18 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0E18 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0E18 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 2.0E18 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0E18 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 5.0E18 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-014",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(BarChart({π, 10^18}, {1, n}))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline π&1\\\\ 1 ⋅ 10¹⁸&4\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-015",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StepGraph({30°, 60°}, {1.23456, n})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 3.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 2.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 2.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 5.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 2.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 5.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 5.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-016",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(StepGraph({30°, 60°}, {1.23456, n}))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 30°&1.23\\\\ 60°&4\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-017",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = StickGraph({0°, n * 30°}, {1.23456, 2})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 3.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 60°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 3.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 30°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 3.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 30°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 3.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 120°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 3.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 30°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 75.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 3.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 120°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 3.23456 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 120°&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 76.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-018",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(StickGraph({0°, n * 30°}, {1.23456, 2}))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 60°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 30°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 30°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 120°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 30°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 120°&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Value&\\text{Count} \\\\\\hline 0°&1.23\\\\ 120°&2\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-019",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = Histogram(true, {0, 1, 3}, {0.5, 1.5, 2, 2.5}, n > 1, 2)",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 10.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 115.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&1\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&1\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 10.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 115.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&1\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 10.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 115.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 10.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 115.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-020",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(Histogram(true, {0, 1, 3}, {0.5, 1.5, 2, 2.5}, n > 1, 2))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&1\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&1\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&1\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Frequency} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-021",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "h = Histogram({0, 1, 3}, {2, n})",
+        "v = FrequencyTable(h)",
+        "m = Length(v)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": { "type": "number", "defined": true, "value": 6.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&2\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 10.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "h": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&1\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 10.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "h": { "type": "number", "defined": true, "value": 10.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" },
+          "m": { "type": "number", "defined": true, "value": 111.0 }
+        }
+      ]
+    },
+    {
+      "id": "frequencytable-barangles-022",
+      "group": "frequencytable",
+      "script": [
+        "n = 2",
+        "v = FrequencyTable(Histogram({0, 1, 3}, {2, n}))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&2\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&1\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "text", "defined": true, "text": "\\begin{array}{c|c}Interval&\\text{Count} \\\\\\hline 0\\text{ \\leq x < }1&2\\\\ 1\\text{ \\leq x \\leq }3&4\\\\ \\end{array}" }
+        }
+      ]
+    }
+  ]
+}

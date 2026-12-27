@@ -47,7 +47,7 @@ impl Inputs<'_> {
             .map_or(Some(1.0), |&id| self.number(id))?;
         let stack = rest.first().is_some_and(|&id| self.flag(id))
             && matches!(list.get(0), Some(Element::Value(Kind::Number, _)));
-        let groups = frequencies(list, self.work)?;
+        let groups = frequencies(list, self.work, |x, count, _| (x, count))?;
         // AlgoDotPlot gives dependent objects the ordinary frequencies.
         // DrawPointPlot writes screen-spaced coordinates to the same list
         // only after those dependents have copied their points.
