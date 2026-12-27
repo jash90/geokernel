@@ -1986,8 +1986,15 @@ impl Workbench {
         self.restore_options(next.options);
         if !same_objects {
             if let Some(order) = next.conic_order {
-                self.construction
+                let changed = self
+                    .construction
                     .restore_conic_intersection_order(&order, true);
+                // Rereading a group of common tangents can give its
+                // repeated inner line a first label after the initial replay.
+                self.settle_output_labels();
+                for property in changed {
+                    self.log.record_saved_property(property);
+                }
             }
         }
         self.restart_locus_copies();

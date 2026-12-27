@@ -81,6 +81,7 @@ impl Construction {
     /// the edit changed.
     pub fn carry_tangents_from(&mut self, old: &Construction, pairs: &[(String, String)]) {
         self.carry_animations_from(old);
+        self.carry_common_tangents_from(old);
         let (edited, pairs): (Vec<_>, Vec<_>) = pairs.iter().partition(|(was, _)| was.is_empty());
         let names = pairs.iter().map(|(was, now)| (&**now, &**was)).collect();
         let renamed = self.tangent_outputs.len() == old.tangent_outputs.len();

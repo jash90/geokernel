@@ -288,7 +288,9 @@ fn every_replay_leaves_the_label_on_its_line() {
 fn more_common_tangents_leave_the_labels_on_their_lines() {
     let cases = [
         ("2", -0.298, ["t_{1}", "t_{2}", "t_{3}", "t"]),
-        ("2.5", -0.474, ["t_{1}", "t_{2}", "t", ""]),
+        // expressionargs-touching-008: changing the first operand by
+        // definition yields both coincident lines at the contact.
+        ("2.5", -0.474, ["t_{1}", "t_{2}", "t_{3}", "t"]),
     ];
     let cases = cases.map(|case| (format!("radius {}", case.0), case));
     check_all(cases, |what, (radius, slope, all)| {

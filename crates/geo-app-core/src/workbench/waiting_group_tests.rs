@@ -95,7 +95,12 @@ fn common_tangents_of_crossing_circles_can_be_edited() {
     for mut wb in documents(CROSSING) {
         for x in [4.0, 6.0] {
             place(&mut wb, "B", x, 0.0);
-            let before = labels(&wb);
+            let mut before = labels(&wb);
+            // expressionargs-touching-003 and -006: undo reads the file.
+            if x == 4.0 {
+                before.push("f".to_owned());
+                before.sort();
+            }
             let id = wb.construction().id("t_{2}").unwrap();
             assert!(wb.delete(id), "{x}: {:?}", wb.notice);
             assert_eq!(labels(&wb), ["A", "B", "Z", "c", "d"], "{x}");
@@ -129,7 +134,11 @@ fn a_common_tangent_of_touching_circles_can_be_edited() {
         assert_eq!(slots(&wb, "t_{1}"), all);
         assert_rebuilds_alike(&mut wb, "apart");
         assert!(wb.undo());
-        assert_eq!(slots(&wb, "t_{1}"), ["t_{1}", "t_{2}", "t_{3}", ""]);
+        // expressionargs-touching-002: the XML reload materializes the
+        // repeated inner tangent and gives it the first free line name.
+        assert_eq!(slots(&wb, "t_{1}"), ["t_{1}", "t_{2}", "t_{3}", "f"]);
+        assert_eq!(value(&wb, "t_{3}"), value(&wb, "f"));
+        assert_defined(&wb, &["t_{3}", "f"]);
         assert_rebuilds_alike(&mut wb, "touching");
         wb.rename_object("t_{3}", "v").unwrap();
         assert_rebuilds_alike(&mut wb, "renamed");
@@ -137,7 +146,105 @@ fn a_common_tangent_of_touching_circles_can_be_edited() {
         assert!(wb.delete(id), "{:?}", wb.notice);
         assert_eq!(labels(&wb), ["A", "B", "Z", "c", "d"]);
         assert!(wb.undo());
-        assert_eq!(slots(&wb, "t_{1}"), ["t_{1}", "t_{2}", "v", ""]);
+        assert_eq!(slots(&wb, "t_{1}"), ["t_{1}", "t_{2}", "v", "f"]);
+    }
+}
+
+/// A rejected batch rolls back in memory. It does not read a saved file
+/// and must not allocate a name for the repeated inner tangent.
+#[test]
+fn a_rejected_batch_keeps_the_hidden_tangent_hidden() {
+    for mut wb in documents(CROSSING) {
+        place(&mut wb, "B", 4.0, 0.0);
+        let before = labels(&wb);
+        let xml = saved_xml(&wb);
+        assert!(wb
+            .run_lines(&["Q = (7, 0)".into(), "V = (".into()])
+            .is_err());
+        assert_eq!(labels(&wb), before);
+        assert_eq!(slots(&wb, "t_{1}"), ["t_{1}", "t_{2}", "t_{3}", ""]);
+        assert_eq!(saved_xml(&wb), xml);
+        place(&mut wb, "B", 6.0, 0.0);
+        assert_eq!(slots(&wb, "t_{1}"), ["t_{1}", "t_{2}", "t_{4}", "t_{3}"]);
+    }
+}
+
+#[test]
+fn the_next_drag_after_a_failed_operand_change_uses_the_previous_contact_order() {
+    let source = CROSSING.replace("3.5", "1.5");
+    for mut wb in documents(&source) {
+        let mut control = Workbench::from_script(&source).unwrap();
+        for x in [3.0, 4.0, 6.0, 4.0, 2.5] {
+            for target in [&mut wb, &mut control] {
+                place(target, "B", x, 0.0);
+            }
+            assert_eq!(slots(&wb, "t_{1}"), slots(&control, "t_{1}"));
+            for label in slots(&control, "t_{1}").iter().filter(|s| !s.is_empty()) {
+                assert_eq!(value(&wb, label), value(&control, label), "{x}: {label}");
+            }
+            assert!(wb
+                .run_lines(&["B = (7, 0)".into(), "V = (".into()])
+                .is_err());
+        }
+    }
+}
+
+#[test]
+fn a_replayed_undo_keeps_the_contact_order_of_the_next_move() {
+    let mut wb = Workbench::from_script(CROSSING).unwrap();
+    place(&mut wb, "B", 5.0, 1.0);
+    wb.run_line("N = (1, 0)").unwrap();
+    assert!(wb.undo());
+    let mut copy = Workbench::from_script(&wb.log.to_script()).unwrap();
+    for x in [4.0, 3.0, 4.0, 5.0] {
+        for target in [&mut wb, &mut copy] {
+            place(target, "B", x, 0.0);
+        }
+        assert_eq!(slots(&wb, "t_{1}"), slots(&copy, "t_{1}"));
+        for label in slots(&wb, "t_{1}").iter().filter(|s| !s.is_empty()) {
+            assert_eq!(value(&wb, label), value(&copy, label), "{x}: {label}");
+        }
+    }
+}
+
+/// expressionargs-limited-012 has its first named output in slot 1.
+#[test]
+fn a_newly_named_tangent_does_not_remove_the_leading_empty_slot_on_save() {
+    let mut wb = Workbench::from_script(
+        "O = (0, 0)\nA = (1, -1.5)\nB = (1, 1.5)\nc = CircularArc(O, A, B)\n\
+         D = (4, 0)\nd = Circle(D, 1)\nt = Tangent(c, d)",
+    )
+    .unwrap();
+    assert!(wb.move_point(wb.construction().id("D").unwrap(), 4.0, -2.0));
+    assert_eq!(slots(&wb, "t_{1}"), ["", "t_{1}", "t_{3}", "t_{2}"]);
+    let xml = saved_xml(&wb);
+    assert!(xml.contains(r#"<output a0="" a1="t_{1}" a2="t_{3}" a3="t_{2}"/>"#));
+    let opened = reopen(&wb);
+    assert_eq!(slots(&opened, "t_{1}"), ["f", "t_{1}", "t_{3}", "t_{2}"]);
+    assert_eq!(value(&opened, "f"), value(&wb, "t_{1}"));
+    assert_eq!(value(&opened, "t_{1}"), value(&wb, "t_{2}"));
+    assert_eq!(value(&opened, "t_{2}"), geo_kernel::Value::Undefined);
+
+    // Every saved line must belong to one and the same contact order.
+    // Individually valid lines repeated in two slots are not enough.
+    let coords = |label: &str| {
+        let start = xml
+            .find(&format!("type=\"line\" label=\"{label}\""))
+            .unwrap();
+        let coords = &xml[start..];
+        let coords = &coords[coords.find("<coords ").unwrap()..];
+        &coords[..coords.find("/>").unwrap() + 2]
+    };
+    for bad in [
+        coords("t_{2}"),
+        r#"<coords x="1" y="2" z="3"/>"#,
+        r#"<coords x="0" y="0" z="0"/>"#,
+        r#"<coords x="1e308" y="1e308" z="-1e308"/>"#,
+    ] {
+        let edited = xml.replacen(coords("t_{1}"), bad, 1);
+        let mut check = Workbench::default();
+        check.load_bytes(edited.as_bytes(), "invalid.ggb").unwrap();
+        assert_ne!(check.file_import_losses().1, 0, "{bad}");
     }
 }
 
@@ -185,7 +292,27 @@ fn a_file_that_names_only_the_defined_common_tangents_opens() {
             assert_eq!(value(&opened, label), value(&live, label), "{label}");
         }
         assert_replays(&opened, "short");
-        assert_eq!(slots(&reopen(&opened), &named), all, "{first}");
+        // A subsequent save writes the four slots. The pole-based
+        // reassignment on read is recorded in expressionargs-limited.
+        let mut expected = all.clone();
+        if first.contains("Circular") {
+            match all
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+                .as_slice()
+            {
+                ["t_{1}", "", "t_{2}", ""] => expected[3] = "f".into(),
+                ["", "", "t_{1}", "t_{2}"] => {
+                    expected[0] = "f".into();
+                    expected[1] = "g".into();
+                }
+                ["", "", "t", ""] => expected[0] = "f".into(),
+                ["t_{1}", "t_{2}", "t_{3}", "t_{4}"] => {}
+                _ => panic!("unexpected initial slots: {all:?}"),
+            }
+        }
+        assert_eq!(slots(&reopen(&opened), &named), expected, "{first}");
     }
     assert!(places.len() >= 5, "{places:?}");
 }

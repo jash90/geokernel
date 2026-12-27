@@ -128,6 +128,13 @@ impl Intersection {
         }
     }
 
+    /// AlgoCommonTangents.initForNearToRelationship replaces the
+    /// intersection outputs with the poles of its saved lines.
+    pub(crate) fn init_from_poles(&mut self, poles: Points) {
+        self.current = poles;
+        self.reset_permutation();
+    }
+
     pub(crate) fn reset_permutation(&mut self) {
         self.age = [0; 4];
         self.alive = [false; 4];

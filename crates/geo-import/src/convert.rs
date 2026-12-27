@@ -1424,7 +1424,58 @@ impl Converter {
                         continue;
                     }
                     match self.run(&step.line, &step.labels)? {
-                        Ok(()) => self.out.script.push(step.line),
+                        Ok(()) => {
+                            self.out.script.push(step.line);
+                            // A short output list assigns the defined lines by
+                            // position. Only a full list carries the slot order.
+                            if name == "Tangent" && outputs.len() == 4 {
+                                let saved = |label: &str| {
+                                    outputs.iter().find(|&output| output == label)?;
+                                    raw_coords3(elements.get(label)?)
+                                };
+                                let order = step
+                                    .labels
+                                    .first()
+                                    .and_then(|label| self.kernel.id(label))
+                                    .and_then(|id| {
+                                        Some((id, self.kernel.common_tangent_order(id, saved)?))
+                                    });
+                                if let Some((id, property)) = order {
+                                    // Reading a limited conic can move contacts off
+                                    // the arc. Check the original group and its
+                                    // dependents before replaying the read order.
+                                    let matches_file = self.kernel.check_common_tangent_places(
+                                        id,
+                                        |label, value| {
+                                            let Some(line) = saved(label) else {
+                                                // A slot omitted from the saved group
+                                                // cannot absorb another slot's contact.
+                                                return outputs
+                                                    .iter()
+                                                    .any(|output| output == label)
+                                                    || matches!(value, Value::Undefined);
+                                            };
+                                            match value {
+                                                Value::Line { a, b, c } => {
+                                                    geo_kernel::algo::line_is_defined(line)
+                                                        && same_line([a, b, c], line)
+                                                }
+                                                Value::Undefined => {
+                                                    !geo_kernel::algo::line_is_defined(line)
+                                                }
+                                                _ => false,
+                                            }
+                                        },
+                                    );
+                                    if !matches_file {
+                                        property
+                                            .apply(&mut self.kernel)
+                                            .map_err(ImportError::Internal)?;
+                                    }
+                                    self.out.script.push(property.to_string());
+                                }
+                            }
+                        }
                         Err(reason) => {
                             for label in &step.labels {
                                 self.skip(label, name, reason.clone());
