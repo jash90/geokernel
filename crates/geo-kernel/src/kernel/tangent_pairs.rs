@@ -64,6 +64,7 @@ impl Construction {
     /// name has its old slot.
     pub fn carry_tangents_from(&mut self, old: &Construction) {
         self.carry_animations_from(old);
+        self.carry_common_tangents_from(old);
         let renamed = self.tangent_outputs.len() == old.tangent_outputs.len();
         let mut carried = BTreeMap::new();
         // The slots after a deleted pair move together.

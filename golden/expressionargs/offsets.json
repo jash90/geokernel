@@ -1,0 +1,3651 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "expressionargs-offsets-001",
+      "group": "expressionargs",
+      "script": [
+        "Z = (7, 7)",
+        "A = (1, 2)",
+        "C = (0, 6)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(A, C)", "reported": false, "message": null },
+        { "action": "move", "label": "Z", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "Z", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-002",
+      "group": "expressionargs",
+      "script": [
+        "Z = (7, 7)",
+        "A = (1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(A, (1, 1))", "reported": false, "message": null },
+        { "action": "move", "label": "Z", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "Z", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-003",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(A, Vector(B, C))", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "point", "defined": true, "x": -4.0, "y": 7.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "point", "defined": true, "x": -4.0, "y": 7.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "point", "defined": true, "x": -4.0, "y": 7.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-004",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "l = Line(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(A, l)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": -5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "u": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "l": { "type": "line", "defined": false },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-005",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(A, s)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "u": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "u": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-006",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "r = Ray(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(A, r)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -1.0, "b": 3.0, "c": -5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "u": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "r": { "type": "ray", "defined": false },
+          "u": { "type": "point", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "u": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-007",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, C)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 5.0, "y2": 7.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 1.0, "y2": 8.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 5.0, "y2": 7.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 5.0, "y2": 7.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-008",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, (1, 1))", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 6.0, "y2": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 2.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 6.0, "y2": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 6.0, "y2": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-009",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, Vector(B, C))", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": -4.0, "y": 7.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -4.0, "y1": 7.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "A'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": 0.0, "y1": 6.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": -4.0, "y": 7.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -4.0, "y1": 7.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": -4.0, "y": 7.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -4.0, "y1": 7.0, "x2": 0.0, "y2": 6.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-010",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "l = Line(A, B)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, l)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 3.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": 0.0, "y1": 5.0, "x2": 3.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 6.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 6.0, "x2": 6.0, "y2": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "l": { "type": "line", "defined": false },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "A'": { "type": "point", "defined": false },
+          "B'": { "type": "point", "defined": false },
+          "u": { "type": "segment", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 6.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 6.0, "x2": 6.0, "y2": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 6.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 6.0, "x2": 6.0, "y2": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-011",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, s)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 3.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": 0.0, "y1": 5.0, "x2": 3.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 6.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 6.0, "x2": 6.0, "y2": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B'": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 6.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 6.0, "x2": 6.0, "y2": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 6.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 6.0, "x2": 6.0, "y2": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-012",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "r = Ray(A, B)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, r)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 3.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": 0.0, "y1": 5.0, "x2": 3.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 6.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 6.0, "x2": 6.0, "y2": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "r": { "type": "ray", "defined": false },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "A'": { "type": "point", "defined": false },
+          "B'": { "type": "point", "defined": false },
+          "u": { "type": "segment", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 6.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 6.0, "x2": 6.0, "y2": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 6.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 6.0, "x2": 6.0, "y2": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-013",
+      "group": "expressionargs",
+      "script": [
+        "Z = (7, 7)",
+        "A = (1, 2)",
+        "C = (0, 6)",
+        "k = Circle(A, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(k, C)", "reported": false, "message": null },
+        { "action": "move", "label": "Z", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "Z", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 1.0, "cy": 8.0, "r": 1.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 1.0, "cy": 8.0, "r": 1.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 1.0, "cy": 8.0, "r": 1.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 1.0, "cy": 8.0, "r": 1.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 1.0, "cy": 8.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-014",
+      "group": "expressionargs",
+      "script": [
+        "Z = (7, 7)",
+        "A = (1, 2)",
+        "k = Circle(A, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(k, (1, 1))", "reported": false, "message": null },
+        { "action": "move", "label": "Z", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "Z", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 3.0, "r": 1.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 3.0, "r": 1.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 3.0, "r": 1.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 3.0, "r": 1.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 3.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-015",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "k = Circle(A, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(k, Vector(B, C))", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": -3.0, "cy": 5.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": -4.0, "cy": 7.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 0.0, "cy": 6.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": -4.0, "cy": 7.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": -4.0, "cy": 7.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-016",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "l = Line(A, B)",
+        "k = Circle(A, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(k, l)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 0.0, "cy": 5.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 6.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "l": { "type": "line", "defined": false },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "conic", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 6.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 6.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-017",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "s = Segment(A, B)",
+        "k = Circle(A, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(k, s)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 0.0, "cy": 5.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 6.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 6.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 6.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-018",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "r = Ray(A, B)",
+        "k = Circle(A, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(k, r)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 0.0, "cy": 5.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 6.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "r": { "type": "ray", "defined": false },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "conic", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 6.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "u": { "type": "circle", "defined": true, "cx": 2.0, "cy": 6.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-019",
+      "group": "expressionargs",
+      "script": [
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "c: y = x^2 - x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(c, C)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, -2.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 2.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, -5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, -1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, 1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-020",
+      "group": "expressionargs",
+      "script": [
+        "B = (4, 3)",
+        "c: y = x^2 - x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(c, (1, 1))", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 2.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, -3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, -1.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, 0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 3.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-021",
+      "group": "expressionargs",
+      "script": [
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "c: y = x^2 - x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(c, Vector(B, C))", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, -15.0, 0.0, -4.0, 0.5],
+            "vertex": [-4.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, -25.0, 0.0, -5.0, 0.5],
+            "vertex": [-5.0, 0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, -4.0, 0.0, -1.0, 0.5],
+            "vertex": [-1.0, 3.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, -25.0, 0.0, -5.0, 0.5],
+            "vertex": [-5.0, 0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, -25.0, 0.0, -5.0, 0.5],
+            "vertex": [-5.0, 0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-022",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "l = Line(A, B)",
+        "c: y = x^2 - x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(c, l)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, -1.0, 0.5],
+            "vertex": [-1.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "l": { "type": "line", "defined": false },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": { "type": "conic", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-023",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "s = Segment(A, B)",
+        "c: y = x^2 - x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(c, s)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, -1.0, 0.5],
+            "vertex": [-1.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-024",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "r = Ray(A, B)",
+        "c: y = x^2 - x(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(c, r)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -1.0, "b": 3.0, "c": -5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 4.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -4.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, -1.0, 0.5],
+            "vertex": [-1.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "r": { "type": "ray", "defined": false },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 1.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": { "type": "conic", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": 1.0, "b": 4.0, "c": -9.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 5.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -5.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "u": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 1.0, 0.5],
+            "vertex": [1.0, -1.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-025",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, C)", "reported": false, "message": null },
+        { "action": "run", "line": "M = Midpoint(u)", "reported": false, "message": null },
+        { "action": "run", "line": "X = Midpoint(A', B')", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 5.0 },
+        { "action": "move", "label": "B", "x": 3.0, "y": 5.0 },
+        { "action": "undo" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "B", "x": 2.0, "y": -1.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 8.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 8.5 },
+          "X": { "type": "point", "defined": true, "x": 2.5, "y": 8.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 5.0, "y2": 7.0 },
+          "M": { "type": "point", "defined": true, "x": 3.0, "y": 7.5 },
+          "X": { "type": "point", "defined": true, "x": 3.0, "y": 7.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 5.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 1.0, "y": 11.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 1.0, "y2": 11.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": 9.5 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 9.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 3.0, "y2": 5.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 3.0, "y": 11.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 3.0, "y2": 11.0 },
+          "M": { "type": "point", "defined": true, "x": 2.0, "y": 9.5 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 9.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 5.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 1.0, "y": 11.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 1.0, "y2": 11.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": 9.5 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 9.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 5.0, "y2": 7.0 },
+          "M": { "type": "point", "defined": true, "x": 3.0, "y": 7.5 },
+          "X": { "type": "point", "defined": true, "x": 3.0, "y": 7.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 5.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 1.0, "y": 11.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 1.0, "y2": 11.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": 9.5 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 9.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 5.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 1.0, "y": 11.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 1.0, "y2": 11.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": 9.5 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 9.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": -1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 2.0, "y2": -1.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 2.0, "y2": 5.0 },
+          "M": { "type": "point", "defined": true, "x": 1.5, "y": 6.5 },
+          "X": { "type": "point", "defined": true, "x": 1.5, "y": 6.5 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-026",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, C)", "reported": false, "message": null },
+        { "action": "run", "line": "v = Translate(s, B)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 5.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 },
+          "A'_{1}": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 },
+          "B'_{1}": { "type": "point", "defined": true, "x": 8.0, "y": 6.0 },
+          "v": { "type": "segment", "defined": true, "x1": 5.0, "y1": 5.0, "x2": 8.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 5.0, "y2": 7.0 },
+          "A'_{1}": { "type": "point", "defined": true, "x": 6.0, "y": 3.0 },
+          "B'_{1}": { "type": "point", "defined": true, "x": 10.0, "y": 2.0 },
+          "v": { "type": "segment", "defined": true, "x1": 6.0, "y1": 3.0, "x2": 10.0, "y2": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 5.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 1.0, "y": 11.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 1.0, "y2": 11.0 },
+          "A'_{1}": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "B'_{1}": { "type": "point", "defined": true, "x": 2.0, "y": 10.0 },
+          "v": { "type": "segment", "defined": true, "x1": 2.0, "y1": 7.0, "x2": 2.0, "y2": 10.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 5.0, "y2": 7.0 },
+          "A'_{1}": { "type": "point", "defined": true, "x": 6.0, "y": 3.0 },
+          "B'_{1}": { "type": "point", "defined": true, "x": 10.0, "y": 2.0 },
+          "v": { "type": "segment", "defined": true, "x1": 6.0, "y1": 3.0, "x2": 10.0, "y2": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 5.0, "y2": 1.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 7.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 5.0, "y2": 7.0 },
+          "A'_{1}": { "type": "point", "defined": true, "x": 6.0, "y": 3.0 },
+          "B'_{1}": { "type": "point", "defined": true, "x": 10.0, "y": 2.0 },
+          "v": { "type": "segment", "defined": true, "x1": 6.0, "y1": 3.0, "x2": 10.0, "y2": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-027",
+      "group": "expressionargs",
+      "script": [
+        "Z = (7, 7)",
+        "A = (1, 2)",
+        "C = (0, 6)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(Segment(A, (1, 3)), C)", "reported": false, "message": null },
+        { "action": "move", "label": "Z", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "Z", "x": 1.0, "y": 5.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 7.0, "y": 7.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 1.0, "y2": 9.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 1.0, "y2": 9.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 1.0, "y2": 9.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 1.0, "y2": 9.0 }
+        },
+        {
+          "Z": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 1.0, "y2": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-028",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, C)", "reported": false, "message": null },
+        { "action": "delete", "label": "B" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-029",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, C)", "reported": false, "message": null },
+        { "action": "delete", "label": "A" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-030",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, C)", "reported": false, "message": null },
+        { "action": "delete", "label": "B" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-031",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, C)", "reported": false, "message": null },
+        { "action": "delete", "label": "s" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-032",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, C)", "reported": false, "message": null },
+        { "action": "delete", "label": "A'" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-033",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, C)", "reported": false, "message": null },
+        { "action": "delete", "label": "u" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 1.0, "y": 8.0 },
+          "B'": { "type": "point", "defined": true, "x": 4.0, "y": 9.0 },
+          "u": { "type": "segment", "defined": true, "x1": 1.0, "y1": 8.0, "x2": 4.0, "y2": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-034",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, (1, 1))", "reported": false, "message": null },
+        { "action": "delete", "label": "A" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-035",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, (1, 1))", "reported": false, "message": null },
+        { "action": "delete", "label": "B" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-036",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, (1, 1))", "reported": false, "message": null },
+        { "action": "delete", "label": "s" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-037",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, (1, 1))", "reported": false, "message": null },
+        { "action": "delete", "label": "A'" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-038",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, (1, 1))", "reported": false, "message": null },
+        { "action": "delete", "label": "u" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 5.0, "y2": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-039",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, Vector(B, C))", "reported": false, "message": null },
+        { "action": "delete", "label": "A" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-040",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, Vector(B, C))", "reported": false, "message": null },
+        { "action": "delete", "label": "B" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-041",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, Vector(B, C))", "reported": false, "message": null },
+        { "action": "delete", "label": "s" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-042",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, Vector(B, C))", "reported": false, "message": null },
+        { "action": "delete", "label": "A'" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-offsets-043",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 3)",
+        "C = (0, 6)",
+        "s = Segment(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "u = Translate(s, Vector(B, C))", "reported": false, "message": null },
+        { "action": "delete", "label": "u" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "A'": { "type": "point", "defined": true, "x": -3.0, "y": 5.0 },
+          "B'": { "type": "point", "defined": true, "x": 0.0, "y": 6.0 },
+          "u": { "type": "segment", "defined": true, "x1": -3.0, "y1": 5.0, "x2": 0.0, "y2": 6.0 }
+        }
+      ]
+    }
+  ]
+}

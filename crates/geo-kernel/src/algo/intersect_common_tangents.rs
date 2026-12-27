@@ -57,15 +57,77 @@ impl CommonTangentDef {
         }
     }
 
-    pub(crate) fn has_state(self, c: &Construction) -> bool {
-        c.arc(self.first).is_some()
-    }
-
     pub(crate) fn with_state(self, state: &CommonTangentState) -> Self {
         Self {
-            saved: Some(state.intersection.saved_slots()),
+            saved: Some(
+                state
+                    .visible
+                    .unwrap_or_else(|| state.intersection.saved_slots()),
+            ),
             ..self
         }
+    }
+
+    /// Recover the visible lines before a file was read. The four contacts
+    /// can have been reached in any order. An undefined polar takes an
+    /// inner slot, so an outer slot may even hold an inner line. Match one
+    /// permutation of the solved contacts to the whole command.
+    pub(crate) fn saved_lines(
+        self,
+        c: &Construction,
+        matches: impl Fn(&[Value; 4]) -> bool,
+    ) -> Option<[Value; 4]> {
+        let a = conic(c, self.first)?;
+        let b = conic(c, self.second)?;
+        let points = self.create(c).0.intersection.current();
+        for i in 0..4 {
+            for j in 0..4 {
+                if j == i {
+                    continue;
+                }
+                for k in 0..4 {
+                    if k == i || k == j {
+                        continue;
+                    }
+                    let order = [i, j, k, 6 - i - j - k];
+                    let contacts = assign_slots(&a, &b, order.map(|idx| points[idx]));
+                    let lines = contacts.map(|contact| contact.map_or(Value::Undefined, |p| p.0));
+                    if matches(&lines) {
+                        return Some(lines);
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    /// The saved lines only choose the order of the four contacts.
+    /// Always solve for those contacts again on the current conics.
+    pub(crate) fn read(
+        self,
+        c: &Construction,
+        lines: [[f64; 3]; 4],
+    ) -> (CommonTangentState, Option<Value>) {
+        let fresh = Self {
+            saved: None,
+            ..self
+        };
+        let (mut state, value) = fresh.create(c);
+        let Some(a) = conic(c, self.first) else {
+            return (state, value);
+        };
+        let poles = lines.map(|[x, y, z]| {
+            if ![x, y, z].iter().all(|v| v.is_finite()) {
+                return None;
+            }
+            match crate::algo::conic_parts::pole(&a, (x, y, z))? {
+                Value::Point { x, y } => Some((x, y)),
+                _ => None,
+            }
+        });
+        state.intersection.init_from_poles(poles);
+        let value = state.update(c, fresh);
+        (state, value)
     }
 
     pub(crate) fn create(self, c: &Construction) -> (CommonTangentState, Option<Value>) {
@@ -91,9 +153,17 @@ impl CommonTangentDef {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, PartialEq)]
+struct ContactPath {
+    matrix: [f64; 6],
+    interval: Option<(f64, f64, bool)>,
+}
+
+#[derive(Clone, Default)]
 pub(crate) struct CommonTangentState {
     intersection: Intersection,
+    first: Option<ContactPath>,
+    visible: Option<SavedSlots>,
 }
 
 impl CommonTangentState {
@@ -107,14 +177,22 @@ impl CommonTangentState {
         def: CommonTangentDef,
         initialize: bool,
     ) -> Option<Contact> {
+        self.visible = None;
         let Some((a, b, auxiliary)) = conic(c, def.first).and_then(|a| {
             let b = conic(c, def.second)?;
             Some((a, b, polar_conic(&a, &b)?))
         }) else {
+            self.first = None;
             self.intersection.undefined();
             return None;
         };
         let part = c.arc(def.first);
+        let path = ContactPath {
+            matrix: a.matrix,
+            interval: part.as_ref().map(|arc| (arc.start, arc.end, arc.positive)),
+        };
+        let first_changed = self.first.as_ref() != Some(&path);
+        self.first = Some(path);
         // The helper intersects the first conic's path, so only that
         // operand's arc limits the points of contact (`AlgoIntersectConics`
         // asks `isIntersectionPointIncident`, which a part with outlying
@@ -125,11 +203,20 @@ impl CommonTangentState {
         let mut points = self
             .intersection
             .update(&auxiliary, &a, parts, false, on_path);
-        if initialize && part.is_some() {
+        if initialize {
             // The reference helper computes at creation and again during
             // the first tangent computation, fixing its slot permutation.
             points = self
                 .intersection
+                .update(&auxiliary, &a, parts, false, on_path);
+        }
+        if first_changed && !initialize {
+            // The helper also depends on the first input in its own
+            // right. Its update after AlgoCommonTangents.compute fixes
+            // the permutation when contacts first become available. The
+            // visible lines still belong to the preceding computation.
+            self.visible = Some(self.intersection.saved_slots());
+            self.intersection
                 .update(&auxiliary, &a, parts, false, on_path);
         }
         *assign_slots(&a, &b, points).get(usize::from(def.which))?

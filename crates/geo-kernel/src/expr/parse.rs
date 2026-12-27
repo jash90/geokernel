@@ -277,6 +277,7 @@ fn parse_once(
         uses_var: false,
         uses_y: false,
         equation,
+        open_calls: u32::from(!equation),
         line_operand: 0,
         point_increment,
         split_names: equation && !whole_name,
@@ -420,6 +421,9 @@ pub(super) struct Parser<'a> {
     /// Whether `y` reads as the second variable of an equation, not as the
     /// coordinate function (see [`parse_equation`]).
     pub(super) equation: bool,
+    /// How many calls enclose the next name, one more outside an equation: a
+    /// call at 1 is an operand of the equation itself.
+    open_calls: u32,
     /// How many operands after `∥` or `⟂` are being parsed: a line made
     /// by a command is accepted there.
     line_operand: u32,
@@ -1276,7 +1280,10 @@ impl Parser<'_> {
                     .filter(|label| self.c.id(label).is_some());
                 let text = derivative.as_deref().unwrap_or(&text);
                 if call {
-                    self.call(text)
+                    self.open_calls += 1;
+                    let result = self.call(text);
+                    self.open_calls -= 1;
+                    result
                 } else {
                     self.name(text, call)
                 }
@@ -1932,7 +1939,17 @@ impl Parser<'_> {
         // `FunctionParser.makeFunctionNode`: a function of one variable
         // takes its first argument, whatever else follows (`f(3, 4)` is
         // `f(3)`); no argument is no call
-        if call && matches!(self.c.kind(id), Kind::Function | Kind::Line) {
+        let callable = match self.c.kind(id) {
+            Kind::Function => true,
+            // an equation has the length of the object in place of the call
+            Kind::Segment | Kind::Arc | Kind::Sector if call && self.open_calls == 1 => {
+                self.arguments()?;
+                return Ok(self.push(Node::Obj(id)));
+            }
+            // and refuses the product with any other of them
+            kind => self.open_calls != 1 && super::evaluatable::is_evaluatable(kind),
+        };
+        if call && callable {
             return match self.arguments()?[..] {
                 [a, ..] => Ok(self.push(Node::Apply(id, a))),
                 [] => Err(format!("the function `{text}` takes one argument")),

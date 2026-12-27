@@ -333,6 +333,10 @@ reopened(["A = (0, 0)", "k = 0", "c: x^2 + k y^2 + y = 4", "d: x^2 + k y^2 + y =
          run("t = Directrix(d)"), setn("k", 2))
 reopened(["A = (0, 0)", "P = (0, 3)", "J = (0.5, 0)", "c = Circle(A, 1)"], [run("t = Tangent(P, c)")],
          run("t = Tangent(J, c)"), mv("J", 0, 2))
+# `t` that names no object is the variable of a function.
+cases.case("order", ["A = (0, 0)", "P = (1.2, 0)", "c = Circle(A, 1)"], [
+    TANGENT, run("q = Slope(t)"), *AROUND, mv("P", -0.6, 1.1), mv("P", -1.2, 0.1),
+    run("u = 1"), undo, undo, redo, reload])
 for case in cases.cases:
     case["track_live_labels"] = True
 cases.write()
