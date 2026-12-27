@@ -961,7 +961,9 @@ impl Builder {
     pub(crate) fn is_function_fold(&self, c: &Construction, i: u32) -> bool {
         match self.node(i) {
             Node::Call(CallOp::Fold | CallOp::SumFold, ..) => self.contains_var(c, i),
-            Node::ListOp(ListOp::Sum, list, _) => self.function_list(c, list).is_some(),
+            Node::ListOp(ListOp::Sum | ListOp::Product, list, _) => {
+                self.function_list(c, list).is_some()
+            }
             _ => false,
         }
     }
@@ -971,7 +973,8 @@ impl Builder {
             return None;
         };
         let slots = super::list_slots(c, id)?;
-        (slots.first()?.kind == Kind::Function).then_some(slots)
+        (slots.first()?.kind == Kind::Function || super::mixed_function_items(c, id))
+            .then_some(slots)
     }
 
     /// The tree of the terms of [`Self::is_function_fold`], one by one:
@@ -998,7 +1001,10 @@ impl Builder {
                     terms.push(self.fold_term(body, variable, value, 0)?);
                 }
             }
-            Node::ListOp(ListOp::Sum, list, limit) => {
+            Node::ListOp(op @ (ListOp::Sum | ListOp::Product), list, limit) => {
+                if op == ListOp::Product {
+                    join = Bin::Mul;
+                }
                 let slots = self.function_list(c, list)?;
                 let count = match limit {
                     NONE => slots.len(),
@@ -1006,6 +1012,10 @@ impl Builder {
                 };
                 for slot in slots.get(..count)? {
                     terms.push(match slot.object_id() {
+                        _ if slot.numeric_cell().is_some() => {
+                            self.charge_fold_node()?;
+                            self.push(Node::Num(slot.numeric_cell()?))
+                        }
                         Some(function) => {
                             self.charge_fold_node()?;
                             let x = self.push(Node::Var);
@@ -1182,7 +1192,7 @@ impl Builder {
             (node, _) => node,
         };
         // the members of a list of functions read the variable unseen
-        if matches!(node, Node::ListOp(ListOp::Sum, list, _)
+        if matches!(node, Node::ListOp(ListOp::Sum | ListOp::Product, list, _)
             if body.tys[list as usize] == Ty::List(Elem::Function))
         {
             return Err(NotPolynomial::ImplicitCurve);
@@ -1290,7 +1300,11 @@ impl Builder {
     pub(crate) fn contains_var(&self, c: &Construction, i: u32) -> bool {
         match self.node(i) {
             Node::Var | Node::VarY => true,
-            Node::ListOp(ListOp::Sum, list, _) if self.function_list(c, list).is_some() => true,
+            Node::ListOp(ListOp::Sum | ListOp::Product, list, _)
+                if self.function_list(c, list).is_some() =>
+            {
+                true
+            }
             Node::Local(..) if self.derivative_parameter.is_some() => true,
             node => children(&node).any(|child| self.contains_var(c, child)),
         }

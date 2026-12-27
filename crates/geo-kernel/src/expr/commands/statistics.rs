@@ -151,15 +151,10 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             }
         }
         if op == ListOp::Sum
-            && matches!(
-                arguments,
-                [(_, Some(Ty::List(Elem::Function)), _)]
-                    | [
-                        (_, Some(Ty::List(Elem::Function)), _),
-                        (_, Some(Ty::Num(0)), _)
-                    ]
-            )
-            && matches!(p.node(args[0]), Node::Obj(_))
+            && matches!(arguments, [_] | [_, (_, Some(Ty::Num(0)), _)])
+            && arguments[0]
+                .1
+                .is_some_and(|ty| super::super::function_fold_argument(p.c, p.node(args[0]), ty))
         {
             p.push_var();
             return Ok(Some(Node::ListOp(
@@ -220,6 +215,11 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
                     acc = p.push(Node::Bin(Bin::Add, acc, a));
                 }
                 return Ok(Some(Node::Bin(Bin::Add, acc, *last)));
+            }
+            // The variadic form wraps objects of the first argument's
+            // class. Numeric promotion is specific to a GeoList input.
+            if args.iter().any(|&a| p.applied_function(a).is_some()) {
+                return Err("Sum needs a list to mix numbers and functions".into());
             }
             // A list of expressions that read the function variable is no
             // list value: their sum stays an expression of the function.

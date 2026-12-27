@@ -678,6 +678,12 @@ fn define_assignment(
     let start = c.checkpoint();
     let made = crate::expr::derivative_helpers(c, rhs)?;
     let result = define_assignment_after_derivatives(c, name, rhs, colon, target);
+    if let Ok(Some(id)) = result {
+        if !FILE_LABELS.get() && crate::expr::invalid_embedded_fold(c, id) {
+            c.discard_since(start);
+            return Err("invalid term count in a function expression".into());
+        }
+    }
     if made && result.is_err() {
         c.discard_since(start);
     }
@@ -872,7 +878,11 @@ fn function_command(
         let call = bound.as_ref().map_or(rhs, |(call, _)| call);
         let id = define_after_label(c, label, call).ok()??;
         let function = matches!(c.kind(id), Kind::Function | Kind::FunctionNVar);
-        if reads_formal && !definite && command != "Sequence" && !function {
+        if reads_formal
+            && !definite
+            && !matches!(command, "Sequence" | "First" | "Last")
+            && !function
+        {
             return None;
         }
         if let Some((_, saved)) = bound {
@@ -927,6 +937,9 @@ fn define_body(
 ) -> Result<Option<Id>, String> {
     let work_start = crate::expr::work_done();
     let start = c.checkpoint();
+    if let Some(id) = embedded_function_lists(c, rhs, variables, |c, call| define(c, call).ok()) {
+        return Ok(Some(id));
+    }
     let typed = define(c, rhs);
     if typed
         .as_ref()
@@ -1334,6 +1347,11 @@ pub(crate) fn define_after_label(
         }
         return result;
     }
+    if let Some(id) = embedded_function_lists(c, rhs, &[], |c, call| {
+        define_resolved(c, name, call).ok().flatten()
+    }) {
+        return Ok(Some(id));
+    }
     let start = c.checkpoint();
     if let Some(result) = define_inline_region(c, name, rhs) {
         if result.is_err() {
@@ -1519,6 +1537,151 @@ fn define_with_list_commands(c: &mut Construction, name: &str, rhs: &str) -> Opt
         c.remember_construction_source(id, rhs);
     }
     Some(output)
+}
+
+/// Bind a variable inside a list member as the parameter of its own
+/// function. Fold members that are themselves commands need an object
+/// before the outer list is parsed, just as a labelled member does.
+fn embedded_fold_input(c: &mut Construction, input: &str, variables: &[&str]) -> Option<String> {
+    let names = crate::expr::expression_names(input);
+    if !names.iter().any(|name| {
+        c.id(name).is_some_and(|id| match c.kind(id) {
+            Kind::Function => true,
+            Kind::List => crate::expr::foldable_functions(c, id),
+            _ => false,
+        })
+    }) {
+        return None;
+    }
+    if variables.contains(&"x") && names.contains(&"x") {
+        // The surrounding parser already resolves calls such as g(x).
+        return None;
+    }
+    let parameter = match variables {
+        [v] if !matches!(*v, "x" | "y") && names.contains(v) => Some(*v),
+        [] | [_] => ["t", "z"]
+            .into_iter()
+            .find(|&v| names.contains(&v) && c.id(v).is_none()),
+        _ => return None,
+    };
+    let renamed;
+    let input = if let Some(v) = parameter {
+        renamed = rename_names(input, &[v], &["x".into()]).ok()?;
+        &renamed
+    } else {
+        input
+    };
+    let mut lowered = parameter.is_some();
+    let mut rewritten = String::new();
+    if let Some(members) = split_list_literal(input) {
+        let mut end = 0;
+        for member in members {
+            if let Some((command @ ("Sum" | "Product"), args)) = split_call(member) {
+                if c.id(command).is_some() || !matches!(args.len(), 1 | 2) {
+                    continue;
+                }
+                let at = member.as_ptr() as usize - input.as_ptr() as usize;
+                rewritten.push_str(&input[end..at]);
+                let label = format!("\0member{}", c.len());
+                crate::expr::define_saved_argument(c, &label, member).ok()?;
+                rewritten.push_str(&label);
+                end = at + member.len();
+            }
+        }
+        if end != 0 {
+            rewritten.push_str(&input[end..]);
+            lowered = true;
+        }
+    }
+    let input = if rewritten.is_empty() {
+        input
+    } else {
+        &rewritten
+    };
+    crate::expr::function_fold_list(c, input, lowered)
+}
+
+/// An embedded Sum or Product can accept a literal list syntactically
+/// but cannot sample a mixed list as numbers. Give the list the same
+/// lifetime as a labelled one, leaving the surrounding function intact.
+fn embedded_function_lists(
+    c: &mut Construction,
+    source: &str,
+    variables: &[&str],
+    define: impl FnOnce(&mut Construction, &str) -> Option<Id>,
+) -> Option<Id> {
+    use crate::expr::lex::{tokens, Tok};
+    if !(source.contains("Sum") || source.contains("Product")) {
+        return None;
+    }
+    let tokens = tokens(source).ok()?;
+    let closes = closing_brackets(&tokens)?;
+    let bound = crate::bound::Bound::of_saved_text(source, false);
+    let start = c.checkpoint();
+    let result = with_argument_work(crate::expr::work_done(), || {
+        let mut text = String::new();
+        let mut end = 0;
+        for (i, token) in tokens.iter().enumerate() {
+            let Tok::Name {
+                text: command,
+                call: true,
+            } = &token.tok
+            else {
+                continue;
+            };
+            if token.start < end
+                || !matches!(command.as_str(), "Sum" | "Product")
+                || c.id(command).is_some()
+                || !matches!(tokens.get(i + 1).map(|t| &t.tok), Some(Tok::LParen))
+            {
+                continue;
+            }
+            let close = closes[i + 1];
+            if close <= i + 1 || token.start == 0 && tokens[close].end == source.len() {
+                continue;
+            }
+            if !crate::expr::reserve_work((close - i) as u64) {
+                return None;
+            }
+            let (_, args) = split_call(&source[token.start..tokens[close].end])?;
+            let ([input] | [input, _]) = args.as_slice() else {
+                continue;
+            };
+            let input = *input;
+            if !input.starts_with('{')
+                && !matches!(
+                    split_call(input),
+                    Some(("Reverse" | "First" | "Last" | "If" | "Join" | "Take", _))
+                )
+            {
+                continue;
+            }
+            let first = input.as_ptr() as usize - source.as_ptr() as usize;
+            if reads_local(&bound, source, input) {
+                continue;
+            }
+            let checkpoint = c.checkpoint();
+            let Some(label) = embedded_fold_input(c, input, variables) else {
+                c.discard_since(checkpoint);
+                continue;
+            };
+            text.push_str(&source[end..first]);
+            text.push_str(&label);
+            end = first + input.len();
+        }
+        if end == 0 {
+            return None;
+        }
+        text.push_str(&source[end..]);
+        define(c, &text)
+    })
+    .flatten();
+    if let Some(id) = result {
+        c.remember_construction_source(id, source);
+    } else {
+        c.discard_since(start);
+    }
+    result
 }
 
 /// For each opening bracket the index of the one that closes it, 0 for every
@@ -2070,8 +2233,10 @@ fn define_from_arguments(
                 if transforms_list(c, &call)
                     || finds_object(&call)
                     || operands.iter().any(|(label, _)| {
-                        c.id(label)
-                            .is_some_and(|id| matches!(c.def(id), Def::Walk(_)))
+                        c.id(label).is_some_and(|id| {
+                            matches!(c.def(id), Def::Walk(_))
+                                || crate::expr::is_function_list(c, id)
+                        })
                     }) =>
             {
                 crate::expr::define(c, name, &call, false).map_or(Err(error), |id| Ok(Some(id)))

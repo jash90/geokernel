@@ -1,7 +1,7 @@
 {
   "upstream": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "generator": "ggb-harness",
-  "harness_revision_sha256": "4cec7e5076196ffd35b05d02a9f1d786613a8535eaba654ead176b5f1886a2cf",
+  "harness_revision_sha256": "c5391607a3d75d4fc358102d1b31bb30e60b8090a06efd8b4f4a3b9fa4c0c8c2",
   "command": "GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh golden parity-scenarios",
   "scenarios": [
     {

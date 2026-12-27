@@ -366,7 +366,6 @@ impl Workbench {
                 && button_place.is_none()
                 && angle_radius.is_none()
                 && right_angle.is_none()
-                && style.dynamic_color.is_none()
             {
                 continue;
             }
@@ -386,15 +385,6 @@ impl Workbench {
                     .file_tags
                     .entry(crate::style::DYNAMIC_CAPTION.to_owned())
                     .or_insert_with(|| vec![("val".to_owned(), caption.clone())]);
-            }
-            if let Some(color) = &style.dynamic_color {
-                appearance.dynamic.channels = [
-                    Some(color.red.clone()),
-                    Some(color.green.clone()),
-                    Some(color.blue.clone()),
-                    color.alpha.clone(),
-                ];
-                appearance.dynamic.space = color.space.clamp(0, 2) as u8;
             }
             appearance.trace = appearance.trace.or(style.trace);
             appearance.fixed = appearance.fixed.or(style.fixed);
@@ -784,8 +774,12 @@ impl Workbench {
     ) -> Result<Vec<u8>, export::ExportError> {
         // The reference reports what a file could not load
         // (`MyXMLHandler.endDocument`) and saves what it did load.
-        let c = self.construction();
-        let log = self.log.in_current_labels(c);
+        let current = self.construction();
+        let saved = self.log.reread_fold_types(current);
+        let (c, journal) = saved
+            .as_ref()
+            .map_or((current, &self.log), |(c, log)| (c, log));
+        let log = journal.in_current_labels(c);
         // Only a cell can be read before its line.
         let renamed = matches!(log, std::borrow::Cow::Owned(_));
         let rigid_replacements = c.rigid_vertices_need_definitions();
@@ -1099,21 +1093,23 @@ impl Workbench {
                 .iter()
                 .map(|(&label, style)| (label, style)),
         );
-        self.saved_command_values(&mut presentation)?;
+        Self::saved_reader_values(c, journal, &mut presentation)?;
         export::ggb(c, definitions, &presentation)
     }
 
-    /// Readers of a function can have a different value when a command
-    /// adopts the current spelling of its parameter. Cache the reopened
-    /// values in the file while leaving the live document untouched.
-    fn saved_command_values(
-        &self,
+    /// The file resolves parameter names again and drops temporary
+    /// copies of undefined list elements. Cache the affected readers from
+    /// the same replay, leaving unrelated values and the live document
+    /// untouched. The importer can still check every saved result.
+    fn saved_reader_values(
+        c: &geo_kernel::Construction,
+        journal: &Log,
         presentation: &mut Presentation<'_>,
     ) -> Result<(), export::ExportError> {
-        let c = self.construction();
         let mut pending = c
             .rebound_command_readers()
             .map_err(export::ExportError::replay)?;
+        pending.extend(c.ids().filter(|&id| c.retains_function_copies(id)));
         if pending.is_empty() {
             return Ok(());
         }
@@ -1125,12 +1121,16 @@ impl Workbench {
                 }
             }
         }
-        let mut log = self
-            .log
+        // Use the same ID space as the exported definitions. Reading a
+        // selector at its final value can change construction order.
+        let mut log = journal
             .with_saved_functions(c)
-            .unwrap_or_else(|| self.log.clone());
+            .unwrap_or_else(|| journal.clone());
         log.record_random_values(c);
-        let (mut copy, _) = self.replay(&log).map_err(export::ExportError::replay)?;
+        let (mut copy, _) = log
+            .rebuild_with_text_anchors(Some(c))
+            .map_err(export::ExportError::replay)?;
+        copy.reset_function_copies();
         copy.reset_command_variables()
             .map_err(export::ExportError::replay)?;
         for id in readers {
@@ -1455,7 +1455,16 @@ impl Workbench {
                     },
                 );
             }
-            if edited.dynamic.edited {
+            // The journal follows renamed inputs (including on insert)
+            // and survives a snapshot without the original file styles.
+            // Retain untouched file data only while its channels agree.
+            let current = edited.dynamic.channels.iter().flatten().map(String::as_str);
+            let changed = style
+                .dynamic_color
+                .iter()
+                .flat_map(|color| color.channels())
+                .ne(current);
+            if edited.dynamic.edited || changed {
                 style.dynamic_color =
                     edited
                         .dynamic

@@ -219,6 +219,9 @@ fn operand_variable(
         }
     }
 
+    if super::has_fold_variable(parsed) {
+        return Ok(None);
+    }
     let named = |name: &str| (name != "x").then(|| Variable::Named(name.into()));
     if !parsed
         .nodes

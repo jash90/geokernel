@@ -315,17 +315,18 @@ impl<'a> Palette<'a> {
     }
 
     pub fn static_color(&self, id: Id) -> Rgba {
-        if let Some(styles) = self.file_styles {
-            let rgb = self
-                .c
-                .drawing_style(id)
-                .color
-                .or_else(|| styles.get(self.c.label(id)).and_then(|style| style.color));
-            if let Some([r, g, b]) = rgb {
-                return Rgba::from_rgb(r, g, b);
-            }
+        let rgb = self
+            .c
+            .drawing_style(id)
+            .color
+            .or_else(|| self.imported_style(id).and_then(|style| style.color))
+            // A journal snapshot has the saved appearance even when
+            // the separate map of imported file styles is absent.
+            .or_else(|| self.c.appearance(id).saved_foreground);
+        match rgb {
+            Some([r, g, b]) => Rgba::from_rgb(r, g, b),
+            None => color_with(self.c, id),
         }
-        color_with(self.c, id)
     }
 
     /// Whether the colours come from the cache.

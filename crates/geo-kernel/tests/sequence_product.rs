@@ -32,8 +32,35 @@ fn a_fractional_step_includes_the_last_factor() {
 }
 
 #[test]
-fn sequence_product_expansion_refuses_unbounded_or_changing_ranges() {
-    for bounds in ["0,1000000000", "0,1,0", "1,3,0.00000000000000000001", "1,n"] {
-        assert!(script::load(&format!("n=2\nf(x)=Product(Sequence(x+j,j,{bounds}))")).is_err());
+fn sequence_product_expansion_refuses_unbounded_or_invalid_ranges() {
+    for bounds in [
+        "0,1000000000",
+        "0,1,0",
+        "1,3,0.00000000000000000001",
+        "0,0,0",
+    ] {
+        assert!(
+            script::load(&format!("n=2\nf(x)=Product(Sequence(x+j,j,{bounds}))")).is_err(),
+            "{bounds}"
+        );
+    }
+}
+
+#[test]
+fn a_live_sequence_rebuilds_the_product_when_the_range_changes() {
+    // foldvariables-inlinelists-004 uses this form. A changing upper
+    // bound now has a list object with its own evaluation budget.
+    let mut c = script::load("n=2\nf(x)=Product(Sequence(x+j,j,1,n))\na=f(1)").unwrap();
+    let (n, f, a) = (c.id("n").unwrap(), c.id("f").unwrap(), c.id("a").unwrap());
+    for (bound, value) in [
+        (2., Some(6.)),
+        (4., Some(120.)),
+        (0., None),
+        (1e9, None),
+        (3., Some(24.)),
+    ] {
+        c.set_number(n, bound).unwrap();
+        assert_eq!(c.function_value(f, 1.), value);
+        assert_eq!(c.value(a), value.map_or(Value::Undefined, Value::Number));
     }
 }

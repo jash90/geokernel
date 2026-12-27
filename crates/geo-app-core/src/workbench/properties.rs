@@ -379,28 +379,14 @@ impl Workbench {
                 .condition_source(label)
                 .unwrap_or_default()
                 .to_owned(),
-            DynamicSpace => {
-                let space = if a.dynamic.edited {
-                    i32::from(a.dynamic.space)
-                } else {
-                    saved
-                        .and_then(|s| s.dynamic_color.as_ref())
-                        .map_or(0, |d| d.space)
-                };
-                space.clamp(0, 2).to_string()
-            }
-            DynamicRed | DynamicGreen | DynamicBlue | DynamicAlpha => {
-                let i = dynamic_channel(field);
-                if a.dynamic.edited {
-                    a.dynamic.channels[i].clone().unwrap_or_default()
-                } else {
-                    saved
-                        .and_then(|s| s.dynamic_color.as_ref())
-                        .and_then(|d| d.channels().nth(i))
-                        .unwrap_or_default()
-                        .to_owned()
-                }
-            }
+            // Reading a file already puts the channels in Appearance.
+            // These expressions follow renamed inputs, including the
+            // fresh labels chosen by Insert File, and survive snapshots.
+            DynamicSpace => a.dynamic.space.min(2).to_string(),
+            DynamicRed | DynamicGreen | DynamicBlue | DynamicAlpha => a.dynamic.channels
+                [dynamic_channel(field)]
+            .clone()
+            .unwrap_or_default(),
             Layer => drawing.layer.to_string(),
             Tooltip => a
                 .tooltip
@@ -1568,19 +1554,7 @@ impl Workbench {
         if matches!(
             field,
             DynamicSpace | DynamicRed | DynamicGreen | DynamicBlue | DynamicAlpha
-        ) && !appearance.dynamic.edited
-        {
-            let saved = self
-                .file_object_styles
-                .get(label)
-                .and_then(|s| s.dynamic_color.as_ref());
-            if let Some(saved) = saved {
-                appearance.dynamic.space = saved.space.clamp(0, 2) as u8;
-                for (channel, value) in appearance.dynamic.channels.iter_mut().zip(saved.channels())
-                {
-                    *channel = Some(value.to_owned());
-                }
-            }
+        ) {
             appearance.dynamic.edited = true;
         }
         let text = c.text_presentation(id);

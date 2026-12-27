@@ -4053,6 +4053,7 @@ impl Construction {
             for i in 0..self.len() {
                 if let Def::Expr(d) = self.defs[i] {
                     let lists = expr::reset_list_records(self, d);
+                    self.clear_retained_functions(Id(i), d, &mut dirty);
                     let transforms = expr::reset_transform_outputs(self, d);
                     let distributions = expr::reset_distributions(self, d);
                     let random = rebuild_list && expr::restart_random_draws(self, d);
@@ -7939,14 +7940,42 @@ impl Construction {
         Ok(self.reset_transform_outputs())
     }
 
-    /// Reloading an undo snapshot starts each list transformation with fresh outputs.
+    /// Undefined First and Last results hold their last function copies
+    /// only until their algorithms are rebuilt from the XML.
+    pub fn retains_function_copies(&self, id: Id) -> bool {
+        matches!(self.def(id), Def::Expr(d) if expr::has_retained_functions(self, d))
+    }
+
+    fn clear_retained_functions(&mut self, id: Id, d: expr::ExprDef, dirty: &mut DirtySet) {
+        if expr::reset_retained_functions(self, d) {
+            // The list remains undefined, so the usual value comparison
+            // would miss a fold that reads its previous elements.
+            for child in self.children(id) {
+                dirty.insert(self.evaluation_rank(child));
+            }
+        }
+    }
+
+    /// Recompute readers of transient list elements on an export copy.
+    pub fn reset_function_copies(&mut self) -> bool {
+        self.reset_list_outputs(false)
+    }
+
+    /// Reloading an undo snapshot starts each list operation with fresh outputs.
     fn reset_transform_outputs(&mut self) -> bool {
+        self.reset_list_outputs(true)
+    }
+
+    fn reset_list_outputs(&mut self, transforms: bool) -> bool {
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
         for i in 0..self.len() {
             let def = self.defs[i];
-            if matches!(def, Def::Expr(d) if expr::reset_transform_outputs(self, d)) {
-                dirty.insert(self.evaluation_rank(Id(i)));
+            if let Def::Expr(d) = def {
+                self.clear_retained_functions(Id(i), d, &mut dirty);
+                if transforms && expr::reset_transform_outputs(self, d) {
+                    dirty.insert(self.evaluation_rank(Id(i)));
+                }
             }
         }
         if dirty.len == 0 {

@@ -428,4 +428,19 @@ for variable in ["t", "x", "u"]:
                     dict(action="redefine", line="F(a,b,c) = a + n b + c"), *history])
         cases.cases[-1]["track_live_labels"] = True
 
+# A second function reads a fold whose printed heading changes on save.
+# Check both the values before the read and dependencies after it.
+for op in ["Sum", "Product"]:
+    for name in ["m", "k"]:
+        for before in [True, False]:
+            for call in ["f(x)", "f(x) + 1", "f(x) + x"]:
+                start = ["g(x) = x^2"]
+                f = [f"f({name}) = 2 {op}({{g, {name}}})"]
+                parameter = [f"{name} = 3"]
+                start += (parameter + f) if before else (f + parameter)
+                cases.case("foldreaders",
+                           [*start, "h(x) = " + call, "a = f(2)", "b = h(2)"],
+                           [setn(name, 4), *history, setn(name, 5), *history])
+                cases.cases[-1]["track_live_labels"] = True
+
 cases.write()
