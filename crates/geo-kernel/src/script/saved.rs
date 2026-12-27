@@ -1,6 +1,7 @@
 //! Journal properties that are restored after the named objects exist.
 
 use super::{object, split_call};
+use crate::algo::calculus::NanCasState;
 use crate::kernel::control::{
     decode_bytes, decode_scripts, decode_text, encode_scripts, encode_text, CheckboxStyle,
     ControlScript, InputBoxStyle, NumberRounding, SliderLabel, SliderStyle,
@@ -22,10 +23,15 @@ pub enum Property {
     RestoreEmptyOutputLabels,
     ResetDistributionCaches,
     ResetTextBoxes,
+    CasSymbol {
+        label: String,
+        parameter: String,
+        previous: String,
+    },
     NanCasResult {
         label: String,
         key: String,
-        restored: bool,
+        state: NanCasState,
     },
     FunctionValue {
         label: String,
@@ -228,6 +234,7 @@ impl Property {
             | Self::SliderAnimation { label, .. }
             | Self::SliderRandom { label, .. }
             | Self::RandomValues { label, .. }
+            | Self::CasSymbol { label, .. }
             | Self::NanCasResult { label, .. }
             | Self::FunctionValue { label, .. } => Some(label),
             Self::UndefinedValue { label } => Some(label),
@@ -250,13 +257,19 @@ impl Property {
 
     pub fn apply(&self, c: &mut Construction) -> Result<(), String> {
         match self {
-            Self::NanCasResult {
+            Self::CasSymbol {
                 label,
-                key,
-                restored,
+                parameter,
+                previous,
             } => {
+                let source = object(c, label)?;
+                let coefficient = object(c, parameter)?;
+                c.keep_cas_symbol(source, coefficient, previous);
+                Ok(())
+            }
+            Self::NanCasResult { label, key, state } => {
                 let id = object(c, label)?;
-                c.replay_nan_cas(id, key, *restored);
+                c.replay_nan_cas(id, key, *state);
                 Ok(())
             }
             Self::FunctionValue {
@@ -571,15 +584,27 @@ impl fmt::Display for Property {
             Self::ResetCircleRecords => f.write_str("$resetCircleRecords()"),
             Self::SettleConicIntersections => f.write_str("$settleConicIntersections()"),
             Self::ResetArcRecords => f.write_str("$resetArcRecords()"),
-            Self::NanCasResult {
+            Self::CasSymbol {
                 label,
-                key,
-                restored,
+                parameter,
+                previous,
             } => write!(
                 f,
-                "$nanCasResult({}, {}, {restored})",
+                "$casSymbol({}, {}, {})",
                 encode_text(label),
-                encode_text(key)
+                encode_text(parameter),
+                encode_text(previous)
+            ),
+            Self::NanCasResult { label, key, state } => write!(
+                f,
+                "$nanCasResult({}, {}, {})",
+                encode_text(label),
+                encode_text(key),
+                match state {
+                    NanCasState::Pending => "false",
+                    NanCasState::Restored => "true",
+                    NanCasState::Inactive => "inactive",
+                }
             ),
             Self::ResetTransposeFlags => f.write_str("$resetTransposeFlags()"),
             Self::ResetTransformOutputs => f.write_str("$resetTransformOutputs()"),
@@ -901,6 +926,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         return Some(Ok(Property::ResetTextBoxes));
     }
     if !line.starts_with("$sliderBounds(")
+        && !line.starts_with("$casSymbol(")
         && !line.starts_with("$nanCasResult(")
         && !line.starts_with("$functionValue(")
         && !line.starts_with("$sliderAnimation(")
@@ -940,6 +966,19 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     Some((|| {
         let (form, args) = split_call(line).ok_or("invalid saved property")?;
         match (form, args.as_slice()) {
+            ("$casSymbol", [label, parameter, previous]) => {
+                if [label, parameter, previous]
+                    .iter()
+                    .any(|name| name.len() > 8193)
+                {
+                    return Err("invalid CAS parameter".into());
+                }
+                Ok(Property::CasSymbol {
+                    label: decode_text(label)?,
+                    parameter: decode_text(parameter)?,
+                    previous: decode_text(previous)?,
+                })
+            }
             ("$nanCasResult", [label, key, restored]) => {
                 if key.len() > 2 * crate::algo::calculus::MAX_CAS_KEY_BYTES + 1 {
                     return Err("CAS key is too long".into());
@@ -947,7 +986,12 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                 Ok(Property::NanCasResult {
                     label: decode_text(label)?,
                     key: decode_text(key)?,
-                    restored: restored.parse().map_err(|_| "invalid CAS cache state")?,
+                    state: match *restored {
+                        "false" => NanCasState::Pending,
+                        "true" => NanCasState::Restored,
+                        "inactive" => NanCasState::Inactive,
+                        _ => return Err("invalid CAS cache state".into()),
+                    },
                 })
             }
             ("$functionValue", [label, variable, body]) => {

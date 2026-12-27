@@ -2736,6 +2736,8 @@ fn recorded_file(root: &Path, path: &Path, text: &str, shown: &str) -> Result<Fi
                         | "casreuse.json"
                         | "caslifetime.json"
                         | "casconstants.json"
+                        | "casrename.json"
+                        | "casbindings.json"
                 )
             ) =>
         {

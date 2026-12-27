@@ -109,7 +109,43 @@ for before in [[], [reload]]:
     cases.case("casconstants", base + ["g = Integral(f)", "h = Integral(f)"],
                before + [run("SetValue(c_1, 4)"), setn("n", 3), reload,
                          run("k = Integral(f)"), reload])
+# The source shares its symbolic body across different CAS commands.
+# A rename invalidates it on XML replay. Both old and new keys can remain.
+rename = run('Rename(n, "m")')
+restore = run('Rename(m, "n")')
+for before in [[], [reload]]:
+    for first, second in [("Integral(f)", "Derivative(f)"),
+                          ("Derivative(f)", "Integral(f, 0, 1)"),
+                          ("Integral(f, 0, 1)", "Derivative(f, 2)")]:
+        source = base + ["g = " + first]
+        cases.case("casrename", source, before + [rename, run("h = " + second),
+                   reload, reload, restore, reload, setn("n", -1)])
+        cases.case("casrename", source, before + [rename, reload, restore, reload, reload])
+        cases.case("casrename", source, before + [rename, run("n = 5"),
+                   reload, reload, setn("m", 3)])
+        cases.case("casrename", source, before + [rename, setn("m", 4),
+                   {"action": "undo"}, {"action": "redo"}, reload])
+    cases.case("casrename", base + ["a = 1", "g = Derivative(f, a)"],
+               before + [rename, setn("a", 2), reload, setn("a", 1),
+                         restore, reload, setn("a", 2)])
+    cases.case("casrename", ["n = 2", "b = 1", "f(x) = fractionalPart(n x) + b",
+                             "g = Integral(f, 0, 1)"],
+               before + [rename, run('Rename(b, "d")'), reload, reload,
+                         restore, run('Rename(d, "b")'), reload])
+
+# A live Giac request uses the old symbol, whereas a hit keeps the
+# original coefficient object. Check a downstream number too.
+for first, second in [("Integral(f)", "Derivative(f)"), ("Derivative(f)", "Derivative(f)"),
+                      ("Derivative(f)", "Integral(f)"), ("Integral(f)", "Derivative(f, 2)")]:
+    for before in [[], [reload]]:
+        for edits in [[run("n = 5"), run("h = " + second)], [run("h = " + second), run("n = 5")]]:
+            cases.case("casbindings", base + ["g = " + first],
+                       before + [rename] + edits + [run("a = h(2)"), setn("n", 3),
+                       setn("m", 7), reload, setn("m", 2)])
+        cases.case("casbindings", base + ["g = " + first],
+                   before + [rename, run("h = " + second), restore, setn("n", 3), reload])
+
 for entry in cases.cases:
-    if entry["id"].startswith(("parsefunctions-casreuse-", "parsefunctions-caslifetime-", "parsefunctions-casconstants-")):
+    if entry["id"].startswith(("parsefunctions-casreuse-", "parsefunctions-caslifetime-", "parsefunctions-casconstants-", "parsefunctions-casrename-", "parsefunctions-casbindings-")):
         entry["track_live_labels"] = True
 cases.write()

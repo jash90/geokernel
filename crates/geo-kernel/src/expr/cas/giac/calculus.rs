@@ -64,6 +64,7 @@ pub(crate) fn integral_constant(c: &Construction, entry: &Entry) -> Option<f64> 
 
 pub(crate) fn symbolic(
     c: &Construction,
+    source: Option<crate::kernel::Id>,
     entry: &Entry,
     order: Option<u32>,
     constant: Option<OdeConstant>,
@@ -72,7 +73,8 @@ pub(crate) fn symbolic(
     let answer = answer(c, entry, order)?;
     function::read(c, answer, true, constant, |name| {
         let index = name.strip_prefix("ggbtmpvarp")?.parse::<usize>().ok()?;
-        parents.get(index).copied().map(Node::Obj)
+        c.cas_coefficient(source, *parents.get(index)?, order)
+            .map(Node::Obj)
     })
 }
 

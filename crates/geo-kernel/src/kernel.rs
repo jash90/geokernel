@@ -1269,7 +1269,8 @@ pub struct Construction {
     defs: Vec<Def>,
     values: Vec<Value>,
     function_values: BTreeMap<Id, expr::Entry>,
-    pub(crate) cas_nan: BTreeMap<Id, BTreeMap<algo::calculus::CasOperation, (String, bool)>>,
+    pub(crate) cas_symbols: BTreeMap<Id, algo::calculus::CasSymbols>,
+    pub(crate) cas_nan: BTreeMap<Id, BTreeMap<String, algo::calculus::NanCasState>>,
     labels: Vec<String>,
     output_labels: BTreeMap<Id, output_labels::LateLabel>,
     /// The outputs that still wait at the end of the lines that a replay runs.
@@ -3302,6 +3303,7 @@ impl Construction {
         self.lists.truncate(at.lists.min(self.lists.len()));
         self.exprs.truncate(at.exprs, at.len);
         self.function_values.split_off(&Id(at.len));
+        self.cas_symbols.split_off(&Id(at.len));
         self.cas_nan.split_off(&Id(at.len));
         self.inequality_helpers.truncate(at.len);
         self.function_roots.clear();
@@ -3911,6 +3913,7 @@ impl Construction {
         }
         self.defs[id.0] = def;
         self.function_values.remove(&id);
+        self.cas_symbols.remove(&id);
         self.cas_nan.remove(&id);
         self.record_cell_lookup(id, def);
         self.parsed_inputs.remove(&id);

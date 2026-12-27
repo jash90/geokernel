@@ -5,7 +5,7 @@ use geo_kernel::{script, Construction, Def, Error, Kind, Value};
 
 /// Number of cases recorded by `ggb-harness` so far. Raise it when adding cases,
 /// so that losing a file is noticed.
-const MIN_GOLDEN_CASES: usize = 11511;
+const MIN_GOLDEN_CASES: usize = 11563;
 
 // Parse the corpus once per test binary. Platform-specific adjustments
 // must stay local to the full replay so focused tests see the recordings.
@@ -24,8 +24,10 @@ fn fractional_part_matches_the_active_desktop_cas() {
             || case.id.starts_with("parsefunctions-casreuse-")
             || case.id.starts_with("parsefunctions-caslifetime-")
             || case.id.starts_with("parsefunctions-casconstants-")
+            || case.id.starts_with("parsefunctions-casrename-")
+            || case.id.starts_with("parsefunctions-casbindings-")
     });
-    assert_eq!(cases.len(), 137);
+    assert_eq!(cases.len(), 189);
     let r = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(r.failures.is_empty(), "{}", r.failures.join("\n"));
 }

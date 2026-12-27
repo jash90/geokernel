@@ -2628,15 +2628,18 @@ impl Converter {
         } else if el.kind == "function" && !el.nan_cas_keys.is_empty() {
             if let Some(id) = self.kernel.id(&el.label) {
                 for key in &el.nan_cas_keys {
-                    if self.kernel.remember_nan_cas(id, key, true) {
+                    if let Some(state) = self.kernel.remember_nan_cas(id, key) {
+                        if state == geo_kernel::algo::calculus::NanCasState::Inactive
+                            && key.starts_with("Integral[")
+                        {
+                            self.stale_integrals.insert(id);
+                        }
                         let property = Property::NanCasResult {
                             label: el.label.clone(),
                             key: key.clone(),
-                            restored: true,
+                            state,
                         };
                         self.out.script.push(property.to_string());
-                    } else if self.kernel.stale_integral_key(id, key) {
-                        self.stale_integrals.insert(id);
                     }
                 }
             }

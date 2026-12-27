@@ -1674,16 +1674,19 @@ impl Log {
             self.ops
                 .push(Op::SavedProperty(Box::new(Property::ResetTransformOutputs)));
         }
+        if c.reset_cas_symbols() {
+            self.ops.retain(|op| !matches!(op, Op::SavedProperty(p) if matches!(**p, Property::CasSymbol { .. })));
+        }
         let functions: Vec<_> = object_ids(c)
             .filter(|&id| c.kind(id) == Kind::Function)
             .collect();
         for id in functions {
             for key in c.nan_cas_keys(id) {
-                if c.remember_nan_cas(id, &key, true) {
+                if let Some(state) = c.remember_nan_cas(id, &key) {
                     self.record_saved_property(Property::NanCasResult {
                         label: c.label(id).to_owned(),
                         key,
-                        restored: true,
+                        state,
                     });
                 }
             }
@@ -2372,10 +2375,17 @@ impl Log {
         };
         let mut next = self.renamed_all(c, &HashMap::from([(from, label)]))?;
         // A live rename does not rewrite the symbolic cache. The old
-        // key is written once and misses when the file is opened.
+        // key is retained and misses until its name matches on load.
         if let Some(id) = c.id(from) {
             for source in c.direct_dependents(id) {
                 next.keep_nan_cas(c, source);
+                if c.kind(id).is_number() && c.has_symbolic_calls(source) {
+                    next.record_saved_property(Property::CasSymbol {
+                        label: c.label(source).to_owned(),
+                        parameter: to.to_owned(),
+                        previous: from.to_owned(),
+                    });
+                }
             }
         }
         Ok(next)
@@ -2407,7 +2417,7 @@ impl Log {
         for key in c.nan_cas_keys(source) {
             self.record_saved_property(Property::NanCasResult {
                 label: c.label(source).to_owned(),
-                restored: c.nan_cas_loaded(source, &key),
+                state: c.nan_cas_state(source, &key),
                 key,
             });
         }

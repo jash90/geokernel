@@ -1088,7 +1088,45 @@ impl Workbench {
                 .iter()
                 .map(|(&label, style)| (label, style)),
         );
+        self.saved_cas_values(&mut presentation)?;
         export::ggb(c, definitions, &presentation)
+    }
+
+    /// File loading resolves the symbolic names again. Only cache values
+    /// downstream of queries that lose a transient binding. Keep the
+    /// live document untouched and the importer's strict check in place.
+    fn saved_cas_values(
+        &self,
+        presentation: &mut Presentation<'_>,
+    ) -> Result<(), export::ExportError> {
+        let c = self.construction();
+        let mut pending = c.rebound_cas_readers();
+        if pending.is_empty() {
+            return Ok(());
+        }
+        let mut readers = std::collections::BTreeSet::new();
+        while let Some(id) = pending.pop() {
+            for child in c.direct_dependents(id) {
+                if readers.insert(child) {
+                    pending.push(child);
+                }
+            }
+        }
+        let mut log = self.log.clone();
+        log.record_random_values(c);
+        let (mut copy, _) = self.replay(&log).map_err(export::ExportError::replay)?;
+        copy.reset_cas_symbols();
+        for id in readers {
+            if let Some(other) = copy
+                .id(c.label(id))
+                .filter(|&other| copy.kind(other) == c.kind(id))
+            {
+                presentation
+                    .rebuilt_values
+                    .insert(id, copy.stored_value(other));
+            }
+        }
+        Ok(())
     }
 
     /// The style a saved file would give the object, the edits included.
@@ -3056,6 +3094,52 @@ mod presentation_tests {
         geo_import::archive::extract_xml(bytes)
             .unwrap()
             .into_owned()
+    }
+
+    #[test]
+    fn a_renamed_cas_parameter_keeps_both_queries_and_rejects_modified_values() {
+        let mut wb =
+            Workbench::from_script("n = 2\nf(x) = fractionalPart(n x)\ng = Integral(f)\n").unwrap();
+        wb.run_line(r#"Rename(n, "m")"#).unwrap();
+        if geo_kernel::giac_backend_active() {
+            wb.run_line("n = 5").unwrap();
+        }
+        wb.run_line("h = Derivative(f)").unwrap();
+        wb.run_line("a = h(2)").unwrap();
+        let data = wb.export_ggb(None).unwrap();
+        let file = xml(&data);
+        let mut next = Workbench::default();
+        next.load_for_export(&data, "symbols.ggb").unwrap();
+        if geo_kernel::giac_backend_active() {
+            for (book, expected) in [(&wb, 5.), (&next, 2.)] {
+                let c = book.construction();
+                assert_eq!(
+                    c.value(c.id("a").unwrap()),
+                    geo_kernel::Value::Number(expected)
+                );
+            }
+            let at = file.find(r#"<element type="numeric" label="a""#).unwrap();
+            let changed = format!(
+                "{}{}",
+                &file[..at],
+                file[at..].replacen("<value val=\"2\"", "<value val=\"9\"", 1)
+            );
+            assert_ne!(file, changed);
+            assert!(next
+                .load_for_export(changed.as_bytes(), "altered.xml")
+                .is_err());
+        } else {
+            let again = xml(&next.export_ggb(None).unwrap());
+            for op in [
+                "Integral[fractionalPart(n x),x]",
+                "Derivative[fractionalPart(n x),x,1]",
+            ] {
+                assert!(file.contains(op));
+                assert!(!file.contains(&op.replace("n x", "m x")));
+                assert_eq!(again.matches(op).count(), 1);
+                assert_eq!(again.matches(&op.replace("n x", "m x")).count(), 1);
+            }
+        }
     }
 
     #[test]

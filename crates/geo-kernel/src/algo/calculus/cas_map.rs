@@ -8,7 +8,7 @@ use super::{
 };
 use crate::expr::{self, Entry, Node, Un};
 use crate::kernel::{Construction, Def, Id, Kind};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The cache in FunctionNVar holds at most 100 results.
 pub const MAX_RESULTS: usize = 100;
@@ -23,9 +23,19 @@ pub(super) fn fractional(e: &Entry) -> bool {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum CasOperation {
+enum CasOperation {
     Derivative(u32),
     Integral,
+}
+
+/// A query can survive an XML round trip under an older coefficient
+/// name. It stays in the map and only becomes active again if the name
+/// matches at a later load.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NanCasState {
+    Pending,
+    Restored,
+    Inactive,
 }
 
 impl CasOperation {
@@ -68,6 +78,17 @@ impl CasOperation {
         }
     }
 
+    fn body<'a>(self, key: &'a str, variable: &str) -> Option<&'a str> {
+        match self {
+            Self::Integral => key
+                .strip_prefix("Integral[")?
+                .strip_suffix(&format!(",{variable}]")),
+            Self::Derivative(n) => key
+                .strip_prefix("Derivative[")?
+                .strip_suffix(&format!(",{variable},{n}]")),
+        }
+    }
+
     fn key(self, body: &str, variable: &str) -> String {
         match self {
             Self::Integral => format!("Integral[{body},{variable}]"),
@@ -76,7 +97,105 @@ impl CasOperation {
     }
 }
 
+/// After a live rename, GeoGebra can both reuse earlier CAS answers
+/// (which already refer to objects) and issue a new request using the
+/// earlier text of the same expression. XML loading resets this binding.
+#[derive(Default)]
+pub(crate) struct CasSymbols {
+    names: BTreeMap<Id, String>,
+    known: BTreeSet<CasOperation>,
+}
+
 impl Construction {
+    pub fn has_symbolic_calls(&self, source: Id) -> bool {
+        expr::has_cas()
+            && self.cas_source(source).is_some()
+            && self
+                .children(source)
+                .any(|reader| self.nan_cas_source(reader) == Some(source))
+    }
+
+    pub(crate) fn keep_cas_symbol(&mut self, source: Id, parameter: Id, previous: &str) {
+        if !self.kind(parameter).is_number()
+            || !self.has_symbolic_calls(source)
+            || !self.children(parameter).any(|id| id == source)
+            || !crate::script::is_free_output_label(previous)
+        {
+            return;
+        }
+        if !self.cas_symbols.contains_key(&source) {
+            let mut symbols = CasSymbols::default();
+            for reader in self.children(source) {
+                if symbols.known.len() >= MAX_RESULTS {
+                    break;
+                }
+                let Def::Calculus(def) = self.def(reader) else {
+                    continue;
+                };
+                if let Some((id, op)) = CasOperation::query(self, def) {
+                    if id == source {
+                        symbols.known.insert(op);
+                    }
+                }
+            }
+            self.cas_symbols.insert(source, symbols);
+        }
+        if let Some(symbols) = self.cas_symbols.get_mut(&source) {
+            symbols
+                .names
+                .entry(parameter)
+                .or_insert_with(|| previous.to_owned());
+        }
+    }
+
+    #[cfg(feature = "giac")]
+    pub(crate) fn cas_coefficient(
+        &self,
+        source: Option<Id>,
+        parent: Id,
+        order: Option<u32>,
+    ) -> Option<Id> {
+        let Some(symbols) = source.and_then(|id| self.cas_symbols.get(&id)) else {
+            return Some(parent);
+        };
+        let op = order.map_or(CasOperation::Integral, CasOperation::Derivative);
+        if symbols.known.contains(&op) {
+            return Some(parent);
+        }
+        let Some(name) = symbols.names.get(&parent) else {
+            return Some(parent);
+        };
+        self.id(name).filter(|&id| self.kind(id).is_number())
+    }
+
+    /// Readers built after a live rename that can bind differently
+    /// once the file reconstructs the symbolic expression.
+    pub fn rebound_cas_readers(&self) -> Vec<Id> {
+        let mut readers = Vec::new();
+        for (&source, symbols) in &self.cas_symbols {
+            for child in self.children(source) {
+                if let Def::Calculus(def) = self.def(child) {
+                    if CasOperation::query(self, def)
+                        .is_some_and(|(id, op)| id == source && !symbols.known.contains(&op))
+                    {
+                        readers.push(child);
+                    }
+                }
+            }
+        }
+        readers
+    }
+
+    pub fn reset_cas_symbols(&mut self) -> bool {
+        if self.cas_symbols.is_empty() {
+            return false;
+        }
+        for source in std::mem::take(&mut self.cas_symbols).into_keys() {
+            self.update_cas_readers(source);
+        }
+        true
+    }
+
     fn cas_source(&self, id: Id) -> Option<(&str, String)> {
         if self.kind(id) != Kind::Function || self.label(id).starts_with('\0') {
             return None;
@@ -109,15 +228,27 @@ impl Construction {
         let Some((variable, body)) = self.cas_source(id) else {
             return Vec::new();
         };
-        let mut keys = BTreeMap::new();
-        if let Some(saved) = self.cas_nan.get(&id) {
-            for (&op, (key, _)) in saved {
-                keys.insert(op, key.clone());
-            }
-        }
+        let saved = self.cas_nan.get(&id);
+        let mut keys: BTreeSet<String> = saved
+            .into_iter()
+            .flat_map(|map| map.keys().cloned())
+            .collect();
         if expr::has_cas() {
-            return keys.into_values().collect();
+            return keys.into_iter().collect();
         }
+        // FunctionNVar shares one symbolic rendering across all operations
+        // until XML loading rebuilds the expression. A rename alone does
+        // not update the rendering, even for an operation requested later.
+        let body = saved
+            .into_iter()
+            .flat_map(|map| map.iter())
+            .find_map(|(key, state)| {
+                if *state == NanCasState::Inactive {
+                    return None;
+                }
+                CasOperation::from_key(key)?.body(key, variable)
+            })
+            .unwrap_or(&body);
         for child in self.children(id) {
             if keys.len() >= MAX_RESULTS {
                 break;
@@ -127,8 +258,7 @@ impl Construction {
                     if keys.len() >= MAX_RESULTS {
                         break;
                     }
-                    let op = CasOperation::Derivative(order);
-                    keys.entry(op).or_insert_with(|| op.key(&body, variable));
+                    keys.insert(CasOperation::Derivative(order).key(body, variable));
                 }
             }
             if keys.len() >= MAX_RESULTS {
@@ -137,114 +267,107 @@ impl Construction {
             if let Def::Calculus(d) = self.def(child) {
                 if let Some((source, op)) = CasOperation::query(self, d) {
                     if source == id {
-                        keys.entry(op).or_insert_with(|| op.key(&body, variable));
+                        keys.insert(op.key(body, variable));
                     }
                 }
             }
         }
-        keys.into_values().collect()
+        keys.into_iter().collect()
     }
 
-    /// A file (or an undo point) parses the cache anew. A miss remains
-    /// a normal symbolic request. In particular renaming a parameter can
-    /// leave an old key that must not match the new expression.
-    pub fn remember_nan_cas(&mut self, id: Id, key: &str, restored: bool) -> bool {
-        let Some(op) = CasOperation::from_key(key) else {
-            return false;
-        };
-        let Some((variable, body)) = self.cas_source(id) else {
-            return false;
-        };
-        if restored && op.key(&body, variable) != key {
-            return false;
+    /// Rebind one result when restoring an XML file or undo point. Only a
+    /// literal match is ever used to evaluate a reader.
+    pub fn remember_nan_cas(&mut self, id: Id, key: &str) -> Option<NanCasState> {
+        if key.len() > MAX_KEY_BYTES {
+            return None;
         }
-        self.store_nan_cas(id, key, op, restored)
+        let op = CasOperation::from_key(key)?;
+        let (variable, body) = self.cas_source(id)?;
+        let current = op.key(&body, variable);
+        let state = if key == current {
+            NanCasState::Restored
+        } else if self.renamed_query(id, variable, key, &current) {
+            NanCasState::Inactive
+        } else {
+            return None;
+        };
+        self.store_nan_cas(id, key, state).then_some(state)
     }
 
-    /// Renaming a coefficient leaves the previous query and NaN result in
-    /// the first file. A subsequent load misses that key and recomputes.
-    /// Recognize a single parameter rename without evaluating saved text.
-    pub fn stale_integral_key(&self, id: Id, key: &str) -> bool {
+    /// Recognize only one-to-one name substitutions of direct numeric
+    /// parameters. Punctuation, operation, variable and order must agree.
+    /// Never parse or execute a key as an expression.
+    fn renamed_query(&self, id: Id, variable: &str, key: &str, current: &str) -> bool {
         use crate::bound::words;
-        if !key.starts_with("Integral[") || key.len() > MAX_KEY_BYTES {
-            return false;
-        }
-        let Some((variable, body)) = self.cas_source(id) else {
-            return false;
-        };
-        let current = CasOperation::Integral.key(&body, variable);
         let mut saved = words(key);
-        let mut rename = None;
+        let mut forward = BTreeMap::new();
+        let mut reverse = BTreeMap::new();
         let (mut before, mut after) = (0, 0);
-        for (start, name) in words(&current) {
+        let mut changed = false;
+        for (start, name) in words(current) {
             let Some((pos, old)) = saved.next() else {
                 return false;
             };
             if key[before..pos] != current[after..start] {
                 return false;
             }
+            if forward.insert(old, name).is_some_and(|prior| prior != name)
+                || reverse.insert(name, old).is_some_and(|prior| prior != old)
+            {
+                return false;
+            }
             if old != name {
-                if rename.is_none() {
-                    if old == variable
-                        || name == variable
-                        || self.id(old).is_some()
-                        || !crate::script::is_free_output_label(old)
-                        || !self.id(name).is_some_and(|p| {
-                            self.kind(p).is_number() && self.children(p).any(|reader| reader == id)
-                        })
-                    {
-                        return false;
-                    }
-                    rename = Some((old, name));
-                } else if rename != Some((old, name)) {
+                if old == variable
+                    || name == variable
+                    || !crate::script::is_free_output_label(old)
+                    || !self.id(name).is_some_and(|p| {
+                        self.kind(p).is_number() && self.children(p).any(|reader| reader == id)
+                    })
+                {
                     return false;
                 }
+                changed = true;
             }
             before = pos + old.len();
             after = start + name.len();
         }
-        // Every occurrence of the parameter must have been renamed.
-        rename.is_some_and(|(old, new)| {
-            !words(key).any(|(_, word)| word == new)
-                && !words(&current).any(|(_, word)| word == old)
-        }) && key[before..] == current[after..]
+        changed
+            && key[before..] == current[after..]
+            && forward
+                .iter()
+                .all(|(old, new)| old == new || !reverse.contains_key(old))
     }
 
-    /// The workbench replays an already checked cache entry. A rename
-    /// leaves an active result with an old key until the next XML load.
-    pub(crate) fn replay_nan_cas(&mut self, id: Id, key: &str, restored: bool) {
-        if let Some(op) = CasOperation::from_key(key) {
-            if self.cas_source(id).is_some() {
-                self.store_nan_cas(id, key, op, restored);
-            }
+    /// A live rename keeps the active rendering, including its original
+    /// key. Only the next XML load reclassifies the saved results.
+    pub(crate) fn replay_nan_cas(&mut self, id: Id, key: &str, state: NanCasState) {
+        if key.len() <= MAX_KEY_BYTES
+            && CasOperation::from_key(key).is_some()
+            && self.cas_source(id).is_some()
+        {
+            self.store_nan_cas(id, key, state);
         }
     }
 
-    fn store_nan_cas(&mut self, id: Id, key: &str, op: CasOperation, restored: bool) -> bool {
-        if key.len() > MAX_KEY_BYTES {
-            return false;
-        }
+    fn store_nan_cas(&mut self, id: Id, key: &str, state: NanCasState) -> bool {
         let saved = self.cas_nan.entry(id).or_default();
-        if let Some((old, loaded)) = saved.get(&op) {
-            // Deleting another reader cannot turn a restored hit back
-            // into a fresh failure.
-            if old == key && (*loaded || !restored) {
-                return false;
-            }
-        } else if saved.len() >= MAX_RESULTS {
+        let old = saved.get(key).copied();
+        if old == Some(state) || (old.is_none() && saved.len() >= MAX_RESULTS) {
             return false;
         }
-        saved.insert(op, (key.to_owned(), restored));
-        if restored {
+        saved.insert(key.to_owned(), state);
+        if state == NanCasState::Restored || old == Some(NanCasState::Restored) {
             self.update_cas_readers(id);
         }
         true
     }
 
-    /// The journal must distinguish a pending XML write from an
-    /// already parsed value even after a coefficient was renamed.
-    pub fn nan_cas_loaded(&self, id: Id, key: &str) -> bool {
-        CasOperation::from_key(key).is_some_and(|op| restored(self, id, op))
+    pub fn nan_cas_state(&self, id: Id, key: &str) -> NanCasState {
+        self.cas_nan
+            .get(&id)
+            .and_then(|saved| saved.get(key))
+            .copied()
+            .unwrap_or(NanCasState::Pending)
     }
 
     /// Recompute the numeric fallback that was visible before the
@@ -290,10 +413,11 @@ impl Construction {
 }
 
 fn restored(c: &Construction, id: Id, op: CasOperation) -> bool {
-    c.cas_nan
-        .get(&id)
-        .and_then(|saved| saved.get(&op))
-        .is_some_and(|(_, loaded)| *loaded)
+    c.cas_nan.get(&id).is_some_and(|map| {
+        map.iter().any(|(key, &state)| {
+            state == NanCasState::Restored && CasOperation::from_key(key) == Some(op)
+        })
+    })
 }
 
 pub(super) fn restored_integral(c: &Construction, id: Id) -> bool {

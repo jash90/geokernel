@@ -39,7 +39,8 @@
 //! of `Derivative.get`, one `ExpressionNode.derivative` pass per order.
 
 mod cas_map;
-pub(crate) use cas_map::CasOperation;
+pub(crate) use cas_map::CasSymbols;
+pub use cas_map::NanCasState;
 pub use cas_map::{MAX_KEY_BYTES as MAX_CAS_KEY_BYTES, MAX_RESULTS as MAX_CAS_RESULTS};
 
 use super::{Group, Parents, POINT};
@@ -1307,7 +1308,7 @@ fn definite_integral(c: &Construction, d: &CalculusDef) -> Option<Value> {
         if cas_map::restored_integral(c, function) {
             return None;
         }
-        if let Some(antiderivative) = symbolic_antiderivative(c, entry, None) {
+        if let Some(antiderivative) = symbolic_antiderivative(c, function, entry, None) {
             // A polynomial can still have a discontinuous coefficient.
             // computeSpecial asks the CAS even when the polynomial path
             // made a symbolic primitive (parsefunctions-caslifetime-017).
@@ -4137,7 +4138,7 @@ fn build_record(c: &Construction, d: &CalculusDef) -> (Option<Entry>, Option<Ent
             if order == 0 {
                 return (Some(expr::function_entry(c, expr::parsed_of(entry))), None);
             }
-            derivative_tree(c, entry, order, mode == DerivativeMode::Symbolic)
+            derivative_tree_for(c, Some(id), entry, order, mode == DerivativeMode::Symbolic)
                 .map(|p| expr::function_entry(c, p))
         }
         CalculusDef::CurveDerivative { curve, order } => {
@@ -4176,7 +4177,8 @@ fn build_record(c: &Construction, d: &CalculusDef) -> (Option<Entry>, Option<Ent
             if numeric {
                 rule_integral(c, entry).map(|p| expr::function_entry(c, p))
             } else {
-                symbolic_antiderivative(c, entry, constant).map(|p| expr::function_entry(c, p))
+                symbolic_antiderivative(c, gid(function), entry, constant)
+                    .map(|p| expr::function_entry(c, p))
             }
         }
         CalculusDef::NumericInterval { .. } => {
@@ -4290,6 +4292,7 @@ fn derivative_order(c: &Construction, order: Option<u32>) -> Option<u32> {
 
 fn symbolic_antiderivative(
     c: &Construction,
+    _source: Id,
     entry: &Entry,
     _constant: Option<OdeConstant>,
 ) -> Option<Parsed> {
@@ -4297,7 +4300,7 @@ fn symbolic_antiderivative(
         return Some(tree);
     }
     #[cfg(feature = "giac")]
-    return expr::giac_calculus::symbolic(c, entry, None, _constant);
+    return expr::giac_calculus::symbolic(c, Some(_source), entry, None, _constant);
     #[cfg(not(feature = "giac"))]
     None
 }
@@ -4312,6 +4315,16 @@ pub(super) fn derivative_tree(
     order: u32,
     cas_gated: bool,
 ) -> Option<Parsed> {
+    derivative_tree_for(c, None, entry, order, cas_gated)
+}
+
+fn derivative_tree_for(
+    c: &Construction,
+    _source: Option<Id>,
+    entry: &Entry,
+    order: u32,
+    cas_gated: bool,
+) -> Option<Parsed> {
     if let Some(p) = polynomial_derivative(c, entry, order) {
         if has_high_power(c, entry) {
             rule_derivative(c, entry, order)
@@ -4320,7 +4333,7 @@ pub(super) fn derivative_tree(
         }
     } else if cas_gated {
         #[cfg(feature = "giac")]
-        return expr::giac_calculus::symbolic(c, entry, Some(order), None);
+        return expr::giac_calculus::symbolic(c, _source, entry, Some(order), None);
         #[cfg(not(feature = "giac"))]
         None
     } else {
