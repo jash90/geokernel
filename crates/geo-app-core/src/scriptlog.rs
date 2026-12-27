@@ -1708,6 +1708,16 @@ impl Log {
             }
         }
         let published = self.settle_output_labels(c).published;
+        if c.reset_path_projections()
+            && !matches!(self.ops.last(), Some(Op::SavedProperty(p)) if **p == Property::ResetPathProjections)
+        {
+            self.record_saved_property(Property::ResetPathProjections);
+        }
+        if c.reset_graph_guards()
+            && !matches!(self.ops.last(), Some(Op::SavedProperty(p)) if **p == Property::ResetGraphGuards)
+        {
+            self.record_saved_property(Property::ResetGraphGuards);
+        }
         if c.reset_circle_records() {
             self.ops
                 .push(Op::SavedProperty(Box::new(Property::ResetCircleRecords)));

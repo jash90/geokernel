@@ -21,19 +21,75 @@ use crate::tol::{MIN_PRECISION, STANDARD_PRECISION};
 use crate::{Construction, Id};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-pub(crate) enum Mode {
+pub(crate) enum Mode<N = u32> {
     Polynomial,
-    Roots(Option<(u32, u32)>),
-    Seed(u32),
-    SingleInterval(u32, u32),
-    Extremum(Option<(u32, u32)>),
+    Roots(Option<(N, N)>),
+    Seed(N),
+    SingleInterval(N, N),
+    Extremum(Option<(N, N)>),
     TurningPoint,
     Complex,
     Discontinuity,
 }
 
+impl<N> Mode<N> {
+    /// Construction commands store IDs, while start points resolve their
+    /// anonymous arguments without adding objects to the document.
+    pub(crate) fn parse(
+        command: &str,
+        rest: &[&str],
+        mut number: impl FnMut(&str) -> Result<N, String>,
+    ) -> Result<Self, String> {
+        Ok(match (command, rest) {
+            ("Root", []) => Mode::Polynomial,
+            ("Root", [seed]) => Mode::Seed(number(seed)?),
+            ("Root", [a, b]) => Mode::SingleInterval(number(a)?, number(b)?),
+            ("Roots", []) => Mode::Roots(None),
+            ("Roots", [a, b]) => Mode::Roots(Some((number(a)?, number(b)?))),
+            ("Extremum", []) => Mode::Extremum(None),
+            ("Extremum", [a, b]) => Mode::Extremum(Some((number(a)?, number(b)?))),
+            // `InflectionPoint` is another name of the command
+            // (`Commands.englishToInternal`)
+            ("TurningPoint" | "InflectionPoint", []) => Mode::TurningPoint,
+            ("ComplexRoot", []) => Mode::Complex,
+            ("RemovableDiscontinuity", []) => Mode::Discontinuity,
+            _ => return Err(format!("unsupported {command} arguments")),
+        })
+    }
+}
+
+impl Mode<f64> {
+    pub(crate) fn anchor(self, c: &Construction, function: Id) -> crate::Value {
+        match solve_with(c, function, self, |n| n, Some, true)
+            .first()
+            .copied()
+        {
+            Some((x, y)) if x.is_finite() && y.is_finite() => crate::Value::Point { x, y },
+            _ => crate::Value::Undefined,
+        }
+    }
+}
+
 pub(super) fn solve(c: &Construction, input: RootInput) -> Vec<Point> {
     let RootInput { function, mode, .. } = input;
+    solve_with(
+        c,
+        function,
+        mode,
+        |id| number(c, id),
+        |id| c.number(Id(id as usize)),
+        false,
+    )
+}
+
+fn solve_with<N: Copy>(
+    c: &Construction,
+    function: Id,
+    mode: Mode<N>,
+    value: impl Fn(N) -> f64,
+    seed_value: impl Fn(N) -> Option<f64>,
+    file_loading: bool,
+) -> Vec<Point> {
     let work = IntersectionWork::new();
     let f = |x| work.sample(c, function, x);
     let derivative = |x| work.derivative(c, function, x).unwrap_or(f64::NAN);
@@ -41,20 +97,19 @@ pub(super) fn solve(c: &Construction, input: RootInput) -> Vec<Point> {
     // AlgoGeoPointsFunction counts pixels in graphics view 1, including
     // for an interval whose endpoints were supplied explicitly.
     let scale = c.view()[4];
-    let bounds = |pair: Option<(u32, u32)>| {
-        pair.map_or((view[0], view[1]), |(a, b)| (number(c, a), number(c, b)))
-    };
+    let bounds =
+        |pair: Option<(N, N)>| pair.map_or((view[0], view[1]), |(a, b)| (value(a), value(b)));
     let real_points = |roots: Vec<f64>| roots.into_iter().map(|x| (x, 0.0)).collect();
     let scan_roots = |(a, b)| interval_roots(&f, a, b, scale, || work.exhausted());
     let points = match mode {
         Mode::Seed(seed) => real_points(
-            c.number(Id(seed as usize))
+            seed_value(seed)
                 .and_then(|seed| root_near(&f, derivative, seed, || work.inverse(c, function, 0.0)))
                 .into_iter()
                 .collect(),
         ),
         Mode::SingleInterval(a, b) => real_points(
-            single_root(&f, derivative, number(c, a), number(c, b))
+            single_root(&f, derivative, value(a), value(b))
                 .into_iter()
                 .collect(),
         ),
@@ -127,6 +182,10 @@ pub(super) fn solve(c: &Construction, input: RootInput) -> Vec<Point> {
                 match mode {
                     Mode::Extremum(_) => extrema(&f, a, b, scale, &work),
                     Mode::TurningPoint => Vec::new(),
+                    // CmdRoot only substitutes a numerical Roots search
+                    // at input. An inline Root read from an XML startPoint
+                    // stays a polynomial algorithm even on sin(x).
+                    Mode::Polynomial if file_loading => Vec::new(),
                     _ => real_points(scan_roots((a, b))),
                 }
             }

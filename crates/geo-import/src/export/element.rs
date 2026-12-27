@@ -1340,6 +1340,12 @@ impl<'a> Writer<'a> {
             {
                 self.xml.coords("coords", [f64::NAN; 3])?;
             }
+            Value::Undefined if matches!(c.def(id),Def::Path(PathDef::On { path }) if c.conditional_graph(path)) => {
+                if let Some(state) = c.path_state(id) {
+                    let (x, y, z) = state.coords();
+                    self.xml.coords("coords", [x, y, z])?;
+                }
+            }
             Value::Undefined if c.kind(id).is_number() => {
                 self.xml
                     .val("value", &number(c.infinite_number(id).unwrap_or(f64::NAN)))?;

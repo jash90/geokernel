@@ -285,6 +285,7 @@ fn move_property(
         Property::DrawingStyle { label, .. }
         | Property::EquationForm { label, .. }
         | Property::TextRounding { label, .. }
+        | Property::CurveProjection { label, .. }
         | Property::ClosestCircleAngle { label, .. }
         | Property::ListType { label, .. }
         | Property::FirstTangent { label, .. }
@@ -311,6 +312,8 @@ fn move_property(
         | Property::DeletedArbitraryConstant { .. }
         | Property::FreedListPoint { .. }
         | Property::ResetCircleRecords
+        | Property::ResetPathProjections
+        | Property::ResetGraphGuards
         | Property::SettleConicIntersections
         | Property::ResetArcRecords
         | Property::ResetTransposeFlags

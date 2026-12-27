@@ -265,8 +265,8 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
                 .then_some(())
                 .ok_or_else(|| format!("cannot delete `{label}`")),
             Step::Move { label, x, y } => id(label)
-                .is_some_and(|id| document.move_point(id, *x, *y))
-                .then_some(())
+                .and_then(|id| document.try_move_point(id, *x, *y))
+                .map(|_| ())
                 .ok_or_else(|| format!("cannot move `{label}`")),
             Step::SetNumber { label, value } => id(label)
                 .is_some_and(|id| {

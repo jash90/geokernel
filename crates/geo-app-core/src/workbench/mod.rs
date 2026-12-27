@@ -2617,14 +2617,20 @@ impl Workbench {
     }
 
     pub fn move_point(&mut self, id: Id, x: f64, y: f64) -> bool {
-        self.set_point(id, x, y, false)
+        self.try_move_point(id, x, y).unwrap_or(false)
+    }
+
+    /// A valid move can project to the same point on the path. Report
+    /// that case separately from an invalid move or a non-movable point.
+    pub fn try_move_point(&mut self, id: Id, x: f64, y: f64) -> Option<bool> {
+        self.put_point(id, x, y, false, false)
     }
 
     /// A drag step of the point `id` to `(x, y)`. The reference updates the
     /// cascade at every step (`movePointWithOffset`), so the update scripts
     /// run also when the point stays where it was.
     pub fn drag_point(&mut self, id: Id, x: f64, y: f64) -> bool {
-        self.put_point(id, x, y, false, true)
+        self.put_point(id, x, y, false, true).unwrap_or(false)
     }
 
     /// Puts a point that the open tool use placed at `(x, y)` (a point on a
@@ -2635,12 +2641,19 @@ impl Workbench {
     }
 
     fn set_point(&mut self, id: Id, x: f64, y: f64, in_tool: bool) -> bool {
-        self.put_point(id, x, y, in_tool, false)
+        self.put_point(id, x, y, in_tool, false).unwrap_or(false)
     }
 
     /// Sets a point; with `update_same` a point that stays where it was
     /// still delivers its update event.
-    fn put_point(&mut self, id: Id, x: f64, y: f64, in_tool: bool, update_same: bool) -> bool {
+    fn put_point(
+        &mut self,
+        id: Id,
+        x: f64,
+        y: f64,
+        in_tool: bool,
+        update_same: bool,
+    ) -> Option<bool> {
         if !in_tool && self.tool_use_pending() {
             // A drag is not part of the use: the use does not finish. The
             // point may be one of its own, gone with it.
@@ -2648,11 +2661,11 @@ impl Workbench {
             self.cancel_tool_use();
             match self.construction.id(&label) {
                 Some(again) if again == id => {}
-                _ => return false,
+                _ => return None,
             }
         }
         if id.index() >= self.construction.len() {
-            return false;
+            return None;
         }
         if !in_tool {
             self.keep_place(id, Self::value_place);
@@ -2663,24 +2676,45 @@ impl Workbench {
             Value::HomogeneousPoint { x, y, z } => Some([x, y, z].map(f64::to_bits)),
             _ => None,
         };
-        let old = bits(self.construction.stored_value(id));
+        // An undefined graph point can still have an x coordinate. The
+        // XML snapshot changes when it moves along the undefined part.
+        let position = |c: &Construction| {
+            bits(c.stored_value(id)).or_else(|| {
+                if !matches!(c.def(id), Def::Path(geo_kernel::algo::path::PathDef::On { path }) if c.kind(path) == Kind::Function) {
+                    return None;
+                }
+                let (x, y, z) = c.path_state(id)?.coords();
+                Some([x, y, z].map(f64::to_bits))
+            })
+        };
+        let old = position(&self.construction);
         let same = old == Some([x, y, 1.0].map(f64::to_bits));
         let order = self.before_geometry_change();
         let Ok(recomputed) = self.construction.move_point(id, x, y) else {
-            return false;
+            return None;
         };
         // A point on a path goes where the kernel projects the position: it
         // may stay where it was. The cascade of a point that stays can still
         // change values (a kept distribution is shown again): no step of the
         // undo list, but what is cached by the version is out of date.
-        if same || bits(self.construction.stored_value(id)) == old {
+        if same || position(&self.construction) == old {
+            // A projection that ends at its starting point can still
+            // simplify the condition shared by the graph's other points.
+            // Keep it for replay without adding a separate undo step.
+            if self.construction.last_update_requires_replay()
+                && matches!(self.construction.def(id), Def::Path(geo_kernel::algo::path::PathDef::On { path }) if self.construction.conditional_graph(path))
+            {
+                let label = self.construction.label(id);
+                self.log
+                    .record_update(&self.construction, label, Setting::Point(x, y));
+            }
             if recomputed > 0 {
                 self.version += 1;
             }
             if update_same && !in_tool {
                 self.update_unchanged(id);
             }
-            return false;
+            return Some(false);
         }
         // The journal does not have the move yet: the undo step is taken
         // from it as it is.
@@ -2702,7 +2736,7 @@ impl Workbench {
         self.trace_moved = Some(label);
         self.fire_update(&[id]);
         self.end_group(group);
-        true
+        Some(true)
     }
 
     fn grow_boundary_outputs(&mut self, changed: impl Iterator<Item = Id> + Clone) {

@@ -161,7 +161,7 @@ pub(crate) fn literal_zero(entry: &Entry, root: u32) -> Option<f64> {
 
 /// Whether the subtree reads the function variable or the variable of a
 /// `Sequence` around it (`containsDeep`), without a work meter.
-fn reads_variable(entry: &Entry, i: u32, depth: u32) -> bool {
+pub(super) fn reads_variable(entry: &Entry, i: u32, depth: u32) -> bool {
     let Some(depth) = depth.checked_sub(1) else {
         return true;
     };

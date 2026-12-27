@@ -1167,7 +1167,7 @@ enum ProtocolFields {
     Arc(Box<ArcData>),
     Path(PathState),
     Bisector(Option<(f64, f64)>),
-    ClosestCircle(Option<f64>),
+    ClosestPath(Option<f64>),
     Vertex,
     ListExpression(ExprDef, Box<expr::ListRecords>),
     InequalityVertex {
@@ -1428,6 +1428,7 @@ pub struct Construction {
     /// The channels that have each word, kept from one rename to the next.
     channel_words: Option<HashMap<String, Vec<(Id, usize)>>>,
     appearances: std::collections::BTreeMap<Id, appearance::Appearance>,
+    pub(crate) anchor_paths: expr::point_anchor::Placements,
     /// The segments, rays, arcs and sectors that allow intersections
     /// outside themselves (`LimitedPath.allowOutlyingIntersections`).
     outlying_intersections: std::collections::BTreeSet<Id>,
@@ -1496,8 +1497,8 @@ pub struct Construction {
     normalized_directions: BTreeSet<usize>,
     /// A parallel pair hides one bisector without clearing its direction.
     hidden_bisector_normals: BTreeMap<usize, (f64, f64)>,
-    /// The last valid parameter of each closest point on a circle.
-    closest_circle_parameters: BTreeMap<usize, f64>,
+    /// The last parameter of each closest point on a circle or parametric curve.
+    closest_path_parameters: BTreeMap<usize, f64>,
     /// Where the drawable of each text was drawn last (see `place_text`).
     text_boxes: BTreeMap<usize, text::TextBox>,
     text_layout_font: Option<f32>,
@@ -3059,9 +3060,9 @@ impl Construction {
             Def::Arc(_) => ProtocolFields::Arc(Box::new(self.arcs[self.arc_slot(i)?].1)),
             Def::Path(_) => ProtocolFields::Path(self.paths[self.path_slot(i)?].1),
             Def::Point(PointDef::Closest { path, .. })
-                if matches!(self.kind(path), Kind::Circle | Kind::Conic) =>
+                if matches!(self.kind(path), Kind::Circle | Kind::Conic | Kind::Curve) =>
             {
-                ProtocolFields::ClosestCircle(self.closest_circle_parameters.get(&i).copied())
+                ProtocolFields::ClosestPath(self.closest_path_parameters.get(&i).copied())
             }
             Def::Lines(
                 LineDef::AngleBisectorPoints { .. } | LineDef::AngleBisectorLines { .. },
@@ -3197,6 +3198,7 @@ impl Construction {
             .truncate(self.free_booleans.partition_point(|id| id.0 < at.len));
         self.drawing_styles.split_off(&Id(at.len));
         self.appearances.split_off(&Id(at.len));
+        self.anchor_paths.discard_since(Id(at.len));
         self.outlying_intersections.split_off(&Id(at.len));
         self.appearance_channels.split_off(&Id(at.len));
         self.channel_words = None;
@@ -3352,7 +3354,7 @@ impl Construction {
         self.homogeneous_points.split_off(&at.len);
         self.normalized_directions.split_off(&at.len);
         self.hidden_bisector_normals.split_off(&at.len);
-        self.closest_circle_parameters.split_off(&at.len);
+        self.closest_path_parameters.split_off(&at.len);
         self.text_boxes.split_off(&at.len);
         self.tangent_outputs.truncate(
             self.tangent_outputs
@@ -3497,11 +3499,11 @@ impl Construction {
                 ProtocolFields::Bisector(None) => {
                     self.hidden_bisector_normals.remove(&i);
                 }
-                ProtocolFields::ClosestCircle(Some(parameter)) => {
-                    self.closest_circle_parameters.insert(i, parameter);
+                ProtocolFields::ClosestPath(Some(parameter)) => {
+                    self.closest_path_parameters.insert(i, parameter);
                 }
-                ProtocolFields::ClosestCircle(None) => {
-                    self.closest_circle_parameters.remove(&i);
+                ProtocolFields::ClosestPath(None) => {
+                    self.closest_path_parameters.remove(&i);
                 }
                 ProtocolFields::Vertex => {}
                 ProtocolFields::ListExpression(def, fields) => {
@@ -3851,7 +3853,7 @@ impl Construction {
         let hint = self.hints[new.0];
         let path = self.path_state(new);
         let hidden_normal = self.hidden_bisector_normals.remove(&new.0);
-        let closest_angle = self.closest_circle_parameters.remove(&new.0);
+        let closest_angle = self.closest_path_parameters.remove(&new.0);
         let text_box = self.text_boxes.remove(&new.0);
         let locus = matches!(def, Def::Locus(LocusDef::Numeric(_)))
             .then(|| self.locus(new).cloned())
@@ -3934,9 +3936,9 @@ impl Construction {
         if let Some(normal) = hidden_normal {
             self.hidden_bisector_normals.insert(id.0, normal);
         }
-        self.closest_circle_parameters.remove(&id.0);
+        self.closest_path_parameters.remove(&id.0);
         if let Some(angle) = closest_angle {
-            self.closest_circle_parameters.insert(id.0, angle);
+            self.closest_path_parameters.insert(id.0, angle);
         }
         self.text_boxes.remove(&id.0);
         if let Some(drawn) = text_box {
@@ -5282,7 +5284,9 @@ impl Construction {
         let Some(new) = d.moved(self, &self.paths[slot].1, x, y) else {
             return Err(Error::NotFree(self.labels[id.0].clone()));
         };
+        let simplified = matches!(d, PathDef::On { path } if self.kind(path)==Kind::Function && expr::simplify_guard(self, path));
         if new.same(&self.paths[slot].1) {
+            self.last_update_requires_replay |= simplified;
             return Ok(0);
         }
         if let PathDef::On { path } = d {
@@ -5291,7 +5295,9 @@ impl Construction {
         self.cell_inputs.remove(&id);
         self.paths[slot].1 = new;
         self.values[id.0] = self.store_point_coordinates(id.0, PathDef::value(&new));
-        Ok(self.propagate(id))
+        let updates = self.propagate(id);
+        self.last_update_requires_replay |= simplified;
+        Ok(updates)
     }
 
     /// Restores the coordinates saved for a generated regular-polygon vertex.
@@ -5881,6 +5887,7 @@ impl Construction {
         refresh_definitions: bool,
         mut transient: Option<&mut DirtySet>,
     ) -> bool {
+        self.anchor_paths.changed(parent);
         if self.saved_slider_bounds.is_empty() {
             for child in self.children[parent.0].iter() {
                 dirty.insert(self.evaluation_rank(child));
@@ -6499,6 +6506,9 @@ impl Construction {
 
         for (id, second) in density_plots {
             self.position_density_plot(id, second);
+        }
+        if matches!(mode, Propagation::Live | Propagation::Redefinition { .. }) {
+            expr::point_anchor::Placements::refresh(self, within_budget)?;
         }
         self.last_update_requires_replay |= self.inequality_helpers.changed();
         self.dirty = dirty;
@@ -7735,6 +7745,84 @@ impl Construction {
         true
     }
 
+    /// Reading all objects expands each dependent condition again.
+    pub fn reset_graph_guards(&mut self) -> bool {
+        let mut changed = false;
+        for i in 0..self.paths.len() {
+            let at = self.paths[i].0;
+            if let Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) = self.defs[at] {
+                if self.kind(path) == Kind::Function {
+                    changed |= expr::restore_guard(self, path);
+                }
+            }
+        }
+        changed
+    }
+
+    /// A movable point on a conditional graph reads undefined
+    /// coordinates at x = 0 (GeoFunction.pointChanged, TRAC-3494).
+    pub fn conditional_graph(&self, id: Id) -> bool {
+        self.kind(id) == Kind::Function && expr::conditional_graph(self, id)
+    }
+
+    fn undefined_graph_path(&self, id: Id) -> Option<Id> {
+        let Def::Path(PathDef::On { path }) = self.defs[id.0] else {
+            return None;
+        };
+        (!self.stored_value(id).is_defined() && self.conditional_graph(path)).then_some(path)
+    }
+
+    /// A ClosestPoint whose saved coordinates select the seed when reading.
+    pub fn curve_projection(&self, id: Id) -> bool {
+        matches!(self.def(id), Def::Point(PointDef::Closest { path, .. }) if self.kind(path)==Kind::Curve)
+    }
+
+    /// Outputs reprojected from the saved coordinates on file loading.
+    pub fn path_projections(&self) -> impl Iterator<Item = Id> + '_ {
+        let curves = self
+            .closest_path_parameters
+            .keys()
+            .copied()
+            .map(Id)
+            .filter(|&id| self.exists(id) && self.curve_projection(id));
+        curves.chain(self.paths.iter().filter_map(|&(i, _)| {
+            (self.exists(Id(i)) && self.undefined_graph_path(Id(i)).is_some()).then_some(Id(i))
+        }))
+    }
+
+    /// On load, GeoPoint.setCoords projects the saved position after
+    /// construction and before AlgoClosestPoint recomputes the output.
+    /// This can select another minimum when several are equidistant.
+    pub fn reset_path_projections(&mut self) -> bool {
+        let projections: Vec<_> = self.path_projections().collect();
+        if projections.is_empty() {
+            return false;
+        }
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        for id in projections {
+            if let Some(path) = self.undefined_graph_path(id) {
+                expr::simplify_guard(self, path);
+                let slot = self.path_slot(id.0).expect("graph path");
+                let state = PathState::saved(self, path, 0., 0., None);
+                self.paths[slot].1 = state;
+                self.values[id.0] = PathDef::value(&state);
+                self.enqueue_updated_children(id, &mut dirty, false, None);
+            } else {
+                let seed = self
+                    .point(id)
+                    .and_then(|saved| self.curve_projection_seed(id, saved));
+                self.closest_path_parameters.remove(&id.0);
+                if let Some(t) = seed {
+                    self.closest_path_parameters.insert(id.0, t);
+                }
+                dirty.insert(self.evaluation_rank(id));
+            }
+        }
+        self.propagate_dirty(dirty, 0);
+        true
+    }
+
     /// Reloading an undo snapshot rebuilds circles from the current inputs.
     /// A setter that returns early in that state has no earlier circle to keep.
     pub fn reset_circle_records(&mut self) -> bool {
@@ -7923,7 +8011,17 @@ impl Construction {
         if bounds.is_some_and(|[min, max]| min >= max || self.kind(path) != Kind::Function) {
             return Err(Error::NotFinite);
         }
-        let state = PathState::saved(self, path, x, y, bounds);
+        let state = if y.is_nan() {
+            if !self.conditional_graph(path)
+                || !x.is_finite()
+                || self.function_value(path, x).is_some_and(|n| !n.is_nan())
+            {
+                return Err(Error::NotFinite);
+            }
+            PathState::undefined_graph(x, bounds)
+        } else {
+            PathState::saved(self, path, x, y, bounds)
+        };
         self.add_with_path_state(label, Def::Path(PathDef::On { path }), Some(state), None)
     }
 
@@ -8530,11 +8628,67 @@ impl Construction {
         }
     }
 
-    pub(crate) fn closest_circle_angle(&self, id: Id) -> f64 {
-        self.closest_circle_parameters
+    pub(crate) fn closest_path_parameter(&self, id: Id) -> f64 {
+        self.closest_path_parameters
             .get(&id.0)
             .copied()
             .unwrap_or(0.0)
+    }
+
+    fn curve_projection_seed(&self, id: Id, saved: (f64, f64)) -> Option<f64> {
+        let Def::Point(PointDef::Closest { path, point }) = self.def(id) else {
+            return None;
+        };
+        if self.kind(path) != Kind::Curve {
+            return None;
+        }
+        let g = algo::path::geom(self, path);
+        if !g.is_defined() {
+            return None;
+        }
+        let fresh = algo::path::project_on(&g, self.point(point)?, 0.);
+        let mut state = fresh;
+        state.set_coords_hom(&g, saved.0, saved.1, 1.);
+        state.parameter().is_finite().then_some(state.parameter())
+    }
+
+    /// While checking a file, PathParameter and later expressions must
+    /// see the saved point. Only after those checks do we project again.
+    pub(crate) fn read_curve_projection(&mut self, id: Id, x: f64, y: f64) -> Result<(), Error> {
+        let invalid = || Error::NotFree(self.label(id).to_owned());
+        let Def::Point(PointDef::Closest { path, point }) = self.def(id) else {
+            return Err(invalid());
+        };
+        if !x.is_finite() || !y.is_finite() {
+            return Err(Error::NotFinite);
+        }
+        if self.kind(path) != Kind::Curve {
+            return Err(invalid());
+        }
+        let current = self.point(id).ok_or_else(invalid)?;
+        if current == (x, y) {
+            return Ok(());
+        }
+        let source = self.point(point).ok_or_else(invalid)?;
+        let same = |a: f64, b: f64| {
+            a.is_finite()
+                && b.is_finite()
+                && (a - b).abs() <= 1e-9 * 1.0_f64.max(a.abs()).max(b.abs())
+        };
+        let same_distance = same(
+            (x - source.0).hypot(y - source.1),
+            (current.0 - source.0).hypot(current.1 - source.1),
+        );
+        let (t, foot) = self
+            .saved_curve_parameter(path, source, (x, y), same_distance)
+            .ok_or_else(invalid)?;
+        if !same(foot.0, x) || !same(foot.1, y) {
+            return Err(invalid());
+        }
+        self.closest_path_parameters.insert(id.0, t);
+        self.values[id.0] = Value::Point { x, y };
+        self.propagate(id);
+        Ok(())
     }
 
     /// Recover the retained circle parameter from the saved projection when
@@ -8563,7 +8717,7 @@ impl Construction {
         if !value.is_valid() {
             return Err(Error::NotFinite);
         }
-        self.closest_circle_parameters.insert(id.0, angle);
+        self.closest_path_parameters.insert(id.0, angle);
         if !self.values[id.0].identical(&value) {
             self.values[id.0] = value;
             self.propagate(id);
@@ -8572,18 +8726,33 @@ impl Construction {
     }
 
     fn closest_point(&mut self, i: usize, path: Id, point: Id, track_replay: bool) -> Value {
+        let previous = self.closest_path_parameter(Id(i));
+        if self.kind(path) == Kind::Curve {
+            let Some(p) = self.point(point) else {
+                return Value::Undefined;
+            };
+            let g = algo::path::geom(self, path);
+            if !g.is_defined() {
+                return Value::Undefined;
+            }
+            let state = algo::path::project_on(&g, p, previous);
+            self.closest_path_parameters.insert(i, state.parameter());
+            if track_replay && state.parameter().to_bits() != previous.to_bits() {
+                self.last_update_requires_replay = true;
+            }
+            return state.value().unwrap_or(Value::Undefined);
+        }
         let Some(circle) = algo::point::circle_geometry(self, path) else {
             if matches!(
                 self.value(path),
                 Value::Conic { ty } if !matches!(ty, ConicType::SinglePoint | ConicType::Empty)
-            ) && self.closest_circle_parameters.remove(&i).is_some()
+            ) && self.closest_path_parameters.remove(&i).is_some()
                 && track_replay
             {
                 self.last_update_requires_replay = true;
             }
             return self.compute(Def::Point(PointDef::Closest { path, point }), i);
         };
-        let previous = self.closest_circle_angle(Id(i));
         let Some((value, parameter)) =
             algo::point::closest_circle_with_geometry(self, circle, point, previous)
         else {
@@ -8597,7 +8766,7 @@ impl Construction {
                 self.changed_closest_angle |= previous.to_bits() != parameter.to_bits();
                 self.replaced_closest_angles.push(Id(i));
             }
-            self.closest_circle_parameters.insert(i, parameter);
+            self.closest_path_parameters.insert(i, parameter);
         } else if track_replay && circle.half_axes[0] >= crate::tol::STANDARD_PRECISION {
             self.used_retained_closest_angle = true;
         }

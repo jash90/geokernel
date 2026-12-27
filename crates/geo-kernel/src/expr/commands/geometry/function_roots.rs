@@ -449,6 +449,66 @@ impl IntersectionWork {
         self.fraction_in(&ctx)
     }
 
+    /// The polynomial in a one-branch If. Its guard still has to be
+    /// checked at each candidate intersection against the original graph.
+    pub(crate) fn conditional_polynomial(&self, c: &Construction, id: Id) -> Option<Vec<f64>> {
+        let ctx = self.context(c, id, &Env::None)?;
+        let Node::If(_, _, branch, expr::NONE) = ctx.node(ctx.e.root) else {
+            return None;
+        };
+        self.polynomial_at(&ctx, branch)
+    }
+
+    /// Reuse a low-degree polynomial and its slope on the complete
+    /// distance solver grid. Outside the interval the derivative is
+    /// undefined, just as when sampling the conditional tree.
+    pub(crate) fn restricted_samples(
+        &self,
+        c: &Construction,
+        id: Id,
+    ) -> Option<impl Fn(f64) -> (f64, f64) + '_> {
+        let ctx = self.context(c, id, &Env::None)?;
+        let Node::If(_, guard, branch, expr::NONE) = ctx.node(ctx.e.root) else {
+            return None;
+        };
+        let Node::Bin(Bin::And, left, right) = ctx.node(guard) else {
+            return None;
+        };
+        let (Node::Bin(Bin::LessEqual, lo, a), Node::Bin(Bin::LessEqual, b, hi)) =
+            (ctx.node(left), ctx.node(right))
+        else {
+            return None;
+        };
+        let (Node::Num(lo), Node::Var, Node::Var, Node::Num(hi)) =
+            (ctx.node(lo), ctx.node(a), ctx.node(b), ctx.node(hi))
+        else {
+            return None;
+        };
+        if !lo.is_finite() || !hi.is_finite() || lo > hi {
+            return None;
+        }
+        let coefficients = self.polynomial_at(&ctx, branch)?;
+        if coefficients.len() > 5 {
+            return None;
+        }
+        Some(move |x: f64| {
+            if !self.charge(2)
+                || !math::is_greater_equal(x, lo)
+                || !math::is_greater_equal(hi, x)
+                || !self.charge(2 * coefficients.len().saturating_sub(1) as u64)
+            {
+                return (f64::NAN, f64::NAN);
+            }
+            let mut y = 0.0;
+            let mut dy = 0.0;
+            for &k in coefficients.iter().rev() {
+                dy = dy * x + y;
+                y = y * x + k;
+            }
+            (y, dy)
+        })
+    }
+
     pub(crate) fn fraction_of(
         &self,
         c: &Construction,

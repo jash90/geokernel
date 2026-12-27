@@ -351,6 +351,52 @@ impl Construction {
         self.input_box_styles.get(&id).copied().unwrap_or_default()
     }
 
+    /// Assigning the same start point expression again creates a fresh
+    /// placement only if the expression carries an anonymous path point.
+    pub fn has_start_point_placement(&self, id: Id) -> bool {
+        self.anchor_paths.get(&id).is_some()
+    }
+
+    /// Capture placement when an expression is attached or read from XML.
+    /// Editing another property does not reposition the point.
+    pub(super) fn remember_anchor_paths(&mut self, id: Id) {
+        let class = match self.kind(id) {
+            Kind::Vector => "vector",
+            Kind::List => "list",
+            _ => return,
+        };
+        let paths = {
+            let attr = self.start_attributes(id, class);
+            let name = attr("exp").or_else(|| attr("label"));
+            if name.is_some_and(|s| self.anchor_paths.get(&id).is_some_and(|old| old.matches(s))) {
+                return;
+            }
+            name.and_then(|s| crate::expr::point_anchor::SavedPaths::new(self, s))
+        };
+        self.anchor_paths.assign(id, paths);
+    }
+
+    /// Resolve the tag of a particular object, including any unlabelled
+    /// path points created when its start point was assigned.
+    pub fn resolve_object_start_point<'a>(
+        &self,
+        id: Id,
+        attr: impl Fn(&str) -> Option<&'a str>,
+    ) -> Option<Option<[f64; 3]>> {
+        if let Some(paths) = self.anchor_paths.get(&id) {
+            if attr("exp")
+                .or_else(|| attr("label"))
+                .is_some_and(|s| paths.matches(s) && self.id(s).is_none())
+            {
+                return Some(match paths.value(self)? {
+                    crate::Value::Point { x, y } => Some([x, y, 1.]),
+                    _ => None,
+                });
+            }
+        }
+        self.resolve_start_point(attr)
+    }
+
     /// Resolve a saved homogeneous anchor, distinguishing an undefined point
     /// from a missing tag. An expression can refer to live construction objects.
     pub fn resolve_start_point<'a>(
@@ -416,7 +462,7 @@ impl Construction {
         if self.kind(id) != Kind::Vector {
             return None;
         }
-        let point = self.resolve_start_point(self.start_attributes(id, "vector"))?;
+        let point = self.resolve_object_start_point(id, self.start_attributes(id, "vector"))?;
         Some(point.and_then(|[x, y, z]| {
             let start = if z == 0.0 { (0.0, 0.0) } else { (x / z, y / z) };
             (start.0.is_finite() && start.1.is_finite()).then_some(start)

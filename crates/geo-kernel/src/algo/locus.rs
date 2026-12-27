@@ -643,7 +643,7 @@ impl Saved {
                 s.bisectors
                     .push((i, c.hidden_bisector_normals.get(&i).copied()));
             }
-            if let Some(&angle) = c.closest_circle_parameters.get(&i) {
+            if let Some(&angle) = c.closest_path_parameters.get(&i) {
                 s.closest_angles.insert(i, angle);
             }
             if let Some(&drawn) = c.text_boxes.get(&i) {
@@ -701,9 +701,9 @@ impl Saved {
             };
             if let Def::Point(PointDef::Closest { .. }) = c.defs[i] {
                 if let Some(&angle) = closest_angles.get(&i) {
-                    c.closest_circle_parameters.insert(i, angle);
+                    c.closest_path_parameters.insert(i, angle);
                 } else {
-                    c.closest_circle_parameters.remove(&i);
+                    c.closest_path_parameters.remove(&i);
                 }
             }
         }

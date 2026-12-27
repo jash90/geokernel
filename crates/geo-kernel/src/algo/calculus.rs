@@ -2235,7 +2235,7 @@ fn includes_non_continuous_integral(c: &Construction, nodes: &[Node], root: u32)
 /// The antiderivative tree of a polynomial source
 /// (`getNumericPolynomialIntegral`): each coefficient divided by its new
 /// power, built like `SymbolicPolyFunction.getFunction`.
-fn polynomial_antiderivative(c: &Construction, entry: &Entry) -> Option<Parsed> {
+pub(crate) fn polynomial_antiderivative(c: &Construction, entry: &Entry) -> Option<Parsed> {
     let mut b = Builder::function(entry);
     b.keep_fractions();
     let poly = b.expand(c, entry.root).ok()?;
@@ -4241,7 +4241,7 @@ fn derivative_order(c: &Construction, order: Option<u32>) -> Option<u32> {
 /// check, and the rule tree where the polynomial path does not answer.
 /// `cas_gated` marks the forms that need the CAS for a non-polynomial (the
 /// derivative of a function; a curve is always fast).
-pub(super) fn derivative_tree(
+pub(crate) fn derivative_tree(
     c: &Construction,
     entry: &Entry,
     order: u32,
