@@ -545,7 +545,13 @@ impl Workbench {
                 .file_object_styles
                 .iter()
                 .filter(|(label, _)| copied.contains(label.as_ref()))
-                .map(|(label, style)| (label.clone(), style.clone()))
+                .map(|(label, style)| {
+                    let mut style = style.clone();
+                    if !inserting && style.dynamic_color.is_some() {
+                        Arc::make_mut(&mut style).dynamic_color = None;
+                    }
+                    (label.clone(), style)
+                })
                 .collect(),
             tangents: c
                 .conic_intersection_order()
@@ -782,10 +788,11 @@ impl Workbench {
                     continue;
                 };
                 let mut style = style.clone();
-                if let Some(preserved) = &mut Arc::make_mut(&mut style).preserved {
+                let file_style = Arc::make_mut(&mut style);
+                if let Some(preserved) = &mut file_style.preserved {
                     preserved.rename_start_points(|text| Some(rename_text(text, &names)));
                 }
-                let caption = &mut Arc::make_mut(&mut style).dynamic_caption;
+                let caption = &mut file_style.dynamic_caption;
                 if let Some(new) = caption.as_ref().and_then(|text| names.get(text)) {
                     *caption = Some(new.clone());
                 }

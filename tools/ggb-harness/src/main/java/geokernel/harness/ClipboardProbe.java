@@ -260,6 +260,13 @@ public final class ClipboardProbe {
             object.put("visible", geo.isSetEuclidianVisible());
             object.put("label_visible", geo.isLabelVisible());
             object.put("layer", geo.getLayer());
+            if (geo.getShowObjectCondition() != null) {
+                object.put("conditional", geo.isEuclidianVisible());
+            }
+            if (geo.getColorFunction() != null) {
+                var rgb = geo.getObjectColor();
+                object.put("dynamic", List.of(rgb.getRed(), rgb.getGreen(), rgb.getBlue()));
+            }
             if (geo instanceof GeoPoint point && geo.isDefined()) {
                 object.put("x", point.getInhomX());
                 object.put("y", point.getInhomY());

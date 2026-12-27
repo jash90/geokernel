@@ -234,6 +234,211 @@ fn a_copied_button_or_input_box_leaves_its_scripts_behind() {
     });
 }
 
+/// A full file has dynamic channels and a visibility condition. The
+/// internal clipboard for the same object has neither, including when
+/// both of the named inputs are selected.
+#[test]
+fn copied_style_keeps_the_base_color_while_an_insert_keeps_the_expressions() {
+    let mut source = wb("a = 1\nk = true\nA = (2, 3)");
+    for line in [
+        "SetColor(A, 0, 1, 0)",
+        "SetDynamicColor(A, a, 0, 1 - a)",
+        "SetConditionToShowObject(A, k)",
+    ] {
+        source.run_line(line).unwrap();
+    }
+    let source = reopened(&source);
+    for direct in [true, false] {
+        let mut w = wb("D = (4, 5)");
+        if direct {
+            let mut copied = copy(&source, &["a", "k", "A"]);
+            paste(&mut w, &mut copied);
+        } else {
+            insert(&mut w, &source, false);
+        }
+        on_every_copy(&mut w, |w, name| {
+            assert_eq!(w.visibility_condition("A").is_some(), !direct, "{name}");
+            let color = |w: &Workbench| {
+                let c = w.construction();
+                let id = c.id("A").unwrap();
+                c.dynamic_color(id, [0; 3])
+            };
+            assert_eq!(color(w), (!direct).then_some([255, 0, 0]), "{name}");
+            w.run_line("SetValue(a,0)").unwrap();
+            w.run_line("SetValue(k,false)").unwrap();
+            assert_eq!(color(w), (!direct).then_some([0, 0, 255]), "{name}");
+            assert_eq!(
+                w.is_visible(w.construction().id("A").unwrap()),
+                direct,
+                "{name}"
+            );
+            let point = w.construction().id("A").unwrap();
+            let rgb = w.palette().color(point);
+            assert_eq!(
+                [rgb.r, rgb.g, rgb.b],
+                if direct { [0, 255, 0] } else { [0, 0, 255] },
+                "{name}"
+            );
+            let bytes = w.export_ggb(None).unwrap();
+            let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+            let element = xml
+                .split("label=\"A\"")
+                .nth(1)
+                .unwrap()
+                .split("</element>")
+                .next()
+                .unwrap();
+            assert_eq!(element.contains("dynamicr="), !direct, "{name}: {element}");
+            assert_eq!(
+                element.contains("<condition "),
+                !direct,
+                "{name}: {element}"
+            );
+            assert!(
+                element.contains("r=\"0\" g=\"255\" b=\"0\""),
+                "{name}: {element}"
+            );
+        });
+    }
+}
+
+#[test]
+fn inserted_file_styles_use_the_renamed_inputs_after_another_save() {
+    let mut source = wb("a = 1\nk = true\nA = (2, 3)");
+    source.run_line("SetDynamicColor(A, a, 0, 1 - a)").unwrap();
+    source.run_line("SetConditionToShowObject(A, k)").unwrap();
+    let mut w = wb("a = 0\nk = false\nD = (4, 5)");
+    insert(&mut w, &reopened(&source), false);
+    on_every_copy(&mut w, |w, name| {
+        let color = |w: &Workbench| {
+            let c = w.construction();
+            let id = c.id("A").unwrap();
+            (c.dynamic_color(id, [0; 3]), w.is_visible(id))
+        };
+        assert_eq!(color(w), (Some([255, 0, 0]), true), "{name}");
+        w.run_line("SetValue(a_{1}, 0)").unwrap();
+        w.run_line("SetValue(k_{1}, false)").unwrap();
+        w.run_line("SetValue(a, 1)").unwrap();
+        w.run_line("SetValue(k, true)").unwrap();
+        assert_eq!(color(w), (Some([0, 0, 255]), false), "{name}");
+        assert_eq!(color(&reopened(w)), (Some([0, 0, 255]), false), "{name}");
+    });
+}
+
+fn dynamic_file() -> Workbench {
+    let mut w = wb("a = 1\nA = (2, 3)");
+    w.run_line("SetDynamicColor(A, a, 0, 1 - a)").unwrap();
+    reopened(&w)
+}
+
+fn saved_dynamic(w: &Workbench) -> Option<[u8; 3]> {
+    let w = reopened(w);
+    let c = w.construction();
+    c.dynamic_color(c.id("A").unwrap(), [0; 3])
+}
+
+fn check_channel_edit(w: &mut Workbench, input: &str) {
+    use crate::properties::Field::{DynamicBlue, DynamicGreen, DynamicRed};
+    let color = |w: &Workbench| {
+        let c = w.construction();
+        c.dynamic_color(c.id("A").unwrap(), [0; 3])
+    };
+    let check = |w: &Workbench| {
+        let a = w.construction().id("A").unwrap();
+        assert_eq!(w.property_value(a, DynamicRed), input);
+        assert!(w.property_value(a, DynamicBlue).contains(input));
+    };
+    check(w);
+    assert_eq!(color(w), Some([255, 0, 0]));
+    w.edit_property(&["A".to_owned()], DynamicGreen, "0.5", None)
+        .unwrap();
+    check(w);
+    assert_eq!(color(w), Some([255, 127, 0]));
+    assert_eq!(saved_dynamic(w), Some([255, 127, 0]));
+    assert!(w.undo());
+    check(w);
+    assert_eq!(color(w), Some([255, 0, 0]));
+    assert!(w.redo());
+    check(w);
+    assert_eq!(color(w), Some([255, 127, 0]));
+    w.run_line(&format!("SetValue({input}, 0)")).unwrap();
+    w.run_line("SetValue(a, 1)").unwrap();
+    assert_eq!(color(w), Some([0, 127, 255]));
+    assert_eq!(saved_dynamic(w), Some([0, 127, 255]));
+}
+
+#[test]
+fn setting_new_channels_keeps_the_space_after_a_snapshot() {
+    use crate::properties::Field::DynamicSpace;
+    // ColorFunctionModel.applyChanges followed by a save, read and
+    // SetDynamicColor. The same three components mean different colours.
+    for (space, expected) in [("0", [0, 255, 127]), ("1", [128, 0, 0]), ("2", [255, 0, 0])] {
+        let mut source = wb("A = (2, 3)");
+        source.run_line("SetDynamicColor(A, 0, 1, 1)").unwrap();
+        source
+            .edit_property(&["A".to_owned()], DynamicSpace, space, None)
+            .unwrap();
+        let mut w = wb("B = (0, 0)");
+        insert(&mut w, &reopened(&source), false);
+        on_every_copy(&mut w, |w, name| {
+            let id = w.construction().id("A").unwrap();
+            assert_eq!(w.property_value(id, DynamicSpace), space, "{name}");
+            w.run_line("SetDynamicColor(A, 0, 1, 0.5)").unwrap();
+            assert_eq!(w.property_value(id, DynamicSpace), space, "{name}");
+            assert_eq!(
+                w.construction().dynamic_color(id, [0; 3]),
+                Some(expected),
+                "{name}"
+            );
+            assert_eq!(saved_dynamic(w), Some(expected), "{name}");
+        });
+    }
+}
+
+#[test]
+fn channel_edits_after_insert_follow_the_inserted_input() {
+    let mut w = wb("a = 0");
+    insert(&mut w, &dynamic_file(), false);
+    on_every_copy(&mut w, |w, _| check_channel_edit(w, "a_{1}"));
+}
+
+#[test]
+fn channel_edits_after_rename_follow_the_renamed_input() {
+    let mut w = dynamic_file();
+    w.set_scripts_allowed(true);
+    w.run_command("Rename(a, \"b\")").unwrap();
+    w.run_line("a = 0").unwrap();
+    on_every_copy(&mut w, |w, _| check_channel_edit(w, "b"));
+}
+
+#[test]
+fn pasting_under_a_freed_name_does_not_restore_the_old_channels() {
+    let mut w = dynamic_file();
+    let mut copied = copy(&w, &["A"]);
+    assert!(w.delete_objects(&["A".to_owned()], false));
+    paste(&mut w, &mut copied);
+    assert_eq!(saved_dynamic(&w), None);
+    assert!(w.undo() && w.undo());
+    assert_eq!(saved_dynamic(&w), Some([255, 0, 0]));
+    assert!(w.redo() && w.redo());
+    assert_eq!(saved_dynamic(&w), None);
+}
+
+#[test]
+fn a_saved_dynamic_colour_follows_its_renamed_input() {
+    let mut w = dynamic_file();
+    w.set_scripts_allowed(true);
+    w.run_command("Rename(a, \"b\")").unwrap();
+    w.run_line("SetValue(b, 0)").unwrap();
+    w.run_line("a = 1").unwrap();
+    let c = w.construction();
+    assert_eq!(
+        c.dynamic_color(c.id("A").unwrap(), [0; 3]),
+        Some([0, 0, 255])
+    );
+    assert_eq!(saved_dynamic(&w), Some([0, 0, 255]));
+}
+
 /// `GeoBoolean.getStyleXML` writes the scripts into every copy.
 #[test]
 fn a_copied_checkbox_keeps_the_script_it_has_now() {

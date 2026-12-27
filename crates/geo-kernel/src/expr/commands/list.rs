@@ -364,6 +364,19 @@ fn product(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             p.reset(saved);
             return Ok(None);
         }
+        (&[l] | &[l, _], _)
+            if (lists.len() == 1 || !lists[1])
+                && p.list_element_type(l).is_some_and(|elem| {
+                    super::super::function_fold_argument(p.c, p.node(l), Ty::List(elem))
+                }) =>
+        {
+            if matches!(p.node(l), Node::Obj(id) if super::super::sequence_product::invalid_operand(p.c, id))
+            {
+                return Err("invalid or unbounded sequence product".into());
+            }
+            p.push_var();
+            Node::ListOp(ListOp::Product, l, args.get(1).copied().unwrap_or(NONE))
+        }
         (&[l], _) => Node::ListOp(ListOp::Product, l, NONE),
         // `AlgoProduct`, an `AlgoStats1D`, of a list with frequencies
         (&[l, n], [_, true]) => super::statistics::angle_result(
@@ -664,6 +677,9 @@ pub(super) fn list_type(
         // `AlgoStats1D` reads numbers
         ListOp::Product if n != NONE && matches!(tys[n as usize], Ty::List(_)) => {
             of_numbers(numbers)?
+        }
+        ListOp::Product if elem == Elem::Function && matches!(nodes[l as usize], Node::Obj(_)) => {
+            Ty::Num(0)
         }
         ListOp::Product if elem == Elem::List => Ty::List(Elem::Any),
         // `Product` of points, vectors or complex numbers multiplies them as

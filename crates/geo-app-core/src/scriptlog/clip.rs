@@ -414,7 +414,14 @@ impl Log {
         }
         part.ops = stated;
         part.hidden.retain(|label| labels.contains(label));
-        Arc::make_mut(&mut part.conditions).retain(|label, _| labels.contains(label));
+        // InternalClipboard disables saveScriptsToXML. GeoElement uses
+        // the same switch for visibility conditions and dynamic colours.
+        // Inserting a file reads the full construction instead.
+        if scripts {
+            Arc::make_mut(&mut part.conditions).retain(|label, _| labels.contains(label));
+        } else {
+            part.conditions = Arc::default();
+        }
         part.removed = gone;
         let (copy, part) = part.rebuild_with_text_anchors(Some(c))?;
         if let Some(label) = labels.iter().find(|label| copy.id(label).is_none()) {
