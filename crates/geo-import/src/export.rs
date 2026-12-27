@@ -1310,6 +1310,12 @@ impl Writer<'_> {
             }
         }
         if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) && lhs.ends_with(')') {
+            // A whole command can produce a univariate function even
+            // under a multivariate head. Write the actual parameter.
+            if c.kind(id) == Kind::Function && lhs.contains(',') {
+                let variable = c.function_variable(id).unwrap_or("x");
+                return self.expression(id, &format!("{label}({variable}) = {}", syntax(source)?));
+            }
             return self.expression(id, &format!("{lhs} = {}", syntax(source)?));
         }
         // `GeoFunction.initStringBuilder`: the text of a function that was typed

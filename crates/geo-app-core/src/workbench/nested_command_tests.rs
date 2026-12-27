@@ -220,6 +220,54 @@ fn a_function_takes_and_loses_a_nested_command() {
 }
 
 #[test]
+fn the_class_of_an_empty_list_survives_rename_and_replay_until_the_next_assignment() {
+    fn check(mut wb: Workbench, label: &str, kind: Kind) {
+        wb.run_line(&format!("f(x) = Element({label}, 3)")).unwrap();
+        let c = wb.construction();
+        let f = c.id("f").unwrap();
+        assert_eq!(c.kind(f), kind);
+        assert_eq!(c.value(f), Value::Undefined);
+    }
+    fn restored(wb: &Workbench) -> Workbench {
+        let mut copy = Workbench::default();
+        assert_eq!(copy.restore_text(&wb.snapshot_text()).unwrap(), []);
+        copy
+    }
+
+    let mut wb = Workbench::from_script("l = {x}").unwrap();
+    wb.run_line("l = {}").unwrap();
+    check(restored(&wb), "l", Kind::Function);
+    let mut opened = reopened(&wb);
+    opened.rename_object("l", "items").unwrap();
+    check(restored(&opened), "items", Kind::Function);
+    check(reopened(&opened), "items", Kind::Function);
+    opened.run_line("items = {3}").unwrap();
+    assert!(opened.undo());
+    check(restored(&opened), "items", Kind::Function);
+    assert!(opened.redo());
+    opened.run_line("items = {}").unwrap();
+    check(restored(&opened), "items", Kind::Number);
+    check(reopened(&opened), "items", Kind::Number);
+}
+
+#[test]
+fn an_element_of_an_empty_sequence_keeps_its_class_when_filled_again() {
+    let mut wb =
+        Workbench::from_script("n = 0\nl = Sequence((k,k), k, 1, n)\nf = Element(l,1)").unwrap();
+    let f = wb.construction().id("f").unwrap();
+    assert_eq!(wb.construction().kind(f), Kind::Point);
+    assert_eq!(wb.construction().value(f), Value::Undefined);
+    wb.run_line("SetValue(n, 2)").unwrap();
+    assert_eq!(wb.construction().value(f), Value::Point { x: 1.0, y: 1.0 });
+    let mut again = reopened(&wb);
+    again.run_line("SetValue(n, 0)").unwrap();
+    let c = again.construction();
+    let f = c.id("f").unwrap();
+    assert_eq!(c.kind(f), Kind::Point);
+    assert_eq!(c.value(f), Value::Undefined);
+}
+
+#[test]
 fn a_list_takes_the_results_of_its_members() {
     for (line, input, count) in [
         ("w = {Focus(k)}", "k", 2),

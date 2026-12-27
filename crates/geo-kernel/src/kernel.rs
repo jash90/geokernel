@@ -191,7 +191,47 @@ pub enum Kind {
     PenStroke,
 }
 
+// The class names used by GeoList.getTypeStringForXML and GeoFactory.
+// A cleared list has no coordinates from which to distinguish a circle.
+const LIST_TYPES: &[(Kind, &str)] = &[
+    (Kind::Point, "point"),
+    (Kind::Vector, "vector"),
+    (Kind::Number, "numeric"),
+    (Kind::Angle, "angle"),
+    (Kind::Boolean, "boolean"),
+    (Kind::Text, "text"),
+    (Kind::Function, "function"),
+    (Kind::FunctionNVar, "functionnvar"),
+    (Kind::List, "list"),
+    (Kind::Line, "line"),
+    (Kind::Segment, "segment"),
+    (Kind::Ray, "ray"),
+    (Kind::Conic, "conic"),
+    (Kind::Polygon, "polygon"),
+    (Kind::PolyLine, "polyline"),
+    (Kind::Curve, "curvecartesian"),
+];
+
 impl Kind {
+    /// The class name saved for a list without a first element.
+    pub fn list_type_name(self) -> Option<&'static str> {
+        let kind = if self == Self::Circle {
+            Self::Conic
+        } else {
+            self
+        };
+        LIST_TYPES
+            .iter()
+            .find_map(|&(k, name)| (k == kind).then_some(name))
+    }
+
+    /// The supported GeoFactory classes of elements in an empty list.
+    pub fn from_list_type(name: &str) -> Option<Self> {
+        LIST_TYPES
+            .iter()
+            .find_map(|&(k, n)| (n == name).then_some(k))
+    }
+
     /// Whether this kind can supply a scalar number.
     pub const fn is_number(self) -> bool {
         matches!(self, Self::Number | Self::Angle)
@@ -3780,6 +3820,16 @@ impl Construction {
             && !matches!((old, def), (Def::FreePoint { .. }, Def::FreePoint { .. }));
 
         let slider_options = self.slider_animation_options.remove(&new);
+        // A dependent list is replaced by a new algorithm. Only two
+        // independent lists use GeoList.set in place.
+        if self.is_independent_list(id)
+            && self.is_independent_list(new)
+            && self.list_type(new).is_none()
+        {
+            if let Some(kind) = self.list_type(id) {
+                self.read_list_type(new, kind);
+            }
+        }
         let mut value = self.stored_value(new);
         let retained_transform = match old {
             Def::Expr(d) if same_definition && expr::has_transform_outputs(self, d) => {
@@ -8078,10 +8128,7 @@ impl Construction {
 
     /// A list literal with no construction dependencies.
     pub fn is_independent_list(&self, id: Id) -> bool {
-        self.exists(id)
-            && self.kind(id) == Kind::List
-            && self.inputs(id).next().is_none()
-            && expr::literal_list_source(self, id).is_some()
+        self.exists(id) && self.kind(id) == Kind::List && expr::independent_list(self, id)
     }
 
     /// Original source retained for definitions that need it for display.

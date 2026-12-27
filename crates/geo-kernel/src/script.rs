@@ -702,30 +702,8 @@ fn define_assignment_after_derivatives(
         if !of_y && (tools::is_call(c, rhs) || single_image::names_image(c, rhs)) {
             return define_after_label(c, f, rhs);
         }
-        // A function assigned from a calculus command that makes a function
-        // object is that object: `G(x) = NIntegral(...)`
-        // (`AlgebraProcessor.initType` wraps the command's result and
-        // `processFunction` copies it).
-        if !of_y
-            && split_call(rhs).is_some_and(|(command, _)| {
-                matches!(
-                    command,
-                    "NIntegral"
-                        | "Integral"
-                        | "Derivative"
-                        | "NDerivative"
-                        | "ParametricDerivative"
-                        | "Function"
-                )
-            })
-        {
-            let start = c.checkpoint();
-            match define_after_label(c, f, rhs) {
-                Ok(Some(id)) if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) => {
-                    return Ok(Some(id));
-                }
-                _ => c.discard_since(start),
-            }
+        if let Some(id) = function_command(c, f, rhs, &[variable]) {
+            return Ok(Some(id));
         }
         if let Some(result) = tools::define(c, f, rhs, |c, rhs| {
             define_assignment(c, name, rhs, colon, target)
@@ -769,6 +747,9 @@ fn define_assignment_after_derivatives(
             if distinct.len() != arguments.len() {
                 return Err("duplicate function parameter".into());
             }
+            if let Some(id) = function_command(c, label, rhs, &arguments) {
+                return Ok(Some(id));
+            }
             return define_body(c, rhs.trim(), &arguments, |c, rhs| {
                 crate::expr::define_system_function(c, label, rhs, &arguments)
             });
@@ -779,6 +760,101 @@ fn define_assignment_after_derivatives(
     }
     check_label(name)?;
     define_after_label(c, name, rhs.trim())
+}
+
+/// A complete command in a function definition keeps its own result
+/// class (`AlgebraProcessor.initType`). For example `f(x) = Length(l)`
+/// is a number but `f(x) = 1 + Length(l)` is a function. A call of a
+/// user function or a built-in remains an expression in the parameters.
+fn function_command(
+    c: &mut Construction,
+    label: &str,
+    rhs: &str,
+    variables: &[&str],
+) -> Option<Id> {
+    let rhs = rhs.trim();
+    let (command, args) = split_call(rhs)?;
+    let numeric_command = is_command_name(command);
+    if !numeric_command
+        && (!command.starts_with(|ch: char| ch.is_ascii_uppercase())
+            || crate::expr::names::is_builtin(command))
+    {
+        return None;
+    }
+    if c.id(command).is_some() || variables.contains(&command) {
+        return None;
+    }
+    // Resolve named objects before considering free parameters of a
+    // whole command. With a slider t, f(t) = Element(l, t) reads it.
+    let reads_formal = crate::expr::expression_names(rhs)
+        .into_iter()
+        .any(|name| variables.contains(&name) && c.id(name).is_none());
+    if reads_formal && numeric_command {
+        return None;
+    }
+    // A calculus command binds its integrands, not its bounds.
+    // Sequence likewise returns the list even when the loop variable
+    // has the spelling of a formal parameter.
+    let definite = is_integral(command) && args.len() >= 3;
+    let start = c.checkpoint();
+    let run = |c: &mut Construction| {
+        let bound = match variables {
+            [variable]
+                if reads_formal
+                    && *variable != "x"
+                    && (is_integral(command)
+                        || matches!(command, "Derivative" | "NDerivative")) =>
+            {
+                Some(calculus_operands(c, command, &args, variable)?)
+            }
+            _ => None,
+        };
+        let call = bound.as_ref().map_or(rhs, |(call, _)| call);
+        let id = define_after_label(c, label, call).ok()??;
+        let function = matches!(c.kind(id), Kind::Function | Kind::FunctionNVar);
+        if reads_formal && !definite && command != "Sequence" && !function {
+            return None;
+        }
+        if let Some((_, saved)) = bound {
+            c.remember_construction_source(id, if function { rhs } else { &saved });
+        }
+        Some(id)
+    };
+    let id = run(c);
+    if id.is_none() {
+        c.discard_since(start);
+    }
+    id
+}
+
+/// In `f(t) = Integral(t², 0, 1)` the anonymous function of t belongs
+/// to the integral. The numeric result loses its head when saved, so
+/// spell its free variable x in the command used to reopen the file.
+fn calculus_operands(
+    c: &mut Construction,
+    command: &str,
+    args: &[&str],
+    variable: &str,
+) -> Option<(String, String)> {
+    let count = if is_integral(command) && args.len() >= 4 {
+        2
+    } else {
+        1
+    };
+    let mut operands: Vec<_> = args.iter().map(|arg| arg.to_string()).collect();
+    let mut saved = operands.clone();
+    for (index, &arg) in args.iter().take(count).enumerate() {
+        if crate::expr::expression_names(arg).contains(&variable) {
+            let hidden = format!("\0arg{}", c.len());
+            crate::expr::define_function(c, &hidden, arg, variable).ok()?;
+            operands[index] = hidden;
+            saved[index] = rename_names(arg, &[variable], &["x".into()]).ok()?;
+        }
+    }
+    Some((
+        format!("{command}({})", operands.join(", ")),
+        format!("{command}({})", saved.join(", ")),
+    ))
 }
 
 /// A function of `variables`, or an equation without them. When the evaluator

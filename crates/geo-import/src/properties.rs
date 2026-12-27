@@ -247,6 +247,17 @@ impl Properties {
 }
 
 impl crate::export::ObjectStyle {
+    /// A recognized listType is held by the construction. Keeping it
+    /// among the style tags would reintroduce a stale type after an edit.
+    pub(crate) fn remove_live_list_type(&mut self) {
+        if let Some(properties) = self.preserved.as_deref_mut() {
+            properties.tags.retain(|tag| tag.name != "listType");
+            if properties.tags.is_empty() && properties.chart.is_none() {
+                self.preserved = None;
+            }
+        }
+    }
+
     /// The selected element of a list, as `<selectedIndex>` keeps it.
     pub fn set_selected_index(&mut self, index: i32) {
         self.preserved

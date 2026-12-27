@@ -4585,7 +4585,7 @@ pub(crate) fn exec(
         // forms (`CmdIntegral.process` checks none): `IntegralBetween(f)`
         // is the antiderivative too
         ("Integral", [f]) | ("NIntegral", [f]) | ("IntegralBetween", [f]) => {
-            let function = function_argument(c, f)?;
+            let function = integrand_argument(c, f)?;
             add(
                 c,
                 CalculusDef::IndefiniteIntegral {
@@ -4595,7 +4595,7 @@ pub(crate) fn exec(
             )
         }
         ("Integral", [f, x]) | ("NIntegral", [f, x]) | ("IntegralBetween", [f, x]) => {
-            let function = function_argument(c, f)?;
+            let function = integrand_argument(c, f)?;
             // AlgoIntegral of a one-variable function integrates its own
             // variable after the command has resolved the local argument.
             if !local_variable_name(c, x) {
@@ -4611,7 +4611,7 @@ pub(crate) fn exec(
         }
         ("Integral", [f, a, b]) | ("NIntegral", [f, a, b]) | ("IntegralBetween", [f, a, b]) => {
             let (function, a, b) = (
-                function_argument(c, f)?,
+                integrand_argument(c, f)?,
                 number_argument(c, a)?,
                 number_argument(c, b)?,
             );
@@ -4629,7 +4629,7 @@ pub(crate) fn exec(
         ("Integral", [f, x, a, b])
         | ("NIntegral", [f, x, a, b])
         | ("IntegralBetween", [f, x, a, b]) => {
-            let f_id = function_argument(c, f)?;
+            let f_id = integrand_argument(c, f)?;
             // a boolean fourth argument is the `evaluate` flag, checked
             // before the number forms (CmdIntegral's second branch)
             if let Some(evaluate) = boolean_argument(c, b) {
@@ -4938,10 +4938,12 @@ fn function_argument(c: &mut Construction, arg: &str) -> Option<u32> {
     expr::argument_function(c, arg, &label).map(|id| id.0 as u32)
 }
 
-/// A number as the constant function it counts as where GeoGebra accepts
-/// one (`isRealValuedFunction` of a `GeoNumeric`): the second curve of
-/// `Integral` and `IntegralBetween` (`CmdIntegral`'s first four-argument
-/// branch).
+/// CmdIntegral accepts a number as a constant integrand, including a
+/// slider or a number expression in the first position.
+fn integrand_argument(c: &mut Construction, arg: &str) -> Option<u32> {
+    function_argument(c, arg).or_else(|| constant_function(c, arg))
+}
+
 fn constant_function(c: &mut Construction, arg: &str) -> Option<u32> {
     let label = format!("\0arg{}", c.len());
     expr::constant_function(c, arg, &label).map(|id| id.0 as u32)
@@ -5010,9 +5012,7 @@ fn integral_between(
     b: &str,
     evaluate: Option<u32>,
 ) -> Result<Option<Id>, String> {
-    let first = function_argument(c, f)
-        .or_else(|| constant_function(c, f))
-        .ok_or("the first argument must be a function")?;
+    let first = integrand_argument(c, f).ok_or("the first argument must be a function")?;
     let second = match function_argument(c, g) {
         Some(g) => g,
         None => constant_function(c, g)

@@ -1159,6 +1159,7 @@ pub(crate) struct Entry {
     items: Vec<Slot>,
     list_canvas_drawable: bool,
     list_value_revision: u64,
+    list_type: Option<Kind>,
     /// Source of a literal list whose items a spreadsheet fill can copy.
     literal_list_source: Option<Box<str>>,
     root_transform: Option<TransformActive>,
@@ -1439,6 +1440,7 @@ impl Entry {
             items: Vec::new(),
             list_canvas_drawable: true,
             list_value_revision: 0,
+            list_type: None,
             literal_list_source: None,
             root_transform: None,
             nested_transforms: NestedTransforms::new(),
@@ -2715,6 +2717,7 @@ pub(crate) struct SavedResult {
     items: Vec<Slot>,
     list_canvas_drawable: bool,
     list_value_revision: u64,
+    list_type: Option<Kind>,
     coordinate_layout: Option<list::CoordinateLayout>,
     stuck: Vec<u32>,
     distributions: distributions::Records,
@@ -2756,6 +2759,7 @@ impl SavedResult {
             items: e.items.clone(),
             list_canvas_drawable: e.list_canvas_drawable,
             list_value_revision: e.list_value_revision,
+            list_type: e.list_type,
             coordinate_layout: e.coordinate_layout,
             stuck: stuck.clone(),
             distributions: e.distributions.snapshot(),
@@ -2775,6 +2779,7 @@ impl SavedResult {
         e.items = self.items;
         e.list_canvas_drawable = self.list_canvas_drawable;
         e.list_value_revision = self.list_value_revision;
+        e.list_type = self.list_type;
         e.root_transform = self.root_transform;
         e.nested_transforms = self.nested_transforms;
         e.coordinate_layout = self.coordinate_layout;
@@ -3114,6 +3119,11 @@ fn update_lists(c: &mut Construction, id: Id, d: ExprDef) -> ((Value, bool), boo
         // The compact list is already bounded by the list evaluator.
         e.list_canvas_drawable = list::canvas_drawable_slots(&items);
         e.list_value_revision = new_list_value_revision();
+        // GeoList.add remembers the class of the first element. Clearing
+        // the list retains that class for AlgoListElement and for XML.
+        if matches!(out.raw, Raw::List(1..)) {
+            e.list_type = items.first().map(|slot| slot.kind);
+        }
         e.items.clear();
         e.items.extend_from_slice(&items);
     }
@@ -3481,6 +3491,46 @@ fn defined_slot(c: &Construction, id: Id) -> Option<&Slot> {
     };
     let e = entry(c, d);
     e.copies_element().then(|| e.items.first()).flatten()
+}
+
+impl Construction {
+    /// GeoList.getTypeStringForXML, also retained by a cleared list.
+    pub fn list_type(&self, id: Id) -> Option<Kind> {
+        if self.kind(id) != Kind::List {
+            return None;
+        }
+        match self.def(id) {
+            Def::Expr(d) => {
+                let e = entry(self, d);
+                // AlgoSequence sets a class from its expression even if
+                // the initial bounds don't produce a single element.
+                e.list_type.or_else(|| match e.nodes[e.root as usize] {
+                    Node::Range(..) => Some(Kind::Number),
+                    Node::Seq(item, ..) => Some(match e.tys[item as usize] {
+                        Ty::Num(1) => Kind::Angle,
+                        Ty::Num(_) => Kind::Number,
+                        Ty::Bool => Kind::Boolean,
+                        Ty::Text => Kind::Text,
+                        Ty::Vec | Ty::Complex => types::vec_kind(self, &e.nodes, &e.tys, item),
+                        Ty::Function => Kind::Function,
+                        Ty::List(_) => Kind::List,
+                        Ty::Object => return None,
+                    }),
+                    _ => None,
+                })
+            }
+            _ => list_slots(self, id)?.first().map(|slot| slot.kind),
+        }
+    }
+
+    /// The first actual element takes precedence over a stale saved type.
+    pub(crate) fn read_list_type(&mut self, id: Id, kind: Kind) {
+        if let Def::Expr(d) = self.def(id) {
+            if d.kind == Kind::List && !matches!(self.value(id), Value::List { len: 1.. }) {
+                self.exprs.entries[d.index as usize].list_type = Some(kind);
+            }
+        }
+    }
 }
 
 /// The elements of the list object `id`, when it is a defined list.
@@ -4776,6 +4826,11 @@ fn define_object(
     // (`AlgoFoldExpression`): the result has the class of the expression,
     // whatever the label is.
     let vector_label = match parsed.nodes[parsed.root as usize] {
+        // AlgoListElement copies the selected class even when the label
+        // is lower case for a point or upper case for a vector.
+        Node::ListOp(ListOp::Element(Some(k @ (Kind::Point | Kind::Vector))), ..) => {
+            Some(k == Kind::Vector)
+        }
         Node::ListOp(ListOp::ApplyMatrixCoordinates { vector }, ..) => Some(vector),
         // a complex number folds to a point (`setForcePoint`)
         Node::Call(CallOp::Fold | CallOp::SumFold, first, _) => {
@@ -4863,6 +4918,19 @@ fn define_object(
         }
     }
     Ok(id)
+}
+
+/// An anonymous function in a list literal is an independent item
+/// exactly when its formula has no reference to a construction object.
+pub(crate) fn independent_list(c: &Construction, id: Id) -> bool {
+    let Def::Expr(d) = c.def(id) else {
+        return false;
+    };
+    let e = entry(c, d);
+    matches!(e.nodes[e.root as usize], Node::List(..))
+        && c.reads(id)
+            .iter()
+            .all(|&item| c.label(item).starts_with("\0function") && c.reads(item).is_empty())
 }
 
 pub(crate) fn literal_list_source(c: &Construction, id: Id) -> Option<&str> {
@@ -5230,6 +5298,7 @@ fn function_list(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<I
     }
     enum Item {
         Object(Id),
+        Scalar(parse::Parsed),
         Expression(parse::Parsed),
         /// An expression in `x` and `y`: a function of both
         /// (`processFunctionNVar`).
@@ -5246,17 +5315,35 @@ fn function_list(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<I
             Node::FunctionObject(id) if c.kind(id) == Kind::FunctionNVar => Item::Object(id),
             _ if parsed.uses_var && parsed.uses_y && number => Item::TwoVariables(parsed),
             _ if parsed.uses_var && number => Item::Expression(parsed),
+            _ if number && !parsed.uses_y => Item::Scalar(parsed),
             _ => return None,
         });
     }
-    if items.iter().all(|item| matches!(item, Item::Object(_))) {
+    if !items
+        .iter()
+        .any(|item| matches!(item, Item::Expression(_) | Item::TwoVariables(_)))
+    {
         return None;
     }
     let start = c.checkpoint();
     let result = (|| {
-        let mut ids = Vec::with_capacity(items.len());
+        let mut roots = Vec::with_capacity(items.len());
+        let mut nodes = Vec::new();
+        let mut lits = Vec::new();
         for item in items {
-            ids.push(match item {
+            let id = match item {
+                Item::Scalar(parsed) => {
+                    // A mixed list keeps scalar members as scalars. In
+                    // particular, {x, 2} has no constant function at 2.
+                    let offset = nodes.len() as u32;
+                    roots.push(offset + parsed.root);
+                    for mut node in parsed.nodes {
+                        map_children(&mut node, |k| offset + k);
+                        nodes.push(node);
+                    }
+                    lits.extend(parsed.lits);
+                    continue;
+                }
                 Item::Object(id) => id,
                 Item::Expression(parsed) => {
                     let label = format!("\0function{}", c.len());
@@ -5266,9 +5353,12 @@ fn function_list(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<I
                     let label = format!("\0function{}", c.len());
                     two_variable_function(c, &label, parsed)?
                 }
-            });
+            };
+            roots.push(nodes.len() as u32);
+            nodes.push(Node::FunctionObject(id));
+            lits.push(Lit::default());
         }
-        list_of_functions(c, name, ids)
+        finish_function_list(c, name, nodes, lits, roots)
     })();
     if result.is_err() {
         c.discard_since(start);
@@ -5277,14 +5367,29 @@ fn function_list(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<I
 }
 
 fn list_of_functions(c: &mut Construction, name: &str, ids: Vec<Id>) -> Result<Id, String> {
-    let len = ids.len();
-    let mut nodes = Vec::with_capacity(2 * len + 1);
-    nodes.extend(ids.into_iter().map(Node::FunctionObject));
-    for k in 0..len {
-        nodes.push(Node::Item(k as u32));
-    }
-    nodes.push(Node::List(len as u32, len as u32));
-    let lits = vec![Lit::default(); nodes.len()];
+    let count = ids.len();
+    let nodes = ids.into_iter().map(Node::FunctionObject).collect();
+    finish_function_list(
+        c,
+        name,
+        nodes,
+        vec![Lit::default(); count],
+        (0..count as u32).collect(),
+    )
+}
+
+fn finish_function_list(
+    c: &mut Construction,
+    name: &str,
+    mut nodes: Vec<Node>,
+    mut lits: Vec<Lit>,
+    roots: Vec<u32>,
+) -> Result<Id, String> {
+    let count = roots.len() as u32;
+    let start = nodes.len() as u32;
+    nodes.extend(roots.into_iter().map(Node::Item));
+    nodes.push(Node::List(start, count));
+    lits.resize(nodes.len(), Lit::default());
     let root = nodes.len() as u32 - 1;
     let parsed = reparse(c, Kind::List, &nodes, &lits, root).ok_or("cannot list the functions")?;
     add(c, name, parsed, Kind::List)
@@ -5811,10 +5916,8 @@ pub(crate) fn argument_function(c: &mut Construction, text: &str, label: &str) -
     }
 }
 
-/// A number as the constant function it counts as where GeoGebra accepts
-/// one (`isRealValuedFunction` of a `GeoNumeric`): the second curve of
-/// `Integral` and `IntegralBetween` (`CmdIntegral`'s first four-argument
-/// branch).
+/// Treat a numeric argument to CmdIntegral as a constant function,
+/// keeping its dependencies on existing objects.
 pub(crate) fn constant_function(c: &mut Construction, text: &str, label: &str) -> Option<Id> {
     let parsed = parse::parse(c, text).ok()?;
     match parsed.tys[parsed.root as usize] {
