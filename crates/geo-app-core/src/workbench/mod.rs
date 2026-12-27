@@ -2365,7 +2365,7 @@ impl Workbench {
     /// `GeoElement.isSetEuclidianVisible`: the show flag of the graphics
     /// view itself, not whether a condition or the current view lets the
     /// object show. The Fix checkbox reads this one.
-    pub(crate) fn show_flag(&self, id: Id) -> bool {
+    pub fn show_flag(&self, id: Id) -> bool {
         if id.index() >= self.construction.len() {
             return false;
         }

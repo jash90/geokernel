@@ -366,7 +366,6 @@ impl Workbench {
                 && button_place.is_none()
                 && angle_radius.is_none()
                 && right_angle.is_none()
-                && style.dynamic_color.is_none()
             {
                 continue;
             }
@@ -386,15 +385,6 @@ impl Workbench {
                     .file_tags
                     .entry(crate::style::DYNAMIC_CAPTION.to_owned())
                     .or_insert_with(|| vec![("val".to_owned(), caption.clone())]);
-            }
-            if let Some(color) = &style.dynamic_color {
-                appearance.dynamic.channels = [
-                    Some(color.red.clone()),
-                    Some(color.green.clone()),
-                    Some(color.blue.clone()),
-                    color.alpha.clone(),
-                ];
-                appearance.dynamic.space = color.space.clamp(0, 2) as u8;
             }
             appearance.trace = appearance.trace.or(style.trace);
             appearance.fixed = appearance.fixed.or(style.fixed);
@@ -1411,7 +1401,16 @@ impl Workbench {
                     },
                 );
             }
-            if edited.dynamic.edited {
+            // The journal follows renamed inputs (including on insert)
+            // and survives a snapshot without the original file styles.
+            // Retain untouched file data only while its channels agree.
+            let current = edited.dynamic.channels.iter().flatten().map(String::as_str);
+            let changed = style
+                .dynamic_color
+                .iter()
+                .flat_map(|color| color.channels())
+                .ne(current);
+            if edited.dynamic.edited || changed {
                 style.dynamic_color =
                     edited
                         .dynamic
