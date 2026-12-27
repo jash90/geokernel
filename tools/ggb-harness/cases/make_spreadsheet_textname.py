@@ -70,6 +70,11 @@ cases = [
     later("003", "t = Tangent(P, c)", "=Slope(t_{1})", "c = Circle(A, 0.2)"),
     later("004", "t = Tangent(P, c)", "=t_{1}", "c = Circle(A, 0.2)"),
     later("005", "t = Tangent(c, d)", "=Slope(t_{3})", "c = Circle(A, 2)"),
+    later("006", "t = Line(A, A)", "=t", "t = Line(A, B)"),
+    later("007", "t = Line(A, B)", "=t", "SetCoords(B, 3, 2)"),
+    later("008", "t = Ray(A, A)", "=t", "t = Ray(A, B)"),
+    later("009", "t = Segment(A, B)", "=t", "SetCoords(B, 3, 2)"),
+    later("010", "t = Tangent(P, c)", "=t", "SetCoords(P, 4, 2)"),
 ]
 
 Path(__file__).with_name("spreadsheet_textname.json").write_text(

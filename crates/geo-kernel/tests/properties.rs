@@ -2108,6 +2108,39 @@ fn world(points: [(f64, f64); 4], r: f64, q: f64) -> String {
     )
 }
 
+/// In expressionargs-shapes-004 C is constructed before u. CmdSegment
+/// returns [u, C]. Transform returns [u, A', B'] for a translation.
+#[test]
+fn a_new_segment_is_returned_before_its_dependent_endpoints() {
+    for (command, names) in [
+        ("Segment(A, s)", &["C", "u"][..]),
+        ("Segment(A, 2)", &["C", "u"]),
+        ("Translate(s, v)", &["A'", "B'", "u"]),
+        ("Translate(s, (1, 0))", &["A'", "B'", "u"]),
+    ] {
+        let mut c = build("A = (0, 0)\nB = (0, 2)\ns = Segment(A, B)\nv = Vector(A, B)\n");
+        let start = c.len();
+        let first = exec(&mut c, &format!("u = {command}")).unwrap().unwrap();
+        let visible = c
+            .ids_from(start)
+            .map(|id| c.label(id))
+            .filter(|name| !name.starts_with('\0'))
+            .collect::<Vec<_>>();
+        assert_eq!(visible, names);
+        assert_eq!(c.label(first), "u", "{command}");
+        assert_eq!(first_command_output(&c, start), Some(first));
+        let (a, b) = c.segment_endpoints(first).unwrap();
+        assert_eq!(c.label(a), if names.len() == 2 { "A" } else { "A'" });
+        assert_eq!(c.label(b), if names.len() == 2 { "C" } else { "B'" });
+        c.move_point(c.id("B").unwrap(), 3., 4.).unwrap();
+        let ((x, y), (u, v)) = segment(&c, "u");
+        assert_eq!(
+            (u - x).hypot(v - y),
+            if command == "Segment(A, 2)" { 2. } else { 5. }
+        );
+    }
+}
+
 /// Every command with every combination of arguments in three worlds: an
 /// ordinary one, one with numbers near the limits of `f64`, and one where
 /// all points coincide. A call whose argument kinds match a form in
@@ -2222,7 +2255,7 @@ fn every_command_with_every_argument_kind() {
                 match result {
                     Ok(Some(first)) => {
                         accepted += 1;
-                        if c.len() <= len || first.index() != len {
+                        if first_command_output(&c, len) != Some(first) {
                             problems.push(format!(
                                 "[{world_name}] `{line}` reported id {} with {} -> {} objects",
                                 first.index(),
@@ -2230,8 +2263,7 @@ fn every_command_with_every_argument_kind() {
                                 c.len()
                             ));
                         }
-                        if let Some(bad) =
-                            c.ids().skip(len).find(|&id| non_finite(&c, id).is_some())
+                        if let Some(bad) = c.ids_from(len).find(|&id| non_finite(&c, id).is_some())
                         {
                             problems.push(format!(
                                 "[{world_name}] `{line}` made a non-finite value: `{}` = {:?}",

@@ -384,15 +384,19 @@ impl Walker<'_> {
                 let expanded = self.ctx.application_entry(f);
                 let df = if let Some(e) = expanded {
                     gradient_at(self.ctx.c, e, arg_value, self.budget, depth)?
-                } else if let Some((a, b, _)) = self.ctx.c.raw_line(f) {
+                } else if let Some((a, b, _)) = self.ctx.c.raw_carrier(f) {
                     -a / b
+                } else if let Some([_, slope, square]) =
+                    super::evaluatable::coefficients(self.ctx.c, f)
+                {
+                    2.0 * square * arg_value + slope
                 } else {
                     applied_slope(self.ctx.c, f, arg_value, self.budget, depth)
                         .unwrap_or(f64::NAN)
                 };
                 // A constant body can omit the argument derivative. A
                 // typed body with a live zero slope still differentiates it.
-                if df == 0.0 && self.ctx.c.kind(f) == crate::Kind::Line {
+                if df == 0.0 && super::evaluatable::is_evaluatable(self.ctx.c.kind(f)) {
                     if let Some(body) = expanded {
                         if !self.line_body_reads_argument(body)? {
                             return Some(df);

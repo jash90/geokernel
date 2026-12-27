@@ -1140,6 +1140,12 @@ impl Builder {
         f: Id,
         arg: u32,
     ) -> Result<u32, NotPolynomial> {
+        if super::evaluatable::is_evaluatable(c.kind(f)) {
+            return Ok(match super::evaluatable::typed_body(c, f) {
+                Some(body) => self.copy_body(body, body.root, arg, None, 0)?,
+                None => super::evaluatable::tree(c, f, arg, |node| self.push(node)),
+            });
+        }
         let body = match (super::function_object_entry(c, f), c.value(f)) {
             (Some(body), Value::Function) => body,
             _ => return Err(NotPolynomial::ImplicitCurve),
@@ -1418,11 +1424,13 @@ impl Builder {
             // CmdLength resolves a point or vector to a dependent numeric
             // object. Evaluate the original operand as geometry, including
             // vector expressions and Cartesian coordinates of points.
-            Node::Un(Un::Length, _) => self.length_coefficient(c, i, limit - depth)?,
+            Node::Un(Un::Length | Un::X | Un::Y | Un::Z, _) if !self.draws_numbers(i) => {
+                self.geometry_coefficient(c, i, limit - depth)?
+            }
             // the numbers a random command drew belong to its object: its tree
             // here would draw new ones
             Node::Call(..) | Node::ListOp(..) if self.command_values && !self.draws_numbers(i) => {
-                self.length_coefficient(c, i, limit - depth)?
+                self.geometry_coefficient(c, i, limit - depth)?
             }
             Node::Un(op, a) => eval::scalar(op, value(a, memo)?, false),
             Node::Bin(op, a, b) => {
@@ -1444,7 +1452,7 @@ impl Builder {
         result
     }
 
-    fn length_coefficient(&self, c: &Construction, i: u32, max_depth: u32) -> Option<f64> {
+    fn geometry_coefficient(&self, c: &Construction, i: u32, max_depth: u32) -> Option<f64> {
         let meter = eval::Lists::new(Vec::new());
         if !meter.charge(self.nodes.len() as u64) {
             return None;

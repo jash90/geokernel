@@ -6,7 +6,7 @@ transformation and measure commands; with drags, value moves, redefinitions,
 undo, deletion, a file round trip, and the lines the reference refuses.
 """
 
-from caselib import Cases, mv, setn
+from caselib import Cases, live_case, mv, setn
 
 cases = Cases("expressionargs")
 
@@ -502,6 +502,158 @@ for line in (
     cases.case("equations", ["A = (1, 2)", "B = (4, 1)", "P = (0, 5)", "r = Line(A, P)", line],
                [mv("P", 3, 4), {"action": "reload_ggb"}, mv("P", 3, -1), mv("P", -2, 3)])
 
+# == shapes: a segment, polygon, polyline, arc or sector where a command or
+# a range takes a number (`GeoNumberValue`)
+
+OBJECTS = {
+    "A": "A = (1, 2)",
+    "B": "B = (4, 3)",
+    "C": "C = (0, 6)",
+    "l": "l = Line(A, B)",
+    "r": "r = Ray(A, B)",
+    "s": "s = Segment(A, B)",
+    "o": "o = Segment(A, C)",
+    "p": "p = Polygon(A, B, C)",
+    "q": "q = PolyLine(A, B, C)",
+    "d": "d = CircularArc(A, B, C)",
+    "e": "e = CircularSector(A, B, C)",
+    "k": "k = Circle(A, 1)",
+    "b": "b = true",
+    "t": "t = 3",
+    "c": "c: y = x^2 - x(B)",
+    "g": "g: x^2 + y^2 = x(B)",
+    "f": "f(x) = x^2 - 4",
+    "h": "h(x, y) = x^2 + y - x(A)",
+    "i": "i: x + y < x(B)",
+    "j": "j = Curve(t2 + x(A), t2^2, t2, 0, 2)",
+}
+EDITS = [mv("B", 5, 1), mv("B", 1, 2), mv("B", 3, 5), {"action": "undo"}, {"action": "undo"}, {"action": "redo"},
+         {"action": "reload_ggb"}, mv("B", 2, -1)]
+SHORT = [mv("B", 5, 1), mv("B", 1, 2), {"action": "undo"}, {"action": "reload_ggb"}]
+
+
+def live(topic, lines, edits=EDITS):
+    live_case(cases, topic, OBJECTS, lines if isinstance(lines, list) else [lines], edits)
+
+
+cases.topic("shapes")
+for shape in "spqdeb":
+    for line in ("Dilate(A, %)", "Rotate(A, %)", "Rotate(A, %, B)", "Segment(A, %)", "Circle(A, %)", "Integral(f, 0, %)",
+                 "Sequence(n, n, 1, %)", "Root(f, 0, %)", "Tangent(%, f)"):
+        live("shapes", "u = " + line.replace("%", shape), EDITS if shape == "s" else SHORT)
+for line in (
+    "u = Dilate(A, s, B)", "u = Dilate(l, s)", "u = Polygon(A, B, s)", "u = Polygon(A, B, p)", "u = Ellipse(A, B, s)",
+    "u = Ellipse(A, C, s)", "u = Hyperbola(A, C, o)", "u = Point(k, s)", "u = Angle(A, B, s)", "u = Angle(s)",
+    "u = CircularArc(A, B, s)", "u = Circle(A, p)", "u = Circle(l, s)", "u = Circle(A, B, s)",
+    "u = LowerSum(f, 0, s, 4)", "u = UpperSum(f, 0, 2, s)", "u = TrapezoidalSum(f, s, 5, 4)",
+    "u = LeftSum(f, 0, s, 4)", "u = RectangleSum(f, 0, s, 4, 0.5)", "u = Integral(f, s, 5)",
+    "u = IntegralBetween(f, l, 0, s)", "u = NIntegral(f, 0, s)", "u = Integral(f, 0, s, true)",
+    "u = Extremum(f, -1, s)", "u = Function(f, 0, s)", "u = Function(f, s, 5)", "u = Root(f, s)", "u = Roots(f, 0, s)",
+    "u = Derivative(f, s)", "u = Tangent(p, f)", "u = Curve(n, n^2, n, 0, s)", "u = Slider(0, s)",
+    "u = Sequence(s)", "u = Sequence(n, n, s, 6)", "u = Sequence(n, n, 1, 5, s)", "u = Sequence(1, s)", "u = Sequence(1, 5, s)",
+    "u = Sequence(n s, n, 1, s)", "u = Sequence(s, n, 1, 3)", "u = Sum(n, n, 1, s)", "u = Product(n, n, 1, s)",
+    "u = Mod(s, 2)", "u = Max(s, p)", "u = Min(s, 2)", "u = Element({1, 2, 3, 4}, s)", "u = Take({1, 2, 3, 4}, s)",
+    "u = First({1, 2, 3, 4}, s)", "u = Last({1, 2, 3, 4}, s)", "u = Length(s)", "u = Translate(A, s)", "u = Rotate(l, s)",
+    "u = Shear(p, l, s)", "u = Stretch(p, l, s)", "u = Vector(A, s)", "u = Binomial(5, s)",
+    "u = Point(A, s)", "u = Semicircle(A, s)", "u = Line(A, s)", "u = Midpoint(A, s)", "u = RegularPolygon(A, B, s)",
+    "u = Incircle(A, B, s)", "u = Segment(s, A)", "u = Normal(0, s, 1)", "u = Radius(s)", "u = Slope(s)", "u = Area(s)",
+    "u = SlopeField(s)", "u = Length(f, 0, s)", "u = Length(f, A, s)",
+):
+    live("shapes", line, SHORT)
+live("shapes", ["u = Dilate(A, s)", "w = Segment(u, B)"], [
+    {"action": "delete", "label": "s"}, {"action": "undo"}, {"action": "redo"}, {"action": "undo"}, mv("B", 2, 2)])
+live("shapes", ["u = Dilate(A, s)"], [
+    {"action": "redefine", "line": "s = Segment(B, (0, 0))"}, mv("B", 2, 2), {"action": "undo"}, {"action": "undo"},
+    {"action": "redo"}, {"action": "reload_ggb"}])
+live("shapes", ["u = Sequence(n, n, 1, s)"], [
+    {"action": "delete", "label": "s"}, {"action": "undo"}, {"action": "redo"}, {"action": "undo"}, mv("B", 2, 2)])
+
+# == lines: a line or a conic y = f(x) where a command takes a function
+# (`isRealValuedFunction`)
+
+cases.topic("lines")
+VERTICAL = [mv("B", 5, 1), mv("B", 1, 5), mv("B", 3, 5), {"action": "undo"}, {"action": "undo"}, {"action": "redo"},
+            {"action": "reload_ggb"}, mv("B", 2, -1)]
+BRIEF = [mv("B", 5, 1), mv("B", 1, 5), {"action": "undo"}, {"action": "reload_ggb"}]
+for name in ("l", "r", "s", "xAxis", "c", "g", "k", "t", "p", "d"):
+    for line in ("Integral(%, 0, 2)", "Integral(%)", "IntegralBetween(f, %, 0, 1)", "IntegralBetween(%, f, 0, 1)",
+                 "LowerSum(%, 0, 2, 4)", "Root(%)", "Extremum(%)", "Function(%, 0, 2)", "Tangent(1, %)", "Tangent(A, %)",
+                 "Derivative(%)"):
+        live("lines", "u = " + line.replace("%", name), BRIEF)
+for name in "lsc":
+    for line in (
+        "UpperSum(%, 0, 2, 4)", "LeftSum(%, 0, 2, 4)", "RectangleSum(%, 0, 2, 4, 0.5)", "TrapezoidalSum(%, 0, 2, 4)",
+        "Integral(%, 0, 2, true)", "Integral(%, 0, 2, false)", "NIntegral(%, 0, 2)", "Integral(%, x)", "Root(%, 0)",
+        "Root(%, -5, 5)", "Roots(%, -9, 5)", "ComplexRoot(%)", "Extremum(%, -1, 5)", "TurningPoint(%)", "InflectionPoint(%)",
+        "Slope(%)", "Derivative(%, 2)", "NDerivative(%)", "Asymptote(%)",
+        "RemovableDiscontinuity(%)",
+        "Root(%, f)", "Intersect(%, f)", "Intersect(%, f, 0, 5)", "Degree(%)", "Coefficients(%)",
+        "Max(%, 0, 2)", "Min(%, 0, 2)", "%(2)", "Limit(%, 1)", "Translate(%, (1, 1))", "Vertex(%)", "Point(%)",
+        "Numerator(%)", "Invert(%)", "PathParameter(%)",
+        "Tangent(l, %)", "Tangent(B, %)", "Tangent(2, %)", "Tangent(%, f)", "Tangent(%, g)", "Tangent(%, c)",
+    ):
+        live("lines", "u = " + line.replace("%", name), BRIEF)
+for source, line in (("l", "u = Integral(l, 0, 2)"), ("c", "u = Root(c)"), ("l", "u = Tangent(1, l)")):
+    live("lines", line, [{"action": "delete", "label": source}, {"action": "undo"}, {"action": "redo"},
+                         {"action": "undo"}, mv("B", 2, 2)])
+live("lines", "u = Integral(l, 0, 2)", [
+    {"action": "redefine", "line": "l = Line(B, (0, 0))"}, mv("B", 2, 2), {"action": "undo"}, {"action": "undo"},
+    {"action": "redo"}, {"action": "reload_ggb"}])
+for line in ("u = Slope(t)", "u = Slope(z)", "u = Slope(tt)", "u = Integral(t, 0, 2)", "u = Root(t)", "u = Tangent(1, t)",
+             "u = Extremum(t)", "u = Slope(x)", "u = Slope(y)", "u = Slope(2 t)", "u = Slope(ty)", "u = Derivative(t)",
+             "u = Slope(a)", "u = Slope(t)"):
+    live_case(cases, "lines", {}, [line, "t = 3"], [{"action": "undo"}, {"action": "redo"}, {"action": "reload_ggb"}])
+
+# == copies: `m = a` of a named object (`AlgebraProcessor.processExpressionNode`)
+
+cases.topic("copies")
+for name in ("l", "r", "s", "o", "p", "q", "d", "e", "k", "c", "g", "f", "h", "i", "j", "xAxis", "yAxis", "b", "A"):
+    live("copies", f"m = {name}", VERTICAL)
+for name in "lrjhifskd":
+    live("copies", [f"m = {name}", "w = m"], [{"action": "delete", "label": name}, {"action": "undo"}, {"action": "redo"},
+                                             {"action": "undo"}, mv("B", 2, 2)])
+for name in "lrsj":
+    live("copies", [f"m = {name}", "P = Point(m)"])
+for lines in (["m = l", "u = Slope(m)"], ["m = l", "P = Intersect(m, c)"], ["m = h", "u = m(1, 2)"], ["m = l", "u = m(2)"],
+              ["m = r", "w = PerpendicularLine(A, m)"], ["m = j", "P = m(1)"], ["m = s", "u = m + 1"], ["m = p", "u = 2m"],
+              ["m: l"], ["m(x) = l"], ["m = (l)"], ["m = 1 l"], ["m = -l"], ["m = l + 0"], ["m = c + 0"], ["m = s 1"]):
+    live("copies", lines)
+live("copies", ["m = l"], [{"action": "redefine", "line": "m = r"}, mv("B", 2, 2), {"action": "undo"}, {"action": "undo"},
+                           {"action": "redo"}, {"action": "redo"}])
+live("copies", ["m = l"], [{"action": "redefine", "line": "m = Line(B, C)"}, mv("B", 2, 2), {"action": "undo"},
+                           {"action": "undo"}, {"action": "redo"}, {"action": "reload_ggb"}])
+live("copies", ["m = l"], [{"action": "redefine", "line": "l = Segment(A, B)"}, mv("B", 2, 2), {"action": "undo"},
+                           {"action": "undo"}, {"action": "redo"}, {"action": "reload_ggb"}])
+live("copies", ["m = l"], [{"action": "redefine", "line": "l = Line(B, C)"}, mv("B", 2, 2), {"action": "undo"},
+                           {"action": "undo"}, {"action": "redo"}, {"action": "reload_ggb"}])
+
+# GeoVec3D offsets and the labelled ends of a translated segment.
+cases.topic("offsets")
+for source in ("A", "s", "k", "c"):
+    for offset in ("C", "(1, 1)", "Vector(B, C)", "l", "s", "r"):
+        live("offsets", f"u = Translate({source}, {offset})", SHORT)
+live("offsets", ["u = Translate(s, C)", "M = Midpoint(u)", "X = Midpoint(A', B')"], VERTICAL)
+live("offsets", ["u = Translate(s, C)", "v = Translate(s, B)"], BRIEF)
+live("offsets", "u = Translate(Segment(A, (1, 3)), C)", BRIEF)
+live("offsets", "u = Translate(s, C)", [{"action": "delete", "label": "B"}, {"action": "undo"},
+                                      {"action": "redo"}, {"action": "undo"}, {"action": "reload_ggb"}])
+
+for offset in ("C", "(1, 1)", "Vector(B, C)"):
+    for target in ("A", "B", "s", "A'", "u"):
+        cases.case("offsets", [OBJECTS[k] for k in ("A", "B", "C", "s")],
+                   [{"action": "run", "line": f"u = Translate(s, {offset})"},
+                    {"action": "delete", "label": target}, {"action": "undo"}, {"action": "redo"},
+                    {"action": "undo"}, {"action": "reload_ggb"}])
+        cases.cases[-1]["track_live_labels"] = True
+
+# A graph and a numeric interval are different overloads of CmdIntegral.
+cases.topic("intervals")
+for arg in ("l", "r", "s", "q", "e", "p", "d", "b"):
+    live("intervals", f"u = IntegralBetween(f, {arg}, 0, 0)", SHORT)
+    live("intervals", f"u = Integral({arg}, 0, 0)", SHORT)
+for rhs in ("x^2 - 4", "x^3 - 8", "x^3 + 8", "x^4 - 16", "x^2 + 4", "x^2 - 1", "x^2 - x(B)"):
+    live("intervals", [f"v(x) = {rhs}", "u = Root(v, 0)"], BRIEF)
+
 # All four polar contacts can sort into two outer slots. The updates
 # through a shared point and two independent parameters exercise both orders.
 cases.topic("commonorder")
@@ -605,6 +757,35 @@ for radii in [("1.5", "2"), ("2", "1.5"), ("1", "2"), ("2", "1")]:
                    [{"action": "run", "line": "t = Tangent(c, d)"}, mv("B", middle, 0),
                     {"action": "run", "line": "N = (1, 0)"}, {"action": "undo"},
                     mv("B", 8, 0), mv("B", touch, 0), mv("B", 6, 0)])
+        cases.cases[-1]["track_live_labels"] = True
+
+# A free variable and the product of repeated bound labels have different meanings.
+cases.topic("boundnames")
+for arg in ("tt", "ttt", "2 t"):
+    for expr in ("Slope({})", "Derivative({})", "Root({})", "Integral({}, 0, 1)"):
+        cases.case("boundnames", ["t = 3"], [{"action": "run", "line": "u = " + expr.format(arg)},
+                  setn("t", -2), {"action": "undo"}, {"action": "redo"}, {"action": "reload_ggb"}])
+        cases.cases[-1]["track_live_labels"] = True
+for expr in ("Slope(tt)", "Derivative(tt)", "Root(tt)", "Integral(tt, 0, 1)"):
+    cases.case("boundnames", ["t = 3", "tt = 5"], [{"action": "run", "line": "u = " + expr},
+               setn("tt", -2), {"action": "undo"}, {"action": "reload_ggb"}])
+    cases.cases[-1]["track_live_labels"] = True
+for expr in ("Slope(2 t)", "Slope(tt)", "Integral(tt, 0, 1)"):
+    live_case(cases, "boundnames", {}, ["u = " + expr, "t = 3"],
+              [{"action": "reload_ggb"}, {"action": "run", "line": "v = " + expr}])
+
+# CmdIntegral tries two graphs first, then bounds with an evaluate flag, then three numbers.
+cases.topic("overloads")
+for command in ("Integral", "IntegralBetween", "NIntegral"):
+    for args in ("f, l, 0, 1", "f, s, 0, 1", "f, r, 0, 1", "f, c, 0, 1", "f, p, 0, 1",
+                 "f, s, 3, true", "f, s, 3, b", "f, s, 0, 1, true", "l, s, 0, 1", "s, 0, 1", "f, 2, 0, 1"):
+        live("overloads", f"u = {command}({args})", SHORT)
+for offset in ("(t, 0)", "(2 t, -t)", "Vector((t, 1))", "Vector(A, (t, 0))"):
+    for target in ("s", "A'", "u"):
+        cases.case("overloads", [OBJECTS[v] for v in ("A", "B", "s", "t")], [
+            {"action": "run", "line": f"u = Translate(s, {offset})"}, setn("t", 4),
+            {"action": "reload_ggb"}, {"action": "delete", "label": target},
+            {"action": "undo"}, {"action": "redo"}, {"action": "undo"}, mv("B", 2, 2)])
         cases.cases[-1]["track_live_labels"] = True
 
 cases.write()
