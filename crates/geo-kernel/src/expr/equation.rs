@@ -540,6 +540,56 @@ fn undefined_list(c: &mut Construction, name: &str) -> Result<Id, String> {
 /// The normal form `lhs - rhs` of both sides, expanded, or why either side
 /// is no polynomial in `x` and `y`. GeoGebra negates the right side and
 /// adds the left one to it, which fixes the order of the terms.
+/// A line used as a temporary argument in a saved presentation.
+/// Use the ordinary equation normal form, without defining an object
+/// or accepting residual curves and inequalities.
+pub(super) fn presentation_line(
+    c: &Construction,
+    text: &str,
+    evaluate: bool,
+) -> Option<(Vec<Id>, Value)> {
+    let (lhs, rhs) = split_equation(text).ok()?;
+    let mut b = Builder::empty();
+    b.max_degree = 1;
+    let mut inputs = Vec::new();
+    let mut side = |parsed: parse::Parsed| {
+        if !matches!(parsed.root_operand(c), super::Ty::Num(_))
+            || !parsed
+                .nodes
+                .iter()
+                .all(|node| super::arithmetic_node(node) || matches!(node, Node::Var | Node::VarY))
+            || !super::eval::reserve_work(parsed.nodes.len() as u64)
+        {
+            return None;
+        }
+        for &id in &parsed.parents {
+            if !inputs.contains(&id) {
+                inputs.push(id);
+            }
+        }
+        Some(b.append_tree(&Entry::new(c, parsed, false)))
+    };
+    let left = side(parse::parse_equation_left(c, lhs).ok()?)?;
+    let right = side(parse::parse_equation(c, rhs).ok()?)?;
+    let limit = super::eval::work_deadline()
+        .saturating_sub(super::work_done())
+        .min(super::MAX_PRESENTATION_WORK);
+    b.limit_expansion(limit);
+    let poly = build_normal(c, &mut b, left, right).ok()?;
+    if poly.degree() > 1 || !super::eval::reserve_work(limit - b.expansion_left()) {
+        return None;
+    }
+    if !evaluate {
+        return Some((inputs, Value::Undefined));
+    }
+    let parsed = coefficients(c, &mut b, &poly, &[(1, 0), (0, 1), (0, 0)]).ok()?;
+    let mut values = [0.; 3];
+    for (out, coefficient) in values.iter_mut().zip(parsed) {
+        *out = super::presentation_value(c, &Entry::new(c, coefficient, false))?;
+    }
+    Some((inputs, line_value(&values)))
+}
+
 fn build_normal(
     c: &Construction,
     b: &mut Builder,

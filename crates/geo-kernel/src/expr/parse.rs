@@ -1696,6 +1696,16 @@ impl Parser<'_> {
     /// or a command (`Parser.functionOrCommand`, `FunctionParser`).
     fn name(&mut self, text: &str, call: bool) -> Result<u32, String> {
         if self.point_increment && call {
+            if self.locals.is_empty()
+                && matches!(
+                    text,
+                    "x" | "y" | "z" | "IsDefined" | "Defined" | "Slope" | "Distance"
+                )
+            {
+                if let Some(value) = self.step_geometry(text) {
+                    return Ok(value);
+                }
+            }
             let op = match text {
                 "Length" => Some(ListOp::Length),
                 "Sum" if self.c.id(text).is_some() => Some(ListOp::Sum),
@@ -3020,9 +3030,46 @@ impl Parser<'_> {
     /// A command call such as `Distance(A, B)`, read by the script parser.
     /// Its result is computed inside the expression: no helper object is
     /// created.
-    fn command(&mut self) -> Result<u32, String> {
-        let name = &self.toks[self.pos - 1];
-        let start = name.start;
+    // A coordinate or measure can read anonymous geometry, for example
+    // y(Intersect(FitLine(S), x=n)). The private objects live only as
+    // long as this read. Record the original inputs for file operations.
+    fn step_geometry(&mut self, name: &str) -> Option<u32> {
+        if self.c.id(name).is_some() {
+            return None;
+        }
+        let end = self.call_end()?;
+        let arguments = &self.toks[self.pos..end];
+        let geometry = |t: &Token| {
+            let Tok::Name { text, call: true } = &t.tok else {
+                return false;
+            };
+            matches!(
+                text.as_str(),
+                "Intersect"
+                    | "ClosestPoint"
+                    | "Line"
+                    | "FitLine"
+                    | "FitLineX"
+                    | "FitLineY"
+                    | "PerpendicularLine"
+                    | "OrthogonalLine"
+                    | "Midpoint"
+                    | "Circle"
+            )
+        };
+        if !arguments.iter().any(geometry) {
+            return None;
+        }
+        let source = &self.src[self.toks[self.pos - 1].start..self.toks[end].end];
+        let (inputs, value) = super::point_anchor::measurement(self.c, source)?;
+        for id in inputs {
+            self.read(id, true);
+        }
+        self.pos = end + 1;
+        Some(self.push(value))
+    }
+
+    fn call_end(&self) -> Option<usize> {
         let mut depth = 0usize;
         let mut end = None;
         for (j, t) in self.toks.iter().enumerate().skip(self.pos) {
@@ -3042,7 +3089,12 @@ impl Parser<'_> {
                 _ => {}
             }
         }
-        let end = end.ok_or("missing closing `)`")?;
+        end
+    }
+
+    fn command(&mut self) -> Result<u32, String> {
+        let start = self.toks[self.pos - 1].start;
+        let end = self.call_end().ok_or("missing closing `)`")?;
         let text = &self.src[start..self.toks[end].end];
         let nested = self.toks[self.pos..end]
             .iter()

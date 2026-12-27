@@ -29,6 +29,65 @@ pub(super) fn nested(c: &Construction, text: &str, evaluate: bool) -> Option<(Ve
     })
 }
 
+/// Read an anonymous construction as a measurement in a vertical step.
+/// It lives in a separate arena so a label can never escape back into the
+/// document. The caller shares one work budget across all such reads.
+pub(super) fn measurement(c: &Construction, text: &str) -> Option<(Vec<Id>, super::Node)> {
+    use super::Node;
+    if text.len() > MAX_PRESENTATION_WORK as usize || !eval::reserve_work(1) {
+        return None;
+    }
+    let normalized = crate::script::normalize_expression_calls(c, text);
+    let text = normalized.as_deref().unwrap_or(text);
+    let mut anchor = Anchor {
+        source: c,
+        local: Construction::new(),
+        inputs: Vec::new(),
+        points: Vec::new(),
+        evaluate: true,
+    };
+    let (name, args) = split_call(text)?;
+    let value = match (name, args.as_slice()) {
+        ("x" | "y" | "z" | "IsDefined" | "Defined", [arg]) => {
+            let id = anchor.command(arg, 0)?;
+            let value = anchor.local.stored_value(id);
+            if matches!(name, "IsDefined" | "Defined") {
+                Node::Bool(value.is_defined())
+            } else {
+                let xyz = match value.cartesian() {
+                    Value::Line { a, b, c } => [a, b, c],
+                    Value::Point { x, y } => [x, y, 1.],
+                    Value::Vector { x, y } => [x, y, 0.],
+                    _ if matches!(
+                        anchor.local.kind(id),
+                        Kind::Line | Kind::Point | Kind::Vector
+                    ) =>
+                    {
+                        [f64::NAN; 3]
+                    }
+                    _ => return None,
+                };
+                Node::Num(
+                    xyz[match name {
+                        "x" => 0,
+                        "y" => 1,
+                        _ => 2,
+                    }],
+                )
+            }
+        }
+        ("Slope" | "Distance", _) => {
+            let id = anchor.command(text, 0)?;
+            if anchor.local.kind(id) != Kind::Number {
+                return None;
+            }
+            Node::Num(anchor.local.number(id).unwrap_or(f64::NAN))
+        }
+        _ => return None,
+    };
+    Some((anchor.inputs, value))
+}
+
 struct Anchor<'a> {
     source: &'a Construction,
     local: Construction,
@@ -60,6 +119,9 @@ impl Anchor<'_> {
         if args.len() > MAX_OBJECTS || !eval::reserve_work(args.len() as u64) {
             return None;
         }
+        if matches!(name, "FitLine" | "FitLineY" | "FitLineX") {
+            return self.fitted_line(&args, name == "FitLineX");
+        }
         let mut labels = Vec::new();
         for (i, arg) in args.into_iter().enumerate() {
             if name == "Intersect" && i == 2 && matches!(arg, "1" | "2") {
@@ -71,6 +133,59 @@ impl Anchor<'_> {
         }
         let def = parse_def(&self.local, &format!("{name}({})", labels.join(","))).ok()?;
         self.add(def)
+    }
+
+    fn snapshot_line(&mut self, value: Value) -> Option<Id> {
+        let label = self.next_label()?;
+        self.local
+            .add_geometry_snapshot(&label, Kind::Line, value, None)
+            .ok()
+    }
+
+    fn fitted_line(&mut self, args: &[&str], x_on_y: bool) -> Option<Id> {
+        let items;
+        let arg = match args {
+            [list] => *list,
+            [_, _, ..] => {
+                items = format!("{{{}}}", args.join(","));
+                &items
+            }
+            _ => return None,
+        };
+        let parsed = super::parse::parse_argument(self.source, arg).ok()?;
+        if parsed.uses_var
+            || parsed.uses_y
+            || !matches!(parsed.tys[parsed.root as usize], Ty::List(_))
+        {
+            return None;
+        }
+        super::point_list_increment(self.source, &parsed)?;
+        for &id in &parsed.parents {
+            if !self.inputs.contains(&id) {
+                self.inputs.push(id);
+            }
+        }
+        if !self.evaluate {
+            return self.snapshot_line(Value::Undefined);
+        }
+        let entry = Entry::new(self.source, parsed, false);
+        let arena = eval::Lists::new(Vec::new());
+        let ctx = eval::Ctx::<true> {
+            meter: Some(&arena),
+            lists: Some(&arena),
+            ..eval::Ctx::new(self.source, &entry, &eval::Env::None)
+        };
+        let (start, len) = ctx.list(entry.root).unwrap_or_default();
+        if arena.over() || super::work_done().saturating_add(u64::from(len)) > eval::work_deadline()
+        {
+            return None;
+        }
+        // A run can borrow a construction list. Its start is an arena
+        // address, not necessarily an offset into the scratch buffer.
+        let value = arena.with_list(self.source, start, len, |list| {
+            Some(crate::algo::lines::fit_line(list, x_on_y).unwrap_or(Value::Undefined))
+        })?;
+        self.snapshot_line(value)
     }
 
     // Intersection order can depend on a point shared by the two
@@ -150,6 +265,16 @@ impl Anchor<'_> {
             {
                 return self.carrier(input);
             }
+        }
+        if super::equation::has_equation_separator(text) {
+            let (inputs, value) =
+                super::equation::presentation_line(self.source, text, self.evaluate)?;
+            for input in inputs {
+                if !self.inputs.contains(&input) {
+                    self.inputs.push(input);
+                }
+            }
+            return self.snapshot_line(value);
         }
         let Some(parsed) = anchor_argument(self.source, text) else {
             return self.command(text, depth);

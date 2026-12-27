@@ -126,6 +126,11 @@ impl<const M: bool> super::eval::Ctx<'_, M> {
     }
 }
 
+pub(super) fn reads_step_list(c: &Construction, parsed: &parse::Parsed) -> bool {
+    super::reads_list(&parsed.nodes, &parsed.tys)
+        || parsed.inputs.iter().any(|&id| c.kind(id) == Kind::List)
+}
+
 pub(super) fn point_list_increment(
     c: &Construction,
     parsed: &parse::Parsed,
@@ -269,6 +274,7 @@ pub(super) fn point_list_increment(
                     && ((scalar_or_list(yes) && (no == NONE || scalar_or_list(no)))
                         || (parsed.tys[yes as usize] == Ty::Function
                             && (no == NONE || parsed.tys[no as usize] == Ty::Function))) => {}
+            Node::Cmd(crate::Def::Measure(crate::algo::measure::MeasureDef::Slope(_)), _) => {}
             Node::Bool(_)
             | Node::Text
             | Node::Tuple(..)

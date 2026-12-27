@@ -4715,13 +4715,28 @@ pub fn validate_point_increment(
     text: &str,
     remaining: u64,
 ) -> Result<Option<PointIncrement>, &'static str> {
+    // Inline constructions in the saved expression are resolved while
+    // parsing. Keep them under the same deadline as the numeric tree.
+    with_evaluation_budget(remaining.min(MAX_PRESENTATION_WORK), || {
+        validated_step(c, text, remaining)
+    })
+}
+
+fn validated_step(
+    c: &Construction,
+    text: &str,
+    remaining: u64,
+) -> Result<Option<PointIncrement>, &'static str> {
     let Ok(parsed) = parse::parse_point_increment(c, text) else {
         return Ok(None);
     };
-    if parsed.uses_var || parsed.uses_y || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
+    if parsed.uses_var
+        || parsed.uses_y
+        || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool)
+    {
         return Ok(None);
     }
-    let increment = if reads_list(&parsed.nodes, &parsed.tys) {
+    let increment = if point_increment::reads_step_list(c, &parsed) {
         let Some(increment) = point_list_increment(c, &parsed) else {
             return Ok(None);
         };
@@ -4754,11 +4769,18 @@ pub fn validate_point_increment(
 /// arithmetic, or the list reads [`validate_point_increment`] accepts,
 /// within one evaluation's work. `None` for anything else.
 pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
+    with_evaluation_budget(MAX_PRESENTATION_WORK, || current_step(c, text))
+}
+
+fn current_step(c: &Construction, text: &str) -> Option<f64> {
     let parsed = parse::parse_point_increment(c, text).ok()?;
-    if parsed.uses_var || parsed.uses_y || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
+    if parsed.uses_var
+        || parsed.uses_y
+        || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool)
+    {
         return None;
     }
-    if reads_list(&parsed.nodes, &parsed.tys) {
+    if point_increment::reads_step_list(c, &parsed) {
         point_list_increment(c, &parsed)?;
     }
     presentation_value(c, &Entry::new(c, parsed, false))

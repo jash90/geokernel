@@ -771,3 +771,266 @@ fn lengths_of_text_and_point_sums_and_local_range_steps() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+#[test]
+fn point_steps_can_measure_the_current_fitted_line() {
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // The fourth sample (a reload at n = 3) reproduced the third.
+    let mut c = load("n = 2\nS = {(1,2),(2,n),(5,7)}\nL = {1,n,4}\nA = (0,0)\nF = FitLine(S)\nB = (1,2)\nC = (2,n)\nD = (5,7)\ng: x = n").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        (
+            "Slope(FitLine[S])",
+            [1.346153846153846, 1.4230769230769227, 1.2692307692307692],
+        ),
+        (
+            "Slope(FitLineX(S))",
+            [1.4285714285714282, 1.6756756756756757, 1.2727272727272727],
+        ),
+        (
+            "Slope(FitLineY(S))",
+            [1.346153846153846, 1.4230769230769227, 1.2692307692307692],
+        ),
+        (
+            "Slope(FitLine(Reverse(S)))",
+            [1.346153846153846, 1.4230769230769227, 1.2692307692307692],
+        ),
+        (
+            "Slope(FitLine(Take(S,1,n)))",
+            [0.0, f64::NAN, 1.2692307692307692],
+        ),
+        (
+            "Slope(FitLine(B,C,D))",
+            [1.346153846153846, 1.4230769230769227, 1.2692307692307692],
+        ),
+        (
+            "Slope(FitLine({B,C,D}))",
+            [1.346153846153846, 1.4230769230769227, 1.2692307692307692],
+        ),
+        ("Slope(Line(B,D))", [1.25, 1.25, 1.25]),
+        (
+            "2*Slope(FitLine(S))",
+            [2.692307692307692, 2.8461538461538454, 2.5384615384615383],
+        ),
+        (
+            "abs(Slope(FitLineX(S)))",
+            [1.4285714285714282, 1.6756756756756757, 1.2727272727272727],
+        ),
+        (
+            "n + Slope(FitLine(S)) - Slope(FitLineX(S))",
+            [1.9175824175824177, 0.7474012474012468, 2.9965034965034967],
+        ),
+        ("x(Intersect(FitLine(S), g))", [2.0, 1.0, 3.0]),
+        (
+            "y(Intersect(FitLine(S),x=n))",
+            [2.769230769230769, 0.9615384615384621, 4.423076923076923],
+        ),
+        (
+            "y(Intersect(x=n,FitLine(S)))",
+            [2.769230769230769, 0.9615384615384621, 4.423076923076923],
+        ),
+        (
+            "x(Intersect(y=n,FitLine(S)))",
+            [1.4285714285714286, 1.0270270270270268, 1.8787878787878787],
+        ),
+        (
+            "x(Intersect(FitLineX(S),y=n))",
+            [1.4999999999999998, 1.2741935483870965, 1.8809523809523807],
+        ),
+        (
+            "x(Intersect(FitLine(S),Line(B,D)))",
+            [7.00000000000001, 7.0000000000000115, 7.000000000000069],
+        ),
+        (
+            "y(Intersect(FitLine(S), x=n+1))",
+            [4.115384615384615, 2.384615384615385, 5.6923076923076925],
+        ),
+        (
+            "x(Intersect(FitLine(S), y=x+n))",
+            [5.555555555555556, 3.454545454545455, 8.857142857142861],
+        ),
+        (
+            "x(Intersect(FitLine(S),xAxis))",
+            [
+                -0.05714285714285724,
+                0.3243243243243238,
+                -0.48484848484848536,
+            ],
+        ),
+        (
+            "y(Intersect(FitLine(S),yAxis))",
+            [0.07692307692307705, -0.4615384615384607, 0.615384615384616],
+        ),
+        (
+            "x(ClosestPoint(FitLine(S),A))",
+            [
+                -0.0368227248816413,
+                0.21711491442542746,
+                -0.2991501416430598,
+            ],
+        ),
+        (
+            "Distance(A,FitLine(S))",
+            [0.04587107702596881, 0.2653594692521074, 0.3808444471406237],
+        ),
+        (
+            "Distance(FitLine(S),A)",
+            [0.04587107702596881, 0.2653594692521074, 0.3808444471406237],
+        ),
+        (
+            "Slope(PerpendicularLine(A,FitLine(S)))",
+            [-0.7428571428571429, -0.7027027027027029, -0.787878787878788],
+        ),
+        (
+            "x(FitLine(S))",
+            [11.666666666666668, 3.083333333333333, 1.375],
+        ),
+        (
+            "y(FitLine(S))",
+            [-8.666666666666668, -2.166666666666667, -1.0833333333333335],
+        ),
+        (
+            "z(FitLine(S))",
+            [0.6666666666666679, -0.9999999999999982, 0.6666666666666674],
+        ),
+        ("x(F)", [11.666666666666668, 3.083333333333333, 1.375]),
+        (
+            "y(F)",
+            [-8.666666666666668, -2.166666666666667, -1.0833333333333335],
+        ),
+        (
+            "z(F)",
+            [0.6666666666666679, -0.9999999999999982, 0.6666666666666674],
+        ),
+        ("IsDefined(FitLine(S))", [1.0, 1.0, 1.0]),
+        ("If(IsDefined(FitLine(S)),1,2)", [1.0, 1.0, 1.0]),
+        ("Slope(FitLine(Sequence((k,k^2+n),k,1,3)))", [4.0, 4.0, 4.0]),
+    ];
+    let mut failures = Vec::new();
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for &(src, expected) in cases {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !accepted
+                || !value.is_some_and(|v| (v - want).abs() <= 1e-9 || (v.is_nan() && want.is_nan()))
+            {
+                failures.push(format!(
+                    "n={n} {src}: expected {want}, got {value:?}, accepted {accepted}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn booleans_and_measurements_are_number_values_in_a_saved_step() {
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // The fourth sample (a reload at n = 3) reproduced the third.
+    let mut c = load("n = 2\nS = {(1,2),(2,n),(5,7)}\nL = {1,n,4}\nA = (0,0)\nF = FitLine(S)\nB = (1,2)\nC = (2,n)\nD = (5,7)\ng: x = n\nb = n>1\nM = {true,false}").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("true", [1.0, 1.0, 1.0]),
+        ("false", [0.0, 0.0, 0.0]),
+        ("b", [1.0, 0.0, 1.0]),
+        ("n>1", [1.0, 0.0, 1.0]),
+        ("IsDefined(n)", [1.0, 1.0, 1.0]),
+        ("IsDefined(S)", [1.0, 1.0, 1.0]),
+        ("IsDefined(F)", [1.0, 1.0, 1.0]),
+        ("Element(M,1)", [1.0, 1.0, 1.0]),
+        ("n==2", [1.0, 0.0, 0.0]),
+        ("If(n==1,true,false)", [0.0, 1.0, 0.0]),
+        ("IsDefined(FitLine(Take(S,1,n)))", [1.0, 0.0, 1.0]),
+        ("If(IsDefined(FitLine(Take(S,1,n))),n,8)", [2.0, 8.0, 3.0]),
+        ("IsDefined(FitLine({A}))", [0.0, 0.0, 0.0]),
+        ("If(IsDefined(FitLine(L)),1,2)", [2.0, 2.0, 2.0]),
+        ("IsDefined(FitLine({B,B}))", [0.0, 0.0, 0.0]),
+        ("30°", [std::f64::consts::FRAC_PI_6.next_up(); 3]),
+        (
+            "Angle(B,C,D)",
+            [4.171969480114106, 5.034139534781332, 3.283489708193957],
+        ),
+        ("Slope(Line(B,C))", [-0.0, -1.0, 1.0]),
+        ("Slope(Line(B,D))", [1.25, 1.25, 1.25]),
+        (
+            "Slope[FitLine[S]]",
+            [1.346153846153846, 1.4230769230769227, 1.2692307692307692],
+        ),
+        ("x[Intersect[FitLine[S],x=n]]", [2.0, 1.0, 3.0]),
+        ("y[Intersect[FitLine[S], y=n]]", [2.0, 1.0, 3.0]),
+        (
+            "x[FitLine[S]]",
+            [11.666666666666668, 3.083333333333333, 1.375],
+        ),
+        (
+            "z[FitLine[S]]",
+            [0.6666666666666679, -0.9999999999999982, 0.6666666666666674],
+        ),
+        (
+            "Length(S)+Slope(FitLine(S))",
+            [4.346153846153846, 4.4230769230769225, 4.269230769230769],
+        ),
+        (
+            "Length(S)+Slope(F)",
+            [4.346153846153846, 4.4230769230769225, 4.269230769230769],
+        ),
+        (
+            "If(n>1,Slope(FitLine(S)),Sum(L))",
+            [1.346153846153846, 6.0, 1.2692307692307692],
+        ),
+        (
+            "Slope(FitLine(S))+x(A)",
+            [1.346153846153846, 1.4230769230769227, 1.2692307692307692],
+        ),
+        (
+            "Distance(Intersect(FitLine(S),x=n),A)",
+            [3.415938970949926, 1.3872837536054954, 5.344493377997172],
+        ),
+        ("x(Intersect(x=n,y=n+1))", [2.0, 1.0, 3.0]),
+        ("y(Intersect(Line(B,D),x=n))", [3.25, 2.0, 4.5]),
+    ];
+    let mut failures = Vec::new();
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for &(src, expected) in cases {
+            let accepted = matches!(validate_point_increment(&c, src, 2048), Ok(Some(_)));
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !accepted
+                || !value.is_some_and(|v| (v - want).abs() <= 1e-9 || (v.is_nan() && want.is_nan()))
+            {
+                failures.push(format!(
+                    "n={n} {src}: expected {want}, got {value:?}, accepted {accepted}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn nested_geometry_in_a_step_is_read_only_and_shares_one_budget() {
+    let c = load("n = 2\nS = Sequence((k,k^2+n), k, 1, 200)\nA = (0,0)").unwrap();
+    let before = c.len();
+    let expr = "Slope(FitLine(S))";
+    assert!(!matches!(
+        validate_point_increment(&c, expr, 30),
+        Ok(Some(_))
+    ));
+    assert!(
+        matches!(validate_point_increment(&c,expr,2048),Ok(Some(PointIncrement::ListExpression(ref ids))) if *ids==[c.id("S").unwrap()])
+    );
+    assert_eq!(point_increment_value(&c, expr), Some(201.0));
+    let many = [expr; 20].join(" + ");
+    assert_eq!(point_increment_value(&c, &many), None);
+    for text in [
+        "Slope(FitLine(Sequence((k,k),k,1,1000000)))",
+        "Slope(FitLine(If(true,S,SetValue(n,5))))",
+        "Slope(FitLine(If(true,S,Delete(A))))",
+        "x(Intersect(x=n,y=SetValue(n,5)))",
+    ] {
+        assert!(point_increment_value(&c, text).is_none(), "{text}");
+    }
+    assert_eq!(c.len(), before);
+    assert_eq!(c.value(c.id("n").unwrap()), geo_kernel::Value::Number(2.0));
+}
