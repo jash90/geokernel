@@ -2687,6 +2687,7 @@ impl<const M: bool> Ctx<'_, M> {
     ) -> Option<(u32, u32)> {
         let lists = self.lists?;
         let start = lists.reserve(len)?;
+        let mut count = 0;
         for k in 0..len {
             lists.charge(1).then_some(())?;
             let item = first + k;
@@ -2709,9 +2710,19 @@ impl<const M: bool> Ctx<'_, M> {
             } else {
                 self.element(item)
             };
-            lists.set(start + k, slot);
+            // AlgoDependentList keeps its input even when undefined,
+            // but only includes a defined sibling of that input.
+            if !slot.is_defined()
+                && slot
+                    .object_id()
+                    .is_some_and(|id| self.c.is_nested_second_tangent(id))
+            {
+                continue;
+            }
+            lists.set(start + count, slot);
+            count += 1;
         }
-        Some((start, len))
+        Some((start, count))
     }
 
     fn list_node(&self, i: u32, node: Node) -> Option<(u32, u32)> {

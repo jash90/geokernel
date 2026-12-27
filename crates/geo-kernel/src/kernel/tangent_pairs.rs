@@ -183,6 +183,15 @@ impl Construction {
         }
     }
 
+    /// The second line of a nested command is a conditional list
+    /// member. A named line written explicitly is always a member.
+    pub(crate) fn is_nested_second_tangent(&self, id: Id) -> bool {
+        self.label(id).starts_with('\0')
+            && self
+                .tangent_slot(id.0)
+                .is_some_and(|slot| self.tangent_outputs[slot].helper != slot)
+    }
+
     pub fn is_first_tangent(&self, id: Id) -> bool {
         self.tangent_slot(id.0)
             .is_some_and(|slot| self.tangent_outputs[slot].helper == slot)
@@ -214,16 +223,142 @@ impl Construction {
         false
     }
 
-    /// Whether a pair of tangents depends on the object `id`.
-    pub fn moves_tangents(&self, id: Id) -> bool {
-        !self.tangents_below(id).0.is_empty()
+    /// Replacing an object with dependents can rebuild the entire
+    /// document, including pairs that do not depend on the object.
+    pub fn has_tangents(&self) -> bool {
+        !self.tangent_outputs.is_empty()
+    }
+
+    /// The XML gives no line for a nested Tangent. Check whether a single
+    /// choice of its lines explains *all* the saved values below it, including
+    /// the readers that already agreed. Only for a disposable import kernel:
+    /// testing a choice moves the objects and can change intersection history.
+    pub fn check_nested_tangents(
+        &mut self,
+        mismatches: &[Id],
+        reader_cost: impl Fn(&str) -> usize,
+        agrees: impl Fn(&Self, Id) -> bool,
+    ) -> std::collections::BTreeSet<Id> {
+        use std::collections::BTreeSet;
+        let mut verified = BTreeSet::new();
+        if self.tangent_outputs.is_empty() || mismatches.is_empty() {
+            return verified;
+        }
+        let hidden = |slot: usize| self.labels[self.tangent_outputs[slot].owner].starts_with('\0');
+        let mut pending: Vec<_> = self
+            .tangent_outputs
+            .iter()
+            .filter(|output| hidden(output.helper))
+            .map(|output| Id(output.owner))
+            .collect();
+        if pending.is_empty() {
+            return verified;
+        }
+        let mut below = vec![false; self.len()];
+        while let Some(id) = pending.pop() {
+            if !std::mem::replace(&mut below[id.0], true) {
+                pending.extend(self.direct_dependents(id));
+            }
+        }
+
+        // Two pairs belong together when they share even one reader. A
+        // disagreement in a separate component must still be reported.
+        let work = crate::expr::IntersectionWork::new();
+        for &start in mismatches {
+            if !below.get(start.0).copied().unwrap_or(false) {
+                continue;
+            }
+            pending.push(start);
+            let mut group = Vec::new();
+            while let Some(id) = pending.pop() {
+                if !std::mem::replace(&mut below[id.0], false) {
+                    continue;
+                }
+                group.push(id);
+                // Built-in axes are parents with IDs outside the object array.
+                pending.extend(self.reads(id).into_iter().filter(|id| id.0 < below.len()));
+                pending.extend(self.direct_dependents(id));
+                if let Some(slot) = self.tangent_slot(id.0) {
+                    let first = self.tangent_outputs[slot].helper;
+                    for output in self.tangent_outputs[first..]
+                        .iter()
+                        .take_while(|o| o.helper == first)
+                    {
+                        pending.push(Id(output.owner));
+                    }
+                }
+            }
+            group.sort_unstable_by_key(|&id| self.evaluation_rank(id));
+            let costs: Vec<_> = group
+                .iter()
+                .map(|&id| reader_cost(self.label(id)) as u64)
+                .collect();
+            if self.try_nested_orders(&group, &costs, &work, &agrees) {
+                verified.extend(group);
+            }
+        }
+        verified
+    }
+
+    /// Walk the possible orders in construction order. Stop at the first
+    /// conflicting saved reader, before trying any unrelated suffix. Derive
+    /// each pair anew from the current inputs (an outer pair can appear or
+    /// disappear when an inner one changes). No recursive descent.
+    fn try_nested_orders(
+        &mut self,
+        group: &[Id],
+        costs: &[u64],
+        work: &crate::expr::IntersectionWork,
+        agrees: &impl Fn(&Self, Id) -> bool,
+    ) -> bool {
+        let mut alternatives = Vec::new();
+        let mut next = 0;
+        while let Some(&id) = group.get(next) {
+            if !work.charge(1u64.saturating_add(costs[next])) {
+                return false;
+            }
+            next += 1;
+            if self.label(id).starts_with('\0') && self.is_first_tangent(id) {
+                let Some(d) = TangentDef::of(self.def(id)) else {
+                    return false;
+                };
+                let Some(slot) = self.tangent_slot(id.0) else {
+                    return false;
+                };
+                if !work.charge(group.len() as u64) {
+                    return false;
+                }
+                let line = self.evaluate(self.def(id)).unwrap_or(Value::Undefined);
+                let state = TangentState::read(self, d, [None; 2], line, self.continuous());
+                self.set_tangents(slot, state);
+                let mut other = d;
+                other.which = 1 - d.which;
+                if let Some(line) = state.value(other) {
+                    let mut swapped = state;
+                    swapped.put_on(d, line);
+                    if swapped.value(d) != state.value(d) {
+                        alternatives.push((next, slot, swapped));
+                    }
+                }
+            } else if !agrees(self, id) {
+                let Some((resume, slot, state)) = alternatives.pop() else {
+                    return false;
+                };
+                if !work.charge(group.len() as u64) {
+                    return false;
+                }
+                self.set_tangents(slot, state);
+                next = resume;
+            }
+        }
+        true
     }
 
     /// The pairs of tangents before another object takes the place of
     /// `target`. When nothing reads `target`, the document stays and its pairs
     /// go on: `None`. The sides of a polygon read it.
     pub fn tangents_before(&self, target: Id) -> Option<TangentsBefore> {
-        let unread = self.children(target).next().is_none() && !self.is_copied_point(target);
+        let unread = self.children(target).next().is_none() && !self.is_sampled_point(target);
         let has_sides = matches!(self.def(target), Def::Polygon(PolygonDef::Polygon(_)));
         if unread && !has_sides {
             return None;
@@ -291,6 +426,7 @@ impl Construction {
                         .is_some_and(|id| made_anew.get(id.0) != Some(&true))
                         .then_some(*inputs)
                 });
+                let line = self.tangent_line_on_read(Id(owner), line);
                 state = TangentState::read(self, d, made, line, continuous);
             }
             self.set_tangents(slot, state);
@@ -340,6 +476,16 @@ impl Construction {
         }
     }
 
+    /// A nested pair is a command in the XML. It has no saved line
+    /// of its own. Its inputs may themselves include a nested pair.
+    fn tangent_line_on_read(&self, id: Id, saved: Value) -> Value {
+        if self.label(id).starts_with('\0') {
+            self.evaluate(self.def(id)).unwrap_or(Value::Undefined)
+        } else {
+            saved
+        }
+    }
+
     /// The tangent `id` was the line `line`: it takes the other tangent point
     /// when only that one is on it. With `read` the pair is made anew first, as
     /// by reading a file: with its point on the conic it then has one tangent
@@ -352,6 +498,7 @@ impl Construction {
         let helper = self.tangent_outputs[slot].helper;
         let mut state = self.tangent_outputs[helper].state;
         if read {
+            let line = self.tangent_line_on_read(id, line);
             state = TangentState::read(self, d, [None; 2], line, self.continuous());
         } else {
             state.put_on(d, line);
@@ -391,5 +538,45 @@ impl Construction {
         self.set_conic_intersections_continuous(false);
         self.resample_loci(dirty);
         self.set_conic_intersections_continuous(continuous);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::script::load;
+    use crate::{Construction, Value};
+
+    /// R after the undo in the recording `nestedtangent-exchange-001`.
+    #[test]
+    fn undo_reads_a_nested_pair_of_tangents_anew() {
+        let script = |a: f64| {
+            format!(
+                "a = {a}\nc = Circle((0, 0), 1)\nP = (a + 2, 0.5)\nQ = (2, 1)\n\
+                 R = Reflect(Q, Tangent(P, c))\n"
+            )
+        };
+        let point = |c: &Construction| match c.value(c.id("R").unwrap()) {
+            Value::Point { x, y } => (x, y),
+            other => panic!("expected a point, got {other:?}"),
+        };
+        let mut c = load(&script(-2.0)).unwrap();
+        for a in [0.0, -4.0] {
+            c.set_number(c.id("a").unwrap(), a).unwrap();
+        }
+        let live = point(&c);
+        let mut edited = load(&script(-2.0)).unwrap();
+        for line in ["a = 0", "a = -4"] {
+            crate::script::exec(&mut edited, line).unwrap();
+        }
+        assert_eq!(point(&edited), live);
+        let new = point(&load(&script(-4.0)).unwrap());
+        assert_ne!(live, new, "dragging exchanges the tangents");
+        let order: Vec<_> = c
+            .conic_intersection_order()
+            .into_iter()
+            .map(|(label, order)| (label.to_owned(), order))
+            .collect();
+        c.restore_conic_intersection_order(&order, true);
+        assert_eq!(point(&c), new);
     }
 }
