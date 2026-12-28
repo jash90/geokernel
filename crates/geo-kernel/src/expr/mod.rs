@@ -2144,6 +2144,78 @@ pub(crate) fn retype(c: &mut Construction, readers: &[Id]) {
     }
 }
 
+/// Only differences between the live and file classes. The XML writer
+/// must not put angleStyle on what a reader will create as a GeoNumeric.
+pub fn changed_slider_classes(c: &Construction) -> std::collections::BTreeMap<Id, Kind> {
+    let mut changed = std::collections::BTreeMap::new();
+    for id in c.ids() {
+        if let Some(source) = c.typed_slider_source(id) {
+            let next = if is_angle_expression(c, source) {
+                Kind::Angle
+            } else {
+                Kind::Number
+            };
+            if next != c.kind(id) {
+                changed.insert(id, next);
+            }
+        }
+    }
+    if !changed.is_empty() {
+        let mut readers: Vec<_> = c
+            .ids()
+            .filter(|&id| matches!(c.def(id),Def::Expr(d) if d.kind.is_number()))
+            .collect();
+        readers.sort_unstable_by_key(|&id| c.evaluation_rank(id));
+        for id in readers {
+            if let Some(next) =
+                scalar_class_with_inputs(c, id, &changed).filter(|&next| next != c.kind(id))
+            {
+                changed.insert(id, next);
+            }
+        }
+    }
+    changed
+}
+
+/// Class of a scalar expression when its inputs still had their saved
+/// classes. Only direct scalar references from the syntax tree can
+/// explain a mismatch between the expression and the element tag.
+pub fn scalar_class_with_inputs(
+    c: &Construction,
+    id: Id,
+    inputs: &std::collections::BTreeMap<Id, Kind>,
+) -> Option<Kind> {
+    let Def::Expr(d) = c.def(id) else {
+        return None;
+    };
+    let e = entry(c, d);
+    if !d.kind.is_number()
+        || !e
+            .nodes
+            .iter()
+            .any(|node| matches!(node,Node::Obj(source) if inputs.contains_key(source)))
+    {
+        return None;
+    }
+    types::scalar_class(c, e, inputs)
+}
+
+/// The expression is read afresh when an assigned number or angle
+/// changes class on file. Ordinary movement never changes the class.
+pub(crate) fn scalar_after_read(c: &Construction, mut d: ExprDef) -> ExprDef {
+    let e = entry(c, d);
+    if d.kind.is_number() {
+        if let Ty::Num(dimension) = e.tys[e.root as usize] {
+            d.kind = if dimension == 1 {
+                Kind::Angle
+            } else {
+                Kind::Number
+            };
+        }
+    }
+    d
+}
+
 /// `Construction::check` of an expression handle: only the tree being
 /// added may be named, so a handle from another construction, or one that
 /// an object already holds, is rejected.
@@ -2204,6 +2276,37 @@ pub(crate) fn record_literal(c: &mut Construction, id: Id, text: &str) {
         set_free_decimal(c, id, d);
         set_free_fraction(c, id, fraction::literal_fraction_of(text.trim(), value));
     }
+}
+
+/// The MySpecialDouble of an independent expression is still the exact
+/// input after GeoNumeric.set clamps the displayed double.
+pub(crate) fn record_slider_literal(c: &mut Construction, id: Id, text: &str) {
+    if text.len() > MAX_SAVED_DEFINITION_BYTES {
+        return;
+    }
+    if plain_number(text).is_some() {
+        record_literal(c, id, text);
+        return;
+    }
+    let Ok(parsed) = parse::parse_argument(c, text) else {
+        return;
+    };
+    if !parsed.parents.is_empty() || parsed.uses_var || parsed.uses_y {
+        return;
+    }
+    let entry = Entry::new(c, parsed, false);
+    let ((raw, exact), fraction) = with_evaluation_budget(MAX_INDEPENDENT_WORK, || {
+        (
+            eval::root(c, &entry, None),
+            fraction::tree_fraction(c, &entry, entry.root),
+        )
+    });
+    if let (Raw::Num(v), Some(exact)) = (raw, exact) {
+        if let Some(decimal) = exact.get(v) {
+            set_free_decimal(c, id, decimal.into_owned());
+        }
+    }
+    set_free_fraction(c, id, fraction);
 }
 
 /// The longest saved definition whose fraction a free number keeps.
@@ -2268,6 +2371,20 @@ pub(crate) fn forget_decimal(c: &mut Construction, id: Id) -> bool {
         .and_then(Option::take)
         .is_some();
     c.exprs.free.get_mut(id.0).and_then(Option::take).is_some() || fraction
+}
+
+/// `GeoNumeric.setValue` also changes the number that a reference in
+/// another expression reads. The algorithm itself remains available
+/// for the next update of an input.
+pub(crate) fn set_slider_result(c: &mut Construction, d: ExprDef, value: Value, computed: bool) {
+    let entry = &mut c.exprs.entries[d.index as usize];
+    entry.raw = Raw::Num(match value {
+        Value::Number(v) => v,
+        _ => f64::NAN,
+    });
+    if !computed && matches!(entry.extra, StoredExtra::Decimal(_) | StoredExtra::Double) {
+        entry.extra = StoredExtra::None;
+    }
 }
 
 /// `GeoElement.isIndependent`: made of constants, by no command.

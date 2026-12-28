@@ -5661,6 +5661,45 @@ fn moving_an_endpoint_reapplies_the_angle_style_before_limiting_the_value() {
 
 #[test]
 #[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_the_saved_definition_of_a_reassigned_slider_before_its_interval() {
+    let mut w=Workbench::from_script("k=2\na=Slider(0,k,0.1)\nd=2a\nb=Slider(0°,k,5°)\np=2b\nh=Slider(0,k,0.2)\nq=2h\nj=Slider(0,k,0.2)\nr=2j\ns=2k\nt=2s").unwrap();
+    for line in ["a=9", "b=-9", "h=9°", "j=?", "s=Slider(0,k,0.1)"] {
+        w.run_line(line).unwrap();
+    }
+    let before = w.export_ggb(None).unwrap();
+    w.load_bytes(&before, "assignments.ggb").unwrap();
+    assert!(w.notice.is_none(), "{:?}", w.notice);
+    let after = w.export_ggb(None).unwrap();
+    let (a, b) = review_oracle(&before, &after);
+    for snap in [a, b] {
+        assert_eq!(snap["reported"], json!([]));
+        for (name, expected) in [
+            ("a", 2.),
+            ("d", 4.),
+            ("b", -9.),
+            ("p", -18.),
+            ("h", 9_f64.to_radians()),
+            ("q", 18_f64.to_radians()),
+            ("j", 1.),
+            ("r", 2.),
+            ("s", 4.),
+            ("t", 8.),
+        ] {
+            assert_json(&json!(expected), &snap["objects"][name]["value"], name);
+            assert_json(
+                &json!(expected),
+                &json!(w.construction().numeric_value(name).unwrap()),
+                name,
+            );
+        }
+        for (name, kind) in [("b", "number"), ("h", "angle"), ("j", "number")] {
+            assert_eq!(snap["objects"][name]["type"], kind, "{name}");
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
 fn geogebra_reads_the_same_angle_steps_and_clamps_the_reopened_slider() {
     let mut wb=Workbench::from_script("k = 5°\nu = Slider(0,5)\na = Slider(0°,360°)\ng = Slider(0°,360°,k)\nh = Slider(0°,360°,2*k)\nb = 0°\nm = 360°\nr = Slider(b,m)\n$angleStyle(r, 1)\np = r/1°").unwrap();
     wb.run_line("SetValue(r,295°)").unwrap();

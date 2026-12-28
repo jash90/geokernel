@@ -605,6 +605,21 @@ impl Construction {
                 ))
     }
 
+    /// Formula results without their own drawing algorithm lose the
+    /// temporary track set by CmdSlider on the first XML read. From
+    /// then on, GeoNumeric leaves the show tag out of the file.
+    pub fn is_undrawn_scalar_formula(&self, id: Id) -> bool {
+        let formula = match self.def(id) {
+            Def::Expr(_) => self.kind(id).is_number(),
+            Def::Distance(..) => self.kind(id) == Kind::Number,
+            _ => false,
+        };
+        formula
+            && !self.has_slider_track(id)
+            && self.inherited_scalar_drawing(id) != Some(true)
+            && !self.is_drawn_number(id)
+    }
+
     pub fn number_off_drawing(&self, id: Id) -> bool {
         self.kind(id) == Kind::Number
             && self.appearance(id).off_drawing

@@ -177,6 +177,30 @@ impl Construction {
 
     /// The numeric parts of a slider keep their literal tokens on disk.
     pub fn slider_expression_xml(&self, source: &str) -> Option<String> {
+        // An anonymous AlgoDistancePoints writes the command with
+        // square brackets. A point supplied directly in that command
+        // keeps its coordinate expressions, including named inputs.
+        if let Some(("Distance", args)) = crate::script::split_call(source) {
+            let [a, b] = args.as_slice() else {
+                return None;
+            };
+            let point = |input: &str| {
+                if self.id(input).is_some() {
+                    return Some(input.to_owned());
+                }
+                let coords =
+                    crate::script::split_arguments(input.strip_prefix('(')?.strip_suffix(')')?)?;
+                let [x, y] = coords.as_slice() else {
+                    return None;
+                };
+                Some(format!(
+                    "({}, {})",
+                    self.expression_label_xml(x, true)?,
+                    self.expression_label_xml(y, true)?
+                ))
+            };
+            return Some(format!("Distance[{}, {}]", point(a)?, point(b)?));
+        }
         self.expression_label_xml(source, true)
     }
 

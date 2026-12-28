@@ -746,6 +746,15 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
         Property::ReadFrequencyTable { label } => {
             Property::ReadFrequencyTable { label: name(label) }
         }
+        Property::ReadSliderDefinition { label } => {
+            Property::ReadSliderDefinition { label: name(label) }
+        }
+        Property::RetainedSliderDefinition { label, source } => {
+            Property::RetainedSliderDefinition {
+                label: name(label),
+                source: source.clone(),
+            }
+        }
         Property::RetainedSliderValue { label, value } => Property::RetainedSliderValue {
             label: name(label),
             value: *value,
@@ -1196,6 +1205,8 @@ struct VisibilityCondition {
     source: String,
     boolean: String,
 }
+
+pub(crate) const SNAPSHOT_HEADER: &str = "# geokernel snapshot ";
 
 impl Log {
     pub(crate) fn forget_tool_conditions(
@@ -2433,13 +2444,25 @@ impl Log {
     pub(crate) fn read_angle_definitions(mut self, c: &Construction) -> Self {
         // Find actual changes before touching the persistent journal.
         // A genuine angle near the start must not copy all later edits.
+        if !self
+            .ops
+            .items_rev()
+            .any(|op| matches!(op,Op::Define(entry) if entry.line.contains(" rad, ")))
+        {
+            return self;
+        }
+        // Only the final definition is in the XML. Changing an earlier
+        // class can turn a later redefinition into a value assignment,
+        // which would no longer replay the outputs recorded at that step.
+        let mut later = BTreeSet::new();
         let changed: Vec<_> = self
             .ops
             .items_rev()
             .enumerate()
             .filter_map(|(index, op)| {
                 let Op::Define(entry) = op else { return None };
-                if !entry.line.contains(" rad, ") {
+                let label = geo_kernel::script::assignment_label(&entry.line)?;
+                if !later.insert(label) || !entry.line.contains(" rad, ") {
                     return None;
                 }
                 entry.numeric_angle_line(c).map(|line| (index, line))
@@ -3170,6 +3193,8 @@ impl Log {
                         | Property::CellInput { label: owner, .. }
                         | Property::ReadFrequencyTable { label: owner }
                         | Property::EquationType { label: owner, .. }
+                        | Property::ReadSliderDefinition {label:owner}
+                        | Property::RetainedSliderDefinition { label:owner,.. }
                         | Property::RetainedSliderValue { label: owner, .. }
                         | Property::UndefinedValue { label: owner }
                         if owner == label) => {}
@@ -4551,6 +4576,9 @@ impl Log {
     ) -> Result<(Construction, Log), String> {
         c.hold_outputs();
         c.set_file_labels(file);
+        // A labelled snapshot spells out all hidden objects. A typed
+        // script, in contrast, starts an undrawn formula hidden.
+        let snapshot = src.trim_start().starts_with(SNAPSHOT_HEADER);
         let mut log = Log {
             file_labels: FileLabels { file, slots: false },
             ..Log::default()
@@ -4636,6 +4664,11 @@ impl Log {
             log.apply_hidden_requests(&mut c);
             if !file && !line.contains("$saved(") {
                 log.hide_new_booleans(&c, before);
+                for id in c.ids_from(before).filter(|&id| {
+                    !snapshot && c.is_undrawn_scalar_formula(id) && !is_internal(&c, id)
+                }) {
+                    log.hidden.insert(c.label(id).to_owned());
+                }
             }
             if let Some(id) = first.filter(|_| grow) {
                 groups.record(&c, &line, id, c.len() - before);

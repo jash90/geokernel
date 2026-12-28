@@ -532,7 +532,7 @@ impl Workbench {
             SliderStep => {
                 // AnimationStepModel shows the label of a named increment,
                 // the angle of a literal and an empty automatic number.
-                let angle = crate::properties::is_angle_slider(c, id);
+                let angle = c.kind(id) == Kind::Angle;
                 let source =
                     c.slider_animation_options(id)[0].or(slider.step_expression.as_deref());
                 if c.detached_angle_step(id) || c.fixed_slider_step(id).is_some_and(f64::is_nan) {

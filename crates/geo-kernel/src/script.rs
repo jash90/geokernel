@@ -347,15 +347,29 @@ fn exec_inner(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
         check_label(name)?;
         return crate::spreadsheet::fill(c, command, &args, Some(name));
     }
-    if let Some((id, value)) = slider_assignment_value(c, name, rhs) {
-        let updated = c.assign_slider_number(id, value);
-        updated.map_err(|e| e.to_string())?;
-        if let Some(definition) = saved_definition(rhs) {
-            crate::expr::record_saved_definition(c, id, definition);
-            c.remember_construction_source(id, definition);
-            // the texts that show the definition
-            c.propagate(id);
+    if let Some((id, args)) = slider_edit(c, name, rhs) {
+        if !c.is_free_scalar(id) {
+            let automatic = check_slider_options(c, name, &args)?;
+            c.attach_formula_slider(id, [args[0], args[1]])?;
+            c.set_slider_animation_options(id, &args[2..args.len().min(4)], automatic);
+            return Ok(None);
         }
+        // CmdSlider builds an anonymous slider of the requested kind.
+        // processReplace treats free numbers and angles as compatible:
+        // only its initial value is assigned to the existing object.
+        let at = c.checkpoint();
+        let temporary = format!("\0slider{}", c.len());
+        let value = slider(c, &temporary, &args).map(|new| c.number(new).unwrap_or(f64::NAN));
+        c.discard_since(at);
+        c.assign_slider_number(id, value?)
+            .map_err(|e| e.to_string())?;
+        c.note_slider_copy(id);
+        return Ok(None);
+    }
+    if let Some((id, value)) = slider_assignment_value(c, name, rhs) {
+        let source = saved_definition(rhs).unwrap_or(rhs);
+        c.type_slider_number(id, value, source, saved_definition(rhs).is_some())
+            .map_err(|e| e.to_string())?;
         return Ok(None);
     }
     if !colon && crate::spreadsheet::needs_preparation(name, rhs) {
@@ -1508,10 +1522,34 @@ pub(crate) fn define_after_label(
 /// a growing command that depends on it can reveal more outputs.
 pub fn slider_assignment_target(c: &Construction, line: &str) -> Option<Id> {
     let (name, rhs, _) = assignment(split_comment(line).0)?;
-    slider_assignment_value(c, name, rhs).map(|(id, _)| id)
+    slider_edit(c, name, rhs)
+        .map(|(id, _)| id)
+        .or_else(|| slider_assignment_value(c, name, rhs).map(|(id, _)| id))
 }
 
-/// Whether the line assigns a constant value to an existing slider.
+/// Slider edits with no replacement definition. An independent object
+/// of the other numeric class receives the new value. A dependent one
+/// of the same class keeps its algorithm and gains temporary bounds.
+fn slider_edit<'a>(c: &Construction, name: &str, rhs: &'a str) -> Option<(Id, Vec<&'a str>)> {
+    let id = c.id(name).filter(|&id| c.kind(id).is_number())?;
+    let ("Slider", args) = split_call(rhs)? else {
+        return None;
+    };
+    let [min, max, ..] = args.as_slice() else {
+        return None;
+    };
+    let angle = args.get(5) == Some(&"true")
+        || [min, max].into_iter().any(|arg| {
+            c.resolve_label(arg).map_or_else(
+                || crate::expr::is_angle_expression(c, arg),
+                |input| c.kind(input) == Kind::Angle,
+            )
+        });
+    let same_kind = angle == (c.kind(id) == Kind::Angle);
+    (same_kind != c.is_free_scalar(id)).then_some((id, args))
+}
+
+/// Whether the line assigns a scalar without replacing an object.
 pub fn is_slider_assignment(c: &Construction, line: &str) -> bool {
     slider_assignment_target(c, line).is_some()
 }
@@ -1524,11 +1562,20 @@ pub(crate) fn slider_assignment_value(
     name: &str,
     rhs: &str,
 ) -> Option<(Id, f64)> {
-    let id = c.id(name).filter(|&id| c.has_slider_bounds(id))?;
+    let id = c.id(name).filter(|&id| c.is_free_scalar(id))?;
     let rhs = match split_call(rhs) {
+        // An input box records both the value in the linked object's
+        // class and the original definition. With no track the saved
+        // object can be installed directly.
+        Some(("$saved", _)) if !c.has_slider_bounds(id) => return None,
         Some(("$saved", args)) => *args.first()?,
         _ => rhs,
     };
+    if !c.has_slider_bounds(id)
+        && (c.kind(id) == Kind::Angle) == crate::expr::is_angle_expression(c, rhs)
+    {
+        return None;
+    }
     Some((
         id,
         crate::expr::plain_number(rhs).or_else(|| crate::expr::independent_number(c, rhs))?,
@@ -3802,6 +3849,27 @@ fn define(c: &mut Construction, name: &str, rhs: &str) -> Result<Id, String> {
     c.add(name, def).map_err(|e| e.to_string())
 }
 
+fn check_slider_options(c: &mut Construction, name: &str, args: &[&str]) -> Result<bool, String> {
+    let [_, _, options @ ..] = args else {
+        return Err(format!("`Slider` does not take {} argument(s)", args.len()));
+    };
+    // The window evaluates flags once and records the explicit class
+    // with the width when neither endpoint indicates an angle.
+    if args.len() > 6 || args.get(5).is_some_and(|s| !matches!(*s, "true" | "false")) {
+        return Err(format!("`Slider` does not take {} argument(s)", args.len()));
+    }
+    let mut automatic = false;
+    for (i, &arg) in options.iter().take(3).enumerate() {
+        let value = c
+            .slider_option_value(name, arg)
+            .ok_or_else(|| format!("expected a number, got `{arg}`"))?;
+        if i == 0 {
+            automatic = !value.is_finite();
+        }
+    }
+    Ok(automatic)
+}
+
 /// Numeric `Slider` overloads with optional animation increment and speed.
 fn slider(c: &mut Construction, name: &str, args: &[&str]) -> Result<Id, String> {
     let number = |c: &Construction, arg| {
@@ -3812,35 +3880,25 @@ fn slider(c: &mut Construction, name: &str, args: &[&str]) -> Result<Id, String>
             .filter(|&(_, angle)| !angle)
             .map(|(value, _)| value)
     };
-    let [min, max, options @ ..] = args else {
-        return Err(format!("`Slider` does not take {} argument(s)", args.len()));
-    };
-    if options.len() > 2 {
-        return Err(format!("`Slider` does not take {} argument(s)", args.len()));
-    }
-    let mut automatic = false;
-    for (i, &arg) in options.iter().enumerate() {
-        let value = c
-            .slider_option_value(name, arg)
-            .ok_or_else(|| format!("expected a number, got `{arg}`"))?;
-        if i == 0 {
-            automatic = !value.is_finite();
-        }
-    }
-    let id = if let (Some(min), Some(max)) = (number(c, min), number(c, max)) {
+    let automatic = check_slider_options(c, name, args)?;
+    let (min, max, options) = (args[0], args[1], &args[2..args.len().min(4)]);
+    let force_angle = args.get(5) == Some(&"true");
+    let width = args.get(4).and_then(|arg| c.slider_option_value(name, arg));
+    let id = if let (Some(min), Some(max), false) = (number(c, min), number(c, max), force_angle) {
         c.add_slider(name, min, max).map_err(|e| e.to_string())?
     } else {
-        c.add_expression_slider(name, [min, max])?
+        c.add_expression_slider(name, [min, max], force_angle)?
     };
     c.set_slider_animation_options(id, options, automatic);
-    if c.kind(id) == Kind::Angle {
+    let angle = c.kind(id) == Kind::Angle;
+    if angle || width.is_some() {
         // the track of an angle is 180 px long (`DEFAULT_SLIDER_WIDTH_PIXEL_ANGLE`)
         // and fixed, as the default angle is (`GeoNumeric.setDefaults`)
         c.set_slider_style(
             id,
             crate::kernel::control::SliderStyle {
-                width: 180.0,
-                fixed: true,
+                width: width.unwrap_or(180.0),
+                fixed: angle,
                 ..crate::kernel::control::SliderStyle::DEFAULT
             },
         );

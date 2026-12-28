@@ -477,8 +477,14 @@ impl Workbench {
     /// Journals a saved record unless it changes nothing.
     pub(crate) fn save_property(&mut self, property: Property) -> Result<(), String> {
         self.note_change();
+        let before = self.construction.len();
         property.apply(&mut self.construction)?;
         self.log.record_saved_property(property);
+        if before != self.construction.len() {
+            // A saved slider bound can introduce a private expression.
+            // Refresh the drawing cache before the next style edit.
+            self.objects_changed();
+        }
         self.settle_output_labels();
         self.version += 1;
         Ok(())

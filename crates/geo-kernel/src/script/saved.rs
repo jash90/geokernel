@@ -130,6 +130,16 @@ pub enum Property {
     UndefinedValue {
         label: String,
     },
+    /// Read the independent expression that supplied a slider value.
+    ReadSliderDefinition {
+        label: String,
+    },
+    /// Deleting an endpoint leaves the slider's typed constant intact,
+    /// even if that constant exceeds its now literal interval.
+    RetainedSliderDefinition {
+        label: String,
+        source: String,
+    },
     /// A slider may still have the value from before its only defined
     /// endpoint moved. Deleting a listener does not set the number.
     RetainedSliderValue {
@@ -282,6 +292,8 @@ impl Property {
             | Self::FunctionValue { label, .. } => Some(label),
             Self::ReadFrequencyTable { label }
             | Self::UndefinedValue { label }
+            | Self::ReadSliderDefinition { label }
+            | Self::RetainedSliderDefinition { label, .. }
             | Self::RetainedSliderValue { label, .. } => Some(label),
             Self::ImageAsset { .. }
             | Self::Tool(_)
@@ -456,6 +468,14 @@ impl Property {
             Self::ReadFrequencyTable { label } => {
                 c.read_frequency_table(object(c, label)?);
                 Ok(())
+            }
+            Self::ReadSliderDefinition { label } => {
+                c.read_slider_definition(object(c, label)?);
+                Ok(())
+            }
+            Self::RetainedSliderDefinition { label, source } => {
+                let id = object(c, label)?;
+                c.retain_slider_definition(id, source)
             }
             Self::RetainedSliderValue { label, value } => {
                 let id = object(c, label)?;
@@ -838,6 +858,15 @@ impl fmt::Display for Property {
                 };
                 write!(f, "$equationType({}, {name})", encode_text(label))
             }
+            Self::ReadSliderDefinition { label } => {
+                write!(f, "$readSliderDefinition({})", encode_text(label))
+            }
+            Self::RetainedSliderDefinition { label, source } => write!(
+                f,
+                "$retainedSliderDefinition({}, {})",
+                encode_text(label),
+                encode_text(source)
+            ),
             Self::RetainedSliderValue { label, value } => {
                 write!(f, "$retainedSliderValue({}, {value})", encode_text(label))
             }
@@ -1106,6 +1135,8 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$deletedArbitraryConstant(")
         && !line.starts_with("$freedListPoint(")
         && !line.starts_with("$readFrequencyTable(")
+        && !line.starts_with("$readSliderDefinition(")
+        && !line.starts_with("$retainedSliderDefinition(")
         && !line.starts_with("$retainedSliderValue(")
         && !line.starts_with("$undefinedValue(")
         && !line.starts_with("$regularVertex(")
@@ -1304,6 +1335,15 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                     "implicitpoly" => Kind::ImplicitCurve,
                     _ => return Err("invalid equation type".to_owned()),
                 },
+            }),
+            ("$retainedSliderDefinition", [label, source]) => {
+                Ok(Property::RetainedSliderDefinition {
+                    label: decode_text(label)?,
+                    source: decode_text(source)?,
+                })
+            }
+            ("$readSliderDefinition", [label]) => Ok(Property::ReadSliderDefinition {
+                label: decode_text(label)?,
             }),
             ("$retainedSliderValue", [label, value]) => Ok(Property::RetainedSliderValue {
                 label: decode_text(label)?,

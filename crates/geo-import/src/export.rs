@@ -604,6 +604,7 @@ pub fn ggb<'a>(
                 _ => None,
             })
             .collect(),
+        changed_sliders: geo_kernel::expr::changed_slider_classes(construction),
         defined_by_expression: HashSet::new(),
         export_helpers: 0,
         expressions: crate::convert::StyleExpressions::default(),
@@ -877,6 +878,7 @@ struct Writer<'a> {
     /// The objects saved with an `<expression>`: a number among them has a
     /// definition (`GeoElement.getDefinition`).
     defined_by_expression: HashSet<Id>,
+    changed_sliders: BTreeMap<Id, Kind>,
     export_helpers: usize,
     /// The budget of the style expressions written in this export.
     expressions: crate::convert::StyleExpressions,
@@ -1193,6 +1195,9 @@ impl Writer<'_> {
             && !c.value(id).is_defined()
         {
             return Ok(());
+        }
+        if let Some(expression) = c.typed_slider_source(id) {
+            return self.expression(id, syntax(expression)?);
         }
         match def {
             Def::Angle(_) => {

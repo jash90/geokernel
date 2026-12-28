@@ -386,6 +386,18 @@ fn a_constant_assignment_sets_a_slider_and_another_definition_replaces_it() {
     assert_number(&c, "a", 2.0);
     assert!(!c.has_slider_bounds(a));
     script::exec(&mut c, "a = Slider(0,10)").unwrap();
+    // CmdSlider reuses the result of Max and leaves its algorithm.
+    // A constant therefore replaces the algorithm. The window shows
+    // this new free number using the usual independent interval.
+    assert!(!c.is_free_scalar(a));
+    assert_number(&c, "a", 2.0);
+    assert_eq!(c.slider_bounds(a), [Some(0.0), Some(10.0)]);
+    assert!(!script::is_slider_assignment(&c, "a = 3 + 5"));
+    script::exec(&mut c, "a = 3 + 5").unwrap();
+    assert!(c.is_free_scalar(a));
+    assert_number(&c, "a", 8.0);
+    assert!(!c.has_slider_bounds(a));
+    script::exec(&mut c, "a = Slider(0,10)").unwrap();
     assert!(script::is_slider_assignment(&c, "a = 3 + 5"));
     assert!(script::is_slider_assignment(&c, "a = sqrt(2)"));
     assert!(!script::is_slider_assignment(&c, "a = b + 1"));
