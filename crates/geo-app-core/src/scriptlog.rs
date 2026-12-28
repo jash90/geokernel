@@ -2155,6 +2155,27 @@ impl Log {
             .flat_map(|e| e.labels.iter().map(move |l| (l.as_str(), e.rhs())))
     }
 
+    /// GeoNumeric.setValue discards the old definition. Keep the
+    /// defining line for replay, but let the editor use the value
+    /// until a later definition replaces it.
+    pub(crate) fn number_was_set(&self, label: &str) -> bool {
+        let Some(written) = self.line_labels.written(label) else {
+            return false;
+        };
+        self.ops
+            .items_rev()
+            .find_map(|op| match op {
+                Op::Set {
+                    label,
+                    to: Setting::Number(_),
+                    ..
+                } if label == written => Some(true),
+                Op::Define(entry) if entry.labels.iter().any(|name| name == written) => Some(false),
+                _ => None,
+            })
+            .unwrap_or(false)
+    }
+
     /// The definition text of the entry that created `label`.
     pub fn rhs_of(&self, label: &str) -> Option<&str> {
         let label = self.line_labels.written(label)?;

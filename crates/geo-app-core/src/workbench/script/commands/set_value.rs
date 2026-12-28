@@ -285,12 +285,29 @@ impl Workbench {
                     } else {
                         v.to_string()
                     };
-                    return self.define(&format!("{label} = {number}"));
+                    self.define(&format!("{label} = {number}"))?;
+                    // An independent expression such as '?' may have
+                    // become a free number. Its decimal is for replay,
+                    // not a freshly typed definition.
+                    if let Some(new_id) = self.construction.id(&label) {
+                        if self.construction.is_free_scalar(new_id)
+                            && self.log.rhs_of(&label) == Some(number.as_str())
+                        {
+                            self.record_same_numeric_set(new_id, v);
+                        }
+                    }
+                    return Ok(());
                 }
                 if self.has_immediate_root_update(id) {
                     self.put_number_with_root_update(id, v, true);
                 } else {
-                    self.changed(&[id], |w| w.set_number(id, v));
+                    self.changed(&[id], |w| {
+                        let changed = w.set_number(id, v);
+                        if !changed {
+                            w.record_same_numeric_set(id, v);
+                        }
+                        changed
+                    });
                 }
                 Ok(())
             }

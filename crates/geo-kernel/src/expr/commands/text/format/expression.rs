@@ -253,7 +253,7 @@ impl Format {
                     } else if let Some((mantissa, power)) = spelling.split_once('E') {
                         let power = power.strip_prefix('+').unwrap_or(power);
                         format!("{sign}{mantissa}*10^({power})")
-                    } else if spelling.contains('.') {
+                    } else if !self.edit_definition && spelling.contains('.') {
                         self.number(x)
                     } else {
                         format!("{sign}{spelling}")
@@ -2268,6 +2268,9 @@ fn product_separator<const M: bool>(
             .map_or(right_ctx.node(right_node), |e| e.nodes[e.root as usize]),
         _ => right_ctx.node(right_node),
     };
+    if format.edit_definition && matches!(right_kind, Node::AngleLiteral(_)) && right == "rad" {
+        return " ";
+    }
     // `canOmitSpaceBeforeBracket`
     let coefficient =
         |node| ends_in_number(ctx, node, substitute) || product_brackets(ctx.node(node));

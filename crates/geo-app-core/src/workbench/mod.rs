@@ -552,7 +552,70 @@ impl Workbench {
     pub fn shown_definition(&self, label: &str) -> Option<String> {
         let c = &self.construction;
         let id = c.id(label)?;
-        rows::shown_definition(&self.log, c, id)
+        if let Some(text) = self.numeric_definition_value(id) {
+            return Some(text);
+        }
+        let source = rows::shown_definition(&self.log, c, id)?;
+        if c.kind(id).is_number() {
+            if let Some(text) = c.edit_scalar_definition(&source) {
+                return Some(text);
+            }
+        }
+        Some(source)
+    }
+
+    /// When GeoElement.getDefinitionForInputBar has no expression,
+    /// its edit template formats the current value of the object.
+    fn numeric_definition_value(&self, id: Id) -> Option<String> {
+        let c = &self.construction;
+        if !c.is_free_scalar(id) {
+            return None;
+        }
+        let label = c.label(id);
+        if !self.log.number_was_set(label) {
+            let rhs = self.log.rhs_of(label)?;
+            let slider = matches!(
+                geo_kernel::script::split_call(rhs),
+                Some(("Slider" | "$slider", _))
+            );
+            let literal = rhs.strip_suffix('°').unwrap_or(rhs).trim();
+            let from_value = self
+                .file_object_styles
+                .get(label)
+                .is_some_and(|style| !style.literal_expression)
+                && geo_kernel::expr::plain_number(literal).is_some();
+            if !slider && !from_value {
+                return None;
+            }
+        }
+        let Value::Number(value) = c.value(id) else {
+            return Some("?".to_owned());
+        };
+        let edit = c.number_rounding().for_editing();
+        if c.kind(id) == Kind::Angle && value.is_finite() {
+            let _editing = crate::describe::in_format(crate::describe::Format {
+                rounding: edit,
+                ..self.number_format()
+            });
+            Some(crate::describe::degrees(value))
+        } else {
+            Some(edit.text(value))
+        }
+    }
+
+    /// An equal SetValue can still remove a formula such as 15°+15°.
+    /// No numerical change is needed for this undo step.
+    fn record_same_numeric_set(&mut self, id: Id, value: f64) {
+        if !value.is_finite()
+            || !self.construction.is_free_scalar(id)
+            || self.numeric_definition_value(id).is_some()
+        {
+            return;
+        }
+        let label = self.construction.label(id).to_owned();
+        self.note_change();
+        self.log.record_set(&label, Setting::Number(value));
+        self.version += 1;
     }
 
     /// See the field of the same name.
@@ -3342,6 +3405,9 @@ impl Workbench {
             self.log.record_set(&label, Setting::Number(value));
             self.version += 1;
             self.trace_moved = Some(label.clone());
+        }
+        if !changed && notify_unchanged {
+            self.record_same_numeric_set(id, value);
         }
         self.run_root_update(&label);
         // The script may rebuild the construction. Find the root again.
