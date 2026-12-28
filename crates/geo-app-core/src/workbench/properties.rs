@@ -1505,6 +1505,23 @@ impl Workbench {
             return;
         }
         let label = self.construction.label(id).to_owned();
+        // A numeric default stores twice the slider width offered by
+        // the dialog. A chart takes the full stored value, even when
+        // it exceeds the range of its own line-width slider.
+        if field == Field::Thickness && self.construction.is_drawn_number(id) {
+            if let Ok(width) = raw.parse::<i32>() {
+                if width > 0 {
+                    let mut style = self.construction.drawing_style(id);
+                    style.line_thickness = width;
+                    let change = Change::Saved(Property::DrawingStyle {
+                        label: label.clone(),
+                        style,
+                    });
+                    let _ = self.apply_property(id, &label, field, change);
+                    return;
+                }
+            }
+        }
         if let Ok(change) = self.prepare_property(id, &label, field, raw, None) {
             let _ = self.apply_property(id, &label, field, change);
         }

@@ -358,6 +358,9 @@ fn hit_with_work(
     reach: &Reach,
     (list_items_left, shape_work): (&mut usize, &mut ShapeWork),
 ) -> Option<HitType> {
+    if c.number_off_drawing(id) {
+        return None;
+    }
     let to_screen = |x: f64, y: f64| tr.world_to_screen(x, y);
     let boundary = |hit: bool| hit.then_some(HitType::Boundary);
     if matches!(c.def(id), geo_kernel::Def::Chart(def) if def.is_box_plot()) {

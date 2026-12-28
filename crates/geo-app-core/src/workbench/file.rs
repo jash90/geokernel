@@ -149,6 +149,7 @@ impl Workbench {
             self.log.traces = std::sync::Arc::new(traces);
             drop(styles);
             self.draw_imported_sliders(&opening_defaults);
+            self.draw_imported_numbers(&opening_defaults);
             self.journal_file_presentation();
             self.construction.refresh_table_text_colors();
             self.randomize_on_open();

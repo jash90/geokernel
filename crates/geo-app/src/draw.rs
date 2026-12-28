@@ -580,11 +580,14 @@ fn paint_layer<'c>(
 
     let layered = layer != 0 || c.drawing_layers().nth(1).is_some();
     let has_charts = charts.is_some();
+    // A caller can reveal hidden objects but cannot recreate the drawing
+    // removed by GeoNumeric when it took the numeric default style.
+    let visible = |id| !c.number_off_drawing(id) && (scene.visible)(id);
     let mut angles = Vec::new();
     let ids: Vec<Id> = c
         .ids()
         .filter(|&id| {
-            if !(scene.visible)(id)
+            if !visible(id)
                 || (layered && c.drawing_style(id).layer != layer)
                 || (has_charts
                     && c.kind(id) != Kind::Function
@@ -656,7 +659,7 @@ fn paint_layer<'c>(
         .filter_map(|(id, strong)| Some((id?, strong)))
         .chain(scene.also_selected.iter().map(|&id| (id, true)));
     for (id, strong) in marked {
-        if !c.exists(id) || !(scene.visible)(id) || c.drawing_style(id).layer != layer {
+        if !c.exists(id) || !visible(id) || c.drawing_style(id).layer != layer {
             continue;
         }
         if matches!(c.value(id), Value::Polygon { .. }) {
@@ -804,7 +807,7 @@ fn paint_layer<'c>(
             let (chart_layer, priority, _) = c.drawing_order(id);
             if chart_layer == layer
                 && (low..=high).contains(&priority)
-                && (scene.visible)(id)
+                && visible(id)
                 && c.value(id).is_defined()
             {
                 paint_chart(id, chart, labels);
@@ -2780,6 +2783,26 @@ mod tests {
         });
         out.textures_delta.clear();
         out.shapes.into_iter().map(|shape| shape.shape).collect()
+    }
+
+    /// The caller can request all objects (including the hidden
+    /// ones). That does not recreate a removed drawing algorithm.
+    #[test]
+    fn applying_numeric_defaults_removes_the_chart_from_the_window() {
+        let baseline = frame(&crate::workbench::Workbench::default()).len();
+        for line in [
+            "a = BarChart({1,2},{2,4},1)",
+            "a = BoxPlot(1,1,{1,2,3,4,5})",
+            "a = StepGraph({1,2,3},{1,3,2})",
+        ] {
+            let mut book = crate::workbench::Workbench::default();
+            book.run_line(line).unwrap();
+            assert!(frame(&book).len() > baseline, "{line}");
+            book.apply_defaults(&["a".into()]).unwrap();
+            assert_eq!(frame(&book).len(), baseline, "{line}");
+            book.reload_current_ggb().unwrap();
+            assert!(frame(&book).len() > baseline, "{line}");
+        }
     }
 
     /// Every kind with a stroke draws the line type of its style.

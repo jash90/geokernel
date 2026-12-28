@@ -411,21 +411,18 @@ impl Workbench {
                 continue;
             };
             let turn = defaults::auto_color(style) && !button;
-            // The reference takes a chart or an area off the drawing here
-            // (`GeoNumeric.setAllVisualPropertiesExceptEuclidianVisible`). It
-            // stays drawn, as it looks.
-            let drawn = self.construction.is_drawn_number(id);
+            if self.construction.is_drawn_number(id) {
+                self.reset_number_drawing(id, style);
+                continue;
+            }
             if turn {
                 let color = self.next_default_color(kind);
-                if !drawn {
-                    self.style_property(id, Field::Color, color);
-                }
+                self.style_property(id, Field::Color, color);
             }
             for field in defaults::fields(kind) {
                 // Applying a visual style keeps the slider's interval.
                 if matches!(field, Field::SliderMin | Field::SliderMax)
                     || (turn || button) && field == Field::Color
-                    || drawn && field != Field::Auxiliary
                 {
                     continue;
                 }
