@@ -1096,7 +1096,10 @@ impl Workbench {
             } else {
                 // the colour it has, chosen now, counts (`setObjColor`)
                 self.property_value(id, field) != raw
-                    || (field == Color && self.construction.keeps_template_color(id))
+                    || (field == StartPoint && self.construction.has_start_point_placement(id))
+                    || (field == Color
+                        && (self.construction.keeps_template_color(id)
+                            || self.has_uncoloured_slider(id)))
             };
             if differs {
                 changes.push((
@@ -1449,6 +1452,7 @@ impl Workbench {
             Change::Visibility(shown) => {
                 if shown {
                     self.log.hidden.remove(label);
+                    self.initialise_slider_drawing(id);
                 } else {
                     self.log.hidden.insert(label.to_owned());
                 }
@@ -1457,11 +1461,16 @@ impl Workbench {
             Change::View(view, member) => {
                 let fresh = self.fresh_in_first_view.remove(label);
                 self.log.set_in_view(label, view, member, fresh);
+                if member && self.shows_view(view) {
+                    self.initialise_slider_drawing(id);
+                }
                 Ok(())
             }
             Change::Condition(source) => {
                 self.log
-                    .edit_condition(&mut self.construction, label, source)
+                    .edit_condition(&mut self.construction, label, source)?;
+                self.initialise_slider_drawing(id);
+                Ok(())
             }
         }
     }
@@ -1863,6 +1872,10 @@ impl Workbench {
             // StartPointModel.applyChanges evaluates a point expression.
             // Keep its source so that edits of the inputs move the anchor.
             StartPoint => {
+                if c.has_start_point_placement(id) {
+                    let revision = appearance.start_point_revision.unwrap_or_default();
+                    appearance.start_point_revision = Some(revision.wrapping_add(1));
+                }
                 if raw.is_empty() {
                     set_tag("startPoint", &[]);
                 } else {

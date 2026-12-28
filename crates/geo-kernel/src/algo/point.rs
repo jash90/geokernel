@@ -258,7 +258,7 @@ fn id_of(raw: u32) -> Id {
     Id(raw as usize)
 }
 
-fn list_point(row: List<'_>) -> Option<Value> {
+pub(crate) fn list_point(row: List<'_>) -> Option<Value> {
     if row.len() > 2 {
         return None;
     }

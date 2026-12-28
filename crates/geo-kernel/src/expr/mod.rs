@@ -5,6 +5,7 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoDependentVector.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoDependentFunction.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoFunction.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoIntervalUtil.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/AlgebraProcessor.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoNumeric.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoDependentBoolean.java
@@ -143,6 +144,7 @@ mod eval;
 pub(crate) mod evaluatable;
 mod exact_count;
 pub(crate) mod fraction;
+mod graph_samples;
 pub(crate) mod inequality;
 pub(crate) mod inline;
 mod inverse;
@@ -1179,6 +1181,7 @@ pub(crate) struct Entry {
     variable: Option<Variable>,
     /// Explicit domain of a function loaded from a legacy Function command.
     interval: Option<FunctionInterval>,
+    guard: GraphGuard,
     /// Whether a function's tree requires checking its branches or transforms
     /// to decide whether it is defined (see [`inputs_defined`]).
     checks_branches: bool,
@@ -1542,6 +1545,7 @@ impl Entry {
             nested_transforms: NestedTransforms::new(),
             coordinate_layout: None,
             interval: None,
+            guard: GraphGuard::Static,
             nodes: p.nodes,
             lits: p.lits,
             tys: p.tys,
@@ -2825,6 +2829,7 @@ pub(crate) struct SavedResult {
     graph_rewrites: cas::graph::Rewrites,
     expanded_body: Option<std::sync::Arc<Entry>>,
     interval: Option<FunctionInterval>,
+    guard: GraphGuard,
     items: Vec<Slot>,
     list_canvas_drawable: bool,
     list_value_revision: u64,
@@ -2870,6 +2875,7 @@ impl SavedResult {
             graph_rewrites: e.graph_rewrites.clone(),
             expanded_body: e.expanded_body.clone(),
             interval: e.interval,
+            guard: e.guard,
             items: e.items.clone(),
             list_canvas_drawable: e.list_canvas_drawable,
             list_value_revision: e.list_value_revision,
@@ -2893,6 +2899,7 @@ impl SavedResult {
         e.graph_rewrites = self.graph_rewrites;
         e.expanded_body = self.expanded_body;
         e.interval = self.interval;
+        e.guard = self.guard;
         e.items = self.items;
         e.list_canvas_drawable = self.list_canvas_drawable;
         e.list_value_revision = self.list_value_revision;
@@ -2914,6 +2921,12 @@ impl SavedResult {
 /// Recomputes the expression object `d` and keeps its result; its value,
 /// and whether it changed (see [`store`]).
 pub(crate) fn update(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
+    if d.kind == Kind::Function {
+        let e = &mut c.exprs.entries[d.index as usize];
+        if e.guard == GraphGuard::Simple {
+            e.guard = GraphGuard::Wrapped;
+        }
+    }
     if d.kind == Kind::Function && c.exprs.pending != Some(d.index) && entry(c, d).calls.is_some() {
         c.exprs.edited_body_calls = true;
     }
@@ -5054,7 +5067,7 @@ pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
     presentation_value(c, &Entry::new(c, parsed, false))
 }
 
-mod point_anchor;
+pub(crate) mod point_anchor;
 
 /// Whether the parser cannot read `text` and misses an object that it names. A list or a command
 /// hides which of its inputs is missing, so each name is asked for by itself.
@@ -5086,7 +5099,17 @@ fn anchor_argument(c: &Construction, text: &str) -> Option<Parsed> {
                     Node::List(..)
                         | Node::Item(..)
                         | Node::ItemObject(..)
-                        | Node::ListOp(ListOp::Element(_) | ListOp::ObjectIndex(_), ..)
+                        | Node::ListOp(
+                            ListOp::Element(_)
+                                | ListOp::ObjectIndex(_)
+                                | ListOp::Reverse
+                                | ListOp::First
+                                | ListOp::Last
+                                | ListOp::Join
+                                | ListOp::Sort,
+                            ..
+                        )
+                        | Node::Call(CallOp::Take, ..)
                 )
         })
     {
@@ -5096,6 +5119,26 @@ fn anchor_argument(c: &Construction, text: &str) -> Option<Parsed> {
 }
 
 fn arithmetic_point(c: &Construction, text: &str) -> Option<Parsed> {
+    // Point(list) may denote coordinates instead of a path. The path
+    // evaluator in point_anchor distinguishes both without a list scan
+    // during dependency discovery.
+    if let Some((name, args)) = crate::script::split_call(text) {
+        if name == "Point"
+            && matches!(args.as_slice(), [arg] if c.id(arg).is_some_and(|id|c.kind(id)==Kind::List))
+        {
+            return None;
+        }
+        // Use the metered graph solver for both a named function and
+        // an inline derivative in a start-point expression.
+        if name == "ClosestPoint"
+            && args.len() == 2
+            && args
+                .iter()
+                .any(|arg| c.id(arg).is_some_and(|id| c.kind(id) == Kind::Function))
+        {
+            return None;
+        }
+    }
     let parsed = anchor_argument(c, text)?;
     (matches!(parsed.tys[parsed.root as usize], Ty::Vec | Ty::Complex)
         && !argument_is_vector(c, &parsed))
@@ -5104,6 +5147,8 @@ fn arithmetic_point(c: &Construction, text: &str) -> Option<Parsed> {
 
 /// Checks a saved point attachment without creating a construction object.
 pub fn arithmetic_point_inputs(c: &Construction, text: &str) -> Option<Vec<Id>> {
+    let normalized = crate::script::normalize_calls(c, text);
+    let text = normalized.as_deref().unwrap_or(text);
     // Inline geometry commands register the objects they read as parents.
     // The parser's inputs alone omit the arguments of e.g. Intersect(g,h).
     arithmetic_point(c, text)
@@ -5115,6 +5160,8 @@ pub fn arithmetic_point_inputs(c: &Construction, text: &str) -> Option<Vec<Id>> 
 /// expressions. A missing input detaches it; a temporarily undefined point
 /// remains attached and can become defined again on the next edit.
 pub fn arithmetic_point_value(c: &Construction, text: &str) -> Option<Value> {
+    let normalized = crate::script::normalize_calls(c, text);
+    let text = normalized.as_deref().unwrap_or(text);
     let Some(parsed) = arithmetic_point(c, text) else {
         return point_anchor::nested(c, text, true).map(|(_, value)| value);
     };
@@ -6370,6 +6417,146 @@ pub(crate) fn define_function_interval(
     add_entry(c, label, e, Kind::Function, AngleStyle::Unbounded, false).map_err(|e| e.to_string())
 }
 
+/// Only dependent bounds can change representation. Cache that fact
+/// once when the entry is built, so moving a parent or reading several
+/// points on one graph never scans its expression per point.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum GraphGuard {
+    Static,
+    /// Function(expression, min, max) keeps its direct variable until read.
+    Interval,
+    /// A dependent comparison initially or after expansion in place.
+    Simple,
+    /// A parent edit or the XML reader wrapped the variable again.
+    Wrapped,
+}
+
+impl GraphGuard {
+    fn new(e: &Entry) -> Self {
+        let Node::If(_, guard, _, NONE) = e.nodes[e.root as usize] else {
+            return Self::Static;
+        };
+        let compared = matches!(
+            e.nodes[guard as usize],
+            Node::Bin(
+                Bin::Less | Bin::LessEqual | Bin::Greater | Bin::GreaterEqual,
+                _,
+                _
+            )
+        ) || matches!(e.lits[guard as usize], Lit::Chain);
+        if !compared {
+            return Self::Static;
+        }
+        let nodes = &e.nodes[..=guard as usize];
+        charge(nodes.len() as u64);
+        if !nodes.iter().any(|node| matches!(node, Node::Obj(_))) {
+            Self::Static
+        } else if e.curve_parameter.is_some() {
+            Self::Interval
+        } else {
+            Self::Simple
+        }
+    }
+}
+
+/// CmdIf wraps conditions that read a construction object. The first
+/// projection tests the wrapped variable before expandToPolyFunction
+/// simplifies it. That change is shared by all points on the graph.
+pub(crate) fn simplify_guard(c: &mut Construction, id: Id) -> bool {
+    let Def::Expr(d) = c.def(id) else {
+        return false;
+    };
+    let guard = &mut c.exprs.entries[d.index as usize].guard;
+    if *guard != GraphGuard::Wrapped {
+        return false;
+    }
+    *guard = GraphGuard::Simple;
+    true
+}
+
+pub(crate) fn restore_guard(c: &mut Construction, id: Id) -> bool {
+    let Def::Expr(d) = c.def(id) else {
+        return false;
+    };
+    let e = &mut c.exprs.entries[d.index as usize];
+    if e.guard == GraphGuard::Static {
+        return false;
+    }
+    e.guard = GraphGuard::Wrapped;
+    true
+}
+
+pub(crate) fn conditional_graph(c: &Construction, id: Id) -> bool {
+    function_object_entry(c, id)
+        .is_some_and(|e| matches!(e.nodes[e.root as usize], Node::If(_, _, _, NONE)))
+}
+
+/// GeoFunction.pointChanged clamps the parameter of a one-branch If.
+/// A chained comparison uses GeoIntervalUtil without a margin, whereas
+/// a single strict comparison offsets only the side tested by Desktop.
+pub(crate) fn graph_coordinate(c: &Construction, id: Id, x: f64) -> f64 {
+    fn bound(c: &Construction, e: &Entry, i: u32) -> Option<(bool, bool, f64)> {
+        let Node::Bin(op, a, b) = e.nodes[i as usize] else {
+            return None;
+        };
+        let (small, large) = match op {
+            Bin::Less | Bin::LessEqual => (a, b),
+            Bin::Greater | Bin::GreaterEqual => (b, a),
+            _ => return None,
+        };
+        let (lower, n) = match (e.nodes[small as usize], e.nodes[large as usize]) {
+            (Node::Var, _) => (false, large),
+            (_, Node::Var) => (true, small),
+            _ => return None,
+        };
+        if derivative::reads_variable(e, n, parse::MAX_DEPTH) {
+            return None;
+        }
+        let value = sample_subtree(c, e, n, f64::NAN);
+        (!value.is_nan()).then_some((lower, matches!(op, Bin::Less | Bin::Greater), value))
+    }
+
+    let Some(e) = function_object_entry(c, id) else {
+        return x;
+    };
+    if e.guard == GraphGuard::Wrapped {
+        return x;
+    }
+    let Node::If(_, condition, _, NONE) = e.nodes[e.root as usize] else {
+        return x;
+    };
+    if matches!(e.lits[condition as usize], Lit::Chain) {
+        let Node::Bin(Bin::And, left, right) = e.nodes[condition as usize] else {
+            return x;
+        };
+        let mut min = f64::NEG_INFINITY;
+        let mut max = f64::INFINITY;
+        for i in [left, right] {
+            match bound(c, e, i) {
+                Some((true, _, v)) => min = min.max(v),
+                Some((false, _, v)) => max = max.min(v),
+                None => return x,
+            }
+        }
+        return if min <= max { x.clamp(min, max) } else { x };
+    }
+    let Some((lower, strict, limit)) = bound(c, e, condition) else {
+        return x;
+    };
+    let epsilon = if strict {
+        crate::tol::MIN_PRECISION
+    } else {
+        0.0
+    };
+    if lower && x < limit {
+        limit + epsilon
+    } else if !lower && x >= limit {
+        limit - epsilon
+    } else {
+        x
+    }
+}
+
 /// A legacy function exposes its saved graph interval even while undefined.
 pub(crate) fn function_interval(c: &Construction, id: Id) -> Option<Option<[f64; 2]>> {
     let Def::Expr(def) = c.def(id) else {
@@ -6665,6 +6852,9 @@ fn add_entry(
                     ..
                 )
         );
+    if kind == Kind::Function {
+        entry.guard = GraphGuard::new(&entry);
+    }
     if kind == Kind::Function
         && entry
             .nodes

@@ -5,6 +5,8 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoIntersectFunctionLineNewton.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoIntersectPolynomialConic.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoRootsPolynomial.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoRootsPolynomialInterval.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoDispatcher.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoSimpleRootsPolynomial.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/CmdIntersect.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
@@ -201,23 +203,30 @@ impl FunctionRootCache {
     }
 }
 
+pub(crate) fn graph_pair(a: Kind, b: Kind) -> bool {
+    let partner = |kind| {
+        FUNCTION_OR_NUMBER.contains(&kind)
+            || CARRIERS.contains(&kind)
+            || CONIC_OBJECTS.contains(&kind)
+    };
+    (a == Kind::Function && partner(b)) || (b == Kind::Function && partner(a))
+}
+
 impl FunctionIntersection {
     pub(super) fn labels_indexed(self) -> bool {
         matches!(self.method, Method::Conic(_))
     }
 
     fn pair(c: &Construction, first: &str, second: &str) -> Option<(Id, Id)> {
-        let (a, b) = (c.id(first)?, c.id(second)?);
-        let graph_partner = |kind| {
-            FUNCTION_OR_NUMBER.contains(&kind)
-                || CARRIERS.contains(&kind)
-                || CONIC_OBJECTS.contains(&kind)
-        };
-        match (c.kind(a), c.kind(b)) {
-            (Kind::Function, kind) if graph_partner(kind) => Some((a, b)),
-            (kind, Kind::Function) if graph_partner(kind) => Some((b, a)),
-            _ => None,
-        }
+        Self::objects(c, c.id(first)?, c.id(second)?)
+    }
+
+    fn objects(c: &Construction, a: Id, b: Id) -> Option<(Id, Id)> {
+        graph_pair(c.kind(a), c.kind(b)).then_some(if c.kind(a) == Kind::Function {
+            (a, b)
+        } else {
+            (b, a)
+        })
     }
 
     /// The first slot of `Intersect(f, g, a, b)`, which owns the outputs
@@ -269,12 +278,14 @@ impl FunctionIntersection {
             return None;
         };
         let (function, other) = Self::pair(c, first, second)?;
+        Some(Self::first(c, function, other).outputs(c))
+    }
+
+    fn first(c: &Construction, function: Id, other: Id) -> Self {
         let work = IntersectionWork::new();
         let method = if CONIC_OBJECTS.contains(&c.kind(other)) {
             Method::Conic(0)
-        } else if work.fraction(c, function).is_some()
-            && (c.kind(other) != Kind::Function || work.fraction(c, other).is_some())
-        {
+        } else if algebraic_pair(&work, c, function, other) {
             Method::Polynomial(0)
         } else {
             Method::Automatic {
@@ -282,14 +293,11 @@ impl FunctionIntersection {
                 line_first: false,
             }
         };
-        Some(
-            Self {
-                function,
-                other,
-                method,
-            }
-            .outputs(c),
-        )
+        Self {
+            function,
+            other,
+            method,
+        }
     }
 
     /// Selector expressions become ordinary dependencies of the point.
@@ -421,7 +429,7 @@ impl FunctionIntersection {
     fn solve(self, c: &Construction, work: &IntersectionWork) -> Vec<(f64, f64)> {
         let other = c.kind(self.other);
         if CONIC_OBJECTS.contains(&other) {
-            return self.conic_points(c, work);
+            return Self::conic_points(c, self.function, c, self.other, work);
         }
         let f = |x| work.sample(c, self.function, x);
         if FUNCTION_OR_NUMBER.contains(&other) {
@@ -436,16 +444,9 @@ impl FunctionIntersection {
                     let (Some(left), Some(right)) = (number(c, left), number(c, right)) else {
                         return Vec::new();
                     };
-                    interval_roots(
-                        &difference,
-                        left,
-                        right,
-                        crate::kernel::locus::HEADLESS_VIEW[4],
-                        || work.exhausted(),
-                    )
+                    return Self::interval_points(c, self.function, self.other, left, right, work);
                 }
-                Method::Seed { .. } | Method::Automatic { .. } => self
-                    .seed(c)
+                Method::Seed { .. } | Method::Automatic { .. } => Self::seed(self.method, c)
                     .and_then(|seed| {
                         root_near(
                             &difference,
@@ -470,10 +471,10 @@ impl FunctionIntersection {
                     .into_iter()
                     .collect(),
                 _ => match (
-                    work.fraction(c, self.function),
+                    graph_fraction(work, c, self.function),
                     constant
                         .map(|value| (vec![value], vec![1.0]))
-                        .or_else(|| work.fraction(c, self.other)),
+                        .or_else(|| graph_fraction(work, c, self.other)),
                 ) {
                     (Some((p, q)), Some((r, s)))
                         if work.charge((p.len() * s.len() + r.len() * q.len()) as u64) =>
@@ -490,12 +491,41 @@ impl FunctionIntersection {
             .filter_map(|x| finite_point(x, f(x)))
             .collect()
         } else {
-            self.line_points(c, &f, work)
+            let Some(line) = Carrier::intersection_carrier(c, self.other) else {
+                return Vec::new();
+            };
+            Self::line_points(c, self.function, self.method, line, work)
         }
     }
 
-    fn seed(self, c: &Construction) -> Option<f64> {
-        match self.method {
+    fn interval_points(
+        c: &Construction,
+        function: Id,
+        other: Id,
+        left: f64,
+        right: f64,
+        work: &IntersectionWork,
+    ) -> Vec<Point> {
+        let f = |x| work.sample(c, function, x);
+        let constant = c
+            .kind(other)
+            .is_number()
+            .then(|| c.number(other).unwrap_or(f64::NAN));
+        let difference = |x| f(x) - constant.unwrap_or_else(|| work.sample(c, other, x));
+        interval_roots(
+            &difference,
+            left,
+            right,
+            crate::kernel::locus::HEADLESS_VIEW[4],
+            || work.exhausted(),
+        )
+        .into_iter()
+        .filter_map(|x| finite_point(x, f(x)))
+        .collect()
+    }
+
+    fn seed(method: Method, c: &Construction) -> Option<f64> {
+        match method {
             Method::Seed { point, .. } => match c.intersection_argument_value(point)? {
                 Raw::Vec(x, y) if x.is_finite() && y.is_finite() => Some(x),
                 _ => None,
@@ -506,36 +536,35 @@ impl FunctionIntersection {
     }
 
     fn line_points(
-        self,
         c: &Construction,
-        f: &impl Fn(f64) -> f64,
+        function: Id,
+        method: Method,
+        line: Carrier,
         work: &IntersectionWork,
     ) -> Vec<(f64, f64)> {
-        let Some(line) = Carrier::intersection_carrier(c, self.other) else {
-            return Vec::new();
-        };
+        let f = |x| work.sample(c, function, x);
         let (a, b, d) = line.line;
         let vertical = b.abs() < STANDARD_PRECISION;
-        let numeric = matches!(self.method, Method::Seed { .. } | Method::Automatic { .. });
+        let numeric = matches!(method, Method::Seed { .. } | Method::Automatic { .. });
         let line_value = |x: f64| -(a * x + d) / b;
         let difference = |x| f(x) - line_value(x);
         let roots = if numeric {
-            let Some(seed) = self.seed(c) else {
+            let Some(seed) = Self::seed(method, c) else {
                 return Vec::new();
             };
             let root = if vertical {
-                check_root(-d / a, f)
+                check_root(-d / a, &f)
             } else {
                 root_near(
                     &difference,
                     |x| {
-                        work.derivative(c, self.function, x)
+                        work.derivative(c, function, x)
                             .map_or_else(|| curve::slope(difference, x), |v| v + a / b)
                     },
                     seed,
                     || {
                         (a == 0.0)
-                            .then(|| work.inverse(c, self.function, -d / b))
+                            .then(|| work.inverse(c, function, -d / b))
                             .flatten()
                     },
                 )
@@ -543,7 +572,7 @@ impl FunctionIntersection {
                     // CmdIntersect reaches function/function before the
                     // reversed line form for a line that is a function of x.
                     if matches!(
-                        self.method,
+                        method,
                         Method::Seed {
                             line_first: true,
                             ..
@@ -561,7 +590,7 @@ impl FunctionIntersection {
             root.into_iter().collect()
         } else if vertical {
             vec![-d / a]
-        } else if let Some((p, q)) = work.fraction(c, self.function) {
+        } else if let Some((p, q)) = graph_fraction(work, c, function) {
             if !work.charge((2 * q.len()) as u64) {
                 return Vec::new();
             }
@@ -588,20 +617,23 @@ impl FunctionIntersection {
             .collect()
     }
 
-    fn conic_points(self, c: &Construction, work: &IntersectionWork) -> Vec<(f64, f64)> {
-        let part = c.arc(self.other);
-        let Some(conic) = part.map(|p| p.conic).or_else(|| c.conic(self.other)) else {
+    fn conic_points(
+        c: &Construction,
+        function: Id,
+        geometry: &Construction,
+        other: Id,
+        work: &IntersectionWork,
+    ) -> Vec<Point> {
+        let part = geometry.arc(other);
+        let Some(conic) = part.map(|p| p.conic).or_else(|| geometry.conic(other)) else {
             return Vec::new();
         };
         if !conic.defined || part.is_some_and(|p| !p.defined) {
             return Vec::new();
         }
         let [xx, yy, constant, xy, linear_x, linear_y] = conic.matrix;
-        let f = |x| work.sample(c, self.function, x);
-        let roots = if let Some((p, q)) = work
-            .fraction(c, self.function)
-            .filter(|(_, q)| q.len() == 1)
-        {
+        let f = |x| work.sample(c, function, x);
+        let roots = if let Some((p, q)) = work.fraction(c, function).filter(|(_, q)| q.len() == 1) {
             if !work.charge((p.len() * (p.len() + 4)) as u64) {
                 return Vec::new();
             }
@@ -689,6 +721,110 @@ impl Group for FunctionIntersection {
     }
 }
 
+pub(crate) enum AnchorSelection {
+    First,
+    Index(f64),
+    Seed(f64),
+    Interval(f64, f64),
+}
+
+impl AnchorSelection {
+    fn method(self, line_first: bool, first: impl FnOnce() -> Method) -> Option<(Method, usize)> {
+        match self {
+            Self::First => Some((first(), 0)),
+            Self::Index(n) if n.is_finite() => {
+                Some((Method::ConstantIndex(index(n)), index(n) as usize))
+            }
+            Self::Seed(x) if x.is_finite() => Some((
+                Method::Automatic {
+                    seed: x.to_bits(),
+                    line_first,
+                },
+                0,
+            )),
+            _ => None,
+        }
+    }
+}
+
+fn selected_point(points: &[Point], slot: usize) -> Value {
+    points
+        .get(slot)
+        .map_or(Value::Undefined, |&(x, y)| Value::Point { x, y })
+}
+
+/// Evaluate an anonymous intersection without sharing the root cache.
+/// Display expressions have a shorter work deadline and must not cache
+/// a partial result that a later construction update might read.
+pub(crate) fn anchor(c: &Construction, a: Id, b: Id, selector: AnchorSelection) -> Option<Value> {
+    let (function, other) = FunctionIntersection::objects(c, a, b)?;
+    if let AnchorSelection::Interval(left, right) = selector {
+        let work = IntersectionWork::new();
+        let points = FunctionIntersection::interval_points(c, function, other, left, right, &work);
+        return Some(if work.exhausted() {
+            Value::Undefined
+        } else {
+            selected_point(&points, 0)
+        });
+    }
+    let Some((method, slot)) = selector.method(a == other, || {
+        FunctionIntersection::first(c, function, other).method
+    }) else {
+        return Some(Value::Undefined);
+    };
+    let intersection = FunctionIntersection {
+        function,
+        other,
+        method,
+    };
+    Some(selected_point(&intersection.points(c), slot))
+}
+
+/// The carrier belongs to the private construction, while the function
+/// keeps its expression and dependencies in the source construction.
+pub(crate) fn carrier_anchor(
+    c: &Construction,
+    function: Id,
+    local: &Construction,
+    line: Id,
+    line_first: bool,
+    selector: AnchorSelection,
+) -> Value {
+    let work = IntersectionWork::new();
+    if CONIC_OBJECTS.contains(&local.kind(line)) {
+        let Some((_, slot)) = selector.method(line_first, || Method::Conic(0)) else {
+            return Value::Undefined;
+        };
+        let points = FunctionIntersection::conic_points(c, function, local, line, &work);
+        return if work.exhausted() {
+            Value::Undefined
+        } else {
+            selected_point(&points, slot)
+        };
+    }
+    let Some(carrier) = Carrier::intersection_carrier(local, line) else {
+        return Value::Undefined;
+    };
+    let Some((method, slot)) = selector.method(line_first, || {
+        if graph_fraction(&work, c, function).is_some() {
+            Method::Polynomial(0)
+        } else {
+            Method::Automatic {
+                seed: 0,
+                line_first: false,
+            }
+        }
+    }) else {
+        return Value::Undefined;
+    };
+    let points = FunctionIntersection::line_points(c, function, method, carrier, &work);
+    if work.exhausted() {
+        Value::Undefined
+    } else {
+        selected_point(&points, slot)
+    }
+}
+
 fn number(c: &Construction, selector: u32) -> Option<f64> {
     match c.intersection_argument_value(selector)? {
         Raw::Num(n) => Some(n),
@@ -698,6 +834,29 @@ fn number(c: &Construction, selector: u32) -> Option<f64> {
 
 fn index(n: f64) -> u32 {
     (n as i32).wrapping_sub(1).max(0) as u32
+}
+
+fn graph_fraction(
+    work: &IntersectionWork,
+    c: &Construction,
+    id: Id,
+) -> Option<(Vec<f64>, Vec<f64>)> {
+    work.fraction(c, id)
+        .or_else(|| work.conditional_polynomial(c, id).map(|p| (p, vec![1.0])))
+}
+
+/// AlgoDispatcher uses AlgoRootsPolynomialInterval only when the other
+/// operand is an ordinary polynomial, a number or a straight line.
+fn algebraic_pair(work: &IntersectionWork, c: &Construction, f: Id, g: Id) -> bool {
+    if c.kind(g) != Kind::Function {
+        return graph_fraction(work, c, f).is_some();
+    }
+    match (work.fraction(c, f), work.fraction(c, g)) {
+        (Some(_), Some(_)) => true,
+        (Some((_, q)), None) => q.len() == 1 && work.conditional_polynomial(c, g).is_some(),
+        (None, Some((_, q))) => q.len() == 1 && work.conditional_polynomial(c, f).is_some(),
+        _ => false,
+    }
 }
 
 fn polynomial(c: &Construction, id: Id) -> bool {

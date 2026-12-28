@@ -1,0 +1,2347 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "geomforms-curvereaders-001",
+      "group": "geomforms",
+      "script": [
+        "A = (1,3)",
+        "w = Curve(cos(t),sin(t),t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = X + (1,0)",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 1.3162278280859059, "y": 0.9486832773608223 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899863, "y": 0.5847101467335928 },
+          "q": { "type": "number", "defined": true, "value": 0.09939587735254199 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.27472066973118325, "y": 0.9615240785453322 },
+          "p": { "type": "number", "defined": true, "value": 0.20570730944587842 },
+          "B": { "type": "point", "defined": true, "x": 1.2747206697311833, "y": 0.9615240785453322 },
+          "Y": { "type": "point", "defined": true, "x": 0.7983486960782861, "y": 0.6021954495594437 },
+          "q": { "type": "number", "defined": true, "value": 0.10285360412827287 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.20570715786428415 },
+          "B": { "type": "point", "defined": true, "x": 1.2747215855012506, "y": 0.9615238168967418 },
+          "Y": { "type": "point", "defined": true, "x": 0.79834898284779, "y": 0.6021950693802625 },
+          "q": { "type": "number", "defined": true, "value": 0.10285352833759971 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.26833389960033843, "y": 0.9633259668073292 },
+          "p": { "type": "number", "defined": true, "value": 0.20676347723292246 },
+          "B": { "type": "point", "defined": true, "x": 1.2683338996003384, "y": 0.9633259668073292 },
+          "Y": { "type": "point", "defined": true, "x": 0.7963461412079474, "y": 0.6048411554972197 },
+          "q": { "type": "number", "defined": true, "value": 0.1033817011431763 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2617280545672839, "y": 0.9651416608210552 },
+          "p": { "type": "number", "defined": true, "value": 0.2078538235402367 },
+          "B": { "type": "point", "defined": true, "x": 1.2617280545672838, "y": 0.9651416608210552 },
+          "Y": { "type": "point", "defined": true, "x": 0.7942694406372768, "y": 0.6075656801282866 },
+          "q": { "type": "number", "defined": true, "value": 0.10392692544939694 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2903193465753487, "y": 0.9569298182228739 },
+          "p": { "type": "number", "defined": true, "value": 0.20311923388908523 },
+          "B": { "type": "point", "defined": true, "x": 1.2903193465753486, "y": 0.9569298182228739 },
+          "Y": { "type": "point", "defined": true, "x": 0.8032183397772492, "y": 0.5956847309151707 },
+          "q": { "type": "number", "defined": true, "value": 0.10155961227651235 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 1.3162278280859059, "y": 0.9486832773608223 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899863, "y": 0.5847101467335928 },
+          "q": { "type": "number", "defined": true, "value": 0.09939587735254199 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2836111921603661, "y": 0.9589393576662582 },
+          "p": { "type": "number", "defined": true, "value": 0.2042337479537463 },
+          "B": { "type": "point", "defined": true, "x": 1.2836111921603661, "y": 0.9589393576662582 },
+          "Y": { "type": "point", "defined": true, "x": 0.8011278200820526, "y": 0.5984932880915025 },
+          "q": { "type": "number", "defined": true, "value": 0.10211684276970215 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 1.3162278280859059, "y": 0.9486832773608223 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899863, "y": 0.5847101467335928 },
+          "q": { "type": "number", "defined": true, "value": 0.09939587735254199 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 1.3162278280859059, "y": 0.9486832773608223 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899863, "y": 0.5847101467335928 },
+          "q": { "type": "number", "defined": true, "value": 0.09939587735254199 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-002",
+      "group": "geomforms",
+      "script": [
+        "A = (1,3)",
+        "w = Curve(cos(t),sin(t),t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = 2 X",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718119, "y": 1.8973665547216445 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268277, "y": 0.9486832566718898 },
+          "q": { "type": "number", "defined": true, "value": 0.1987917879996853 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.27472066973118325, "y": 0.9615240785453322 },
+          "p": { "type": "number", "defined": true, "value": 0.20570730944587842 },
+          "B": { "type": "point", "defined": true, "x": 0.5494413394623665, "y": 1.9230481570906643 },
+          "Y": { "type": "point", "defined": true, "x": 0.2747202115193947, "y": 0.9615242094626318 },
+          "q": { "type": "number", "defined": true, "value": 0.20570738529074575 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.20570715786428415 },
+          "B": { "type": "point", "defined": true, "x": 0.549443171002501, "y": 1.9230476337934836 },
+          "Y": { "type": "point", "defined": true, "x": 0.27472204319865645, "y": 0.9615236861257009 },
+          "q": { "type": "number", "defined": true, "value": 0.20570708210452837 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.26833389960033843, "y": 0.9633259668073292 },
+          "p": { "type": "number", "defined": true, "value": 0.20676347723292246 },
+          "B": { "type": "point", "defined": true, "x": 0.5366677992006769, "y": 1.9266519336146584 },
+          "Y": { "type": "point", "defined": true, "x": 0.26833363237333563, "y": 0.9633260412432187 },
+          "q": { "type": "number", "defined": true, "value": 0.2067635213825647 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2617280545672839, "y": 0.9651416608210552 },
+          "p": { "type": "number", "defined": true, "value": 0.2078538235402367 },
+          "B": { "type": "point", "defined": true, "x": 0.5234561091345677, "y": 1.9302833216421105 },
+          "Y": { "type": "point", "defined": true, "x": 0.26172785760534956, "y": 0.9651417142333627 },
+          "q": { "type": "number", "defined": true, "value": 0.207853856019888 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2903193465753487, "y": 0.9569298182228739 },
+          "p": { "type": "number", "defined": true, "value": 0.20311923388908523 },
+          "B": { "type": "point", "defined": true, "x": 0.5806386931506974, "y": 1.9138596364457479 },
+          "Y": { "type": "point", "defined": true, "x": 0.2903196335873777, "y": 0.9569297311473245 },
+          "q": { "type": "number", "defined": true, "value": 0.20311918615372956 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718119, "y": 1.8973665547216445 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268277, "y": 0.9486832566718898 },
+          "q": { "type": "number", "defined": true, "value": 0.1987917879996853 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2836111921603661, "y": 0.9589393576662582 },
+          "p": { "type": "number", "defined": true, "value": 0.2042337479537463 },
+          "B": { "type": "point", "defined": true, "x": 0.5672223843207322, "y": 1.9178787153325163 },
+          "Y": { "type": "point", "defined": true, "x": 0.28361080641577213, "y": 0.9589394717520994 },
+          "q": { "type": "number", "defined": true, "value": 0.2042338119756834 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718119, "y": 1.8973665547216445 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268277, "y": 0.9486832566718898 },
+          "q": { "type": "number", "defined": true, "value": 0.1987917879996853 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718119, "y": 1.8973665547216445 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268277, "y": 0.9486832566718898 },
+          "q": { "type": "number", "defined": true, "value": 0.1987917879996853 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-003",
+      "group": "geomforms",
+      "script": [
+        "A = (2,7)",
+        "w = Curve(cos(t),sin(t),t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = X + (1,0)",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.20570715786428415 },
+          "B": { "type": "point", "defined": true, "x": 1.2747215855012506, "y": 0.9615238168967418 },
+          "Y": { "type": "point", "defined": true, "x": 0.79834898284779, "y": 0.6021950693802625 },
+          "q": { "type": "number", "defined": true, "value": 0.10285352833759971 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.20570715786428415 },
+          "B": { "type": "point", "defined": true, "x": 1.2747215855012506, "y": 0.9615238168967418 },
+          "Y": { "type": "point", "defined": true, "x": 0.79834898284779, "y": 0.6021950693802625 },
+          "q": { "type": "number", "defined": true, "value": 0.10285352833759971 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.20570715786428415 },
+          "B": { "type": "point", "defined": true, "x": 1.2747215855012506, "y": 0.9615238168967418 },
+          "Y": { "type": "point", "defined": true, "x": 0.79834898284779, "y": 0.6021950693802625 },
+          "q": { "type": "number", "defined": true, "value": 0.10285352833759971 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.26833389960033843, "y": 0.9633259668073292 },
+          "p": { "type": "number", "defined": true, "value": 0.20676347723292246 },
+          "B": { "type": "point", "defined": true, "x": 1.2683338996003384, "y": 0.9633259668073292 },
+          "Y": { "type": "point", "defined": true, "x": 0.7963461412079474, "y": 0.6048411554972197 },
+          "q": { "type": "number", "defined": true, "value": 0.1033817011431763 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2617280545672839, "y": 0.9651416608210552 },
+          "p": { "type": "number", "defined": true, "value": 0.2078538235402367 },
+          "B": { "type": "point", "defined": true, "x": 1.2617280545672838, "y": 0.9651416608210552 },
+          "Y": { "type": "point", "defined": true, "x": 0.7942694406372768, "y": 0.6075656801282866 },
+          "q": { "type": "number", "defined": true, "value": 0.10392692544939694 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2903193465753487, "y": 0.9569298182228739 },
+          "p": { "type": "number", "defined": true, "value": 0.20311923388908523 },
+          "B": { "type": "point", "defined": true, "x": 1.2903193465753486, "y": 0.9569298182228739 },
+          "Y": { "type": "point", "defined": true, "x": 0.8032183397772492, "y": 0.5956847309151707 },
+          "q": { "type": "number", "defined": true, "value": 0.10155961227651235 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 1.3162278280859059, "y": 0.9486832773608223 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899863, "y": 0.5847101467335928 },
+          "q": { "type": "number", "defined": true, "value": 0.09939587735254199 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2836111921603661, "y": 0.9589393576662582 },
+          "p": { "type": "number", "defined": true, "value": 0.2042337479537463 },
+          "B": { "type": "point", "defined": true, "x": 1.2836111921603661, "y": 0.9589393576662582 },
+          "Y": { "type": "point", "defined": true, "x": 0.8011278200820526, "y": 0.5984932880915025 },
+          "q": { "type": "number", "defined": true, "value": 0.10211684276970215 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 1.3162278280859059, "y": 0.9486832773608223 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899863, "y": 0.5847101467335928 },
+          "q": { "type": "number", "defined": true, "value": 0.09939587735254199 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 1.3162278280859059, "y": 0.9486832773608223 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899863, "y": 0.5847101467335928 },
+          "q": { "type": "number", "defined": true, "value": 0.09939587735254199 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-004",
+      "group": "geomforms",
+      "script": [
+        "A = (2,7)",
+        "w = Curve(cos(t),sin(t),t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = 2 X",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.20570715786428415 },
+          "B": { "type": "point", "defined": true, "x": 0.549443171002501, "y": 1.9230476337934836 },
+          "Y": { "type": "point", "defined": true, "x": 0.27472204319865645, "y": 0.9615236861257009 },
+          "q": { "type": "number", "defined": true, "value": 0.20570708210452837 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.20570715786428415 },
+          "B": { "type": "point", "defined": true, "x": 0.549443171002501, "y": 1.9230476337934836 },
+          "Y": { "type": "point", "defined": true, "x": 0.27472204319865645, "y": 0.9615236861257009 },
+          "q": { "type": "number", "defined": true, "value": 0.20570708210452837 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.20570715786428415 },
+          "B": { "type": "point", "defined": true, "x": 0.549443171002501, "y": 1.9230476337934836 },
+          "Y": { "type": "point", "defined": true, "x": 0.27472204319865645, "y": 0.9615236861257009 },
+          "q": { "type": "number", "defined": true, "value": 0.20570708210452837 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.26833389960033843, "y": 0.9633259668073292 },
+          "p": { "type": "number", "defined": true, "value": 0.20676347723292246 },
+          "B": { "type": "point", "defined": true, "x": 0.5366677992006769, "y": 1.9266519336146584 },
+          "Y": { "type": "point", "defined": true, "x": 0.26833363237333563, "y": 0.9633260412432187 },
+          "q": { "type": "number", "defined": true, "value": 0.2067635213825647 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2617280545672839, "y": 0.9651416608210552 },
+          "p": { "type": "number", "defined": true, "value": 0.2078538235402367 },
+          "B": { "type": "point", "defined": true, "x": 0.5234561091345677, "y": 1.9302833216421105 },
+          "Y": { "type": "point", "defined": true, "x": 0.26172785760534956, "y": 0.9651417142333627 },
+          "q": { "type": "number", "defined": true, "value": 0.207853856019888 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2903193465753487, "y": 0.9569298182228739 },
+          "p": { "type": "number", "defined": true, "value": 0.20311923388908523 },
+          "B": { "type": "point", "defined": true, "x": 0.5806386931506974, "y": 1.9138596364457479 },
+          "Y": { "type": "point", "defined": true, "x": 0.2903196335873777, "y": 0.9569297311473245 },
+          "q": { "type": "number", "defined": true, "value": 0.20311918615372956 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718119, "y": 1.8973665547216445 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268277, "y": 0.9486832566718898 },
+          "q": { "type": "number", "defined": true, "value": 0.1987917879996853 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2836111921603661, "y": 0.9589393576662582 },
+          "p": { "type": "number", "defined": true, "value": 0.2042337479537463 },
+          "B": { "type": "point", "defined": true, "x": 0.5672223843207322, "y": 1.9178787153325163 },
+          "Y": { "type": "point", "defined": true, "x": 0.28361080641577213, "y": 0.9589394717520994 },
+          "q": { "type": "number", "defined": true, "value": 0.2042338119756834 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718119, "y": 1.8973665547216445 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268277, "y": 0.9486832566718898 },
+          "q": { "type": "number", "defined": true, "value": 0.1987917879996853 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 },
+          "p": { "type": "number", "defined": true, "value": 0.1987917984122589 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718119, "y": 1.8973665547216445 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268277, "y": 0.9486832566718898 },
+          "q": { "type": "number", "defined": true, "value": 0.1987917879996853 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-005",
+      "group": "geomforms",
+      "script": [
+        "A = (1,3)",
+        "w = Curve(sin(t),cos(t),t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = X + (1,0)",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 1.316227828085906, "y": 0.9486832773608221 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899864, "y": 0.5847101467335927 },
+          "q": { "type": "number", "defined": true, "value": 0.15060412264745807 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.27472066973118336, "y": 0.9615240785453322 },
+          "p": { "type": "number", "defined": true, "value": 0.04429269055412159 },
+          "B": { "type": "point", "defined": true, "x": 1.2747206697311833, "y": 0.9615240785453322 },
+          "Y": { "type": "point", "defined": true, "x": 0.7983486960782867, "y": 0.6021954495594427 },
+          "q": { "type": "number", "defined": true, "value": 0.14714639587172734 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012506, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.04429284213571587 },
+          "B": { "type": "point", "defined": true, "x": 1.2747215855012506, "y": 0.9615238168967418 },
+          "Y": { "type": "point", "defined": true, "x": 0.7983489828477902, "y": 0.6021950693802621 },
+          "q": { "type": "number", "defined": true, "value": 0.14714647166240036 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2439213128817741, "y": 0.9697950263442433 },
+          "p": { "type": "number", "defined": true, "value": 0.03921693233805444 },
+          "B": { "type": "point", "defined": true, "x": 1.243921312881774, "y": 0.9697950263442433 },
+          "Y": { "type": "point", "defined": true, "x": 0.7886454048643549, "y": 0.61484829461123 },
+          "q": { "type": "number", "defined": true, "value": 0.1446086168521784 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2514303317775008, "y": 0.9678753991409513 },
+          "p": { "type": "number", "defined": true, "value": 0.040450466665439534 },
+          "B": { "type": "point", "defined": true, "x": 1.2514303317775008, "y": 0.9678753991409513 },
+          "Y": { "type": "point", "defined": true, "x": 0.7910208313205802, "y": 0.6117892156755447 },
+          "q": { "type": "number", "defined": true, "value": 0.1452250343132342 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.26768501123565847, "y": 0.9635064788364245 },
+          "p": { "type": "number", "defined": true, "value": 0.04312932736761972 },
+          "B": { "type": "point", "defined": true, "x": 1.2676850112356584, "y": 0.9635064788364245 },
+          "Y": { "type": "point", "defined": true, "x": 0.7961423952442399, "y": 0.6051093178052743 },
+          "q": { "type": "number", "defined": true, "value": 0.14656469802328867 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 1.316227828085906, "y": 0.9486832773608221 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899864, "y": 0.5847101467335927 },
+          "q": { "type": "number", "defined": true, "value": 0.15060412264745807 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2533645059580211, "y": 0.9673708839533304 },
+          "p": { "type": "number", "defined": true, "value": 0.040768600105945026 },
+          "B": { "type": "point", "defined": true, "x": 1.2533645059580212, "y": 0.9673708839533304 },
+          "Y": { "type": "point", "defined": true, "x": 0.7916320642344881, "y": 0.6109980972767782 },
+          "q": { "type": "number", "defined": true, "value": 0.14538414739937106 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 1.316227828085906, "y": 0.9486832773608221 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899864, "y": 0.5847101467335927 },
+          "q": { "type": "number", "defined": true, "value": 0.15060412264745807 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 1.316227828085906, "y": 0.9486832773608221 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899864, "y": 0.5847101467335927 },
+          "q": { "type": "number", "defined": true, "value": 0.15060412264745807 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-006",
+      "group": "geomforms",
+      "script": [
+        "A = (1,3)",
+        "w = Curve(sin(t),cos(t),t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = 2 X",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718121, "y": 1.8973665547216443 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268243, "y": 0.9486832566718899 },
+          "q": { "type": "number", "defined": true, "value": 0.05120821200031464 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.27472066973118336, "y": 0.9615240785453322 },
+          "p": { "type": "number", "defined": true, "value": 0.04429269055412159 },
+          "B": { "type": "point", "defined": true, "x": 0.5494413394623667, "y": 1.9230481570906643 },
+          "Y": { "type": "point", "defined": true, "x": 0.27472021151940224, "y": 0.9615242094626296 },
+          "q": { "type": "number", "defined": true, "value": 0.04429261470925549 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012506, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.04429284213571587 },
+          "B": { "type": "point", "defined": true, "x": 0.5494431710025012, "y": 1.9230476337934836 },
+          "Y": { "type": "point", "defined": true, "x": 0.2747220431986564, "y": 0.961523686125701 },
+          "q": { "type": "number", "defined": true, "value": 0.044292917895471635 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2439213128817741, "y": 0.9697950263442433 },
+          "p": { "type": "number", "defined": true, "value": 0.03921693233805444 },
+          "B": { "type": "point", "defined": true, "x": 0.4878426257635482, "y": 1.9395900526884866 },
+          "Y": { "type": "point", "defined": true, "x": 0.24392118400178733, "y": 0.9697950587599249 },
+          "q": { "type": "number", "defined": true, "value": 0.039216911187310154 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2514303317775008, "y": 0.9678753991409513 },
+          "p": { "type": "number", "defined": true, "value": 0.040450466665439534 },
+          "B": { "type": "point", "defined": true, "x": 0.5028606635550016, "y": 1.9357507982819027 },
+          "Y": { "type": "point", "defined": true, "x": 0.25143045427414457, "y": 0.9678753673193141 },
+          "q": { "type": "number", "defined": true, "value": 0.040450486808473136 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.26768501123565847, "y": 0.9635064788364245 },
+          "p": { "type": "number", "defined": true, "value": 0.04312932736761972 },
+          "B": { "type": "point", "defined": true, "x": 0.5353700224713169, "y": 1.927012957672849 },
+          "Y": { "type": "point", "defined": true, "x": 0.2676847237565421, "y": 0.9635065587049129 },
+          "q": { "type": "number", "defined": true, "value": 0.043129279880943186 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718121, "y": 1.8973665547216443 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268243, "y": 0.9486832566718899 },
+          "q": { "type": "number", "defined": true, "value": 0.05120821200031464 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2533645059580211, "y": 0.9673708839533304 },
+          "p": { "type": "number", "defined": true, "value": 0.040768600105945026 },
+          "B": { "type": "point", "defined": true, "x": 0.5067290119160422, "y": 1.9347417679066607 },
+          "Y": { "type": "point", "defined": true, "x": 0.2533646354556673, "y": 0.9673708500365394 },
+          "q": { "type": "number", "defined": true, "value": 0.04076862141131115 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718121, "y": 1.8973665547216443 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268243, "y": 0.9486832566718899 },
+          "q": { "type": "number", "defined": true, "value": 0.05120821200031464 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718121, "y": 1.8973665547216443 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268243, "y": 0.9486832566718899 },
+          "q": { "type": "number", "defined": true, "value": 0.05120821200031464 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-007",
+      "group": "geomforms",
+      "script": [
+        "A = (2,7)",
+        "w = Curve(sin(t),cos(t),t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = X + (1,0)",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012506, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.04429284213571587 },
+          "B": { "type": "point", "defined": true, "x": 1.2747215855012506, "y": 0.9615238168967418 },
+          "Y": { "type": "point", "defined": true, "x": 0.7983489828477902, "y": 0.6021950693802621 },
+          "q": { "type": "number", "defined": true, "value": 0.14714647166240036 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012506, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.04429284213571587 },
+          "B": { "type": "point", "defined": true, "x": 1.2747215855012506, "y": 0.9615238168967418 },
+          "Y": { "type": "point", "defined": true, "x": 0.7983489828477902, "y": 0.6021950693802621 },
+          "q": { "type": "number", "defined": true, "value": 0.14714647166240036 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012506, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.04429284213571587 },
+          "B": { "type": "point", "defined": true, "x": 1.2747215855012506, "y": 0.9615238168967418 },
+          "Y": { "type": "point", "defined": true, "x": 0.7983489828477902, "y": 0.6021950693802621 },
+          "q": { "type": "number", "defined": true, "value": 0.14714647166240036 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2439213128817741, "y": 0.9697950263442433 },
+          "p": { "type": "number", "defined": true, "value": 0.03921693233805444 },
+          "B": { "type": "point", "defined": true, "x": 1.243921312881774, "y": 0.9697950263442433 },
+          "Y": { "type": "point", "defined": true, "x": 0.7886454048643549, "y": 0.61484829461123 },
+          "q": { "type": "number", "defined": true, "value": 0.1446086168521784 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2514303317775008, "y": 0.9678753991409513 },
+          "p": { "type": "number", "defined": true, "value": 0.040450466665439534 },
+          "B": { "type": "point", "defined": true, "x": 1.2514303317775008, "y": 0.9678753991409513 },
+          "Y": { "type": "point", "defined": true, "x": 0.7910208313205802, "y": 0.6117892156755447 },
+          "q": { "type": "number", "defined": true, "value": 0.1452250343132342 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.26768501123565847, "y": 0.9635064788364245 },
+          "p": { "type": "number", "defined": true, "value": 0.04312932736761972 },
+          "B": { "type": "point", "defined": true, "x": 1.2676850112356584, "y": 0.9635064788364245 },
+          "Y": { "type": "point", "defined": true, "x": 0.7961423952442399, "y": 0.6051093178052743 },
+          "q": { "type": "number", "defined": true, "value": 0.14656469802328867 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 1.316227828085906, "y": 0.9486832773608221 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899864, "y": 0.5847101467335927 },
+          "q": { "type": "number", "defined": true, "value": 0.15060412264745807 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2533645059580211, "y": 0.9673708839533304 },
+          "p": { "type": "number", "defined": true, "value": 0.040768600105945026 },
+          "B": { "type": "point", "defined": true, "x": 1.2533645059580212, "y": 0.9673708839533304 },
+          "Y": { "type": "point", "defined": true, "x": 0.7916320642344881, "y": 0.6109980972767782 },
+          "q": { "type": "number", "defined": true, "value": 0.14538414739937106 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 1.316227828085906, "y": 0.9486832773608221 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899864, "y": 0.5847101467335927 },
+          "q": { "type": "number", "defined": true, "value": 0.15060412264745807 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 1.316227828085906, "y": 0.9486832773608221 },
+          "Y": { "type": "point", "defined": true, "x": 0.8112422845899864, "y": 0.5847101467335927 },
+          "q": { "type": "number", "defined": true, "value": 0.15060412264745807 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-008",
+      "group": "geomforms",
+      "script": [
+        "A = (2,7)",
+        "w = Curve(sin(t),cos(t),t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = 2 X",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012506, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.04429284213571587 },
+          "B": { "type": "point", "defined": true, "x": 0.5494431710025012, "y": 1.9230476337934836 },
+          "Y": { "type": "point", "defined": true, "x": 0.2747220431986564, "y": 0.961523686125701 },
+          "q": { "type": "number", "defined": true, "value": 0.044292917895471635 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012506, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.04429284213571587 },
+          "B": { "type": "point", "defined": true, "x": 0.5494431710025012, "y": 1.9230476337934836 },
+          "Y": { "type": "point", "defined": true, "x": 0.2747220431986564, "y": 0.961523686125701 },
+          "q": { "type": "number", "defined": true, "value": 0.044292917895471635 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012506, "y": 0.9615238168967418 },
+          "p": { "type": "number", "defined": true, "value": 0.04429284213571587 },
+          "B": { "type": "point", "defined": true, "x": 0.5494431710025012, "y": 1.9230476337934836 },
+          "Y": { "type": "point", "defined": true, "x": 0.2747220431986564, "y": 0.961523686125701 },
+          "q": { "type": "number", "defined": true, "value": 0.044292917895471635 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2439213128817741, "y": 0.9697950263442433 },
+          "p": { "type": "number", "defined": true, "value": 0.03921693233805444 },
+          "B": { "type": "point", "defined": true, "x": 0.4878426257635482, "y": 1.9395900526884866 },
+          "Y": { "type": "point", "defined": true, "x": 0.24392118400178733, "y": 0.9697950587599249 },
+          "q": { "type": "number", "defined": true, "value": 0.039216911187310154 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2514303317775008, "y": 0.9678753991409513 },
+          "p": { "type": "number", "defined": true, "value": 0.040450466665439534 },
+          "B": { "type": "point", "defined": true, "x": 0.5028606635550016, "y": 1.9357507982819027 },
+          "Y": { "type": "point", "defined": true, "x": 0.25143045427414457, "y": 0.9678753673193141 },
+          "q": { "type": "number", "defined": true, "value": 0.040450486808473136 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.26768501123565847, "y": 0.9635064788364245 },
+          "p": { "type": "number", "defined": true, "value": 0.04312932736761972 },
+          "B": { "type": "point", "defined": true, "x": 0.5353700224713169, "y": 1.927012957672849 },
+          "Y": { "type": "point", "defined": true, "x": 0.2676847237565421, "y": 0.9635065587049129 },
+          "q": { "type": "number", "defined": true, "value": 0.043129279880943186 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718121, "y": 1.8973665547216443 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268243, "y": 0.9486832566718899 },
+          "q": { "type": "number", "defined": true, "value": 0.05120821200031464 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2533645059580211, "y": 0.9673708839533304 },
+          "p": { "type": "number", "defined": true, "value": 0.040768600105945026 },
+          "B": { "type": "point", "defined": true, "x": 0.5067290119160422, "y": 1.9347417679066607 },
+          "Y": { "type": "point", "defined": true, "x": 0.2533646354556673, "y": 0.9673708500365394 },
+          "q": { "type": "number", "defined": true, "value": 0.04076862141131115 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718121, "y": 1.8973665547216443 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268243, "y": 0.9486832566718899 },
+          "q": { "type": "number", "defined": true, "value": 0.05120821200031464 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590605, "y": 0.9486832773608221 },
+          "p": { "type": "number", "defined": true, "value": 0.05120820158774113 },
+          "B": { "type": "point", "defined": true, "x": 0.6324556561718121, "y": 1.8973665547216443 },
+          "Y": { "type": "point", "defined": true, "x": 0.31622789015268243, "y": 0.9486832566718899 },
+          "q": { "type": "number", "defined": true, "value": 0.05120821200031464 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-009",
+      "group": "geomforms",
+      "script": [
+        "A = (1,3)",
+        "w = Curve(t,t^2,t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = X + (1,0)",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 2.6729815058590347, "y": 2.7988671189463643 },
+          "Y": { "type": "point", "defined": true, "x": 1.750019494422802, "y": 3.0625682308598394 },
+          "q": { "type": "number", "defined": true, "value": 0.2785242530445685 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.6232073317326368, "y": 6.88121670525586 },
+          "p": { "type": "number", "defined": true, "value": 0.41749641360015044 },
+          "B": { "type": "point", "defined": true, "x": 3.6232073317326368, "y": 6.88121670525586 },
+          "Y": { "type": "point", "defined": true, "x": 2.657608672520241, "y": 7.062883856254798 },
+          "q": { "type": "number", "defined": true, "value": 0.4229715570354865 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.6232073317326368, "y": 6.88121670525586 },
+          "p": { "type": "number", "defined": true, "value": 0.41749641360015044 },
+          "B": { "type": "point", "defined": true, "x": 3.6232073317326368, "y": 6.88121670525586 },
+          "Y": { "type": "point", "defined": true, "x": 2.657608672520241, "y": 7.062883856254798 },
+          "q": { "type": "number", "defined": true, "value": 0.4229715570354865 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.1474272764181435E-11 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 1.0000033873695937, "y": 1.1474272764181435E-11 },
+          "Y": { "type": "point", "defined": true, "x": 0.5897554167915366, "y": 0.3478114516349591 },
+          "q": { "type": "number", "defined": true, "value": 0.09386248979759404 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.5897543192990503, "y": 0.3478101571318862 },
+          "q": { "type": "number", "defined": true, "value": 0.09386231512623983 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.5897543192990503, "y": 0.3478101571318862 },
+          "q": { "type": "number", "defined": true, "value": 0.09386231512623983 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 2.6729815058590347, "y": 2.7988671189463643 },
+          "Y": { "type": "point", "defined": true, "x": 1.750019494422802, "y": 3.0625682308598394 },
+          "q": { "type": "number", "defined": true, "value": 0.2785242530445685 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.5897543192990503, "y": 0.3478101571318862 },
+          "q": { "type": "number", "defined": true, "value": 0.09386231512623983 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 2.6729815058590347, "y": 2.7988671189463643 },
+          "Y": { "type": "point", "defined": true, "x": 1.750019494422802, "y": 3.0625682308598394 },
+          "q": { "type": "number", "defined": true, "value": 0.2785242530445685 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 2.6729815058590347, "y": 2.7988671189463643 },
+          "Y": { "type": "point", "defined": true, "x": 1.750019494422802, "y": 3.0625682308598394 },
+          "q": { "type": "number", "defined": true, "value": 0.2785242530445685 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-010",
+      "group": "geomforms",
+      "script": [
+        "A = (1,3)",
+        "w = Curve(t,t^2,t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = 2 X",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 3.34596301171807, "y": 5.597734237892729 },
+          "Y": { "type": "point", "defined": true, "x": 2.406830288954989, "y": 5.792832039831156 },
+          "q": { "type": "number", "defined": true, "value": 0.3830589376704813 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.6232073317326368, "y": 6.88121670525586 },
+          "p": { "type": "number", "defined": true, "value": 0.41749641360015044 },
+          "B": { "type": "point", "defined": true, "x": 5.2464146634652735, "y": 13.76243341051172 },
+          "Y": { "type": "point", "defined": true, "x": 3.7368981949038584, "y": 13.964408119075715 },
+          "q": { "type": "number", "defined": true, "value": 0.5947458195501301 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.6232073317326368, "y": 6.88121670525586 },
+          "p": { "type": "number", "defined": true, "value": 0.41749641360015044 },
+          "B": { "type": "point", "defined": true, "x": 5.2464146634652735, "y": 13.76243341051172 },
+          "Y": { "type": "point", "defined": true, "x": 3.7368981949038584, "y": 13.964408119075715 },
+          "q": { "type": "number", "defined": true, "value": 0.5947458195501301 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.1474272764181435E-11 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 6.774739187358118E-6, "y": 2.294854552836287E-11 },
+          "Y": { "type": "point", "defined": true, "x": 6.774739546575173E-6, "y": 4.5897095923929584E-11 },
+          "q": { "type": "number", "defined": true, "value": 1.0782332869975845E-6 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 3.34596301171807, "y": 5.597734237892729 },
+          "Y": { "type": "point", "defined": true, "x": 2.406830288954989, "y": 5.792832039831156 },
+          "q": { "type": "number", "defined": true, "value": 0.3830589376704813 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 3.34596301171807, "y": 5.597734237892729 },
+          "Y": { "type": "point", "defined": true, "x": 2.406830288954989, "y": 5.792832039831156 },
+          "q": { "type": "number", "defined": true, "value": 0.3830589376704813 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 3.34596301171807, "y": 5.597734237892729 },
+          "Y": { "type": "point", "defined": true, "x": 2.406830288954989, "y": 5.792832039831156 },
+          "q": { "type": "number", "defined": true, "value": 0.3830589376704813 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-011",
+      "group": "geomforms",
+      "script": [
+        "A = (2,7)",
+        "w = Curve(t,t^2,t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = X + (1,0)",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.6232073317326368, "y": 6.88121670525586 },
+          "p": { "type": "number", "defined": true, "value": 0.41749641360015044 },
+          "B": { "type": "point", "defined": true, "x": 3.6232073317326368, "y": 6.88121670525586 },
+          "Y": { "type": "point", "defined": true, "x": 2.657608672520241, "y": 7.062883856254798 },
+          "q": { "type": "number", "defined": true, "value": 0.4229715570354865 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.6232073317326368, "y": 6.88121670525586 },
+          "p": { "type": "number", "defined": true, "value": 0.41749641360015044 },
+          "B": { "type": "point", "defined": true, "x": 3.6232073317326368, "y": 6.88121670525586 },
+          "Y": { "type": "point", "defined": true, "x": 2.657608672520241, "y": 7.062883856254798 },
+          "q": { "type": "number", "defined": true, "value": 0.4229715570354865 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.6232073317326368, "y": 6.88121670525586 },
+          "p": { "type": "number", "defined": true, "value": 0.41749641360015044 },
+          "B": { "type": "point", "defined": true, "x": 3.6232073317326368, "y": 6.88121670525586 },
+          "Y": { "type": "point", "defined": true, "x": 2.657608672520241, "y": 7.062883856254798 },
+          "q": { "type": "number", "defined": true, "value": 0.4229715570354865 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.1474272764181435E-11 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 1.0000033873695937, "y": 1.1474272764181435E-11 },
+          "Y": { "type": "point", "defined": true, "x": 0.5897554167915366, "y": 0.3478114516349591 },
+          "q": { "type": "number", "defined": true, "value": 0.09386248979759404 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.5897543192990503, "y": 0.3478101571318862 },
+          "q": { "type": "number", "defined": true, "value": 0.09386231512623983 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.5897543192990503, "y": 0.3478101571318862 },
+          "q": { "type": "number", "defined": true, "value": 0.09386231512623983 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 2.6729815058590347, "y": 2.7988671189463643 },
+          "Y": { "type": "point", "defined": true, "x": 1.750019494422802, "y": 3.0625682308598394 },
+          "q": { "type": "number", "defined": true, "value": 0.2785242530445685 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.5897543192990503, "y": 0.3478101571318862 },
+          "q": { "type": "number", "defined": true, "value": 0.09386231512623983 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 2.6729815058590347, "y": 2.7988671189463643 },
+          "Y": { "type": "point", "defined": true, "x": 1.750019494422802, "y": 3.0625682308598394 },
+          "q": { "type": "number", "defined": true, "value": 0.2785242530445685 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 2.6729815058590347, "y": 2.7988671189463643 },
+          "Y": { "type": "point", "defined": true, "x": 1.750019494422802, "y": 3.0625682308598394 },
+          "q": { "type": "number", "defined": true, "value": 0.2785242530445685 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-012",
+      "group": "geomforms",
+      "script": [
+        "A = (2,7)",
+        "w = Curve(t,t^2,t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = 2 X",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.6232073317326368, "y": 6.88121670525586 },
+          "p": { "type": "number", "defined": true, "value": 0.41749641360015044 },
+          "B": { "type": "point", "defined": true, "x": 5.2464146634652735, "y": 13.76243341051172 },
+          "Y": { "type": "point", "defined": true, "x": 3.7368981949038584, "y": 13.964408119075715 },
+          "q": { "type": "number", "defined": true, "value": 0.5947458195501301 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.6232073317326368, "y": 6.88121670525586 },
+          "p": { "type": "number", "defined": true, "value": 0.41749641360015044 },
+          "B": { "type": "point", "defined": true, "x": 5.2464146634652735, "y": 13.76243341051172 },
+          "Y": { "type": "point", "defined": true, "x": 3.7368981949038584, "y": 13.964408119075715 },
+          "q": { "type": "number", "defined": true, "value": 0.5947458195501301 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.6232073317326368, "y": 6.88121670525586 },
+          "p": { "type": "number", "defined": true, "value": 0.41749641360015044 },
+          "B": { "type": "point", "defined": true, "x": 5.2464146634652735, "y": 13.76243341051172 },
+          "Y": { "type": "point", "defined": true, "x": 3.7368981949038584, "y": 13.964408119075715 },
+          "q": { "type": "number", "defined": true, "value": 0.5947458195501301 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.1474272764181435E-11 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 6.774739187358118E-6, "y": 2.294854552836287E-11 },
+          "Y": { "type": "point", "defined": true, "x": 6.774739546575173E-6, "y": 4.5897095923929584E-11 },
+          "q": { "type": "number", "defined": true, "value": 1.0782332869975845E-6 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 3.34596301171807, "y": 5.597734237892729 },
+          "Y": { "type": "point", "defined": true, "x": 2.406830288954989, "y": 5.792832039831156 },
+          "q": { "type": "number", "defined": true, "value": 0.3830589376704813 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 3.34596301171807, "y": 5.597734237892729 },
+          "Y": { "type": "point", "defined": true, "x": 2.406830288954989, "y": 5.792832039831156 },
+          "q": { "type": "number", "defined": true, "value": 0.3830589376704813 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.672981505859035, "y": 2.7988671189463643 },
+          "p": { "type": "number", "defined": true, "value": 0.2662632763587881 },
+          "B": { "type": "point", "defined": true, "x": 3.34596301171807, "y": 5.597734237892729 },
+          "Y": { "type": "point", "defined": true, "x": 2.406830288954989, "y": 5.792832039831156 },
+          "q": { "type": "number", "defined": true, "value": 0.3830589376704813 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-013",
+      "group": "geomforms",
+      "script": [
+        "A = (1,3)",
+        "w = Curve(t,2t+1,t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = X + (1,0)",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "Y": { "type": "point", "defined": true, "x": 1.2, "y": 3.4 },
+          "q": { "type": "number", "defined": true, "value": 0.1909859317102744 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.8000000000000003, "y": 6.6000000000000005 },
+          "p": { "type": "number", "defined": true, "value": 0.445633840657307 },
+          "B": { "type": "point", "defined": true, "x": 3.8000000000000003, "y": 6.6000000000000005 },
+          "Y": { "type": "point", "defined": true, "x": 2.9999999999999996, "y": 6.999999999999999 },
+          "q": { "type": "number", "defined": true, "value": 0.47746482927568595 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.8000000000000003, "y": 6.6000000000000005 },
+          "p": { "type": "number", "defined": true, "value": 0.445633840657307 },
+          "B": { "type": "point", "defined": true, "x": 3.8000000000000003, "y": 6.6000000000000005 },
+          "Y": { "type": "point", "defined": true, "x": 2.9999999999999996, "y": 6.999999999999999 },
+          "q": { "type": "number", "defined": true, "value": 0.47746482927568595 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 1.0000033873695937, "y": 1.0000067747391874 },
+          "Y": { "type": "point", "defined": true, "x": 0.20000338736959358, "y": 1.400006774739187 },
+          "q": { "type": "number", "defined": true, "value": 0.03183152773499397 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 1.0000033873695937, "y": 1.0000067747391874 },
+          "Y": { "type": "point", "defined": true, "x": 0.20000338736959358, "y": 1.400006774739187 },
+          "q": { "type": "number", "defined": true, "value": 0.03183152773499397 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 1.0000033873695937, "y": 1.0000067747391874 },
+          "Y": { "type": "point", "defined": true, "x": 0.20000338736959358, "y": 1.400006774739187 },
+          "q": { "type": "number", "defined": true, "value": 0.03183152773499397 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "Y": { "type": "point", "defined": true, "x": 1.2, "y": 3.4 },
+          "q": { "type": "number", "defined": true, "value": 0.1909859317102744 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 1.0000033873695937, "y": 1.0000067747391874 },
+          "Y": { "type": "point", "defined": true, "x": 0.20000338736959358, "y": 1.400006774739187 },
+          "q": { "type": "number", "defined": true, "value": 0.03183152773499397 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "Y": { "type": "point", "defined": true, "x": 1.2, "y": 3.4 },
+          "q": { "type": "number", "defined": true, "value": 0.1909859317102744 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "Y": { "type": "point", "defined": true, "x": 1.2, "y": 3.4 },
+          "q": { "type": "number", "defined": true, "value": 0.1909859317102744 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-014",
+      "group": "geomforms",
+      "script": [
+        "A = (1,3)",
+        "w = Curve(t,2t+1,t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = 2 X",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "Y": { "type": "point", "defined": true, "x": 2.4, "y": 5.8 },
+          "q": { "type": "number", "defined": true, "value": 0.3819718634205488 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.8000000000000003, "y": 6.6000000000000005 },
+          "p": { "type": "number", "defined": true, "value": 0.445633840657307 },
+          "B": { "type": "point", "defined": true, "x": 5.6000000000000005, "y": 13.200000000000001 },
+          "Y": { "type": "point", "defined": true, "x": 6.000000000000001, "y": 13.000000000000002 },
+          "q": { "type": "number", "defined": true, "value": 0.9549296585513722 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.8000000000000003, "y": 6.6000000000000005 },
+          "p": { "type": "number", "defined": true, "value": 0.445633840657307 },
+          "B": { "type": "point", "defined": true, "x": 5.6000000000000005, "y": 13.200000000000001 },
+          "Y": { "type": "point", "defined": true, "x": 6.000000000000001, "y": 13.000000000000002 },
+          "q": { "type": "number", "defined": true, "value": 0.9549296585513722 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 6.774739187358118E-6, "y": 2.000013549478375 },
+          "Y": { "type": "point", "defined": true, "x": 0.40000677473918744, "y": 1.8000135494783749 },
+          "q": { "type": "number", "defined": true, "value": 0.06366305546998798 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 6.774739187358118E-6, "y": 2.000013549478375 },
+          "Y": { "type": "point", "defined": true, "x": 0.40000677473918744, "y": 1.8000135494783749 },
+          "q": { "type": "number", "defined": true, "value": 0.06366305546998798 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 6.774739187358118E-6, "y": 2.000013549478375 },
+          "Y": { "type": "point", "defined": true, "x": 0.40000677473918744, "y": 1.8000135494783749 },
+          "q": { "type": "number", "defined": true, "value": 0.06366305546998798 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "Y": { "type": "point", "defined": true, "x": 2.4, "y": 5.8 },
+          "q": { "type": "number", "defined": true, "value": 0.3819718634205488 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 6.774739187358118E-6, "y": 2.000013549478375 },
+          "Y": { "type": "point", "defined": true, "x": 0.40000677473918744, "y": 1.8000135494783749 },
+          "q": { "type": "number", "defined": true, "value": 0.06366305546998798 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "Y": { "type": "point", "defined": true, "x": 2.4, "y": 5.8 },
+          "q": { "type": "number", "defined": true, "value": 0.3819718634205488 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "Y": { "type": "point", "defined": true, "x": 2.4, "y": 5.8 },
+          "q": { "type": "number", "defined": true, "value": 0.3819718634205488 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-015",
+      "group": "geomforms",
+      "script": [
+        "A = (2,7)",
+        "w = Curve(t,2t+1,t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = X + (1,0)",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.8000000000000003, "y": 6.6000000000000005 },
+          "p": { "type": "number", "defined": true, "value": 0.445633840657307 },
+          "B": { "type": "point", "defined": true, "x": 3.8000000000000003, "y": 6.6000000000000005 },
+          "Y": { "type": "point", "defined": true, "x": 2.9999999999999996, "y": 6.999999999999999 },
+          "q": { "type": "number", "defined": true, "value": 0.47746482927568595 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.8000000000000003, "y": 6.6000000000000005 },
+          "p": { "type": "number", "defined": true, "value": 0.445633840657307 },
+          "B": { "type": "point", "defined": true, "x": 3.8000000000000003, "y": 6.6000000000000005 },
+          "Y": { "type": "point", "defined": true, "x": 2.9999999999999996, "y": 6.999999999999999 },
+          "q": { "type": "number", "defined": true, "value": 0.47746482927568595 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.8000000000000003, "y": 6.6000000000000005 },
+          "p": { "type": "number", "defined": true, "value": 0.445633840657307 },
+          "B": { "type": "point", "defined": true, "x": 3.8000000000000003, "y": 6.6000000000000005 },
+          "Y": { "type": "point", "defined": true, "x": 2.9999999999999996, "y": 6.999999999999999 },
+          "q": { "type": "number", "defined": true, "value": 0.47746482927568595 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 1.0000033873695937, "y": 1.0000067747391874 },
+          "Y": { "type": "point", "defined": true, "x": 0.20000338736959358, "y": 1.400006774739187 },
+          "q": { "type": "number", "defined": true, "value": 0.03183152773499397 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 1.0000033873695937, "y": 1.0000067747391874 },
+          "Y": { "type": "point", "defined": true, "x": 0.20000338736959358, "y": 1.400006774739187 },
+          "q": { "type": "number", "defined": true, "value": 0.03183152773499397 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 1.0000033873695937, "y": 1.0000067747391874 },
+          "Y": { "type": "point", "defined": true, "x": 0.20000338736959358, "y": 1.400006774739187 },
+          "q": { "type": "number", "defined": true, "value": 0.03183152773499397 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "Y": { "type": "point", "defined": true, "x": 1.2, "y": 3.4 },
+          "q": { "type": "number", "defined": true, "value": 0.1909859317102744 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 1.0000033873695937, "y": 1.0000067747391874 },
+          "Y": { "type": "point", "defined": true, "x": 0.20000338736959358, "y": 1.400006774739187 },
+          "q": { "type": "number", "defined": true, "value": 0.03183152773499397 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "Y": { "type": "point", "defined": true, "x": 1.2, "y": 3.4 },
+          "q": { "type": "number", "defined": true, "value": 0.1909859317102744 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "Y": { "type": "point", "defined": true, "x": 1.2, "y": 3.4 },
+          "q": { "type": "number", "defined": true, "value": 0.1909859317102744 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-016",
+      "group": "geomforms",
+      "script": [
+        "A = (2,7)",
+        "w = Curve(t,2t+1,t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = 2 X",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.8000000000000003, "y": 6.6000000000000005 },
+          "p": { "type": "number", "defined": true, "value": 0.445633840657307 },
+          "B": { "type": "point", "defined": true, "x": 5.6000000000000005, "y": 13.200000000000001 },
+          "Y": { "type": "point", "defined": true, "x": 6.000000000000001, "y": 13.000000000000002 },
+          "q": { "type": "number", "defined": true, "value": 0.9549296585513722 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.8000000000000003, "y": 6.6000000000000005 },
+          "p": { "type": "number", "defined": true, "value": 0.445633840657307 },
+          "B": { "type": "point", "defined": true, "x": 5.6000000000000005, "y": 13.200000000000001 },
+          "Y": { "type": "point", "defined": true, "x": 6.000000000000001, "y": 13.000000000000002 },
+          "q": { "type": "number", "defined": true, "value": 0.9549296585513722 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 2.8000000000000003, "y": 6.6000000000000005 },
+          "p": { "type": "number", "defined": true, "value": 0.445633840657307 },
+          "B": { "type": "point", "defined": true, "x": 5.6000000000000005, "y": 13.200000000000001 },
+          "Y": { "type": "point", "defined": true, "x": 6.000000000000001, "y": 13.000000000000002 },
+          "q": { "type": "number", "defined": true, "value": 0.9549296585513722 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 6.774739187358118E-6, "y": 2.000013549478375 },
+          "Y": { "type": "point", "defined": true, "x": 0.40000677473918744, "y": 1.8000135494783749 },
+          "q": { "type": "number", "defined": true, "value": 0.06366305546998798 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 6.774739187358118E-6, "y": 2.000013549478375 },
+          "Y": { "type": "point", "defined": true, "x": 0.40000677473918744, "y": 1.8000135494783749 },
+          "q": { "type": "number", "defined": true, "value": 0.06366305546998798 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 6.774739187358118E-6, "y": 2.000013549478375 },
+          "Y": { "type": "point", "defined": true, "x": 0.40000677473918744, "y": 1.8000135494783749 },
+          "q": { "type": "number", "defined": true, "value": 0.06366305546998798 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "Y": { "type": "point", "defined": true, "x": 2.4, "y": 5.8 },
+          "q": { "type": "number", "defined": true, "value": 0.3819718634205488 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.387369593679059E-6, "y": 1.0000067747391874 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 6.774739187358118E-6, "y": 2.000013549478375 },
+          "Y": { "type": "point", "defined": true, "x": 0.40000677473918744, "y": 1.8000135494783749 },
+          "q": { "type": "number", "defined": true, "value": 0.06366305546998798 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "Y": { "type": "point", "defined": true, "x": 2.4, "y": 5.8 },
+          "q": { "type": "number", "defined": true, "value": 0.3819718634205488 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.15915494309189535 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+          "Y": { "type": "point", "defined": true, "x": 2.4, "y": 5.8 },
+          "q": { "type": "number", "defined": true, "value": 0.3819718634205488 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-017",
+      "group": "geomforms",
+      "script": [
+        "A = (1,3)",
+        "w = Curve(t^2,t,t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = X + (1,0)",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 2.663129512295866, "y": 1.289623787116175 },
+          "Y": { "type": "point", "defined": true, "x": 2.565690169889876, "y": 1.6017771910880352 },
+          "q": { "type": "number", "defined": true, "value": 0.2549307576935122 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.3985475531328553, "y": 1.8435149994325664 },
+          "p": { "type": "number", "defined": true, "value": 0.29340452482374557 },
+          "B": { "type": "point", "defined": true, "x": 4.398547553132856, "y": 1.8435149994325664 },
+          "Y": { "type": "point", "defined": true, "x": 4.340956061745666, "y": 2.0834961151261275 },
+          "q": { "type": "number", "defined": true, "value": 0.33159870563508387 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.3985475531328553, "y": 1.8435149994325664 },
+          "p": { "type": "number", "defined": true, "value": 0.29340452482374557 },
+          "B": { "type": "point", "defined": true, "x": 4.398547553132856, "y": 1.8435149994325664 },
+          "Y": { "type": "point", "defined": true, "x": 4.340956061745666, "y": 2.0834961151261275 },
+          "q": { "type": "number", "defined": true, "value": 0.33159870563508387 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.1474272764181435E-11, "y": 3.387369593679059E-6 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 1.0000000000114744, "y": 3.387369593679059E-6 },
+          "Y": { "type": "point", "defined": true, "x": 0.5000028383407588, "y": 0.707108788193697 },
+          "q": { "type": "number", "defined": true, "value": 0.11253985894474693 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.5000004424601151, "y": 0.7071070940530261 },
+          "q": { "type": "number", "defined": true, "value": 0.11253958931388486 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.5000004424601151, "y": 0.7071070940530261 },
+          "q": { "type": "number", "defined": true, "value": 0.11253958931388486 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 2.663129512295866, "y": 1.289623787116175 },
+          "Y": { "type": "point", "defined": true, "x": 2.565690169889876, "y": 1.6017771910880352 },
+          "q": { "type": "number", "defined": true, "value": 0.2549307576935122 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.5000004424601151, "y": 0.7071070940530261 },
+          "q": { "type": "number", "defined": true, "value": 0.11253958931388486 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 2.663129512295866, "y": 1.289623787116175 },
+          "Y": { "type": "point", "defined": true, "x": 2.565690169889876, "y": 1.6017771910880352 },
+          "q": { "type": "number", "defined": true, "value": 0.2549307576935122 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 2.663129512295866, "y": 1.289623787116175 },
+          "Y": { "type": "point", "defined": true, "x": 2.565690169889876, "y": 1.6017771910880352 },
+          "q": { "type": "number", "defined": true, "value": 0.2549307576935122 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-018",
+      "group": "geomforms",
+      "script": [
+        "A = (1,3)",
+        "w = Curve(t^2,t,t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = 2 X",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 3.326259024591731, "y": 2.57924757423235 },
+          "Y": { "type": "point", "defined": true, "x": 3.5141984822792764, "y": 1.874619556677908 },
+          "q": { "type": "number", "defined": true, "value": 0.2983549688620265 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.3985475531328553, "y": 1.8435149994325664 },
+          "p": { "type": "number", "defined": true, "value": 0.29340452482374557 },
+          "B": { "type": "point", "defined": true, "x": 6.797095106265711, "y": 3.6870299988651327 },
+          "Y": { "type": "point", "defined": true, "x": 6.9941676217951665, "y": 2.644648865500894 },
+          "q": { "type": "number", "defined": true, "value": 0.4209089396868404 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.3985475531328553, "y": 1.8435149994325664 },
+          "p": { "type": "number", "defined": true, "value": 0.29340452482374557 },
+          "B": { "type": "point", "defined": true, "x": 6.797095106265711, "y": 3.6870299988651327 },
+          "Y": { "type": "point", "defined": true, "x": 6.9941676217951665, "y": 2.644648865500894 },
+          "q": { "type": "number", "defined": true, "value": 0.4209089396868404 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.1474272764181435E-11, "y": 3.387369593679059E-6 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 2.294854552836287E-11, "y": 6.774739187358118E-6 },
+          "Y": { "type": "point", "defined": true, "x": 4.5897095923929584E-11, "y": 6.774739546575173E-6 },
+          "q": { "type": "number", "defined": true, "value": 1.0782332869975845E-6 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 3.326259024591731, "y": 2.57924757423235 },
+          "Y": { "type": "point", "defined": true, "x": 3.5141984822792764, "y": 1.874619556677908 },
+          "q": { "type": "number", "defined": true, "value": 0.2983549688620265 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 3.326259024591731, "y": 2.57924757423235 },
+          "Y": { "type": "point", "defined": true, "x": 3.5141984822792764, "y": 1.874619556677908 },
+          "q": { "type": "number", "defined": true, "value": 0.2983549688620265 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 3.326259024591731, "y": 2.57924757423235 },
+          "Y": { "type": "point", "defined": true, "x": 3.5141984822792764, "y": 1.874619556677908 },
+          "q": { "type": "number", "defined": true, "value": 0.2983549688620265 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-019",
+      "group": "geomforms",
+      "script": [
+        "A = (2,7)",
+        "w = Curve(t^2,t,t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = X + (1,0)",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.3985475531328553, "y": 1.8435149994325664 },
+          "p": { "type": "number", "defined": true, "value": 0.29340452482374557 },
+          "B": { "type": "point", "defined": true, "x": 4.398547553132856, "y": 1.8435149994325664 },
+          "Y": { "type": "point", "defined": true, "x": 4.340956061745666, "y": 2.0834961151261275 },
+          "q": { "type": "number", "defined": true, "value": 0.33159870563508387 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.3985475531328553, "y": 1.8435149994325664 },
+          "p": { "type": "number", "defined": true, "value": 0.29340452482374557 },
+          "B": { "type": "point", "defined": true, "x": 4.398547553132856, "y": 1.8435149994325664 },
+          "Y": { "type": "point", "defined": true, "x": 4.340956061745666, "y": 2.0834961151261275 },
+          "q": { "type": "number", "defined": true, "value": 0.33159870563508387 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.3985475531328553, "y": 1.8435149994325664 },
+          "p": { "type": "number", "defined": true, "value": 0.29340452482374557 },
+          "B": { "type": "point", "defined": true, "x": 4.398547553132856, "y": 1.8435149994325664 },
+          "Y": { "type": "point", "defined": true, "x": 4.340956061745666, "y": 2.0834961151261275 },
+          "q": { "type": "number", "defined": true, "value": 0.33159870563508387 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.1474272764181435E-11, "y": 3.387369593679059E-6 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 1.0000000000114744, "y": 3.387369593679059E-6 },
+          "Y": { "type": "point", "defined": true, "x": 0.5000028383407588, "y": 0.707108788193697 },
+          "q": { "type": "number", "defined": true, "value": 0.11253985894474693 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.5000004424601151, "y": 0.7071070940530261 },
+          "q": { "type": "number", "defined": true, "value": 0.11253958931388486 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.5000004424601151, "y": 0.7071070940530261 },
+          "q": { "type": "number", "defined": true, "value": 0.11253958931388486 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 2.663129512295866, "y": 1.289623787116175 },
+          "Y": { "type": "point", "defined": true, "x": 2.565690169889876, "y": 1.6017771910880352 },
+          "q": { "type": "number", "defined": true, "value": 0.2549307576935122 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.5000004424601151, "y": 0.7071070940530261 },
+          "q": { "type": "number", "defined": true, "value": 0.11253958931388486 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 2.663129512295866, "y": 1.289623787116175 },
+          "Y": { "type": "point", "defined": true, "x": 2.565690169889876, "y": 1.6017771910880352 },
+          "q": { "type": "number", "defined": true, "value": 0.2549307576935122 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 2.663129512295866, "y": 1.289623787116175 },
+          "Y": { "type": "point", "defined": true, "x": 2.565690169889876, "y": 1.6017771910880352 },
+          "q": { "type": "number", "defined": true, "value": 0.2549307576935122 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curvereaders-020",
+      "group": "geomforms",
+      "script": [
+        "A = (2,7)",
+        "w = Curve(t^2,t,t,0,2 π)",
+        "X = ClosestPoint(w,A)",
+        "p = PathParameter(X)",
+        "B = 2 X",
+        "Y = ClosestPoint(w,B)",
+        "q = PathParameter(Y)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.3985475531328553, "y": 1.8435149994325664 },
+          "p": { "type": "number", "defined": true, "value": 0.29340452482374557 },
+          "B": { "type": "point", "defined": true, "x": 6.797095106265711, "y": 3.6870299988651327 },
+          "Y": { "type": "point", "defined": true, "x": 6.9941676217951665, "y": 2.644648865500894 },
+          "q": { "type": "number", "defined": true, "value": 0.4209089396868404 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.3985475531328553, "y": 1.8435149994325664 },
+          "p": { "type": "number", "defined": true, "value": 0.29340452482374557 },
+          "B": { "type": "point", "defined": true, "x": 6.797095106265711, "y": 3.6870299988651327 },
+          "Y": { "type": "point", "defined": true, "x": 6.9941676217951665, "y": 2.644648865500894 },
+          "q": { "type": "number", "defined": true, "value": 0.4209089396868404 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 3.3985475531328553, "y": 1.8435149994325664 },
+          "p": { "type": "number", "defined": true, "value": 0.29340452482374557 },
+          "B": { "type": "point", "defined": true, "x": 6.797095106265711, "y": 3.6870299988651327 },
+          "Y": { "type": "point", "defined": true, "x": 6.9941676217951665, "y": 2.644648865500894 },
+          "q": { "type": "number", "defined": true, "value": 0.4209089396868404 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.1474272764181435E-11, "y": 3.387369593679059E-6 },
+          "p": { "type": "number", "defined": true, "value": 5.391166149132073E-7 },
+          "B": { "type": "point", "defined": true, "x": 2.294854552836287E-11, "y": 6.774739187358118E-6 },
+          "Y": { "type": "point", "defined": true, "x": 4.5897095923929584E-11, "y": 6.774739546575173E-6 },
+          "q": { "type": "number", "defined": true, "value": 1.0782332869975845E-6 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 3.326259024591731, "y": 2.57924757423235 },
+          "Y": { "type": "point", "defined": true, "x": 3.5141984822792764, "y": 1.874619556677908 },
+          "q": { "type": "number", "defined": true, "value": 0.2983549688620265 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 3.326259024591731, "y": 2.57924757423235 },
+          "Y": { "type": "point", "defined": true, "x": 3.5141984822792764, "y": 1.874619556677908 },
+          "q": { "type": "number", "defined": true, "value": 0.2983549688620265 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 1.6631295122958656, "y": 1.289623787116175 },
+          "p": { "type": "number", "defined": true, "value": 0.2052500004484294 },
+          "B": { "type": "point", "defined": true, "x": 3.326259024591731, "y": 2.57924757423235 },
+          "Y": { "type": "point", "defined": true, "x": 3.5141984822792764, "y": 1.874619556677908 },
+          "q": { "type": "number", "defined": true, "value": 0.2983549688620265 }
+        }
+      ]
+    }
+  ]
+}

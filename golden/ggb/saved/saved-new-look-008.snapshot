@@ -1,0 +1,29 @@
+{
+  "schema": 2,
+  "id": "saved-new-look-008",
+  "script": [
+    "n = 2",
+    "a = Slider(0, 5)",
+    "b = Slider(0, 5)",
+    "d = Slider(0, 5)",
+    "p = 6",
+    "q = 7",
+    "r = 8",
+    "t = 9",
+    "e = Slider(0, 5)",
+    "SetColor(b, \"#1C1C1F\")",
+    "SetDynamicColor(b, 0.25, 0.5, 0.75)",
+    "SetDynamicColor(d, 0.25, 0.5, 0.75)"
+  ],
+  "objects": {
+    "n": { "type": "number", "defined": true, "value": 2.0 },
+    "a": { "type": "number", "defined": true, "value": 0.0 },
+    "b": { "type": "number", "defined": true, "value": 0.0 },
+    "d": { "type": "number", "defined": true, "value": 0.0 },
+    "p": { "type": "number", "defined": true, "value": 6.0 },
+    "q": { "type": "number", "defined": true, "value": 7.0 },
+    "r": { "type": "number", "defined": true, "value": 8.0 },
+    "t": { "type": "number", "defined": true, "value": 9.0 },
+    "e": { "type": "number", "defined": true, "value": 0.0 }
+  }
+}

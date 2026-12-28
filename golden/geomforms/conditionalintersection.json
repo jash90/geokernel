@@ -1,0 +1,6707 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "geomforms-conditionalintersection-001",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(a <= x <= 3, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(f, g)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-002",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(a <= x <= 3, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(g, f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-003",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(a <= x <= 3, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(f, l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-004",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(a <= x <= 3, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(l, f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-005",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x < a, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(f, g)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-006",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x < a, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(g, f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-007",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x < a, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(f, l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-008",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x < a, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(l, f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-009",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x > a, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(f, g)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-010",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x > a, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(g, f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-011",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x > a, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(f, l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-012",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x > a, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(l, f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-013",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x^2 <= a, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(f, g)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-014",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x^2 <= a, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(g, f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-015",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x^2 <= a, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(f, l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-016",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x^2 <= a, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(l, f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-017",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x <= a && x >= -2, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(f, g)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-018",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x <= a && x >= -2, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(g, f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-019",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x <= a && x >= -2, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(f, l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-conditionalintersection-020",
+      "group": "geomforms",
+      "script": [
+        "a = 1",
+        "f(x) = If(x <= a && x >= -2, x^2)",
+        "g(x) = 4 + 0x",
+        "l: y = 4",
+        "X = Intersect(l, f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": -3.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.0],
+              [-4.0, 4.0],
+              [-2.0, 4.0],
+              [-1.0, 4.0],
+              [-0.5, 4.0],
+              [0.0, 4.0],
+              [0.5, 4.0],
+              [1.0, 4.0],
+              [2.0, 4.0],
+              [4.0, 4.0],
+              [8.0, 4.0]
+            ]
+          },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+        }
+      ]
+    }
+  ]
+}

@@ -340,6 +340,361 @@ fn an_xml_read_keeps_the_difference_between_default_and_chosen_colours() {
     }
 }
 
+/// EuclidianDraw sets the default colour on a visible slider when
+/// creating its drawing. Copying that colour now carries it along.
+#[test]
+fn a_reopened_slider_gets_its_colour_when_drawn() {
+    let name = "saved-new-look-008";
+    let wb = played(Workbench::default(), name, "");
+    let file = recorded_file(name);
+    let output = saved(&wb);
+    for label in ["n", "a", "b", "d", "p", "q", "r", "t", "e"] {
+        let expected = tags(&file, label);
+        assert_eq!(
+            expected.contains_key("objColor"),
+            label != "n",
+            "reference {label}"
+        );
+        let actual = tags(&output, label);
+        for key in ["objColor", "lineStyle"] {
+            if key == "objColor" || matches!(label, "a" | "b" | "d") {
+                assert_eq!(actual.get(key), expected.get(key), "{label} {key}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_slider_drawn_after_opening_uses_the_archive_default() {
+    let mut wb = Workbench::from_script("a = Slider(0, 5)\nb = Slider(0, 5)\nn = 5").unwrap();
+    wb.set_default(crate::defaults::NUMBER, Field::Color, "#0A6E3C")
+        .unwrap();
+    wb.toggle_visible(wb.construction.id("b").unwrap());
+    for name in ["a", "b"] {
+        wb.copy_visual_style(
+            wb.construction.id("n").unwrap(),
+            wb.construction.id(name).unwrap(),
+        );
+        wb.finish_style_edits();
+        assert!(!tags(&saved(&wb), name).contains_key("objColor"));
+    }
+    let mut wb = reopened(&wb);
+    let b = wb.construction.id("b").unwrap();
+    assert_eq!(
+        wb.property_value(wb.construction.id("a").unwrap(), Field::Color),
+        "#1C1C1F"
+    );
+    assert!(!tags(&saved(&wb), "b").contains_key("objColor"));
+    wb.edit_property(&["b".into()], Field::Visible, "true", None)
+        .unwrap();
+    assert_eq!(wb.property_value(b, Field::Color), "#0A6E3C");
+    let again = reopened(&wb);
+    assert_eq!(
+        again.property_value(again.construction.id("b").unwrap(), Field::Color),
+        "#0A6E3C"
+    );
+}
+
+fn slider_with_unpainted_track(shown: bool, ev: u8, check: bool) -> Workbench {
+    let condition = if check {
+        r#"<condition showObject="b"/>"#
+    } else {
+        ""
+    };
+    let xml = format!(
+        r#"<geogebra format="5.0"><construction>
+        <element type="boolean" label="b"><value val="false"/><show object="false" label="false"/></element>
+        <element type="numeric" label="a"><value val="2"/>
+        <slider min="0" max="5" width="100" x="30" y="40" fixed="true" horizontal="true" showAlgebra="true"/>
+        <show object="{shown}" label="false" ev="{ev}"/>
+        <lineStyle thickness="4" type="0" typeHidden="1" opacity="204"/>{condition}</element>
+        </construction></geogebra>"#
+    );
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "slider").unwrap();
+    wb.set_default(crate::defaults::NUMBER, Field::Color, "#0A6E3C")
+        .unwrap();
+    wb
+}
+
+fn slider_track(wb: &Workbench) -> (bool, i32, i32) {
+    let id = wb.construction.id("a").unwrap();
+    (
+        tags(&saved(wb), "a").contains_key("objColor"),
+        wb.construction.drawing_style(id).line_thickness,
+        wb.line_opacity(id),
+    )
+}
+
+/// EuclidianViewCompanion.attachView notifies the new drawing of
+/// existing objects. Only members shown in that view get a track.
+#[test]
+fn opening_a_second_view_creates_its_visible_slider_tracks_once() {
+    for (shown, ev, condition, join, draws) in [
+        (true, 3, false, false, true),
+        (false, 3, false, false, false),
+        (true, 1, false, false, false),
+        (true, 3, true, false, false),
+        (false, 1, false, true, true),
+        (false, 3, false, true, true),
+    ] {
+        let mut wb = slider_with_unpainted_track(shown, ev, condition);
+        if join {
+            wb.set_scripts_allowed(true);
+            wb.run_command("SetVisibleInView(a,2,true)").unwrap();
+        }
+        let case = format!("shown={shown}, ev={ev}, condition={condition}, join={join}");
+        assert_eq!(slider_track(&wb), (false, 4, 204), "before {case}");
+        wb.set_perspective("GD").unwrap();
+        let id = wb.construction.id("a").unwrap();
+        let expected = if draws {
+            (true, 10, 100)
+        } else {
+            (false, 4, 204)
+        };
+        assert_eq!(slider_track(&wb), expected, "open {case}");
+        if draws {
+            assert_eq!(wb.property_value(id, Field::Color), "#0A6E3C");
+        }
+        wb.set_perspective("G").unwrap();
+        wb.set_default(crate::defaults::NUMBER, Field::Color, "#123456")
+            .unwrap();
+        wb.set_perspective("GD").unwrap();
+        assert_eq!(slider_track(&wb), expected, "again {case}");
+        if draws {
+            assert_eq!(wb.property_value(id, Field::Color), "#0A6E3C");
+        }
+    }
+    let mut wb = slider_with_unpainted_track(true, 0, false);
+    wb.set_perspective("GD").unwrap();
+    let id = wb.construction.id("a").unwrap();
+    assert_eq!(slider_track(&wb), (true, 10, 100));
+    assert_eq!(wb.property_value(id, Field::Color), "#1C1C1F");
+}
+
+/// Desktop 112919f. A slider's show flag, its membership of the
+/// graphics views and the creation of a drawing are separate events.
+/// The second view has not been opened in these sessions.
+#[test]
+fn the_first_view_that_draws_an_imported_slider_initialises_its_track() {
+    for (shown, ev, how, drawn, after_edit) in [
+        (false, 0, "key", true, true),
+        (false, 0, "menu", true, true),
+        (false, 0, "layer", true, true),
+        (false, 0, "condition", true, true),
+        (false, 0, "first", true, true),
+        (false, 0, "second", false, true),
+        (false, 0, "toggle", true, true),
+        (false, 3, "first", true, true),
+        (false, 3, "second", false, false),
+        (false, 1, "first", true, true),
+        (false, 1, "second", false, false),
+        (false, 3, "layer", false, false),
+        (false, 1, "layer", false, false),
+        (false, 3, "menu", false, false),
+        (false, 1, "condition", false, false),
+        (true, 3, "first", true, true),
+        (true, 1, "first", true, true),
+        (true, 1, "layer", false, false),
+    ] {
+        let mut wb = slider_with_unpainted_track(shown, ev, false);
+        wb.set_scripts_allowed(true);
+        let a = wb.construction.id("a").unwrap();
+
+        let expected = |set| {
+            if set {
+                (true, 10, 100)
+            } else {
+                (false, 4, 204)
+            }
+        };
+        let case = format!("{how} shown={shown} ev={ev}");
+        assert_eq!(slider_track(&wb), expected(false), "before {case}");
+        match how {
+            "key" => wb.toggle_all_visible(&["a".into()]),
+            "menu" => wb.set_menu_visibility(&["a".into()], true),
+            "layer" => {
+                wb.run_command("ShowLayer(0)").unwrap();
+            }
+            "condition" => {
+                wb.run_command("SetConditionToShowObject(a,true)").unwrap();
+            }
+            "first" => {
+                wb.run_command("SetVisibleInView(a,1,true)").unwrap();
+            }
+            "second" => {
+                wb.run_command("SetVisibleInView(a,2,true)").unwrap();
+            }
+            "toggle" => wb.toggle_visible(a),
+            _ => unreachable!(),
+        }
+        assert_eq!(slider_track(&wb), expected(drawn), "on {case}");
+        if drawn {
+            assert_eq!(wb.property_value(a, Field::Color), "#0A6E3C", "{case}");
+        }
+        wb.run_command("SetDynamicColor(a,0.25,0.5,0.75)").unwrap();
+        assert_eq!(slider_track(&wb), expected(after_edit), "edit {case}");
+        let after = reopened(&wb);
+        let id = after.construction.id("a").unwrap();
+        assert_eq!(
+            after.construction.appearance(id).dynamic.channels[0].is_some(),
+            after_edit,
+            "reload {case}"
+        );
+    }
+}
+
+#[test]
+fn the_checkbox_or_thickness_can_start_drawing_a_hidden_slider() {
+    for (ev, shown, how, drawn, width) in [
+        (0, false, "checkbox", true, 10),
+        (0, true, "checkbox", true, 10),
+        (1, false, "checkbox", false, 4),
+        (3, true, "checkbox", false, 4),
+        (0, false, "thickness", true, 10),
+        (3, false, "thickness", false, 7),
+        (0, false, "layer", false, 4),
+    ] {
+        let check = how == "checkbox";
+
+        for script in [true, false] {
+            if !script && how != "checkbox" {
+                continue;
+            }
+            let mut wb = slider_with_unpainted_track(shown, ev, check);
+            wb.set_scripts_allowed(script);
+            let a = wb.construction.id("a").unwrap();
+            let case = format!("{how} shown={shown} ev={ev} script={script}");
+            assert!(
+                !tags(&saved(&wb), "a").contains_key("objColor"),
+                "before {case}"
+            );
+            if script {
+                wb.run_command(match how {
+                    "checkbox" => "SetValue(b,true)",
+                    "thickness" => "SetLineThickness(a,7)",
+                    "layer" => "SetLayer(a,1)",
+                    _ => unreachable!(),
+                })
+                .unwrap();
+            } else {
+                assert!(wb.set_boolean(wb.construction.id("b").unwrap(), true));
+            }
+            assert_eq!(
+                tags(&saved(&wb), "a").contains_key("objColor"),
+                drawn,
+                "on {case}"
+            );
+            assert_eq!(
+                wb.construction.drawing_style(a).line_thickness,
+                width,
+                "width {case}"
+            );
+            assert_eq!(
+                wb.line_opacity(a),
+                if drawn { 100 } else { 204 },
+                "opacity {case}"
+            );
+            if drawn {
+                assert_eq!(wb.property_value(a, Field::Color), "#0A6E3C", "{case}");
+            }
+        }
+    }
+}
+
+/// An undo step rebuilds the drawing. Restoring a hidden slider
+/// leaves it uncoloured, but a visible one gets the session default.
+#[test]
+fn the_first_slider_drawing_and_the_checkbox_are_one_undo_step() {
+    for (how, second, check) in [
+        ("SetValue(b,true)", true, true),
+        ("SetValue(b,true)", false, true),
+        ("SetVisibleInView(a,1,true)", false, false),
+        ("SetVisibleInView(a,1,true)", true, false),
+        ("ShowLayer(0)", false, false),
+        ("ShowLayer(0)", true, false),
+        ("SetLineThickness(a,7)", false, false),
+        ("key", false, false),
+    ] {
+        let mut wb = slider_with_unpainted_track(false, 0, check);
+        wb.set_scripts_allowed(true);
+
+        let case = format!("{how} second={second}");
+        if second {
+            wb.run_command("SetVisibleInView(a,2,true)").unwrap();
+        }
+        assert_eq!(slider_track(&wb), (false, 4, 204), "before {case}");
+        if how == "key" {
+            wb.toggle_all_visible(&["a".into()]);
+        } else {
+            wb.run_command(how).unwrap();
+        }
+        assert_eq!(slider_track(&wb), (true, 10, 100), "on {case}");
+        assert!(wb.undo(), "{case}");
+        let before = if second && !check {
+            (true, 10, 100)
+        } else {
+            (false, 4, 204)
+        };
+        assert_eq!(slider_track(&wb), before, "undo {case}");
+        assert!(wb.redo(), "{case}");
+        assert_eq!(slider_track(&wb), (true, 10, 100), "redo {case}");
+    }
+}
+
+#[test]
+fn a_reopened_hidden_slider_can_be_shown_or_given_the_colour_it_displays() {
+    for how in ["visible", "hidden", "window", "show", "copy"] {
+        let mut wb = Workbench::from_script("a = Slider(0, 5)\nn = 5\np = 6").unwrap();
+        let a = wb.construction.id("a").unwrap();
+        if how != "visible" {
+            wb.toggle_visible(a);
+        }
+        wb.copy_visual_style(wb.construction.id("n").unwrap(), a);
+        wb.finish_style_edits();
+        assert!(!tags(&saved(&wb), "a").contains_key("objColor"));
+        let mut wb = reopened(&wb);
+        let a = wb.construction.id("a").unwrap();
+        let rgb = wb.property_value(a, Field::Color);
+        assert_eq!(rgb, "#1C1C1F");
+        assert_eq!(
+            tags(&saved(&wb), "a").contains_key("objColor"),
+            how == "visible",
+            "before {how}"
+        );
+        match how {
+            "visible" | "window" => wb
+                .edit_property(&["a".into()], Field::Color, &rgb, None)
+                .unwrap(),
+            "show" => {
+                wb.toggle_visible(a);
+                wb.toggle_visible(a);
+            }
+            "copy" => {
+                wb.copy_visual_style(a, wb.construction.id("p").unwrap());
+                wb.finish_style_edits();
+                assert!(!tags(&saved(&wb), "p").contains_key("objColor"));
+            }
+            _ => {}
+        }
+        wb.set_scripts_allowed(true);
+        wb.run_command("SetDynamicColor(a,0.25,0.5,0.75)").unwrap();
+        let kept = !matches!(how, "hidden" | "copy");
+        assert_eq!(
+            tags(&saved(&wb), "a").contains_key("objColor"),
+            kept,
+            "after {how}"
+        );
+        let after = reopened(&wb);
+        let c = &after.construction;
+        assert_eq!(
+            c.appearance(c.id("a").unwrap()).dynamic.channels[0].is_some(),
+            kept,
+            "saved {how}"
+        );
+    }
+}
+
 /// Dynamic channels apply in the live construction. GeoNumeric writes
 /// them only with a colour set by the user or by the drawing algorithm.
 #[test]

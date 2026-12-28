@@ -7,7 +7,7 @@
 //! `saved-window-look-001` and `-002` cover the panels. The
 //! `saved-copy-look` cases cover Copy Visual Style. Numeric colours
 //! are written only after a base colour has been chosen (the
-//! `saved-new-look` cases, including the first slider drawing).
+//! `saved-new-look` cases, including the first slider drawing in -008).
 //!
 //! Applying a template or resetting defaults clears isDrawable.
 //! The value still updates, but the object loses its drawing, including

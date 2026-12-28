@@ -107,7 +107,11 @@ fn set_dynamic_color(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
         for (slot, source) in style.dynamic.channels.iter_mut().zip(channels) {
             *slot = Some((*source).to_owned());
         }
-    })
+    })?;
+    // A previous command may have set the show flag without yet
+    // drawing the slider in a live graphics view.
+    w.initialise_slider_drawing(id);
+    Ok(())
 }
 
 impl Workbench {

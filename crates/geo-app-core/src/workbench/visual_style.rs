@@ -149,7 +149,9 @@ impl Workbench {
         }
         // `isColorSet` goes along
         let c = &self.construction;
-        if (c.keeps_template_color(source) || c.has_default_number_color(source))
+        if (c.keeps_template_color(source)
+            || c.has_default_number_color(source)
+            || self.has_uncoloured_slider(source))
             && matches!(to, Kind::Number | Kind::Angle)
             && self.palette().static_color(source) == self.palette().static_color(target)
         {

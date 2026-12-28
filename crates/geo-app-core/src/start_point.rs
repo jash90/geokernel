@@ -12,7 +12,7 @@ use geo_kernel::kernel::{Construction, Id};
 pub(crate) fn tag(c: &Construction, id: Id) -> Option<Option<[f64; 3]>> {
     let tags = crate::properties::file_tags(c, None, id);
     let attr = |key: &str| tags.attr("startPoint", key);
-    c.resolve_start_point(attr)
+    c.resolve_object_start_point(id, attr)
 }
 
 /// Where the vector `id` is drawn from when it was given a start point

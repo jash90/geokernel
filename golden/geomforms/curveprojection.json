@@ -1,0 +1,1267 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "geomforms-curveprojection-001",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (1, 3)",
+        "w = Curve(cos(t),sin(t),t,0,2 π)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.27472066973118325, "y": 0.9615240785453322 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-002",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (0, 5)",
+        "w = Curve(cos(t),sin(t),t,0,2 π)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -3.8285686989269494E-16, "y": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -3.8285686989269494E-16, "y": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-003",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (0, 0)",
+        "w = Curve(cos(t),sin(t),t,0,2 π)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.9999931248303487, "y": 0.0037081386212549504 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.9999931248303487, "y": 0.0037081386212549504 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-004",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (-3, -2)",
+        "w = Curve(cos(t),sin(t),t,0,2 π)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -2.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.8320503767984964, "y": -0.5547000725342301 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -2.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.8320503767984964, "y": -0.5547000725342301 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-005",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (1, 3)",
+        "w = Curve(a cos(t),sin(t),t,0,2 π)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.6481792990329851, "y": 0.9460263733513337 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.31622782808590594, "y": 0.9486832773608223 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.27472066973118325, "y": 0.9615240785453322 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-006",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (0, 5)",
+        "w = Curve(a cos(t),sin(t),t,0,2 π)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -7.657137397853899E-16, "y": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -3.8285686989269494E-16, "y": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-007",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (0, 0)",
+        "w = Curve(a cos(t),sin(t),t,0,2 π)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -7.657137397853899E-16, "y": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.003708138621255314, "y": 0.9999931248303487 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-008",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (-3, -2)",
+        "w = Curve(a cos(t),sin(t),t,0,2 π)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -2.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -1.7254112373962536, "y": -0.5057064518736955 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -2.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.8320503767984964, "y": -0.5547000725342301 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": 0.2747215855012505, "y": 0.9615238168967418 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "X": { "type": "point", "defined": true, "x": -0.31622782808590916, "y": 0.9486832773608211 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-009",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (1, 3)",
+        "w = Curve(t,t^2+a,t,-3,5)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": 0.9999988802414745, "y": 2.999997760484203 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": 1.3660253036294396, "y": 2.8660251301559025 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": 2.431316943770052, "y": 6.911302081063347 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -1.3660253036294248, "y": 2.866025130155862 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": 2.431316943770052, "y": 6.911302081063347 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -1.3660253036294248, "y": 2.866025130155862 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -1.3660253036294248, "y": 2.866025130155862 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-010",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (0, 5)",
+        "w = Curve(t,t^2+a,t,-3,5)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": 1.581139025826646, "y": 4.5000006189920345 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -1.8708295063118343, "y": 4.500003041686982 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": 2.431316943770052, "y": 6.911302081063347 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -1.3660253036294248, "y": 2.866025130155862 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": 2.431316943770052, "y": 6.911302081063347 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -1.3660253036294248, "y": 2.866025130155862 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -1.3660253036294248, "y": 2.866025130155862 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-011",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (0, 0)",
+        "w = Curve(t,t^2+a,t,-3,5)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": 8.857580505415473E-8, "y": 2.000000000000008 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": 1.4727961533909748E-7, "y": 1.0000000000000218 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": 2.431316943770052, "y": 6.911302081063347 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -1.3660253036294248, "y": 2.866025130155862 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": 2.431316943770052, "y": 6.911302081063347 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -1.3660253036294248, "y": 2.866025130155862 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -1.3660253036294248, "y": 2.866025130155862 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-012",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (-3, -2)",
+        "w = Curve(t,t^2+a,t,-3,5)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -2.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -0.32565839821752895, "y": 2.1060533923296068 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -2.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -0.4090205348993074, "y": 1.1672977979693155 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": 2.431316943770052, "y": 6.911302081063347 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -1.3660253036294248, "y": 2.866025130155862 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": 2.431316943770052, "y": 6.911302081063347 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -1.3660253036294248, "y": 2.866025130155862 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -3.0, "end": 5.0 },
+          "X": { "type": "point", "defined": true, "x": -1.3660253036294248, "y": 2.866025130155862 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-013",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (1, 3)",
+        "w = Curve(t+a,t^2,t,0,3)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 3.4696175374186824, "y": 2.159775706288552 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.5811388110992155, "y": 2.49999993996424 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 3.5871342021372437, "y": 6.693263379868312 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.320011891147403, "y": 1.7424313927705428 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 3.5871342021372437, "y": 6.693263379868312 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.320011891147403, "y": 1.7424313927705428 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.320011891147403, "y": 1.7424313927705428 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-014",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (0, 5)",
+        "w = Curve(t+a,t^2,t,0,3)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 3.9999999827265458, "y": 3.9999999309061836 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 3.0634166782733305, "y": 4.257688388176545 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 3.5871342021372437, "y": 6.693263379868312 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.320011891147403, "y": 1.7424313927705428 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 3.5871342021372437, "y": 6.693263379868312 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.320011891147403, "y": 1.7424313927705428 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.320011891147403, "y": 1.7424313927705428 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-015",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (0, 0)",
+        "w = Curve(t+a,t^2,t,0,3)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.000005067674037, "y": 2.5681320143416263E-11 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 1.0000050676740369, "y": 2.5681320143416263E-11 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 3.5871342021372437, "y": 6.693263379868312 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.320011891147403, "y": 1.7424313927705428 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 3.5871342021372437, "y": 6.693263379868312 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.320011891147403, "y": 1.7424313927705428 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.320011891147403, "y": 1.7424313927705428 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-016",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (-3, -2)",
+        "w = Curve(t+a,t^2,t,0,3)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -2.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.000005067674037, "y": 2.5681320143416263E-11 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -2.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 1.0000050676740369, "y": 2.5681320143416263E-11 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 3.5871342021372437, "y": 6.693263379868312 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.320011891147403, "y": 1.7424313927705428 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 3.5871342021372437, "y": 6.693263379868312 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.320011891147403, "y": 1.7424313927705428 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "X": { "type": "point", "defined": true, "x": 2.320011891147403, "y": 1.7424313927705428 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-017",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (1, 3)",
+        "w = Curve(2t,1+t,t,-2,4)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": 1.6000000000000032, "y": 1.8000000000000016 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": 1.6000000000000032, "y": 1.8000000000000016 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": 3.999999999999993, "y": 2.9999999999999964 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -1.091488011084607E-14, "y": 0.9999999999999946 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": 3.999999999999993, "y": 2.9999999999999964 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -1.091488011084607E-14, "y": 0.9999999999999946 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -1.091488011084607E-14, "y": 0.9999999999999946 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-018",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (0, 5)",
+        "w = Curve(2t,1+t,t,-2,4)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": 1.6000000000000074, "y": 1.8000000000000038 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": 1.6000000000000074, "y": 1.8000000000000038 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": 3.999999999999993, "y": 2.9999999999999964 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -1.091488011084607E-14, "y": 0.9999999999999946 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": 3.999999999999993, "y": 2.9999999999999964 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -1.091488011084607E-14, "y": 0.9999999999999946 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -1.091488011084607E-14, "y": 0.9999999999999946 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-019",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (0, 0)",
+        "w = Curve(2t,1+t,t,-2,4)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -0.3999999999999991, "y": 0.8000000000000005 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -0.3999999999999991, "y": 0.8000000000000005 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": 3.999999999999993, "y": 2.9999999999999964 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -1.091488011084607E-14, "y": 0.9999999999999946 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": 3.999999999999993, "y": 2.9999999999999964 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -1.091488011084607E-14, "y": 0.9999999999999946 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -1.091488011084607E-14, "y": 0.9999999999999946 }
+        }
+      ]
+    },
+    {
+      "id": "geomforms-curveprojection-020",
+      "group": "geomforms",
+      "script": [
+        "a = 2",
+        "A = (-3, -2)",
+        "w = Curve(2t,1+t,t,-2,4)",
+        "X = ClosestPoint(w, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 7.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -2.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -3.600000000000001, "y": -0.8000000000000005 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -2.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -3.600000000000001, "y": -0.8000000000000005 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": 3.999999999999993, "y": 2.9999999999999964 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -1.091488011084607E-14, "y": 0.9999999999999946 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": 3.999999999999993, "y": 2.9999999999999964 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -1.091488011084607E-14, "y": 0.9999999999999946 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "w": { "type": "curve", "defined": true, "start": -2.0, "end": 4.0 },
+          "X": { "type": "point", "defined": true, "x": -1.091488011084607E-14, "y": 0.9999999999999946 }
+        }
+      ]
+    }
+  ]
+}

@@ -125,7 +125,11 @@ fn set_line_thickness(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     w.edit_drawing(id, |style| {
         style.line_thickness = thickness.max(0);
     })?;
-    w.edit_appearance(id, |style| style.edited_thickness = true)
+    w.edit_appearance(id, |style| style.edited_thickness = true)?;
+    // The visibility setter precedes the width change. It is the
+    // repaint afterwards that can give a new track its initial width.
+    w.initialise_slider_drawing(id);
+    Ok(())
 }
 
 fn set_line_style(w: &mut Workbench, args: &[&str]) -> Result<(), String> {

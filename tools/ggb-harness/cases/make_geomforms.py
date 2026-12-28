@@ -133,4 +133,148 @@ case("closest", ["f(x) = sin(x)", pt("P", 2, 3),
                  "X = ClosestPoint(f, P)", "d = Distance(P, f)"],
      [mv("P", -2, -2), mv("P", 0, 0)])
 
+# AlgoDistancePointObject projects onto a polynomial by finding the
+# stationary points of squared distance. Include ties and loss of degree.
+for body in ["x^2 + a", "a x^2", "a x + 1", "3", "x^2 - a x + 1", "(x + 1)^2 - a",
+             "x^3 - a x", "x^4 - a x^2", "a (x - 1)^2", "(x^2 + a) / 2"]:
+    for x, y in [(1, 3), (0, 5), (0, 0), (-3, -2)]:
+        case("polynomialprojection", [num("a", 2), "f(x) = " + body, pt("P", x, y),
+                                      "X = ClosestPoint(f, P)", "d = Distance(P, f)"],
+             [setn("a", 1), mv("P", 0, 4), mv("P", 2, 7), setn("a", 0),
+              {"action": "undo"}, {"action": "redo"}, {"action": "reload_ggb"}])
+
+# AlgoClosestPoint reuses the curve parameter at the previous projection.
+# This affects the numerical search even on a circle parametrised by t.
+for body in ["cos(t),sin(t),t,0,2 π", "a cos(t),sin(t),t,0,2 π",
+             "t,t^2+a,t,-3,5", "t+a,t^2,t,0,3", "2t,1+t,t,-2,4"]:
+    for x, y in [(1, 3), (0, 5), (0, 0), (-3, -2)]:
+        case("curveprojection", [num("a", 2), pt("A", x, y), "w = Curve(" + body + ")",
+                                 "X = ClosestPoint(w, A)"],
+             [setn("a", 1), mv("A", 2, 7), mv("A", -1, 3),
+              {"action": "undo"}, {"action": "redo"}, {"action": "reload_ggb"}])
+
+# Compare Function as a named object and as a nested argument, including
+# what the XML reader reconstructs from the interval.
+for source in ["f", "x^2+a"]:
+    for label in ["u", "Function(" + source + ", 1, 3)"]:
+        for line in ["Point({})", "Point({}, 0.25)", "ClosestPoint({}, A)", "Intersect({}, g)"]:
+            case("restrictedgraph", [num("a", 2), pt("A", 1, 3), "f(x) = x^2+a", "g(x) = 2x+2",
+                                      "u = Function(" + source + ", 1, 3)", "X = " + line.format(label)],
+                 [setn("a", 1), mv("A", 2, 7), {"action": "reload_ggb"},
+                  setn("a", 2), mv("A", 1, 3), {"action": "reload_ggb"}])
+
+# Point on conditional graphs: operand order, strictness, && and else.
+single = ["x < a", "a > x", "x <= a", "a >= x",
+          "x > a", "a < x", "x >= a", "a <= x"]
+double = ["a < x < 3", "a <= x <= 3", "3 > x > a", "3 >= x >= a",
+          "a < x && x < 3", "x < 3 && a < x", "a <= x && x <= 3"]
+plain = ["If(" + c + ", x^2+1)" for c in single + double + ["2x < a"]]
+other = ["If(" + c + ", x^2+1, 5-x)"
+         for c in ["x < a", "x >= a", "a <= x <= 3", "a < x && x < 3"]]
+for body in plain + other:
+    case("conditionalpath",
+         [num("a", 1), "f(x) = " + body, "X = Point(f)"],
+         [mv("X", 2, 5), mv("X", 1, 2), mv("X", -2, 5),
+          {"action": "undo"}, {"action": "redo"},
+          mv("X", 3, 10), mv("X", 5, 4),
+          setn("a", 2), mv("X", 2, 5), {"action": "undo"},
+          {"action": "reload_ggb"}, mv("X", -2, 5),
+          setn("a", 4), mv("X", 2, 5), setn("a", 1),
+          {"action": "reload_ggb"}])
+
+# Intersection in either operand order, with several or no admissible roots.
+for restriction in ["a <= x <= 3", "x < a", "x > a", "x^2 <= a", "x <= a && x >= -2"]:
+    for source in ["f, g", "g, f", "f, l", "l, f"]:
+        case("conditionalintersection",
+             [num("a", 1), "f(x) = If(" + restriction + ", x^2)", "g(x) = 4 + 0x",
+              "l: y = 4", "X = Intersect(" + source + ")"],
+             [setn("a", 2), setn("a", -3), setn("a", 4), {"action": "undo"},
+              {"action": "redo"}, {"action": "reload_ggb"}, setn("a", 1)])
+
+# A move immediately after reading a path may see a different expression
+# tree than a move at construction time. Exercise both orders.
+for predicate in ["x < a", "x >= a", "a <= x <= 3", "a <= x && x <= 3"]:
+    for history in [[], [{"action": "reload_ggb"}], [{"action": "undo"}, {"action": "redo"}]]:
+        case("conditionalmove", [num("a", 1), "f(x) = If(" + predicate + ", x^2+1)",
+                                 "X = Point(f)"],
+             [mv("X", 1.5, 3)] + history
+             + [mv("X", -2, 5), mv("X", -2, 5), mv("X", 3, 10), mv("X", 3, 10),
+                mv("X", 4, 17), setn("a", 2), mv("X", -2, 5), mv("X", 5, 4)])
+
+# Observe the retained projection through a dependent number and through
+# reading the document at a position where a fresh search changes the root.
+for path in ["cos(t),sin(t),t,0,2 π", "a cos(t),sin(t),t,0,2 π",
+             "t,t^2,t,-3,3", "cos(2t),sin(t),t,0,2 π"]:
+    for reader in ["p = PathParameter(X)", "p = x(X)"]:
+        case("projectionreload",
+             [num("a", 2), pt("A", 1, 3), "w = Curve(" + path + ")",
+              "X = ClosestPoint(w, A)", reader, "Y = (2p, 5)"],
+             [setn("a", 1), mv("A", 2, 7), {"action": "reload_ggb"},
+              mv("A", 1, 3), mv("A", 2, 7), {"action": "undo"}, {"action": "redo"},
+              mv("A", 0, 0), {"action": "reload_ggb"}])
+
+# Simplification during pointChanged applies to the shared function, not
+# to one of the points on it. A helper condition is expanded on update.
+for source in ["If(x>=1,x^2)", "If(x>=1,x^2+a)", "If(x>=a,x^2)",
+               "If(x>=a,g(x))", "If(1<=x<=3,x^2+a)", "If(a<=x<=3,x^2)",
+               "If(a<=x<=3,g(x))", "Function(g,1,3)", "Function(x^2+a,1,3)",
+               "Function(x^2,a,3)"]:
+    for peer in ["X", "Y"]:
+        case("sharedgraph",
+             [num("a", 1), "g(x) = x^2+a", "f(x) = " + source,
+              "X = Point(f)", "Y = Point(f)"],
+             [setn("a", 2), mv(peer, -2, 5), mv("X", -2, 5), {"action": "reload_ggb"},
+              mv(peer, -2, 5), mv("X", -2, 5), setn("a", 1), mv(peer, 3, 10),
+              mv("X", -2, 5), {"action": "reload_ggb"}, mv("X", -2, 5)])
+
+# A no-op move can still simplify a shared comparison for the next point.
+for source in ["If(x>=a,x^2+1)", "If(a<x,x^2+1)", "If(a<=x<=3,x^2+1)",
+               "If(a<=x && x<=3,x^2+1)", "Function(x^2+1,a,3)"]:
+    for peer in ["X", "Y"]:
+        for outside in [-2, 4]:
+            case("sharednoop",
+                 [num("a", 1), "f(x) = " + source, "X = Point(f)", "Y = Point(f)"],
+                 [mv("X", 2, 5), mv("Y", 2, 5), {"action": "reload_ggb"},
+                  mv(peer, 2, 5), mv("X", outside, 9), {"action": "undo"},
+                  {"action": "redo"}, {"action": "reload_ggb"}, mv(peer, 2, 5),
+                  mv("Y", outside, 9), setn("a", 2), mv("Y", -2, 5),
+                  {"action": "reload_ggb"}])
+
+# Reading ClosestPoint sets its coordinates and then recomputes it.
+# Repeat at the centre, where every point on the circle is a minimum.
+for source in ["cos(t),sin(t)", "sin(t),cos(t)", "t,t^2", "t,2t+1", "t^2,t"]:
+    for start in ["(1,3)", "(2,7)"]:
+        for reader in ["B = X + (1,0)", "B = 2 X"]:
+            case("curvereaders",
+                 ["A = " + start, "w = Curve(" + source + ",t,0,2 π)",
+                  "X = ClosestPoint(w,A)", "p = PathParameter(X)", reader,
+                  "Y = ClosestPoint(w,B)", "q = PathParameter(Y)"],
+                 [mv("A", 2, 7), {"action": "reload_ggb"}, mv("A", 0, 0),
+                  {"action": "reload_ggb"}, {"action": "reload_ggb"},
+                  mv("A", 1, 3), {"action": "undo"}, {"action": "redo"},
+                  {"action": "reload_ggb"}])
+
+# Desktop may serialize the algorithm for the interval search instead of
+# the single-argument Root command entered at the input bar.
+for function in ["sin(x)", "cos(x)", "cos(x) + a", "x^2 + sin(x)",
+                 "sqrt(x)", "x^2-a", "exp(x)-a", "1/x", "x^3-x", "x^2+a"]:
+    for reader in ["R = Root(f)", "R = Extremum(f)"]:
+        case("rootreopen", [num("a", 1), "f(x) = " + function, reader],
+             [{"action": "reload_ggb"}, setn("a", 2), {"action": "reload_ggb"},
+              setn("a", 0), {"action": "undo"}, {"action": "redo"},
+              {"action": "reload_ggb"}])
+
+# Coordinates within MIN_PRECISION can keep an earlier parameter. A
+# freshly loaded construction starts with a different seed.
+for path in ["Curve(t, 0, t, 0, 1)", "Curve(t, t^2, t, 0, 1)",
+             "Curve(t, t, t, -1, 1)", "Curve(t, 0, t, -1, 1)"]:
+    for x, y in [(0, 0), (0.25, 0), (1, 0), (0, 3), (0.5, 0.5)]:
+        end = -1 if x == 1 else 1
+        reload = dict(action="reload_ggb")
+        case("retainedcurve", [pt("A", x, y), "w = " + path,
+              "X = ClosestPoint(w, A)", "p = PathParameter(X)", "B = X + (1, 0)"],
+             [mv("A", x + end * 0.000008, y), reload, reload,
+              mv("A", x - end * 0.000004, y), dict(action="undo"), dict(action="redo"),
+              reload, mv("A", x + end * 0.000012, y), reload])
+
 cases.write()
