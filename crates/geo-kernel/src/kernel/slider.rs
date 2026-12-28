@@ -1,9 +1,19 @@
 //! Bounds of free numeric sliders, including expressions.
 
+use super::angle::AngleStyle;
 use super::animation::next_pretty_number;
 use super::{Construction, Def, Error, Id, Value};
 use crate::Kind;
 use std::collections::HashSet;
+
+/// CmdSlider chooses automatic stepping once, when evaluating its
+/// arguments. A live step can later become undefined without turning
+/// automatic. Keep that distinction even before an animation starts.
+#[derive(Clone, Debug, Default)]
+pub(super) struct SliderOptions {
+    pub(super) args: [Option<String>; 2],
+    pub(super) automatic: bool,
+}
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Bound {
@@ -215,8 +225,29 @@ impl Construction {
             self.set_animation_position(id, position);
         }
         if min.zip(max).is_some_and(|(min, max)| min > max) {
+            self.clear_angle_sweep(id);
             self.values[id.index()] = Value::Undefined;
             self.propagate(id);
+        } else if matches!(self.defs[id.0],Def::AngleObject(d) if d.is_free() && d.style!=AngleStyle::Unbounded)
+            && min.is_some()
+            && max.is_some()
+            && old_value.is_finite()
+        {
+            // The XML reader installs the lower endpoint, then the
+            // upper one. With two literals the second call takes the
+            // sweep limited by the lower endpoint alone. A subsequent
+            // update of either live bound resolves both limits again.
+            let upper = if bounds
+                .into_iter()
+                .flatten()
+                .all(|text| self.constant_numeric_argument(text))
+            {
+                None
+            } else {
+                max
+            };
+            let next = clamp(old_value, [min, upper]);
+            self.set_number(id, next).map_err(|e| e.to_string())?;
         } else if clamp(value, [min, max]).to_bits() != value.to_bits() {
             self.set_number(id, value).map_err(|e| e.to_string())?;
         }
@@ -244,16 +275,19 @@ impl Construction {
         requires_replay
     }
 
-    pub(super) fn copy_redefined_slider_animation(
-        &mut self,
-        id: Id,
-        step: Option<String>,
-        speed: Option<String>,
-    ) {
+    pub(super) fn copy_redefined_slider_animation(&mut self, id: Id, replacement: SliderOptions) {
+        let [step, speed] = replacement.args;
+        let mut automatic = if step.is_some() {
+            replacement.automatic
+        } else {
+            self.automatic_option(id)
+        };
         // Copying the old style freezes its step after both endpoint cascades.
         let step = step.or_else(|| {
             let source = self.slider_animation_options(id)[0]?;
-            Some(match self.numeric_value(source) {
+            let value = self.numeric_value(source);
+            automatic |= value.is_some_and(|v| !v.is_finite());
+            Some(match value {
                 Some(f64::INFINITY) => "Infinity".to_owned(),
                 Some(f64::NEG_INFINITY) => "-Infinity".to_owned(),
                 Some(value) => value.to_string(),
@@ -262,9 +296,10 @@ impl Construction {
         });
         if step.is_some() || speed.is_some() {
             let options = self.slider_animation_options.entry(id).or_default();
-            options[0] = step;
+            options.automatic = automatic;
+            options.args[0] = step;
             if speed.is_some() {
-                options[1] = speed;
+                options.args[1] = speed;
             }
         }
     }
@@ -274,14 +309,31 @@ impl Construction {
         self.slider_animation_options
             .get(&id)
             .map_or([None; 2], |options| {
-                options.each_ref().map(|arg| arg.as_deref())
+                options.args.each_ref().map(|arg| arg.as_deref())
             })
     }
 
-    pub(crate) fn set_slider_animation_options(&mut self, id: Id, args: &[&str]) {
+    pub(super) fn automatic_option(&self, id: Id) -> bool {
+        self.slider_animation_options
+            .get(&id)
+            .is_some_and(|o| o.automatic)
+    }
+
+    /// The expression to keep on file, unless this slider was given
+    /// an automatic increment. A saved style can supply the expression
+    /// without any Slider command in the construction.
+    pub fn slider_step_source(&self, id: Id) -> Option<&str> {
+        if self.automatic_option(id) {
+            return None;
+        }
+        self.slider_animation_options(id)[0].or(self.slider_style(id).step_expression.as_deref())
+    }
+
+    pub(crate) fn set_slider_animation_options(&mut self, id: Id, args: &[&str], automatic: bool) {
         if !args.is_empty() {
             let options = self.slider_animation_options.entry(id).or_default();
-            for (option, &arg) in options.iter_mut().zip(args) {
+            options.automatic = automatic;
+            for (option, &arg) in options.args.iter_mut().zip(args) {
                 *option = Some(arg.to_owned());
             }
         }
@@ -394,6 +446,15 @@ impl Construction {
         )
     }
 
+    // GeoAngle.setUndefined also clears the raw sweep. This happens
+    // when the endpoints cross. A direct SetValue later writes a new
+    // sweep and applies the two limits in their usual order.
+    fn clear_angle_sweep(&mut self, id: Id) {
+        if self.kind(id) == Kind::Angle {
+            self.defs[id.0] = free_scalar(self.defs[id.0], f64::NAN);
+        }
+    }
+
     /// `GeoNumeric.resolveMinMax` cascades only when the slider value changes.
     pub(super) fn update_slider_bounds(&mut self, id: Id) -> bool {
         let [Some(min), Some(max)] = self.slider_bounds(id) else {
@@ -401,8 +462,24 @@ impl Construction {
         };
         let old = self.values[id.0];
         let value = if min <= max {
-            Value::Number(self.number(id).unwrap_or(1.0).clamp(min, max))
+            let from = self.number(id).unwrap_or(1.0);
+            let value = match self.defs[id.0] {
+                Def::AngleObject(d) if d.is_free() && d.style != AngleStyle::Unbounded => {
+                    // resolveMinMax calls setValue even when the displayed
+                    // number stays unchanged. XML then writes the new raw sweep.
+                    self.defs[id.0] =
+                        free_scalar(self.defs[id.0], AngleStyle::Anticlockwise.value(from));
+                    d.style.value(from).clamp(min, max)
+                }
+                _ => {
+                    let value = from.clamp(min, max);
+                    self.defs[id.0] = free_scalar(self.defs[id.0], value);
+                    value
+                }
+            };
+            Value::Number(value)
         } else {
+            self.clear_angle_sweep(id);
             Value::Undefined
         };
         if old.identical(&value) {
@@ -411,7 +488,6 @@ impl Construction {
         crate::expr::forget_decimal(self, id);
         self.values[id.0] = value;
         if let Value::Number(value) = value {
-            self.defs[id.0] = free_scalar(self.defs[id.0], value);
             self.set_animation_position(id, value);
         }
         true

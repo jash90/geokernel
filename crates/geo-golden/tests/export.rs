@@ -1367,8 +1367,8 @@ fn compare_presentation(name: &str, wb: &Workbench, before: &Value, after: &Valu
 /// What the reference reader makes of style expressions whose inputs are
 /// undefined in the saved file (`saved-styles-012`): it keeps the channels
 /// of the dynamic colour as written, an undefined channel gives 0, and an
-/// undefined step and speed stay with the slider, the speed reported as 0.
-/// The comparison with the export shows that the export keeps all of them.
+/// undefined increment becomes automatic. The speed expression stays
+/// with the slider, with a value of 0 until its input becomes defined.
 fn undefined_inputs_as_the_reference_reads_them(styles: &Value) {
     let point = &styles["P"];
     assert_eq!(
@@ -4097,7 +4097,8 @@ fn check_styles(name: &str, wb: &Workbench, view: Option<FileView>, snap: &Value
                     None if from_file && option(2).is_none() => Value::Null,
                     None => match c.slider_style(id).step.filter(|_| option(2).is_none()) {
                         Some(step) => json!(step),
-                        None => number_or_reference(c, option(2).or(Some("0.1"))),
+                        // The reference reports an automatic number as null.
+                        None => number_or_reference(c, option(2)),
                     },
                 };
                 let speed = option(3)
@@ -4541,6 +4542,500 @@ fn explicit_degree_products_reopen_as_literal_angle_labels() {
     let (lo, hi) = c.slider_interval(c.id("α").unwrap()).unwrap();
     assert!((lo.to_degrees() + 45.0).abs() < 1e-9);
     assert!((hi.to_degrees() - 90.0).abs() < 1e-9);
+}
+
+#[test]
+fn slider_increments_keep_their_units_and_automatic_state_through_two_file_reads() {
+    // Desktop 112919f. Slider(0°,360°) inherits the 1° setting from
+    // ConstructionDefaults, whereas Slider(0,5) starts in automatic mode.
+    // Compare AnimationStepModel.getText and the saved step attribute
+    // before and after changing a named step and reloading the file.
+    use geo_app_core::properties::Field;
+    const DEGREE: &str = "0.017453292519943295";
+    for (args, kind, field, step) in [
+        ("0°,360°", Kind::Angle, "1°", Some(DEGREE)),
+        ("0,n", Kind::Angle, "1°", Some(DEGREE)),
+        ("n,360°", Kind::Angle, "1°", Some(DEGREE)),
+        ("0°,5", Kind::Angle, "1°", Some(DEGREE)),
+        ("0°,360°,1°", Kind::Angle, "1°", Some("1°")),
+        ("-90°,90°,2°", Kind::Angle, "2°", Some("2°")),
+        ("0°,360°,0.1", Kind::Angle, "5.72957795°", Some("0.1")),
+        ("0°,360°,0", Kind::Angle, "0°", Some("0")),
+        ("0°,360°,k", Kind::Angle, "k", Some("k")),
+        ("0,5,1,1,100,true", Kind::Angle, "57.29577951°", Some("1")),
+        ("0,5,1°,1,100,true", Kind::Angle, "1°", Some("1°")),
+        ("0,360°,k,1,100,false", Kind::Angle, "k", Some("k")),
+        ("0,5,?,1,100,true", Kind::Angle, "1°", None),
+        ("0°,360°,?,1,100,false", Kind::Angle, "1°", None),
+        ("0,5", Kind::Number, "", None),
+        ("0,5,0.1", Kind::Number, "0.1", Some("0.1")),
+        (
+            "0,10,2.898376864566",
+            Kind::Number,
+            "2.89837686",
+            Some("2.898376864566"),
+        ),
+        ("0,10,0/0", Kind::Number, "", None),
+        ("0,10,1/0", Kind::Number, "", None),
+        ("0,5,0", Kind::Number, "0", Some("0")),
+        ("0,5,k", Kind::Number, "k", Some("k")),
+        ("0,5,?", Kind::Number, "", None),
+        ("0°,360°,?", Kind::Angle, "1°", None),
+        ("0,5,2/7", Kind::Number, "2 / 7", Some("2 / 7")),
+        ("0,5,1°", Kind::Number, "1°", Some("1°")),
+        ("0,5,-1°", Kind::Number, "-1°", Some("-1°")),
+        (
+            "0,5,(π/180)/k",
+            Kind::Number,
+            "π / 180 / k",
+            Some("pi / 180 / k"),
+        ),
+        ("0,5,k/(-k)", Kind::Number, "k / (-k)", Some("k / ((-k))")),
+        (
+            "0,5,k/(-k°)",
+            Kind::Number,
+            "k / (-(k°))",
+            Some("k / ((-(k°)))"),
+        ),
+        ("0,5,k/1°", Kind::Number, "k / (1°)", Some("k / (1°)")),
+        (
+            "0,5,2°/1°",
+            Kind::Number,
+            "(2°) / (1°)",
+            Some("(2°) / (1°)"),
+        ),
+        ("0,5,k/(-2°)", Kind::Number, "k / (-2°)", Some("k / (-2°)")),
+        (
+            "0,5,(1°/2)/k",
+            Kind::Number,
+            "(1°) / 2 / k",
+            Some("(1°) / 2 / k"),
+        ),
+        (
+            "0,5,k/(1°/2)",
+            Kind::Number,
+            "k / ((1°) / 2)",
+            Some("k / ((1°) / 2)"),
+        ),
+        ("0,5,k*1°", Kind::Number, "k°", Some("k°")),
+        ("0,5,(k/2)*1°", Kind::Number, "(k / 2)°", Some("(k / 2)°")),
+        ("0,5,k*1.0°", Kind::Number, "k°", Some("(k * 1.0°)")),
+        (
+            "0,5,k*1.001°",
+            Kind::Number,
+            "k * 1.001°",
+            Some("(k * 1.001°)"),
+        ),
+        ("0,360°,2*k", Kind::Angle, "2k", Some("(2 * k)")),
+        ("0,360°,2π/180", Kind::Angle, "2°", Some("(2 * pi / 180)")),
+        ("0,360°,2°+3°", Kind::Angle, "5°", Some("2° + 3°")),
+    ] {
+        let mut wb = Workbench::from_script("k = 5°\nn = 90°").unwrap();
+        wb.run_line(&format!("a = Slider({args})")).unwrap();
+        for phase in ["make", "open", "move", "reload"] {
+            if phase == "move" {
+                wb.run_line("SetValue(k,7°)").unwrap();
+            }
+            let c = wb.construction();
+            let id = c.id("a").unwrap();
+            let at = format!("Slider({args}) after {phase}");
+            assert_eq!(c.kind(id), kind, "{at}");
+            let file = wb.export_ggb(None).unwrap();
+            let xml = geo_import::archive::extract_xml(&file).unwrap();
+            let a = geo_import::xml::parse(&xml)
+                .unwrap()
+                .items
+                .into_iter()
+                .find_map(|item| match item {
+                    geo_import::xml::Item::Element(el) if el.label == "a" => el.slider_animation,
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("{at} lost its animation"));
+            // The XML reader starts with the angle default when
+            // an automatic step left the attribute out.
+            let step = if kind == Kind::Angle && step.is_none() && phase != "make" {
+                Some(DEGREE)
+            } else {
+                step
+            };
+            // The XML reader distributes the minus through a bracketed
+            // degree product. A second read returns to the first form.
+            let (field, step) = if args == "0,5,k/(-k°)" && matches!(phase, "open" | "move") {
+                ("k / ((-k)°)", Some("k / (((-k))°)"))
+            } else {
+                (field, step)
+            };
+            assert_eq!(a.step.as_deref(), step, "{at}");
+            assert_eq!(wb.property_value(id, Field::SliderStep), field, "{at}");
+            if matches!(phase, "make" | "move") {
+                wb.load_bytes(&file, "angles.ggb").unwrap();
+            }
+        }
+    }
+}
+
+#[test]
+fn a_live_slider_step_changes_to_automatic_only_if_nan_when_opened() {
+    // Desktop 112919f. A command rejects either non-finite value as a
+    // fixed increment. The XML reader tests NaN alone. A later change
+    // to the argument does not re-run either of those tests.
+    use geo_app_core::properties::Field;
+    for (end, source, label) in [
+        ("100", "v/v", "v / v"),
+        ("720°", "v/v", "v / v"),
+        ("100", "1/v", "1 / v"),
+        ("720°", "1/v", "1 / v"),
+    ] {
+        let line = format!("v = 1\nk = 2\na = Slider(0,{end},{source},k)");
+        let mut wb = Workbench::from_script(&line).unwrap();
+        let nan = source == "v/v";
+        for phase in ["make", "pole", "open", "recover", "reload"] {
+            match phase {
+                "open" | "reload" => {
+                    let file = wb.export_ggb(None).unwrap();
+                    wb.load_bytes(&file, "pole.ggb").unwrap();
+                }
+                "pole" => {
+                    wb.run_line("SetValue(v,0)").unwrap();
+                }
+                "recover" => {
+                    wb.run_line("SetValue(v,1)").unwrap();
+                }
+                _ => (),
+            }
+            let at = format!("{line} after {phase}");
+            let c = wb.construction();
+            let a = c.id("a").unwrap();
+            let angle = c.kind(a) == Kind::Angle;
+            let lost = nan && matches!(phase, "open" | "recover" | "reload");
+            let default = angle && lost && phase == "reload";
+            let expected = if default {
+                "1°"
+            } else if nan && phase != "make" {
+                ""
+            } else {
+                label
+            };
+            assert_eq!(wb.property_value(a, Field::SliderStep), expected, "{at}");
+            let drag = c.slider_pointer_value(a, (49., c.slider_style(a).width), false);
+            if phase == "pole" || (phase == "open" && !nan) {
+                assert_eq!(drag, None, "{at}");
+            } else {
+                let target: f64 = if !angle {
+                    if lost {
+                        24.6
+                    } else {
+                        25.
+                    }
+                } else if default {
+                    196_f64.to_radians()
+                } else if lost {
+                    195_f64.to_radians()
+                } else {
+                    3.
+                };
+                assert!((drag.unwrap() - target).abs() <= 1e-9, "{at}: {drag:?}");
+            }
+            let xml = exported_xml(&wb);
+            let attributes = xml
+                .split_once(r#"label="a">"#)
+                .unwrap()
+                .1
+                .split_once("</element>")
+                .unwrap()
+                .0;
+            let step = attributes
+                .split_once(" step=\"")
+                .map(|(_, rest)| rest.split('"').next().unwrap());
+            let want = if default {
+                Some("0.017453292519943295")
+            } else if lost {
+                None
+            } else {
+                Some(label)
+            };
+            assert_eq!(step, want, "{at}");
+        }
+    }
+}
+
+#[test]
+fn crossed_slider_bounds_clear_the_sweep_until_a_value_is_set_again() {
+    // Desktop 112919f. A bound update and an explicit assignment take
+    // different paths through GeoNumeric when the interval is reversed.
+    for (style, shown, sweep) in [(0, 45, 300), (1, 120, 300), (2, 45, 300), (3, 45, 45)] {
+        let line = format!("k = 360°\nb = 0°\na = Slider(b,k)\n$angleStyle(a, {style})\nd = a/1°");
+        let mut wb = Workbench::from_script(&line).unwrap();
+        for cmd in ["SetValue(a,60°)", "SetValue(k,45°)", "SetValue(b,120°)"] {
+            wb.run_line(cmd).unwrap();
+        }
+        let check = |wb: &Workbench, want: Option<(i32, i32)>| {
+            let c = wb.construction();
+            let a = c.id("a").unwrap();
+            let raw = c.free_angle_raw(a).unwrap();
+            let d = c.numeric_value("d").unwrap_or(f64::NAN);
+            if let Some((shown, sweep)) = want {
+                assert!((d - f64::from(shown)).abs() <= 1e-9, "{style}: {d}");
+                assert!(
+                    (raw.to_degrees() - f64::from(sweep)).abs() <= 1e-9,
+                    "{style}: {raw}"
+                );
+            } else {
+                assert!(d.is_nan() && raw.is_nan(), "{style}: {d}, {raw}");
+                assert!(!c.value(a).is_defined());
+            }
+        };
+        check(&wb, None);
+        wb.run_line("SetValue(a,90°)").unwrap();
+        check(
+            &wb,
+            Some((
+                if style == 2 { 45 } else { 120 },
+                if style == 3 { 120 } else { 90 },
+            )),
+        );
+        wb.run_line("SetValue(a,300°)").unwrap();
+        check(&wb, Some((shown, sweep)));
+        let file = wb.export_ggb(None).unwrap();
+        wb.load_bytes(&file, "crossing.ggb").unwrap();
+        check(&wb, None);
+        wb.run_line("SetValue(a,120°)").unwrap();
+        check(&wb, Some((45, if style == 3 { 45 } else { 120 })));
+        wb.run_line("SetValue(b,5°)").unwrap();
+        check(&wb, Some((45, 45)));
+    }
+}
+
+#[test]
+fn a_slider_with_a_live_endpoint_resolves_its_sweep_again_on_file_read() {
+    // Desktop 112919f. With two independent literals the lower limit is
+    // applied first. An update of either named endpoint resolves the
+    // number again with both limits in place.
+    for (ends, style, value, visible, raw) in [
+        ("0°,90°", 1, 120, 90, 120),
+        ("0°,90°", 1, 240, 90, 120),
+        ("0°,90°", 1, 295, 65, 65),
+        ("0°,90°", 2, 120, 90, 240),
+        ("0°,45°*2", 1, 120, 90, 120),
+        ("0°,π/2", 1, 120, 90, 120),
+        ("0°,k", 1, 120, 90, 90),
+        ("b,90°", 1, 120, 90, 90),
+        ("b,k", 2, 120, 90, 90),
+        ("b+0°,90°", 1, 120, 90, 90),
+        ("0°,n*90°", 1, 120, 90, 90),
+        ("120°,360°", 1, 40, 120, 120),
+        ("120°,180°", 2, 40, 180, 320),
+    ] {
+        let line = format!(
+            "k = 90°\nb = 0°\nn = 1\na = Slider({ends})\n$angleStyle(a, {style})\nd = a/1°"
+        );
+        let mut wb = Workbench::from_script(&line).unwrap();
+        wb.run_line(&format!("SetValue(a,{value}°)")).unwrap();
+        for phase in ["make", "open", "reload"] {
+            if phase != "make" {
+                let file = wb.export_ggb(None).unwrap();
+                wb.load_bytes(&file, "sweep.ggb").unwrap();
+            }
+            let at = format!("{line}, {value}° after {phase}");
+            let c = wb.construction();
+            let a = c.id("a").unwrap();
+            let sweep = c.free_angle_raw(a).unwrap().to_degrees();
+            let expected = if phase == "make" { value } else { raw };
+            assert!(
+                (sweep - f64::from(expected)).abs() <= 1e-9,
+                "{at}: {sweep} expected {expected}"
+            );
+            let read = c.numeric_value("d").unwrap();
+            assert!(
+                (read - f64::from(visible)).abs() <= 1e-9,
+                "{at}: {read} expected {visible}"
+            );
+        }
+    }
+}
+
+#[test]
+fn moving_an_endpoint_reapplies_the_angle_style_before_limiting_the_value() {
+    // Desktop 112919f. GeoAngle.setValue applies the angle style, then
+    // GeoNumeric.setValue limits the result to the interval. The arrays
+    // give the value used by dependents and the raw angle saved to XML
+    // in degrees. The next endpoint update starts with the first value.
+    use geo_kernel::Value as Scalar;
+    for (style, deg, values, sweeps) in [
+        (
+            0,
+            60,
+            [60, 45, 45, 45, 120, 120, 120, 300, 120],
+            [60, 60, 45, 45, 45, 120, 120, 300, 300],
+        ),
+        (
+            0,
+            295,
+            [295, 45, 45, 45, 120, 120, 120, 300, 120],
+            [295, 295, 45, 45, 45, 120, 120, 300, 300],
+        ),
+        (
+            0,
+            390,
+            [30, 30, 30, 30, 120, 120, 120, 300, 120],
+            [30, 30, 30, 30, 30, 120, 120, 300, 300],
+        ),
+        (
+            0,
+            -20,
+            [340, 45, 45, 45, 120, 120, 120, 300, 120],
+            [340, 340, 45, 45, 45, 120, 120, 300, 300],
+        ),
+        (
+            1,
+            60,
+            [60, 45, 45, 45, 120, 120, 120, 60, 60],
+            [60, 60, 45, 45, 45, 120, 120, 300, 60],
+        ),
+        (
+            1,
+            295,
+            [65, 45, 45, 45, 120, 120, 120, 60, 60],
+            [295, 65, 45, 45, 45, 120, 120, 300, 60],
+        ),
+        (
+            1,
+            390,
+            [30, 30, 30, 30, 120, 120, 120, 60, 60],
+            [30, 30, 30, 30, 30, 120, 120, 300, 60],
+        ),
+        (
+            1,
+            -20,
+            [20, 20, 20, 20, 120, 120, 120, 60, 60],
+            [340, 20, 20, 20, 20, 120, 120, 300, 60],
+        ),
+        (
+            2,
+            60,
+            [300, 45, 45, 315, 315, 315, 315, 300, 120],
+            [60, 300, 45, 45, 315, 315, 315, 300, 300],
+        ),
+        (
+            2,
+            295,
+            [295, 45, 45, 315, 315, 315, 315, 300, 120],
+            [295, 295, 45, 45, 315, 315, 315, 300, 300],
+        ),
+        (
+            2,
+            390,
+            [330, 45, 45, 315, 315, 315, 315, 300, 120],
+            [30, 330, 45, 45, 315, 315, 315, 300, 300],
+        ),
+        (
+            2,
+            -20,
+            [340, 45, 45, 315, 315, 315, 315, 300, 120],
+            [340, 340, 45, 45, 315, 315, 315, 300, 300],
+        ),
+        (
+            3,
+            60,
+            [60, 45, 45, 45, 120, 120, 120, 300, 120],
+            [60, 45, 45, 45, 120, 120, 120, 300, 120],
+        ),
+        (
+            3,
+            295,
+            [295, 45, 45, 45, 120, 120, 120, 300, 120],
+            [295, 45, 45, 45, 120, 120, 120, 300, 120],
+        ),
+        (
+            3,
+            390,
+            [360, 45, 45, 45, 120, 120, 120, 300, 120],
+            [360, 45, 45, 45, 120, 120, 120, 300, 120],
+        ),
+        (
+            3,
+            -20,
+            [0, 0, 0, 0, 120, 120, 120, 300, 120],
+            [0, 0, 0, 0, 120, 120, 120, 300, 120],
+        ),
+    ] {
+        let line = format!("k = 360°\nb = 0°\na = Slider(b,k)\n$angleStyle(a, {style})\nd = a/1°");
+        let mut wb = Workbench::from_script(&line).unwrap();
+        let initial = format!("SetValue(a,{deg}°)");
+        let commands = [
+            initial.as_str(),
+            "SetValue(k,45°)",
+            "open",
+            "SetValue(k,360°)",
+            "SetValue(b,120°)",
+            "open",
+            "SetValue(b,0°)",
+            "SetValue(a,300°)",
+            "SetValue(k,120°)",
+        ];
+        for (cmd, (shown, raw)) in commands.into_iter().zip(values.into_iter().zip(sweeps)) {
+            if cmd == "open" {
+                let file = wb.export_ggb(None).unwrap();
+                wb.load_bytes(&file, "style.ggb").unwrap();
+            } else {
+                wb.run_line(cmd).unwrap();
+            }
+            let at = format!("style {style}, {deg}° after {cmd}");
+            let c = wb.construction();
+            let a = c.id("a").unwrap();
+            let Scalar::Number(angle) = c.value(a) else {
+                panic!("{at}")
+            };
+            let Scalar::Number(read) = c.value(c.id("d").unwrap()) else {
+                panic!("{at}")
+            };
+            let raw_angle = c.free_angle_raw(a).unwrap();
+            assert_eq!(c.angle_style(a).unwrap().xml_code(), style, "{at}");
+            assert!(
+                (angle - f64::from(shown).to_radians()).abs() <= 1e-9,
+                "{at} angle {} expected {shown}",
+                angle.to_degrees()
+            );
+            assert!(
+                (read - f64::from(shown)).abs() <= 1e-9,
+                "{at} dependent {read} expected {shown}"
+            );
+            assert!(
+                (raw_angle - f64::from(raw).to_radians()).abs() <= 1e-9,
+                "{at} raw {} expected {raw}",
+                raw_angle.to_degrees()
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_the_same_angle_steps_and_clamps_the_reopened_slider() {
+    let mut wb=Workbench::from_script("k = 5°\nu = Slider(0,5)\na = Slider(0°,360°)\ng = Slider(0°,360°,k)\nh = Slider(0°,360°,2*k)\nb = 0°\nm = 360°\nr = Slider(b,m)\n$angleStyle(r, 1)\np = r/1°").unwrap();
+    wb.run_line("SetValue(r,295°)").unwrap();
+    let before = wb.export_ggb(None).unwrap();
+    wb.load_bytes(&before, "sliders.ggb").unwrap();
+    wb.run_line("SetValue(k,7°)").unwrap();
+    wb.run_line("SetValue(m,45°)").unwrap();
+    let after = wb.export_ggb(None).unwrap();
+    let (a, b) = review_oracle(&before, &after);
+    for (snap, deg, angle) in [(a, 5_f64, 65_f64), (b, 7., 45.)] {
+        assert_eq!(snap["reported"], json!([]));
+        let style = &snap["styles"];
+        assert_eq!(style["u"]["animation"]["step"], Value::Null);
+        assert_eq!(style["r"]["angle_style"], json!(1));
+        for (name, step) in [("a", 1_f64), ("g", deg), ("h", 2. * deg), ("r", 1.)] {
+            assert_json(
+                &json!(step.to_radians()),
+                &style[name]["animation"]["step"],
+                name,
+            );
+        }
+        let objects = &snap["objects"];
+        assert_json(&json!(angle.to_radians()), &objects["r"]["value"], "r");
+        assert_json(&json!(angle), &objects["p"]["value"], "p");
+    }
 }
 
 #[test]
@@ -5434,7 +5929,6 @@ fn a_style_expression_over_undefined_inputs_is_imported_and_written() {
     wb.load_for_export(&source, "undefined-inputs").unwrap();
     let written = [
         r#"dynamicr="x(Q) / 10" dynamicg="sqrt(a)" dynamicb="b""#,
-        r#"step="sqrt(a)""#,
         r#"speed="x(Q) + 1""#,
     ];
     let check = |wb: &Workbench, state: &str| {
@@ -5442,10 +5936,21 @@ fn a_style_expression_over_undefined_inputs_is_imported_and_written() {
         for attribute in written {
             assert!(xml.contains(attribute), "{state}: {attribute} in\n{xml}");
         }
+        let number = xml
+            .split_once(r#"label="n">"#)
+            .unwrap()
+            .1
+            .split_once("</element>")
+            .unwrap()
+            .0;
+        assert!(
+            number.contains("<animation ") && !number.contains(" step="),
+            "{state}: {number}"
+        );
     };
     check(&wb, "as saved");
-    // The inputs become defined, then undefined again: the expressions are
-    // written in every state.
+    // ConsElementXMLHandler.processAnimationStepList marks a NaN
+    // increment automatic on load. SetValue does not make it fixed.
     let id = |wb: &Workbench, label: &str| wb.construction().id(label).unwrap();
     let (center, a, q) = (id(&wb, "C"), id(&wb, "a"), id(&wb, "Q"));
     assert!(wb.move_point(center, 2.0, 0.5));

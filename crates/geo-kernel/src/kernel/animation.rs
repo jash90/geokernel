@@ -654,29 +654,75 @@ impl Construction {
         }
     }
 
+    /// The increment for a new slider with no step argument. GeoAngle
+    /// starts with one degree. GeoNumeric chooses a step from the range.
+    pub fn default_slider_step(&self, id: Id) -> Option<f64> {
+        (self.free_scalar(id) == Some(true)).then_some(PI / 180.0)
+    }
+
+    /// The fixed increment used by the slider tab and pointer. An omitted
+    /// numeric step and an explicitly automatic step have no fixed value.
+    pub fn fixed_slider_step(&self, id: Id) -> Option<f64> {
+        if self.automatic_option(id) {
+            return None;
+        }
+        if let Some(source) = self.slider_animation_options(id)[0] {
+            return self.numeric_value(source);
+        }
+        let style = self.slider_style(id);
+        if let Some(source) = style.step_expression.as_deref() {
+            return crate::expr::numeric_style_value(
+                self,
+                source,
+                crate::expr::MAX_PRESENTATION_WORK,
+            );
+        }
+        if let Some(step) = style.step {
+            return Some(step);
+        }
+        if let Some(animation) = self.animation(id) {
+            return (!animation.auto_step).then_some(animation.step);
+        }
+        self.default_slider_step(id)
+    }
+
+    /// Current increment for the pointer and the numeric property panel.
+    /// Before playback the speed expression may exist only on the command.
+    pub fn slider_step_value(&self, id: Id) -> f64 {
+        if let Some(step) = self.fixed_slider_step(id) {
+            return step;
+        }
+        let speed = self.animation_speed(id).unwrap_or_else(|| {
+            self.slider_animation_options(id)[1]
+                .and_then(|source| {
+                    crate::expr::numeric_style_value(
+                        self,
+                        source,
+                        crate::expr::MAX_PRESENTATION_WORK,
+                    )
+                })
+                .map_or(1., Self::limited_speed)
+        });
+        self.automatic_slider_step(
+            id,
+            speed,
+            self.kind(id) == crate::Kind::Angle,
+            self.animation(id).is_some_and(|a| a.playing),
+        )
+    }
+
     /// The animation of an object that had none: the reference's defaults,
     /// with the increment and the speed the `Slider` command or a file gave.
     /// A new number has an automatic increment; a free angle has the fixed
     /// increment of the default angle, one degree.
     pub(super) fn fresh_animation(&mut self, id: Id) -> Animation {
-        let angle = self.free_scalar(id) == Some(true);
-        let mut animation = Animation::playing(PI / 180.0, self.default_animation_mode(id));
-        // setting a property does not start the animation
+        let step = self.fixed_slider_step(id);
+        let mut animation =
+            Animation::playing(step.unwrap_or(PI / 180.0), self.default_animation_mode(id));
+        // Setting a property does not start the animation.
         animation.playing = false;
-        animation.auto_step = !angle;
-        let [step, speed] = self
-            .slider_animation_options(id)
-            .each_ref()
-            .map(|option| option.map(str::to_owned));
-        let step = step
-            .and_then(|step| self.numeric_value(&step))
-            .filter(|step| step.is_finite())
-            .or(self.slider_style(id).step);
-        if let Some(step) = step {
-            animation.step = step;
-            animation.auto_step = false;
-        }
-        if let Some(source) = speed {
+        animation.auto_step = step.is_none();
+        if let Some(source) = self.slider_animation_options(id)[1].map(str::to_owned) {
             match self.speed_source(id, &source) {
                 Ok(Speed::Constant(speed)) => animation.speed = speed,
                 Ok(Speed::Object(object)) => animation.speed_object = Some(object),
@@ -767,7 +813,7 @@ impl Construction {
         if value.is_finite() {
             animation.step = value;
         }
-        self.set_slider_animation_options(id, &[step, speed]);
+        self.set_slider_animation_options(id, &[step, speed], !value.is_finite());
         Ok(())
     }
 
@@ -800,6 +846,10 @@ impl Construction {
             Some(object) => number_at(c, object),
             None => animation.speed,
         };
+        Self::limited_speed(speed)
+    }
+
+    fn limited_speed(speed: f64) -> f64 {
         if speed.is_nan() {
             0.0
         } else {
@@ -883,7 +933,7 @@ impl Construction {
         self.set_slider_increment(id, step);
         // MyXMLHandler keeps the NumberValue of a step expression.
         if step.is_some() && crate::expr::plain_number(source).is_none() {
-            self.set_slider_animation_options(id, &[source]);
+            self.set_slider_animation_options(id, &[source], false);
         }
         // the animation an object gets when it starts follows the increment
         let Some(mut animation) = self.animation_or_fresh(id) else {
@@ -900,7 +950,7 @@ impl Construction {
     pub(crate) fn restore_animation_step_source(&mut self, id: Id, source: &str) {
         use crate::expr::{numeric_style_value, MAX_PRESENTATION_WORK};
         if !self.has_slider_bounds(id)
-            || numeric_style_value(self, source, MAX_PRESENTATION_WORK).is_none()
+            || numeric_style_value(self, source, MAX_PRESENTATION_WORK).is_none_or(f64::is_nan)
         {
             return;
         }
@@ -1056,6 +1106,9 @@ impl Construction {
     /// `GeoNumeric.getAnimationStep` while the object animates: the fixed
     /// increment, or for an automatic one the pretty number of the width.
     fn animation_increment(&self, id: Id, animation: &Animation, speed: f64, angle: bool) -> f64 {
+        if animation.auto_step {
+            return self.automatic_slider_step(id, speed, angle, animation.playing);
+        }
         if let Some(source) = self.slider_style(id).step_expression.as_deref() {
             return crate::expr::numeric_style_value(
                 self,
@@ -1064,19 +1117,13 @@ impl Construction {
             )
             .unwrap_or(f64::NAN);
         }
-        if !animation.auto_step {
-            if let Some(step) = self.slider_animation_options(id)[0]
-                .filter(|step| crate::expr::plain_number(step).is_none())
-            {
-                if let Some(value) = self
-                    .numeric_value(step)
-                    .filter(|v| v.is_finite() && *v > 0.0)
-                {
-                    return value;
-                }
-            }
-            return animation.step;
-        }
+        self.slider_animation_options(id)[0]
+            .filter(|step| crate::expr::plain_number(step).is_none())
+            .and_then(|step| self.numeric_value(step))
+            .unwrap_or(animation.step)
+    }
+
+    fn automatic_slider_step(&self, id: Id, speed: f64, angle: bool, playing: bool) -> f64 {
         let [min, max] = self.slider_bounds(id);
         let drag_increment = if angle {
             PI / 180.0
@@ -1092,7 +1139,7 @@ impl Construction {
             _ if angle => PI / 180.0,
             _ => 0.05,
         };
-        if animation.playing || automatic >= drag_increment {
+        if playing || automatic >= drag_increment {
             automatic
         } else {
             drag_increment

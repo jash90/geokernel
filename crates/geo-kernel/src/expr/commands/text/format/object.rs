@@ -95,6 +95,22 @@ impl Construction {
     /// Keep labels and operation order, and leave command definitions to
     /// their own formatter.
     pub fn algebra_scalar_definition(&self, source: &str) -> Option<String> {
+        self.scalar_definition(source, self.document_text_rounding())
+    }
+
+    /// The label in the slider's increment field uses eight decimal
+    /// places even when the Algebra panel uses fewer.
+    pub fn slider_step_label(&self, source: &str) -> Option<String> {
+        self.scalar_definition(
+            source,
+            Some(TextRounding {
+                rounding: NumberRounding::Decimals(8),
+                own: true,
+            }),
+        )
+    }
+
+    fn scalar_definition(&self, source: &str, rounding: Option<TextRounding>) -> Option<String> {
         if source.len() > MAX_TEXT_BYTES {
             return None;
         }
@@ -129,7 +145,7 @@ impl Construction {
             ..Ctx::<true>::new(self, &entry, &Env::None)
         };
         let text = Format::new(false)
-            .rounded(self.document_text_rounding())
+            .rounded(rounding)
             .expression(&ctx, entry.root, false, 0)?;
         (!meter.over() && text.len() <= MAX_TEXT_BYTES).then_some(text)
     }

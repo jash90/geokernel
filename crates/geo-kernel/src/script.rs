@@ -3808,9 +3808,13 @@ fn slider(c: &mut Construction, name: &str, args: &[&str]) -> Result<Id, String>
     if options.len() > 2 {
         return Err(format!("`Slider` does not take {} argument(s)", args.len()));
     }
-    for &arg in options {
-        if c.numeric_value(arg).is_none() {
-            return Err(format!("expected a number, got `{arg}`"));
+    let mut automatic = false;
+    for (i, &arg) in options.iter().enumerate() {
+        let value = c
+            .numeric_value(arg)
+            .ok_or_else(|| format!("expected a number, got `{arg}`"))?;
+        if i == 0 {
+            automatic = !value.is_finite();
         }
     }
     let id = if let (Some(min), Some(max)) = (number(c, min), number(c, max)) {
@@ -3818,7 +3822,7 @@ fn slider(c: &mut Construction, name: &str, args: &[&str]) -> Result<Id, String>
     } else {
         c.add_expression_slider(name, [min, max])?
     };
-    c.set_slider_animation_options(id, options);
+    c.set_slider_animation_options(id, options, automatic);
     if c.kind(id) == Kind::Angle {
         // the track of an angle is 180 px long (`DEFAULT_SLIDER_WIDTH_PIXEL_ANGLE`)
         // and fixed, as the default angle is (`GeoNumeric.setDefaults`)

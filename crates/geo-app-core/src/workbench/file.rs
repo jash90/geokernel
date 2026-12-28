@@ -1427,8 +1427,8 @@ impl Workbench {
                     animations.insert(
                         label,
                         export::SliderAnimation {
-                            step: c.slider_animation_options(id)[0]
-                                .or(slider.step_expression.as_deref())
+                            step: c
+                                .slider_step_source(id)
                                 .map(str::to_owned)
                                 .or_else(|| {
                                     edited
@@ -1473,11 +1473,11 @@ impl Workbench {
                 animations.insert(
                     label,
                     export::SliderAnimation {
-                        step: Some(
-                            slider
-                                .step
-                                .map_or_else(|| "0.1".to_owned(), |s| s.to_string()),
-                        ),
+                        step: if c.slider_step_source(id).is_none() {
+                            c.fixed_slider_step(id).map(|s| s.to_string())
+                        } else {
+                            None
+                        },
                         speed: Some("1".to_owned()),
                         mode: 0,
                         playing: false,
@@ -3737,6 +3737,149 @@ mod presentation_tests {
                     field_tags(&wb, "font"),
                     [r#"<font serif="false" sizeM="1.5" size="6" style="0"/>"#]
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn automatic_slider_steps_follow_live_speed_even_before_starting_the_animation() {
+        // Desktop 112919f. Dragging 49 pixels on a track 200 pixels wide,
+        // or 180 pixels wide for an angle. Each pair is the keyboard
+        // increment and the value reported by getSliderValue.
+        use crate::properties::Field;
+        for (args, first, second) in [
+            ("0,100,?,k", (1., 25., ""), (0.2, 24.6, "")),
+            ("0,100,?,2*k", (2., 24., ""), (0.5, 24.5, "")),
+            ("0,100,0/0,2*k", (2., 24., ""), (0.5, 24.5, "")),
+            ("0,100,?,1/v", (10., 20., ""), (0.1, 24.5, "")),
+            ("0,5,1/v", (0.1, 1.2, ""), (0.1, 1.2, "")),
+            ("0,5,1/0", (0.1, 1.2, ""), (0.1, 1.2, "")),
+            ("0,5,?+1", (0.1, 1.2, ""), (0.1, 1.2, "")),
+            (
+                "0,720°,?",
+                (2_f64.to_radians(), 196_f64.to_radians(), "2°"),
+                (2_f64.to_radians(), 196_f64.to_radians(), "2°"),
+            ),
+            (
+                "0,1440°,0/0",
+                (5_f64.to_radians(), 390_f64.to_radians(), "5°"),
+                (5_f64.to_radians(), 390_f64.to_radians(), "5°"),
+            ),
+            (
+                "0,720°,?,k",
+                (20_f64.to_radians(), 200_f64.to_radians(), "20°"),
+                (5_f64.to_radians(), 195_f64.to_radians(), "5°"),
+            ),
+        ] {
+            let line = format!("k = 10\nv = 0\na = Slider({args})");
+            let mut wb = Workbench::from_script(&line).unwrap();
+            for phase in ["make", "move", "open", "back", "reload"] {
+                if matches!(phase, "move" | "back") {
+                    let (k, v) = if phase == "move" { (2, 1) } else { (10, 0) };
+                    wb.run_line(&format!("SetValue(k,{k})")).unwrap();
+                    wb.run_line(&format!("SetValue(v,{v})")).unwrap();
+                }
+                if matches!(phase, "open" | "reload") {
+                    let file = wb.export_ggb(None).unwrap();
+                    wb.load_bytes(&file, "speed.ggb").unwrap();
+                }
+                let a = wb.construction.id("a").unwrap();
+                let width = wb.construction.slider_style(a).width;
+                let at = format!("{args} after {phase}");
+                let restored_angle =
+                    args.contains('°') && matches!(phase, "open" | "back" | "reload");
+                let (key, drag, field) = if restored_angle {
+                    let degrees = if args.contains("1440") {
+                        392_f64
+                    } else {
+                        196_f64
+                    };
+                    (1_f64.to_radians(), degrees.to_radians(), "1°")
+                } else if matches!(phase, "move" | "open") {
+                    second
+                } else {
+                    first
+                };
+                assert_eq!(wb.property_value(a, Field::SliderStep), field, "{at}");
+                let c = &mut wb.construction;
+                assert_eq!(c.has_auto_increment(a), !restored_angle, "{at}");
+                let actual = c.slider_pointer_value(a, (49., width), false).unwrap();
+                assert!(
+                    (actual - drag).abs() <= 1e-9,
+                    "{at} drag {actual} expected {drag}"
+                );
+                let step = c.key_increment(a).unwrap();
+                assert!((step - key).abs() <= 1e-9, "{at} key {step} expected {key}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_keyboard_and_pointer_share_the_angle_step_across_file_reads() {
+        // Desktop 112919f. GeoNumeric.getAnimationStep and
+        // EuclidianController.getSliderValue at three mouse positions.
+        for (args, width, drag, click, far) in [
+            (
+                "0°,360°",
+                180.,
+                1.710422666954443,
+                0.017453292519943295,
+                4.293509959906051,
+            ),
+            (
+                "0,90°",
+                180.,
+                0.4363323129985824,
+                0.017453292519943295,
+                1.0821041362364843,
+            ),
+            ("0°,360°,0.1", 180., 1.7, 0.1, 4.3),
+            ("0°,360°,0", 180., 0., 0., 0.),
+            ("0,5", 200., 1.2, 0.1, 3.1),
+            ("0,5,0", 200., 0., 0., 0.),
+            (
+                "0°,360°,k",
+                180.,
+                1.7453292519943295,
+                0.08726646259971647,
+                4.276056667386107,
+            ),
+        ] {
+            let line = format!("k = 5°\na = Slider({args})");
+            let mut wb = Workbench::from_script(&line).unwrap();
+            for phase in ["make", "open", "move", "reload"] {
+                if phase == "move" {
+                    wb.run_line("SetValue(k,7°)").unwrap();
+                }
+                let (drag, click) = if args.ends_with('k') && matches!(phase, "move" | "reload") {
+                    (1.710422666954443, 0.12217304763960307)
+                } else {
+                    (drag, click)
+                };
+                let c = wb.construction();
+                let id = c.id("a").unwrap();
+                let at = format!("Slider({args}) after {phase}");
+                assert_eq!(c.slider_style(id).width, width, "{at}");
+                for (offset, single, want) in
+                    [(49., false, drag), (89., true, click), (123., false, far)]
+                {
+                    let got = c.slider_pointer_value(id, (offset, width), single).unwrap();
+                    assert!(
+                        (got - want).abs() <= 1e-9,
+                        "{at} at {offset}: {got} expected {want}"
+                    );
+                }
+                let c = &mut wb.construction;
+                assert_eq!(c.has_auto_increment(id), args == "0,5", "{at}");
+                let key = c.key_increment(id).unwrap();
+                assert!(
+                    (key - click).abs() <= 1e-9,
+                    "{at} key step {key} expected {click}"
+                );
+                if matches!(phase, "make" | "move") {
+                    let file = wb.export_ggb(None).unwrap();
+                    wb.load_bytes(&file, "angles.ggb").unwrap();
+                }
             }
         }
     }

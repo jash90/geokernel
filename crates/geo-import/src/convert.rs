@@ -636,14 +636,23 @@ pub(crate) fn convert_tool(
                 tag: (*tag).into(),
             });
         }
+        let mut automatic_source = None;
         if let Some(mut animation) = el.slider_animation.clone() {
+            let mut automatic = false;
             for (text, what) in [
                 (&mut animation.step, "step"),
                 (&mut animation.speed, "speed"),
             ] {
                 let Some(source) = text.take() else { continue };
-                match expressions.number(&c.kernel, &source) {
-                    Ok(source) => *text = Some(source),
+                match expressions.checked_channel(
+                    &c.kernel,
+                    &source,
+                    geo_kernel::expr::numeric_style_value,
+                ) {
+                    Ok((source, value)) => {
+                        automatic |= what == "step" && value.is_nan();
+                        *text = Some(source);
+                    }
                     Err(reason) => c.out.warn(
                         format!("animation {what} of `{label}`: {}", quote(&reason)),
                         format!(
@@ -658,6 +667,24 @@ pub(crate) fn convert_tool(
                 }
             }
             if el.slider.is_some() {
+                // In the absence of an XML step a new angle keeps its
+                // default increment of one degree. A number stays automatic.
+                if animation.step.is_none() {
+                    animation.step = c.kernel.default_slider_step(id).map(|s| s.to_string());
+                } else if automatic {
+                    // processAnimationStepList marks a step automatic
+                    // when it is NaN at load. Infinity stays attached.
+                    // The property panel still distinguishes an
+                    // anonymous literal from a dependent step.
+                    automatic_source = animation.step.take();
+                    let property = Property::SliderIncrement {
+                        label: el.label.clone(),
+                        step: None,
+                    };
+                    if property.apply(&mut c.kernel).is_ok() {
+                        c.out.script.push(property.to_string());
+                    }
+                }
                 c.out.slider_animation.insert(el.label.clone(), animation);
             } else {
                 saved_style.animation = Some(Box::new(animation));
@@ -710,11 +737,17 @@ pub(crate) fn convert_tool(
                     .out
                     .slider_animation
                     .get(&el.label)
-                    .and_then(|animation| animation.step.as_deref());
+                    .and_then(|animation| animation.step.as_deref())
+                    .or(automatic_source.as_deref());
                 // an angle's increment may be saved in degrees, `5°`
                 let step = step_source
                     .and_then(|step| {
                         step.parse::<f64>().ok().or_else(|| {
+                            // A numeric slider displays a degree expression
+                            // as written. Retain its unit on a fresh read.
+                            if c.kernel.kind(id) != Kind::Angle {
+                                return None;
+                            }
                             let degrees = step.strip_suffix('°')?.trim().parse::<f64>().ok()?;
                             Some(degrees.to_radians())
                         })
@@ -1022,6 +1055,7 @@ impl StyleExpressions {
     /// is kept, as the reference reader keeps it.
     pub fn number(&mut self, c: &Construction, source: &str) -> Result<String, String> {
         self.checked_channel(c, source, geo_kernel::expr::numeric_style_value)
+            .map(|(line, _)| line)
     }
 
     fn checked_channel(
@@ -1029,7 +1063,7 @@ impl StyleExpressions {
         c: &Construction,
         source: &str,
         evaluate: impl FnOnce(&Construction, &str, u64) -> Option<f64>,
-    ) -> Result<String, String> {
+    ) -> Result<(String, f64), String> {
         if self.used >= self.budget {
             return Err("the style expressions of the file exceed the evaluation budget".into());
         }
@@ -1042,7 +1076,7 @@ impl StyleExpressions {
         // A command the kernel parses without running it is refused by
         // the kernel itself, whatever value it would give.
         value
-            .map(|_| line)
+            .map(|value| (line, value))
             .ok_or_else(|| format!("`{source}` is not a number of the construction"))
     }
 
@@ -1120,6 +1154,7 @@ impl StyleExpressions {
                 }
                 geo_kernel::expr::numeric_style_value(c, line, work)
             })
+            .map(|(line, _)| line)
         };
         Ok(DynamicColor {
             red: channel(&saved.red)?,

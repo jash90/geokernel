@@ -685,12 +685,21 @@ impl<'a> Writer<'a> {
         // a speed that is a number object or an expression is saved as that
         let speed_object = c.animation_speed_source(id);
         if bounded {
-            let [step, speed] = c.slider_animation_options(id);
+            let step = c.slider_step_source(id);
+            let speed = c.slider_animation_options(id)[1];
             // A slider whose file had no such tag saves these texts as they are.
             for source in step.into_iter().chain(speed_object.as_deref().or(speed)) {
                 self.refuse_lost(id, source);
             }
-            let style_step = c.slider_style(id).step.map(number);
+            // CmdSlider makes an undefined step automatic. An automatic
+            // increment leaves out the attribute even on an angle.
+            // Imported animation attributes are formatted by animation()
+            // below. Applying the XML template twice would parse its
+            // output and can change the grouping of a negative angle.
+            let formatted = step
+                .filter(|_| animation.is_none() || !format_slider_expressions)
+                .map(|s| self.numeric_label(s));
+            let step = formatted.as_deref().or(step);
             match animation {
                 Some(animation) => self.animation(
                     id,
@@ -735,11 +744,15 @@ impl<'a> Writer<'a> {
                     if let Some(speed) = speed {
                         attrs.push(("speed", speed));
                     }
-                    attrs.extend([
-                        ("type", "0"),
-                        ("playing", "false"),
-                        ("step", step.or(style_step.as_deref()).unwrap_or("0.1")),
-                    ]);
+                    attrs.extend([("type", "0"), ("playing", "false")]);
+                    let style_step = if step.is_none() {
+                        c.fixed_slider_step(id).map(number)
+                    } else {
+                        None
+                    };
+                    if let Some(step) = step.or(style_step.as_deref()) {
+                        attrs.push(("step", step));
+                    }
                     self.xml.tag("animation", &attrs)?;
                 }
             }

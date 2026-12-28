@@ -509,15 +509,25 @@ impl Workbench {
             SliderFixed => slider.fixed.to_string(),
             SliderRandom => c.is_random_slider(id).to_string(),
             SliderStep => {
-                let step = c.slider_animation_options(id)[0]
-                    .and_then(|src| c.numeric_value(src))
-                    .or(slider.step)
-                    .unwrap_or(0.0);
-                // an angle's increment in degrees (`AnimationStepModel`)
-                if crate::properties::is_angle_slider(c, id) {
-                    degrees(step)
+                // AnimationStepModel shows the label of a named increment,
+                // the angle of a literal and an empty automatic number.
+                let angle = crate::properties::is_angle_slider(c, id);
+                let source =
+                    c.slider_animation_options(id)[0].or(slider.step_expression.as_deref());
+                if c.fixed_slider_step(id).is_some_and(f64::is_nan) {
+                    String::new()
+                } else if angle && source.is_none_or(|s| c.constant_numeric_argument(s)) {
+                    degrees(c.slider_step_value(id))
+                } else if let Some(label) = c.slider_step_source(id) {
+                    c.slider_step_label(label)
+                        .unwrap_or_else(|| label.to_owned())
                 } else {
-                    show(step)
+                    c.fixed_slider_step(id)
+                        .map(|step| {
+                            let raw = show(step);
+                            c.slider_step_label(&raw).unwrap_or(raw)
+                        })
+                        .unwrap_or_default()
                 }
             }
             AnimationSpeed => c

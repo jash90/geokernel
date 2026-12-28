@@ -1598,7 +1598,7 @@ pub struct Construction {
     /// How deep the nested cascades of sliders clamped by an endpoint that
     /// reads them run (`GeoNumeric.resolveMinMax` calling `updateCascade`).
     passive_slider_depth: u8,
-    slider_animation_options: HashMap<Id, [Option<String>; 2]>,
+    slider_animation_options: HashMap<Id, slider::SliderOptions>,
     controls: Vec<(Id, control::Control)>,
     pub(crate) object_scripts: HashMap<String, Vec<control::ControlScript>>,
 }
@@ -4195,8 +4195,7 @@ impl Construction {
         }
         if bounds.is_some() {
             self.remember_slider_slot(id);
-            let [step, speed] = slider_options.unwrap_or_default();
-            self.copy_redefined_slider_animation(id, step, speed);
+            self.copy_redefined_slider_animation(id, slider_options.unwrap_or_default());
         }
         self.last_update_requires_replay |= requires_replay || clamped_slider;
         // A checkpoint cannot restore a changed definition.
@@ -5570,7 +5569,13 @@ impl Construction {
             let v = self.clamp_slider(id, v);
             (Def::Angle(v), v)
         } else if let Def::AngleObject(d) = new_def {
-            let v = self.clamp_slider(id, v);
+            // GeoAngle keeps its normalized raw sweep. GeoNumeric
+            // limits the reflected value, not that sweep.
+            let v = if d.style == AngleStyle::Unbounded {
+                self.clamp_slider(id, v)
+            } else {
+                AngleStyle::Anticlockwise.value(v)
+            };
             (
                 Def::AngleObject(AngleDef {
                     source: AngleSource::Free(v),
@@ -5600,6 +5605,9 @@ impl Construction {
             && !had_source
             && old.to_bits() == v.to_bits()
             && self.values[id.0].is_defined()
+            // Restoring an angle's interval can change the number
+            // used by dependents while keeping its raw sweep.
+            && (!matches!(new_def,Def::AngleObject(_)) || self.values[id.0].identical(&self.compute(new_def,id.0)))
         {
             return Ok(false);
         }
@@ -5973,7 +5981,7 @@ impl Construction {
         // the normal dependency order.
         let mut sliders = std::mem::take(&mut self.slider_updates);
         for child in self.children[parent.0].iter() {
-            if matches!(self.defs[child.0], Def::Number(_) | Def::Angle(_))
+            if self.defs[child.0].free_scalar().is_some()
                 && self.saved_slider_bounds.contains_key(&child)
             {
                 sliders.push(child);
@@ -6411,8 +6419,8 @@ impl Construction {
                 }) => {
                     self.values[i] = self.update_attached_stroke(Id(i), src, matrix);
                 }
-                Def::Number(_) | Def::Angle(_)
-                    if self.slider_bound_parents(Id(i)).next().is_some() =>
+                def if def.free_scalar().is_some()
+                    && self.slider_bound_parents(Id(i)).next().is_some() =>
                 {
                     if refresh_definitions && !self.update_slider_bounds(Id(i)) {
                         continue;
@@ -9060,6 +9068,18 @@ impl Construction {
 
     /// `def` is the definition of the object at index `i`.
     fn compute(&self, def: Def, i: usize) -> Value {
+        if let Def::AngleObject(AngleDef {
+            source: AngleSource::Free(raw),
+            style,
+        }) = def
+        {
+            let value = self.clamp_slider(Id(i), style.value(raw));
+            return if value.is_nan() {
+                Value::Undefined
+            } else {
+                Value::Number(value)
+            };
+        }
         if let Def::Point(PointDef::Coordinates { list, slot }) = def {
             return self.compute_point_row(list, slot, self.output_owner(Id(i)));
         }

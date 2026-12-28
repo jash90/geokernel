@@ -960,8 +960,10 @@ impl Construction {
         if self.slider_style(id).step != style.step
             || self.slider_style(id).step_expression != style.step_expression
         {
+            let automatic = self.automatic_option(id);
             if let Some(animation) = self.animations.get_mut(&id) {
-                animation.auto_step = style.step.is_none() && style.step_expression.is_none();
+                animation.auto_step =
+                    automatic || (style.step.is_none() && style.step_expression.is_none());
                 if let Some(step) = style.step {
                     animation.step = step;
                 }
@@ -977,7 +979,12 @@ impl Construction {
         style.step = step;
         style.step_expression = None;
         self.set_slider_style(id, style);
-        self.slider_animation_options.entry(id).or_default()[0] = step.map(|step| step.to_string());
+        let options = self.slider_animation_options.entry(id).or_default();
+        options.args[0] = step.map(|step| step.to_string());
+        options.automatic = step.is_none();
+        if let Some(animation) = self.animations.get_mut(&id) {
+            animation.auto_step = step.is_none();
+        }
     }
 
     pub fn slider_style(&self, id: Id) -> &SliderStyle {
@@ -1069,32 +1076,18 @@ impl Construction {
         (offset, track): Position,
         click: bool,
     ) -> Option<f64> {
-        use super::animation::{check_decimal_fraction, next_pretty_number, AUTO_STEP_MUL};
+        use super::animation::check_decimal_fraction;
         let (min, max) = self.slider_interval(id).filter(|(min, max)| min <= max)?;
         if !(offset.is_finite() && track.is_finite() && track > 0.0) {
             return None;
         }
         let offset = offset.clamp(0.0, track);
         let width = max - min;
-        let animation = self.animation(id);
-        let style = self.slider_style(id);
-        let step = self.slider_animation_options(id)[0]
-            .and_then(|source| self.numeric_value(source))
-            .filter(|step| step.is_finite())
-            .or(style.step)
-            .or_else(|| {
-                crate::expr::numeric_style_value(
-                    self,
-                    style.step_expression.as_deref()?,
-                    crate::expr::MAX_PRESENTATION_WORK,
-                )
-                .filter(|step| step.is_finite())
-            })
-            .or_else(|| animation.filter(|a| !a.auto_step).map(|a| a.step))
-            .unwrap_or_else(|| {
-                let speed = animation.map_or(1.0, |a| a.speed);
-                next_pretty_number(width * speed * AUTO_STEP_MUL).max(0.1)
-            });
+        let angle = self.kind(id) == crate::Kind::Angle;
+        let step = self.slider_step_value(id);
+        if !step.is_finite() {
+            return None;
+        }
         // EuclidianController.getSliderValue multiplies before dividing.
         let product = offset * width;
         let distance = if product.is_finite() {
@@ -1106,7 +1099,10 @@ impl Construction {
         let value = if !width.is_finite() {
             let fraction = offset / track;
             min * (1.0 - fraction) + max * fraction
-        } else if step > 0.0 && steps.is_finite() {
+        } else if step == 0.0 {
+            // Math.round(distance / 0) * 0 is zero.
+            min
+        } else if steps.is_finite() {
             min + crate::expr::math::java_round(steps) as f64 * step
         } else {
             min + distance
@@ -1116,6 +1112,10 @@ impl Construction {
         } else {
             value
         };
+        if angle {
+            let degrees = 180.0 / std::f64::consts::PI;
+            value = check_decimal_fraction(value * degrees) / degrees;
+        }
         if click {
             let old = self.number(id)?;
             // Clicking advances one step toward the rounded target, even
