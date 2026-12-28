@@ -614,6 +614,7 @@ impl Workbench {
 
     fn update_events(&mut self, roots: &[Id], skip_roots: bool) {
         self.refresh_script_bounds();
+        self.draw_conditioned_sliders();
         if self.scripting.consent != Consent::Allowed
             || !self.construction.has_ggbscripts()
             || self.tool_use.is_some()

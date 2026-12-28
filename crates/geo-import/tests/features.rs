@@ -193,6 +193,23 @@ fn both_tangent_labels_load_when_the_point_is_on_the_circle() {
     assert!(matches!(c.value(id(&c, "g")), Value::Line { .. }));
 }
 
+/// ConsElementXMLHandler reads a complete track with its initial
+/// four-unit stroke before the first drawing. A bare interval below
+/// still suffices as a live input to Maximize.
+#[test]
+fn the_numeric_track_without_a_line_style_reads_the_initial_stroke() {
+    let report = ok(r#"<element type="numeric" label="a"><value val="0"/>
+        <slider min="0" max="6" width="100" fixed="true" horizontal="true" showAlgebra="true"/>
+        </element>"#);
+    assert!(report.skipped.is_empty());
+    let c = geo_kernel::script::load(&report.script.join("\n")).unwrap();
+    let a = c.id("a").unwrap();
+    assert_eq!(c.slider_interval(a), Some((0., 6.)));
+    assert_eq!(c.drawing_style(a).line_thickness, 4);
+    let line = report.object_styles["a"].line.unwrap();
+    assert_eq!((line.thickness, line.opacity), (Some(4), Some(100)));
+}
+
 #[test]
 fn an_unlabelled_optimizer_input_is_live_after_import() {
     use geo_kernel::{script, Construction, Value};

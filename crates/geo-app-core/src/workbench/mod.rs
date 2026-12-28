@@ -2043,6 +2043,9 @@ impl Workbench {
             self.restored_locus_points = Some((self.undo.position(), next.locus_points));
         }
         self.restore_views(next.view, (next.camera, next.decor), next.other);
+        // Undo reads the objects with the session defaults in force.
+        // A visible slider added to an unopened view can still lack a track.
+        self.draw_imported_sliders(&self.defaults.clone());
         self.construction.reload_anonymous_placements();
         self.step_decor = Some(self.decors_now());
         Ok(())
@@ -2483,7 +2486,7 @@ impl Workbench {
                     if let Some(id) = w.construction.id(&label) {
                         w.give_checkbox_position(id);
                     }
-                    w.give_slider_interval(&label);
+                    w.show_slider(&label);
                 } else {
                     w.log.hidden.insert(label);
                 }
@@ -2529,11 +2532,15 @@ impl Workbench {
     /// `GeoNumeric.setEuclidianVisible`: a free number or angle that is
     /// shown becomes a slider with the interval of the default number or
     /// angle, extended around its value.
-    fn give_slider_interval(&mut self, label: &str) {
+    fn show_slider(&mut self, label: &str) {
         let c = &self.construction;
-        let Some(id) = c.id(label).filter(|&id| c.slider_interval(id).is_none()) else {
+        let Some(id) = c.id(label) else {
             return;
         };
+        if c.slider_interval(id).is_some() {
+            self.initialise_slider_drawing(id);
+            return;
+        }
         let Some(value) = c.def(id).free_scalar() else {
             return;
         };
@@ -2571,6 +2578,7 @@ impl Workbench {
                 }
             }
         }
+        self.initialise_slider_drawing(id);
     }
 
     pub fn toggle_label(&mut self, id: Id) {

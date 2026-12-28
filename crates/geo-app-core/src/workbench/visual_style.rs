@@ -90,9 +90,26 @@ impl Workbench {
         let (from, to) = (c.kind(source), c.kind(target));
         let saved = self.saved_style(c.label(source));
         let mut changes = Vec::new();
+        // GeoElement copies the colour function even for numbers
+        // without a drawing, where the dialog has no channel editors.
+        let hidden_channels = |field| {
+            from.is_number()
+                && to.is_number()
+                && matches!(
+                    field,
+                    Field::DynamicRed
+                        | Field::DynamicGreen
+                        | Field::DynamicBlue
+                        | Field::DynamicAlpha
+                        | Field::DynamicSpace
+                )
+        };
         for &field in COPIED {
             let apart = [Field::Thickness, Field::LineOpacity].contains(&field);
-            if apart || FILL.contains(&field) || !self.copies(field, source, target, from, to) {
+            if apart
+                || FILL.contains(&field)
+                || (!hidden_channels(field) && !self.copies(field, source, target, from, to))
+            {
                 continue;
             }
             let own = field == Field::FillOpacity
@@ -117,7 +134,14 @@ impl Workbench {
                 continue;
             }
             self.begin_style_edits();
-            if field == Field::Color {
+            if field == Field::Color
+                || (hidden_channels(field)
+                    && !field.supports_with(
+                        &self.construction,
+                        self.saved_style(self.construction.label(target)),
+                        target,
+                    ))
+            {
                 self.set_style(target, field, &value);
             } else {
                 self.style_property(target, field, &value);
@@ -125,10 +149,11 @@ impl Workbench {
         }
         // `isColorSet` goes along
         let c = &self.construction;
-        let color = |id| c.drawing_style(id).color;
-        if c.keeps_template_color(source)
+        if (c.keeps_template_color(source)
+            || c.has_default_number_color(source)
+            || self.has_uncoloured_slider(source))
             && matches!(to, Kind::Number | Kind::Angle)
-            && color(source) == color(target)
+            && self.palette().static_color(source) == self.palette().static_color(target)
         {
             self.begin_style_edits();
             self.mark_template_color(target);

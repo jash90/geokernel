@@ -1,0 +1,37 @@
+{
+  "schema": 2,
+  "id": "saved-new-look-007",
+  "script": [
+    "A1 = 30°",
+    "B1 = 3",
+    "C1 = 4",
+    "D1 = 5",
+    "a = Slider(0, 5)",
+    "s = Slider(0, 5)",
+    "m = 5",
+    "q = 5",
+    "n = 2",
+    "p = 6",
+    "t = 9",
+    "SetDynamicColor(A1, 0.25, 0.5, 0.75)",
+    "SetDynamicColor(B1, 0.25, 0.5, 0.75)",
+    "SetDynamicColor(C1, 0.25, 0.5, 0.75)",
+    "SetColor(C1, \"#0A6E3C\")",
+    "SetDynamicColor(m, 0.25, 0.5, 0.75)",
+    "SetColor(q, \"#1C1C1F\")",
+    "SetDynamicColor(q, 0.25, 0.5, 0.75)"
+  ],
+  "objects": {
+    "A1": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+    "B1": { "type": "number", "defined": true, "value": 3.0 },
+    "C1": { "type": "number", "defined": true, "value": 4.0 },
+    "D1": { "type": "number", "defined": true, "value": 5.0 },
+    "a": { "type": "number", "defined": true, "value": 0.0 },
+    "s": { "type": "number", "defined": true, "value": 0.0 },
+    "m": { "type": "number", "defined": true, "value": 5.0 },
+    "q": { "type": "number", "defined": true, "value": 5.0 },
+    "n": { "type": "number", "defined": true, "value": 2.0 },
+    "p": { "type": "number", "defined": true, "value": 6.0 },
+    "t": { "type": "number", "defined": true, "value": 9.0 }
+  }
+}

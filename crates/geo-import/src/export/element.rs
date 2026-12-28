@@ -1091,6 +1091,12 @@ impl<'a> Writer<'a> {
     /// `<objColor>` with the opacity, the dynamic channels and the fill pattern.
     fn color(&mut self, id: Id, saved: Option<&'a ObjectStyle>) -> Result<(), ExportError> {
         let c = self.c;
+        // A missing root can still recover in the live construction.
+        // Check before omitting a number's unchosen foreground.
+        let sources = saved.and_then(|style| style.dynamic_color.as_deref());
+        for source in sources.into_iter().flat_map(|sources| sources.channels()) {
+            self.refuse_lost(id, source);
+        }
         // `XMLBuilder.appendObjectColorXML`: only a colour that is set
         if c.keeps_template_color(id) {
             return Ok(());
@@ -1100,6 +1106,7 @@ impl<'a> Writer<'a> {
             Some(saved) => saved
                 .color
                 .or_else(|| (c.kind(id) == Kind::Angle).then_some([0, 100, 0])),
+            None if c.has_default_number_color(id) => self.presentation.colors.get(label).copied(),
             None => Some(
                 self.presentation
                     .colors
@@ -1123,7 +1130,9 @@ impl<'a> Writer<'a> {
             (None, Some(saved)) => saved
                 .alpha
                 .or_else(|| {
-                    (saved.color.is_none() && c.kind(id) == Kind::Angle)
+                    // A first colour after opening an uncoloured number
+                    // also writes its default opacity.
+                    (saved.color.is_none() && matches!(c.kind(id), Kind::Angle | Kind::Number))
                         .then_some(f64::from(0.1_f32))
                 })
                 .map(|alpha| alpha.to_string()),
@@ -1138,10 +1147,6 @@ impl<'a> Writer<'a> {
         };
         if let Some(alpha) = alpha {
             attrs.push(("alpha", alpha));
-        }
-        let sources = saved.and_then(|style| style.dynamic_color.as_deref());
-        for source in sources.into_iter().flat_map(|sources| sources.channels()) {
-            self.refuse_lost(id, source);
         }
         // Channels reach the reader's command processor, so only arithmetic
         // the kernel itself evaluates is written.

@@ -1098,7 +1098,9 @@ impl Workbench {
                 self.property_value(id, field) != raw
                     || (matches!(field, StartPoint | VerticalIncrement)
                         && self.construction.has_path_placement(id))
-                    || (field == Color && self.construction.keeps_template_color(id))
+                    || (field == Color
+                        && (self.construction.keeps_template_color(id)
+                            || self.has_uncoloured_slider(id)))
             };
             if differs {
                 changes.push((
@@ -1454,6 +1456,7 @@ impl Workbench {
             Change::Visibility(shown) => {
                 if shown {
                     self.log.hidden.remove(label);
+                    self.initialise_slider_drawing(id);
                 } else {
                     self.log.hidden.insert(label.to_owned());
                 }
@@ -1462,11 +1465,16 @@ impl Workbench {
             Change::View(view, member) => {
                 let fresh = self.fresh_in_first_view.remove(label);
                 self.log.set_in_view(label, view, member, fresh);
+                if member && self.shows_view(view) {
+                    self.initialise_slider_drawing(id);
+                }
                 Ok(())
             }
             Change::Condition(source) => {
                 self.log
-                    .edit_condition(&mut self.construction, label, source)
+                    .edit_condition(&mut self.construction, label, source)?;
+                self.initialise_slider_drawing(id);
+                Ok(())
             }
         }
     }
