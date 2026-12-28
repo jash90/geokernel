@@ -1393,9 +1393,6 @@ impl Workbench {
             if edited.edited_layer {
                 style.layer = Some(drawing.layer);
             }
-            if edited.edited_checkbox {
-                style.checkbox_fixed = Some(c.checkbox_style(id).fixed);
-            }
             for (i, value) in edited.segment_ends.iter().enumerate() {
                 if let Some(value) = value {
                     let names = [

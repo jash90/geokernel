@@ -273,6 +273,226 @@ fn new_objects_take_changed_default_styles() {
     assert_eq!(left, NONE);
 }
 
+/// `GeoBoolean.getStyleXML` writes `<checkbox fixed="true"/>` for a locked
+/// box only and a new `GeoBoolean` is locked: the box that the menu freed
+/// stays free in the session, has no tag in the file and opens locked.
+#[test]
+fn a_check_box_freed_in_the_menu_is_saved_without_its_tag_and_opens_locked() {
+    let script = "p = true\nq = false\n\
+                  $checkboxStyle(_70, 5, 5, true)\n$checkboxStyle(_71, 5, 35, true)";
+    let mut wb = Workbench::from_script(script).unwrap();
+    let id = |wb: &Workbench, label: &str| wb.construction.id(label).unwrap();
+    let locked = |wb: &Workbench, label: &str| wb.construction.checkbox_style(id(wb, label)).fixed;
+    wb.lock(&[id(&wb, "p")]).unwrap();
+    // `q` is freed and locked again: the file names it
+    wb.lock(&[id(&wb, "q")]).unwrap();
+    wb.lock(&[id(&wb, "q")]).unwrap();
+    wb.run_line("A = (1, 2)").unwrap();
+    assert!(!locked(&wb, "p"));
+    assert!(locked(&wb, "q"));
+
+    let file = wb.export_ggb(None).unwrap();
+    let xml = document(file.clone());
+    assert_eq!(tags(&xml, "p").get("checkbox"), None);
+    assert_eq!(tags(&xml, "q")["checkbox"][0]["fixed"], "true");
+    // saving is no change of the session
+    assert!(!locked(&wb, "p"));
+
+    let mut opened = Workbench::default();
+    opened.load_bytes(&file, "boxes.ggb").unwrap();
+    assert!(locked(&opened, "p"));
+    assert!(locked(&opened, "q"));
+    let value = |wb: &Workbench, label: &str| wb.construction.value(id(wb, label));
+    assert_eq!(value(&opened, "p"), Value::Bool(true));
+    assert_eq!(value(&opened, "q"), Value::Bool(false));
+    let before = opened.construction.checkbox_position(id(&opened, "p"));
+    opened.move_checkbox(id(&opened, "p"), [200, 160]);
+    assert_eq!(
+        opened.construction.checkbox_position(id(&opened, "p")),
+        before
+    );
+}
+
+/// An element without the tag is a locked box, as a new `GeoBoolean` is. A
+/// tag that says `false` is read as it is written and frees the box.
+#[test]
+fn a_file_frees_a_check_box_only_with_a_tag_that_says_so() {
+    let xml = r#"<geogebra format="5.0"><construction>
+        <element type="boolean" label="p"><value val="true"/><checkbox fixed="false"/></element>
+        <element type="boolean" label="q"><value val="false"/><checkbox fixed="true"/></element>
+        <element type="boolean" label="s"><value val="true"/></element>
+    </construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "boxes.xml").unwrap();
+    let locked = |label: &str| {
+        let c = &wb.construction;
+        c.checkbox_style(c.id(label).unwrap()).fixed
+    };
+    assert!(!locked("p"));
+    assert!(locked("q"));
+    assert!(locked("s"));
+    let written = document(wb.export_ggb(None).unwrap());
+    assert_eq!(tags(&written, "s")["checkbox"][0]["fixed"], "true");
+}
+
+/// The constructor and ConsElementXMLHandler keep the lock on the object
+/// separate from the lock on its position, even on a dependent boolean.
+#[test]
+fn the_check_box_position_does_not_read_the_general_lock() {
+    let xml = r#"<geogebra format="5.0"><construction>
+        <element type="boolean" label="p"><value val="true"/><fixed val="true"/><checkbox fixed="false"/></element>
+        <element type="numeric" label="a"><value val="2"/></element>
+        <expression label="r" exp="a &gt; 3"/>
+        <element type="boolean" label="r"><value val="false"/><checkbox fixed="false"/></element>
+    </construction></geogebra>"#;
+    let mut w = Workbench::default();
+    w.load_bytes(xml.as_bytes(), "boxes.xml").unwrap();
+    let position_locked = |w: &Workbench, name: &str| {
+        let c = w.construction();
+        c.checkbox_style(c.id(name).unwrap()).fixed
+    };
+    let c = w.construction();
+    assert!(!c.def(c.id("r").unwrap()).is_free());
+    let saved = w.export_ggb(None).unwrap();
+    let output = document(saved.clone());
+    let mut next = Workbench::default();
+    next.load_bytes(&saved, "saved.ggb").unwrap();
+    let again = document(next.export_ggb(None).unwrap());
+    for name in ["p", "r"] {
+        assert!(!position_locked(&w, name), "{name}");
+        assert_eq!(tags(&output, name).get("checkbox"), None);
+        assert!(position_locked(&next, name), "{name}");
+        assert_eq!(tags(&again, name)["checkbox"][0]["fixed"], "true");
+    }
+}
+
+/// `ConsElementXMLHandler` gives the `fixed` attribute of a `<checkbox>` tag
+/// to its Boolean parser, which is true for the text `true` alone: a tag
+/// without the attribute or with another text frees the place as `false`
+/// does, also next to a general `<fixed val="true"/>` and on a Boolean value
+/// with a definition. Only an element without the tag stays locked.
+/// `GeoBoolean.getStyleXML` writes no tag for a free box, so each of them
+/// is saved without it and opens locked (GeoGebra 112919f).
+#[test]
+fn a_check_box_tag_that_does_not_say_true_frees_the_position() {
+    let xml = r#"<geogebra format="5.0"><construction>
+        <element type="boolean" label="p"><value val="true"/><checkbox/></element>
+        <element type="boolean" label="q"><value val="false"/><checkbox fixed="other"/></element>
+        <element type="boolean" label="s"><value val="true"/><checkbox fixed="false"/></element>
+        <element type="boolean" label="u"><value val="true"/><fixed val="true"/><checkbox/></element>
+        <element type="boolean" label="v"><value val="true"/><fixed val="true"/><checkbox fixed="other"/></element>
+        <element type="boolean" label="k"><value val="true"/><checkbox fixed="true"/></element>
+        <element type="boolean" label="m"><value val="true"/><fixed val="true"/></element>
+        <element type="boolean" label="n"><value val="true"/></element>
+        <element type="numeric" label="a"><value val="2"/></element>
+        <expression label="r" exp="a &gt; 3"/>
+        <element type="boolean" label="r"><value val="false"/><fixed val="true"/><checkbox/></element>
+        <expression label="w" exp="a &gt; 1"/>
+        <element type="boolean" label="w"><value val="true"/><fixed val="true"/><checkbox fixed="other"/></element>
+        <expression label="d" exp="a &gt; 0"/>
+        <element type="boolean" label="d"><value val="true"/><fixed val="true"/></element>
+    </construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "boxes.xml").unwrap();
+    let position_locked = |wb: &Workbench, label: &str| {
+        let c = wb.construction();
+        c.checkbox_style(c.id(label).unwrap()).fixed
+    };
+    let c = wb.construction();
+    for label in ["r", "w", "d"] {
+        assert!(!c.def(c.id(label).unwrap()).is_free(), "{label}");
+    }
+    let free = ["p", "q", "s", "u", "v", "r", "w"];
+    let kept = ["k", "m", "n", "d"];
+    for label in free {
+        assert!(!position_locked(&wb, label), "{label}");
+    }
+    for label in kept {
+        assert!(position_locked(&wb, label), "{label}");
+    }
+    let file = wb.export_ggb(None).unwrap();
+    let written = document(file.clone());
+    for label in free {
+        assert_eq!(tags(&written, label).get("checkbox"), None, "{label}");
+    }
+    for label in kept {
+        assert_eq!(
+            tags(&written, label)["checkbox"][0]["fixed"],
+            "true",
+            "{label}"
+        );
+    }
+    // saving is no change of the session
+    for label in free {
+        assert!(!position_locked(&wb, label), "{label}: after saving");
+    }
+    let mut opened = Workbench::default();
+    opened.load_bytes(&file, "boxes.ggb").unwrap();
+    for label in free.into_iter().chain(kept) {
+        assert!(position_locked(&opened, label), "{label}: reopened");
+    }
+}
+
+/// `ConsElementXMLHandler` reads `<checkbox fixed="false"/>` as it is written,
+/// but `GeoBoolean.getStyleXML` never writes it: the box that a file freed
+/// stays free in the session, is saved without the tag and opens locked.
+#[test]
+fn a_check_box_that_a_file_freed_is_saved_without_its_tag_and_opens_locked() {
+    let xml = r#"<geogebra format="5.0"><construction>
+        <element type="boolean" label="p"><value val="true"/><checkbox fixed="false"/></element>
+        <element type="boolean" label="q"><value val="false"/><checkbox fixed="true"/></element>
+    </construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "boxes.xml").unwrap();
+    let locked = |wb: &Workbench, label: &str| {
+        let c = &wb.construction;
+        c.checkbox_style(c.id(label).unwrap()).fixed
+    };
+    assert!(!locked(&wb, "p"));
+    let file = wb.export_ggb(None).unwrap();
+    let written = document(file.clone());
+    assert_eq!(tags(&written, "p").get("checkbox"), None);
+    assert_eq!(tags(&written, "q")["checkbox"][0]["fixed"], "true");
+    // saving is no change of the session
+    assert!(!locked(&wb, "p"));
+    let mut opened = Workbench::default();
+    opened.load_bytes(&file, "boxes.ggb").unwrap();
+    assert!(locked(&opened, "p") && locked(&opened, "q"));
+}
+
+/// The same for a free style that no edit touched, next to new Boolean
+/// values without a style and one with a definition: none is saved as free.
+#[test]
+fn an_unedited_free_check_box_is_saved_without_its_tag_and_opens_locked() {
+    let script = "m = true\nn = false\na = Slider(0, 10)\nr = a > 3\n\
+                  $checkboxStyle(_6d, 100, 100, false)";
+    let mut wb = Workbench::from_script(script).unwrap();
+    let id = |wb: &Workbench, label: &str| wb.construction.id(label).unwrap();
+    let locked = |wb: &Workbench, label: &str| wb.construction.checkbox_style(id(wb, label)).fixed;
+    assert!(!locked(&wb, "m"));
+    assert!(locked(&wb, "n") && locked(&wb, "r"));
+    // the row frees the value with a definition
+    wb.lock(&[id(&wb, "r")]).unwrap();
+    assert!(!locked(&wb, "r"));
+    let file = wb.export_ggb(None).unwrap();
+    let xml = document(file.clone());
+    for label in ["m", "r"] {
+        assert_eq!(tags(&xml, label).get("checkbox"), None, "{label}");
+    }
+    for label in ["m", "n", "r"] {
+        let fixed = tags(&xml, label)
+            .get("checkbox")
+            .map(|tag| tag[0]["fixed"].clone());
+        assert_ne!(fixed.as_deref(), Some("false"), "{label}");
+    }
+    assert!(!locked(&wb, "m") && !locked(&wb, "r"));
+    let mut opened = Workbench::default();
+    opened.load_bytes(&file, "boxes.ggb").unwrap();
+    for label in ["m", "n", "r"] {
+        assert!(locked(&opened, label), "{label}");
+    }
+}
+
 /// The entries of a new object go and come with it, and stay in the file.
 #[test]
 fn the_style_of_new_objects_is_undone_and_saved_with_them() {

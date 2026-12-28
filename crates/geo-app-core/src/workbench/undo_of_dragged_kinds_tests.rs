@@ -190,6 +190,159 @@ fn undoing_a_dragged_check_box_leaves_the_point_dragged_before_it() {
     }
 }
 
+/// Check boxes as the reference makes them, locked (`GeoBoolean`:
+/// `checkboxFixed = true`), next to a Boolean value with a definition.
+const BOXES: &str = "p = true\nq = false\na = Slider(0, 10)\nr = a > 3\n\
+                     $checkboxStyle(_70, 5, 5, true)\n$checkboxStyle(_71, 5, 35, true)";
+
+fn box_locked(wb: &Workbench, label: &str) -> bool {
+    wb.construction().checkbox_style(find(wb, label)).fixed
+}
+
+fn box_place(wb: &Workbench, label: &str) -> (f64, f64) {
+    wb.construction()
+        .checkbox_position(find(wb, label))
+        .unwrap()
+}
+
+/// `GeoBoolean.getStyleXML` writes `<checkbox fixed="true"/>` for a locked
+/// box only, so the document that undo and redo read never frees one.
+/// Recorded: `p` freed by `fixCheckboxCmd` is locked after undo and after redo.
+#[test]
+fn a_check_box_freed_in_the_menu_is_locked_after_undo_and_after_redo() {
+    let mut wb = opened(BOXES, &[]);
+    let p = find(&wb, "p");
+    assert!(box_locked(&wb, "p"));
+    wb.lock(&[p]).unwrap();
+    assert!(!box_locked(&wb, "p"));
+    assert!(box_locked(&wb, "q"));
+    assert!(wb.undo());
+    assert!(box_locked(&wb, "p"));
+    assert!(wb.redo());
+    assert!(box_locked(&wb, "p"));
+    assert!(box_locked(&wb, "q"));
+    // locked: the primary button moves it no more
+    let p = find(&wb, "p");
+    let before = box_place(&wb, "p");
+    wb.move_checkbox(p, [200, 160]);
+    assert_eq!(box_place(&wb, "p"), before);
+}
+
+/// Recorded: `p`, `q` and `r` freed together are all locked after undo and
+/// after redo. A Boolean value with a definition has no lock row here.
+#[test]
+fn check_boxes_freed_together_are_locked_after_undo_and_after_redo() {
+    let mut wb = opened(BOXES, &[]);
+    let ids = ["p", "q", "r"].map(|label| find(&wb, label));
+    wb.lock(&ids).unwrap();
+    assert!(!box_locked(&wb, "p") && !box_locked(&wb, "q"));
+    assert_eq!(wb.undo_depth(), (1, 0));
+    assert!(wb.undo());
+    assert!(box_locked(&wb, "p") && box_locked(&wb, "q"));
+    assert!(wb.redo());
+    assert!(box_locked(&wb, "p") && box_locked(&wb, "q"));
+}
+
+/// The box stays free while the document is not read again: after a typed
+/// line and after its own drag, which stores places and no document. The
+/// undo of a later step reads a document, and so does its redo.
+#[test]
+fn a_freed_check_box_stays_free_until_a_step_reads_the_document_again() {
+    let mut wb = opened(BOXES, &[]);
+    wb.lock(&[find(&wb, "p")]).unwrap();
+    wb.run_line("A = (1, 2)").unwrap();
+    assert!(!box_locked(&wb, "p"));
+    let p = find(&wb, "p");
+    wb.begin_drag(Some(p));
+    wb.move_checkbox(p, [150, 140]);
+    wb.end_drag(Some(p), true);
+    assert_eq!(box_place(&wb, "p"), (150.0, 140.0));
+    assert!(!box_locked(&wb, "p"));
+    wb.run_line("B = (3, 4)").unwrap();
+    assert_eq!(box_place(&wb, "p"), (150.0, 140.0));
+    assert!(!box_locked(&wb, "p"));
+    assert!(box_locked(&wb, "q"));
+
+    assert!(wb.undo());
+    assert!(wb.construction().id("B").is_none());
+    assert!(wb.construction().id("A").is_some());
+    assert!(box_locked(&wb, "p"));
+    while wb.redo() {}
+    assert!(wb.construction().id("B").is_some());
+    assert!(box_locked(&wb, "p"));
+    assert!(box_locked(&wb, "q"));
+    // the menu frees it again for the session
+    wb.lock(&[find(&wb, "p")]).unwrap();
+    assert!(!box_locked(&wb, "p"));
+}
+
+/// `GeoBoolean` sets `checkboxFixed = true` in its constructor: a value that
+/// no style names is locked, also one with a definition and a new one.
+/// Recorded: `p`, `q` and `r = a > 3` start locked.
+#[test]
+fn a_boolean_value_without_a_style_starts_locked_in_its_place() {
+    let mut wb = opened("p = true\nq = false\na = Slider(0, 10)\nr = a > 3", &[]);
+    for label in ["p", "q", "r"] {
+        assert!(box_locked(&wb, label), "{label}");
+    }
+    wb.run_line("s = true").unwrap();
+    wb.run_line("t = a < 2").unwrap();
+    assert!(box_locked(&wb, "s") && box_locked(&wb, "t"));
+    // the place that is set later keeps the lock
+    let s = find(&wb, "s");
+    wb.place_checkbox(s, [150, 140]);
+    assert_eq!(box_place(&wb, "s"), (150.0, 140.0));
+    assert!(box_locked(&wb, "s"));
+    wb.move_checkbox(s, [200, 160]);
+    assert_eq!(box_place(&wb, "s"), (150.0, 140.0));
+}
+
+/// The document that undo and redo read has `<checkbox fixed="true"/>` or no
+/// tag, so it frees no box: neither one whose free style no edit touched,
+/// nor a Boolean value with a definition, which the window cannot lock.
+/// Recorded: `p`, `q` and `r` freed together are all locked after undo and
+/// after redo.
+#[test]
+fn an_unedited_free_box_and_a_defined_value_are_locked_after_undo_and_redo() {
+    let script = format!("{BOXES}\nm = true\n$checkboxStyle(_6d, 100, 100, false)");
+    let mut wb = opened(&script, &[]);
+    // the style that says so is kept in the session
+    assert!(!box_locked(&wb, "m"));
+    assert!(box_locked(&wb, "r"));
+    let ids = ["p", "q", "r"].map(|label| find(&wb, label));
+    wb.lock(&ids).unwrap();
+    for label in ["p", "q", "r", "m"] {
+        assert!(!box_locked(&wb, label), "{label}");
+    }
+    wb.run_line("A = (1, 2)").unwrap();
+    for label in ["p", "q", "r", "m"] {
+        assert!(!box_locked(&wb, label), "{label}: no document is read");
+    }
+    assert!(wb.undo());
+    assert!(wb.construction().id("A").is_none());
+    for label in ["p", "q", "r", "m"] {
+        assert!(box_locked(&wb, label), "{label}: undo");
+    }
+    assert!(wb.redo());
+    assert!(wb.construction().id("A").is_some());
+    for label in ["p", "q", "r", "m"] {
+        assert!(box_locked(&wb, label), "{label}: redo");
+    }
+    // the undo of the lock row itself reads the document before it
+    assert!(wb.undo() && wb.undo());
+    for label in ["p", "q", "r", "m"] {
+        assert!(box_locked(&wb, label), "{label}: the undo of the row");
+    }
+    assert!(wb.redo());
+    for label in ["p", "q", "r", "m"] {
+        assert!(box_locked(&wb, label), "{label}: the redo of the row");
+    }
+    // locked: the primary button moves the unedited box no more
+    let m = find(&wb, "m");
+    wb.move_checkbox(m, [200, 160]);
+    assert_eq!(box_place(&wb, "m"), (100.0, 100.0));
+}
+
 #[test]
 fn a_point_in_a_region_goes_back_in_its_region() {
     let mut wb = opened("c = Circle((0, 0), 2)\nP = PointIn(c)", &[]);

@@ -455,10 +455,11 @@
       "without": ""
     },
     "checkbox_fixed": {
+      "control": "explicit false",
       "fixture": "saved-styles-003",
       "label": "check",
-      "saved": true,
-      "without": false
+      "saved": false,
+      "without": true
     },
     "color": {
       "fixture": "saved-styles-003",

@@ -577,8 +577,11 @@ impl Property {
             }
             Self::CheckboxStyle { label, style } => {
                 let id = object(c, label)?;
-                if !matches!(c.def(id), crate::Def::Boolean(_)) {
-                    return Err("checkbox style needs a free boolean".into());
+                // Every `GeoBoolean` has `checkboxFixed`, also one with a
+                // definition: the menu of the object switches it
+                // (`ContextMenuGeoElement.fixCheckboxCmd`).
+                if c.kind(id) != crate::Kind::Boolean {
+                    return Err("checkbox style needs a boolean".into());
                 }
                 c.set_checkbox_style(id, *style);
                 Ok(())

@@ -838,14 +838,22 @@ pub(crate) fn convert_tool(
                     style: input,
                 })
             }
-            Def::Boolean(_) => {
+            // ConsElementXMLHandler accepts a checkbox tag on any
+            // GeoBoolean, including a comparison with an algorithm.
+            _ if c.kernel.kind(id) == Kind::Boolean => {
                 style.show_label = el.label_shown.unwrap_or(style.show_label);
                 Some(Property::CheckboxStyle {
                     label: el.label.clone(),
                     style: geo_kernel::kernel::control::CheckboxStyle {
                         position: el.label_offset,
-                        fixed: saved_style.checkbox_fixed == Some(true)
-                            || saved_style.fixed == Some(true),
+                        // `GeoBoolean` starts with `checkboxFixed = true`
+                        // and `getStyleXML` writes `<checkbox fixed="true"/>`
+                        // for a locked box only, so an element without the
+                        // tag is a locked box. Only a tag that says `false`
+                        // frees it.
+                        // The independent object's <fixed> protects the
+                        // value and has no bearing on the screen position.
+                        fixed: saved_style.checkbox_fixed.unwrap_or(true),
                     },
                 })
             }

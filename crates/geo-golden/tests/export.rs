@@ -1170,6 +1170,18 @@ fn geogebra_reloads_exports_and_matches_the_kernel() {
             }
         }
     }
+    // `Boolean.checkbox_fixed` has no witness of the form above: the reader
+    // gives a checkbox the same locked position with `<checkbox fixed="true"/>`
+    // and without it. Its proof is the negative control of
+    // `checkbox_fixed_witness`, marked by the `control` key.
+    let generic = proof
+        .entry("Boolean")
+        .or_default()
+        .insert("checkbox_fixed", checkbox_fixed_witness());
+    assert!(
+        generic.is_none(),
+        "Boolean.checkbox_fixed has a corpus witness now ({generic:?}); drop the control"
+    );
     proof
         .entry("CAS")
         .or_default()
@@ -1277,6 +1289,113 @@ fn without_saved_canvas_styles(wb: &Workbench, view: Option<FileView>) -> String
 
 fn proof_path() -> PathBuf {
     repo_root().join("crates/geo-golden/tests/fixtures/export-proof.json")
+}
+
+/// The proof of `Boolean.checkbox_fixed`, by a negative control.
+///
+/// The constructor of `GeoBoolean` sets `checkboxFixed = true`, and its style
+/// XML writes `<checkbox fixed="true"/>` only for a locked position. So a new
+/// checkbox, one read without the tag and one read with the tag are all
+/// locked, and the saved tag of the corpus cannot differ from the stripped
+/// export. The only value that tells whether the tag is read at all is an
+/// explicit `fixed="false"`, which no export writes.
+///
+/// The control is `saved-styles-003.xml` with only `check` changed, with
+/// its checkbox tag replaced by the explicit false. Both recorded values are
+/// what the reference reader reports: `saved` for that edited file, `without`
+/// for the export of its import, which has no checkbox tag. They must differ,
+/// and the element with the tag removed must read as the export does.
+fn checkbox_fixed_witness() -> Value {
+    const FIXTURE: &str = "saved-styles-003";
+    const LABEL: &str = "check";
+    const LOCKED: &str = r#"<checkbox fixed="true"/>"#;
+    const CLOSE: &str = "</element>";
+
+    let file = String::from_utf8(saved_review_file(&format!("{FIXTURE}.xml"))).unwrap();
+    let open = format!(r#"<element type="boolean" label="{LABEL}">"#);
+    assert_eq!(
+        file.matches(&open).count(),
+        1,
+        "{FIXTURE}: expected one Boolean element {LABEL}"
+    );
+    let from = file.find(&open).unwrap();
+    let length = file[from..]
+        .find(CLOSE)
+        .unwrap_or_else(|| panic!("{FIXTURE}: {LABEL} is not closed"))
+        + CLOSE.len();
+    let element = &file[from..from + length];
+    assert!(
+        element.contains(LOCKED) && element.matches("<checkbox").count() == 1,
+        "{FIXTURE}: {LABEL} must hold exactly one checkbox tag, {LOCKED}"
+    );
+    // Keep the other objects of the file: check reads its visibility,
+    // colour and caption from show, r, g, b and note.
+    let document = |checkbox: &str| {
+        file.replacen(element, &element.replacen(LOCKED, checkbox, 1), 1)
+            .into_bytes()
+    };
+    let unlocked = document(r#"<checkbox fixed="false"/>"#);
+    let untagged = document("");
+
+    // The kernel: the explicit false unlocks the position, the export keeps
+    // no tag for it, and the export and the untagged element open locked.
+    let locked = |wb: &Workbench| {
+        let c = wb.construction();
+        c.checkbox_style(c.id(LABEL).unwrap()).fixed
+    };
+    let wb = review_workbench(&unlocked);
+    assert!(!locked(&wb), "the explicit false must unlock {LABEL}");
+    let export = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&export).unwrap();
+    let body = xml
+        .split_once(&open)
+        .unwrap()
+        .1
+        .split_once(CLOSE)
+        .unwrap()
+        .0;
+    assert!(
+        !body.contains("<checkbox"),
+        "an unlocked checkbox must be exported without a checkbox tag"
+    );
+    assert!(
+        locked(&review_workbench(&export)),
+        "the export reopens locked"
+    );
+    assert!(locked(&review_workbench(&untagged)), "no tag reads locked");
+
+    // The reference reader, for the same three documents.
+    let fixed = |snapshot: &Value, what: &str| {
+        let value = snapshot["styles"][LABEL]["checkbox_fixed"].clone();
+        assert!(value.is_boolean(), "{what}: no checkbox_fixed of {LABEL}");
+        value
+    };
+    let (source, exported) = review_oracle(&unlocked, &export);
+    let saved = fixed(&source, "explicit false");
+    let without = fixed(&exported, "export");
+    let (stripped, again) = review_oracle(&untagged, &export);
+    let stripped = fixed(&stripped, "stripped");
+    assert_eq!(stripped, json!(true), "the reference locks an untagged box");
+    assert_eq!(
+        without, stripped,
+        "the export must read as the untagged box"
+    );
+    assert_eq!(
+        without,
+        fixed(&again, "export"),
+        "the export reads the same twice"
+    );
+    assert_ne!(
+        saved, without,
+        "the control must change what the reader gives"
+    );
+    json!({
+        "fixture": FIXTURE,
+        "label": LABEL,
+        "saved": saved,
+        "without": without,
+        "control": "explicit false",
+    })
 }
 
 fn labels_of(snapshot: &Value) -> impl Iterator<Item = &String> {
@@ -4595,6 +4714,21 @@ fn last_round_legacy_positions_follow_live_control_moves() {
         wb.construction().slider_style(slider).position,
         Some((95.0, 115.0))
     );
+    // A missing checkbox tag starts locked in GeoBoolean. Verify that
+    // state, then unlock the box for the placement part of this test.
+    assert!(wb.construction().checkbox_style(check_box).fixed);
+    wb.move_checkbox(check_box, [130, 150]);
+    assert_eq!(
+        wb.construction().checkbox_position(check_box),
+        Some((90.0, 110.0))
+    );
+    wb.edit_property(
+        &["b".into()],
+        geo_app_core::properties::Field::CheckboxFixed,
+        "false",
+        None,
+    )
+    .unwrap();
     wb.move_checkbox(check_box, [130, 150]);
     wb.move_slider(slider, (135.0, 155.0));
     let (_, moved) = review_oracle(&reference, &wb.export_ggb(None).unwrap());

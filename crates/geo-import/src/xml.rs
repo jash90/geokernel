@@ -1314,11 +1314,17 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                         Some(attr(e, "labelVisible")?.is_none_or(|v| v != "false"));
                 }
                 "checkbox" if element.is_some() => {
+                    // The reference handler passes the `fixed` attribute to
+                    // its Boolean parser, which answers true for the exact
+                    // text `true` only: a tag without the attribute, or with
+                    // another text, frees the position just as `false` does.
+                    // Only an element without the tag keeps the lock a new
+                    // `GeoBoolean` starts with (`None` here).
                     element
                         .as_mut()
                         .expect("checked above")
                         .object_style
-                        .checkbox_fixed = attr(e, "fixed")?.map(|v| v == "true");
+                        .checkbox_fixed = Some(attr(e, "fixed")?.is_some_and(|v| v == "true"));
                 }
                 "decimals" | "significantfigures" if element.is_some() => {
                     if let Some(digits) = attr(e, "val")?.and_then(|v| v.parse().ok()) {
