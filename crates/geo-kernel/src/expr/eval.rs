@@ -117,7 +117,7 @@ pub const MAX_OVERRUN: u64 = FULL_VISIT + 4 * super::decimal::MAX_CHARGE;
 pub(super) const FULL_VISIT: u64 = 3;
 const FAST_VISIT: u64 = 1;
 const POWER: u64 = 8;
-const FUNCTION: u64 = 4;
+pub(super) const FUNCTION: u64 = 4;
 
 #[cfg(test)]
 thread_local! {
@@ -298,6 +298,7 @@ const MAX_OBJECTS: usize = 32;
 /// documentation), the elements built so far, and where its work ends.
 pub(super) struct Lists {
     pub(super) calls: RefCell<Option<Box<super::FunctionCalls>>>,
+    step_cache: std::cell::OnceCell<Box<StepCache>>,
     arena: RefCell<Vec<Slot>>,
     /// The list objects read in place (`AlgoDependentList` and the commands
     /// read a list object without copying it): the elements of the `k`th
@@ -320,11 +321,34 @@ pub(super) struct Lists {
     helpers_share_deadline: bool,
 }
 
+/// Only a live increment keeps this across changes of its inputs.
+/// The coordinates and function values are always read afresh.
+#[derive(Clone, Default)]
+pub(super) struct StepMemory {
+    pub(super) shaded: std::collections::BTreeSet<u32>,
+    pub(super) derivatives: std::collections::BTreeSet<(Id, u32)>,
+}
+
+/// Storage needed only for a saved point step, scoped to one read.
+/// No borrowed entry or sampled value survives a parameter edit.
+#[derive(Default)]
+pub(super) struct StepCache {
+    pub(super) memory: RefCell<Option<StepMemory>>,
+    derivatives: RefCell<std::collections::BTreeMap<(Id, u32), std::rc::Rc<Entry>>>,
+    symbolic: RefCell<std::collections::BTreeMap<Id, bool>>,
+    pub(super) area: Cell<Option<(u32, f64, f64, f64)>>,
+}
+
 impl Lists {
+    pub(super) fn step_cache(&self) -> &StepCache {
+        self.step_cache.get_or_init(Box::default)
+    }
+
     pub(super) fn new(mut arena: Vec<Slot>) -> Lists {
         arena.clear();
         Lists {
             arena: RefCell::new(arena),
+            step_cache: std::cell::OnceCell::new(),
             calls: RefCell::new(None),
             objects: RefCell::new(([Id(0); MAX_OBJECTS], 0)),
             built: Cell::new(0),
@@ -568,7 +592,7 @@ impl Lists {
     }
 
     /// Puts this evaluation past its bound.
-    fn give_up(&self) {
+    pub(super) fn give_up(&self) {
         self.built.set(MAX_ELEMENTS + 1);
     }
 
@@ -830,6 +854,12 @@ pub(super) struct Ctx<'a, const M: bool> {
     pub(super) budget: u32,
 }
 
+#[derive(Clone, Copy)]
+enum ListFunction<'a> {
+    Tree(&'a Entry),
+    Sample(Id),
+}
+
 impl<'a, const M: bool> Ctx<'a, M> {
     pub(super) fn new(c: &'a Construction, e: &'a Entry, env: &'a Env<'a, M>) -> Ctx<'a, M> {
         Ctx {
@@ -854,7 +884,7 @@ impl<'a, const M: bool> Ctx<'a, M> {
     /// The depth budget of an evaluation inside the tree `e` of an applied
     /// function: a tree that can grow takes its depth. `None` when the
     /// budget is spent; the caller answers `NaN` then.
-    fn enter(&self, e: &Entry) -> Option<u32> {
+    pub(super) fn enter(&self, e: &Entry) -> Option<u32> {
         if e.grows {
             self.budget.checked_sub(e.depth)
         } else {
@@ -1115,7 +1145,7 @@ pub(super) fn root_list_first_kind(
 }
 
 pub(super) fn root_element_kind(c: &Construction, e: &Entry) -> Result<Option<Kind>, ()> {
-    let Node::ListOp(ListOp::Element(None) | ListOp::ObjectIndex(None), list, index) =
+    let Node::ListOp(op @ (ListOp::Element(None) | ListOp::ObjectIndex(None)), list, index) =
         e.nodes[e.root as usize]
     else {
         return Ok(None);
@@ -1243,16 +1273,25 @@ pub(super) fn root_element_kind(c: &Construction, e: &Entry) -> Result<Option<Ki
         let offset = if index < len { index } else { 0 };
         let slot = lists.read(c, start + offset);
         // AlgoListElement.getGenericElement promotes a literal scalar
-        // in {2, x} to a constant function. A value that reads an object
-        // in {a, x} or {a + 1, x} keeps its numeric class.
-        if !nested && slot.kind == Kind::Number && matches!(ctx.e.tys[list as usize], Ty::List(Elem::Any)) {
+        // to the first point or function able to hold it. Direct indexing
+        // and a value reading an object in {a, x} keep the numeric class.
+        if !nested
+            && matches!(op, ListOp::Element(_))
+            && slot.kind == Kind::Number
+            && matches!(ctx.e.tys[list as usize], Ty::List(Elem::Any))
+        {
             if let Some(RowOrigin::Literal(source, node, None)) = row_origin(ctx, list, false) {
                 if let Node::List(first, width) = source.node(node) {
                     if offset < width
                         && matches!(source.node(first + offset), Node::Item(item) if !source.dependent_list_item(item))
                         && lists.charge(u64::from(len))
-                        && (start..start + len).any(|i| lists.read(c, i).kind == Kind::Function) {
-                        return Some(Kind::Function);
+                    {
+                        for i in start..start + len {
+                            let kind = lists.read(c, i).kind;
+                            if matches!(kind, Kind::Function | Kind::Point) {
+                                return Some(kind);
+                            }
+                        }
                     }
                 }
             }
@@ -1267,13 +1306,44 @@ pub(super) fn root_element_kind(c: &Construction, e: &Entry) -> Result<Option<Ki
         }
         Some(slot.kind)
     });
+    // When a selected row is temporarily missing, the first row
+    // remains its template. A mapped function preserves this nesting.
+    // The value lookup still uses the requested index.
+    let kind = kind.or_else(|| {
+        let mut source = list;
+        while let Node::Apply(_, arg) = ctx.node(source) {
+            if !lists.charge(1) {
+                return None;
+            }
+            source = arg;
+        }
+        let Node::ListOp(ListOp::Element(_), outer, _) = ctx.node(source) else {
+            return None;
+        };
+        if ctx.e.tys[outer as usize] != Ty::List(Elem::List) || !lists.charge(2) {
+            return None;
+        }
+        lists.truncate(0);
+        let (first, count) = ctx.list(outer)?;
+        if count == 0 {
+            return None;
+        }
+        let (row, len) = lists.read(c, first).run()?;
+        if len == 0 {
+            return None;
+        }
+        let slot = lists.read(c, row + if index < len { index } else { 0 });
+        (slot.kind == Kind::List).then_some(Kind::List)
+    });
     if work_done() > lists.end.get() || shared_work_refusals() != refusals {
         return Err(());
     }
     Ok(kind.filter(|kind| {
         !lists.over()
-            && (matches!(kind, Kind::Point | Kind::Vector | Kind::Angle | Kind::Text)
-                || nested && *kind == Kind::Number
+            && (matches!(
+                kind,
+                Kind::Point | Kind::Vector | Kind::Angle | Kind::Text | Kind::List
+            ) || nested && *kind == Kind::Number
                 || super::list::is_element_object(*kind))
     }))
 }
@@ -2010,7 +2080,7 @@ impl<const M: bool> Ctx<'_, M> {
     /// The entry of the subtree at `root` as a function of `x` (and `y`):
     /// its nodes from the first one it reaches, as `AlgoZip` copies the
     /// template element of its list.
-    fn subtree_entry(&self, root: u32) -> Option<Entry> {
+    pub(super) fn subtree_entry(&self, root: u32) -> Option<Entry> {
         // Walk the contiguous range backwards, including every dependency
         // of a shared node. Charge before allocating the copy.
         let mut lo = root;
@@ -2847,6 +2917,7 @@ impl<const M: bool> Ctx<'_, M> {
             }
             Node::Bin(op, a, b) => self.list_binary(op, a, b),
             Node::Un(op, a) => self.list_unary(op, a),
+            Node::Apply(f, a) => self.list_apply(f, self.list_for_arithmetic(a)?, super::MAX_DEPTH),
             Node::RootList(a) => self.root_list(a),
             Node::InequalityVertices(a) => {
                 let Node::Obj(anchor) = self.node(a) else {
@@ -3547,6 +3618,247 @@ impl<const M: bool> Ctx<'_, M> {
             V(x, y) => V(lx - x, ly - y),
             _ => undefined,
         }
+    }
+
+    fn step_derivative_source(&self, first: u32) -> Option<(Id, bool)> {
+        use crate::algo::calculus::CalculusDef;
+        let Node::Item(obj) = self.node(first) else {
+            return None;
+        };
+        let Node::FunctionObject(id) = self.node(obj) else {
+            return None;
+        };
+        let sampled = matches!(
+            self.c.def(id),
+            crate::Def::Calculus(CalculusDef::Data { .. } | CalculusDef::Freehand { .. })
+        );
+        Some((id, sampled))
+    }
+
+    /// A prime as a function uses the symbolic path except for
+    /// conditionals. At a numeric argument it uses the fast rules.
+    pub(super) fn step_derivative_defined(&self, first: u32, order: u32) -> Option<bool> {
+        let (id, sampled) = self.step_derivative_source(first)?;
+        if sampled {
+            return Some(false);
+        }
+        let Some(entry) = self.application_entry(id) else {
+            return Some(false);
+        };
+        let available = matches!(entry.nodes[entry.root as usize], Node::If(..))
+            || self.step_symbolic_available(entry, Some(id))?;
+        if !available {
+            self.note_step_derivative(id, order);
+        }
+        Some(available && self.step_derivative_entry(first, order).is_some())
+    }
+
+    /// Record a failed symbolic request, never a result of a scalar
+    /// derivative application. The request belongs to the source.
+    pub(super) fn note_step_derivative(&self, id: Id, order: u32) {
+        if let Some(m) = self.meter.or(self.lists).filter(|m| !m.over()) {
+            if let Some(step) = m.step_cache().memory.borrow_mut().as_mut() {
+                // A step can read more than one source. Each function
+                // has its own result limit, regardless of reader count.
+                if step.derivatives.len() < super::MAX_PRESENTATION_WORK as usize {
+                    step.derivatives.insert((id, order));
+                }
+            }
+        }
+    }
+
+    /// Check if the symbolic operation is available without starting a
+    /// CAS session from a style read. The kernel-only backend expands
+    /// polynomials within the work left in this expression.
+    pub(super) fn step_symbolic_available(
+        &self,
+        entry: &Entry,
+        source: Option<Id>,
+    ) -> Option<bool> {
+        if super::has_cas() {
+            return Some(true);
+        }
+        let meter = self.meter.or(self.lists)?;
+        if let Some(id) = source {
+            if let Some(value) = meter.step_cache().symbolic.borrow().get(&id) {
+                return meter.charge(1).then_some(*value);
+            }
+        }
+        if !meter.charge(entry.nodes.len() as u64) {
+            return None;
+        }
+        let mut b = super::equation::Builder::function(entry);
+        let limit = meter.remaining_work();
+        b.limit_expansion(limit);
+        let polynomial = b.expand(self.c, entry.root).is_ok();
+        if !meter.charge(limit - b.expansion_left()) || b.expansion_spent() {
+            meter.give_up();
+            return None;
+        }
+        if let Some(id) = source {
+            meter
+                .step_cache()
+                .symbolic
+                .borrow_mut()
+                .insert(id, polynomial);
+        }
+        Some(polynomial)
+    }
+
+    /// Build each order of the fast derivative once for this read,
+    /// without creating helper objects or asking the CAS. The source,
+    /// result and each later application share the enclosing meter.
+    pub(super) fn step_derivative_entry(
+        &self,
+        first: u32,
+        order: u32,
+    ) -> Option<std::rc::Rc<Entry>> {
+        let (id, sampled) = self.step_derivative_source(first)?;
+        let meter = self.meter.or(self.lists)?;
+        if let Some(tree) = meter.step_cache().derivatives.borrow().get(&(id, order)) {
+            return Some(tree.clone());
+        }
+        if sampled {
+            // DataFunction and Function(list) have no differentiable
+            // formula. Their first derivative evaluates to NaN. A
+            // further prime differentiates that constant to zero.
+            if !meter.charge(u64::from(order)) {
+                return None;
+            }
+            let value = if order == 1 { f64::NAN } else { 0.0 };
+            let parsed = super::reparse(
+                self.c,
+                crate::Kind::Function,
+                &[Node::Num(value)],
+                &[super::Lit::default()],
+                0,
+            )?;
+            let tree = std::rc::Rc::new(super::function_entry(self.c, parsed));
+            meter
+                .step_cache()
+                .derivatives
+                .borrow_mut()
+                .insert((id, order), tree.clone());
+            return Some(tree);
+        }
+        let source = self.application_entry(id)?;
+        let mut current = None;
+        for offset in 1..=order {
+            if let Some(tree) = meter.step_cache().derivatives.borrow().get(&(id, offset)) {
+                if !meter.charge(1) {
+                    return None;
+                }
+                current = Some(tree.clone());
+                continue;
+            }
+            let entry = current.as_deref().unwrap_or(source);
+            if !meter.charge(entry.nodes.len() as u64) {
+                return None;
+            }
+            let Some(parsed) = crate::algo::calculus::derivative_tree(self.c, entry, 1, false)
+            else {
+                // In particular a refused reservation inside a rule
+                // pass must not become a successful NaN increment.
+                meter.give_up();
+                return None;
+            };
+            if !meter.charge(parsed.nodes.len() as u64) {
+                return None;
+            }
+            let tree = std::rc::Rc::new(super::function_entry(self.c, parsed));
+            meter
+                .step_cache()
+                .derivatives
+                .borrow_mut()
+                .insert((id, offset), tree.clone());
+            current = Some(tree);
+        }
+        current
+    }
+
+    pub(super) fn step_derivative(&self, first: u32, order: u32) -> Option<f64> {
+        let e = self.step_derivative_entry(first, order)?;
+        let Node::Item(a) = self.node(first + 1) else {
+            return None;
+        };
+        let env = Env::Value(self.argument_number(a));
+        let inner = Ctx::<M> {
+            meter: self.meter,
+            budget: self.enter(&e)?,
+            ..Ctx::new(self.c, &e, &env)
+        };
+        Some(inner.fast(e.root))
+    }
+
+    pub(super) fn step_derivative_list(&self, first: u32, order: u32) -> Option<(u32, u32)> {
+        let e = self.step_derivative_entry(first, order)?;
+        self.map_application(
+            ListFunction::Tree(&e),
+            self.list_for_arithmetic(first + 1)?,
+            super::MAX_DEPTH,
+        )
+    }
+
+    /// Function application to a list maps over each row. A point
+    /// contributes its first coordinate, as in a scalar call. Keep
+    /// the work meter and depth of the enclosing expression.
+    fn list_apply(&self, f: Id, run: (u32, u32), depth: u32) -> Option<(u32, u32)> {
+        self.map_application(
+            self.application_entry(f)
+                .map_or(ListFunction::Sample(f), ListFunction::Tree),
+            run,
+            depth,
+        )
+    }
+
+    fn map_application(
+        &self,
+        function: ListFunction<'_>,
+        (s, n): (u32, u32),
+        depth: u32,
+    ) -> Option<(u32, u32)> {
+        let depth = depth.checked_sub(1)?;
+        let lists = self.lists?;
+        if !lists.charge(u64::from(n)) {
+            return None;
+        }
+        let start = lists.reserve(n)?;
+        for k in 0..n {
+            let item = lists.read(self.c, s + k);
+            if let Some(row) = item.run() {
+                let (at, count) = self.map_application(function, row, depth)?;
+                lists.set(start + k, Slot::list(at, count));
+                continue;
+            }
+            let x = match slot_val(&item) {
+                Val::N(x) | Val::V(x, _) => x,
+                Val::B(b, _) => bool_number(b),
+                _ => return None,
+            };
+            let value = match function {
+                ListFunction::Tree(e) => {
+                    let env: Env<'_, M> = Env::Value(x);
+                    let inner = Ctx {
+                        meter: self.meter,
+                        budget: self.enter(e)?,
+                        ..Ctx::new(self.c, e, &env)
+                    };
+                    if e.root_ty() == Ty::Bool {
+                        let Val::B(b, _) = inner.full(e.root).val else {
+                            return None;
+                        };
+                        Slot::boolean(b)
+                    } else {
+                        Slot::number(inner.fast(e.root))
+                    }
+                }
+                ListFunction::Sample(f) => {
+                    Slot::number(self.sample_application(f, || x).unwrap_or(f64::NAN))
+                }
+            };
+            lists.set(start + k, value);
+        }
+        Some((start, n))
     }
 
     /// `MyList.apply` of a one-operand operation.

@@ -503,7 +503,7 @@ fn parse_line_bisector(c: &Construction, func: &str, args: &[&str]) -> Result<Li
     }
 }
 
-fn fit_line(points: crate::expr::List<'_>, x_on_y: bool) -> Option<Value> {
+pub(crate) fn fit_line(points: crate::expr::List<'_>, x_on_y: bool) -> Option<Value> {
     let n = points.len();
     if n < 2 || !crate::expr::IntersectionWork::new().charge(n as u64) {
         return None;

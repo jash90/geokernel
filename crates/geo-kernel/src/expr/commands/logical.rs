@@ -367,7 +367,9 @@ impl<const M: bool> Ctx<'_, M> {
             (Ty::Complex, Val::V(..)) => x,
             (Ty::Complex, Val::C(..)) => x,
             (Ty::Vec, Val::C(..)) | (Ty::Num(_), Val::V(..)) => undefined(),
-            (Ty::Num(_), Val::C(..)) => undefined(),
+            // A helper with a text template cannot become a number
+            // when used as a nested alternative of a numeric If.
+            (Ty::Num(_), Val::C(..)) | (Ty::Text, Val::N(_)) => undefined(),
             (Ty::Bool, Val::N(v)) => Ex::plain(Val::B((v - 1.0).abs() < 1e-8, true)),
             (Ty::Num(_), Val::B(b, _)) => Ex::plain(Val::N(f64::from(u8::from(b)))),
             (Ty::Num(_), Val::N(v)) => {
