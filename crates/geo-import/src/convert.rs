@@ -2841,7 +2841,9 @@ impl Converter {
         deferred_checks: Option<&mut Vec<SavedCheck<'a>>>,
     ) -> Result<(), ImportError> {
         let expression = self.expressions.remove(&el.label);
-        if matches!(el.kind.as_str(), "numeric" | "point")
+        // A Boolean saved as `true` or `false` keeps its definition too
+        // (`GeoBoolean`, 112919f), until `setValue` clears it.
+        if matches!(el.kind.as_str(), "numeric" | "point" | "boolean")
             && expression.as_deref().is_some_and(|exp| {
                 has_saved_literal(el, exp)
                     || (el.kind == "numeric" && exp.trim().parse::<f64>().is_ok_and(f64::is_finite))

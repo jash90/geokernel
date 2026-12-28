@@ -1017,6 +1017,24 @@ fn definition_outputs<'a>(
         .chain(outputs(c, from).filter(|&id| !c.is_blank_cell(id)))
 }
 
+/// A free boolean or finite decimal assigned as a literal. Leave expressions,
+/// commands, units and journal directives to the full redefinition path.
+fn literal_class(entry: &Entry) -> Option<Kind> {
+    let (body, comment) = split_comment(&entry.line);
+    if comment.is_some() {
+        return None;
+    }
+    let (_, rhs) = body.split_once('=')?;
+    let rhs = rhs.trim();
+    if matches!(rhs, "true" | "false") {
+        return Some(Kind::Boolean);
+    }
+    let decimal = rhs
+        .bytes()
+        .all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'-'));
+    (decimal && rhs.parse::<f64>().is_ok_and(f64::is_finite)).then_some(Kind::Number)
+}
+
 /// Whether a replayed line made the labels of its entry and, beside them,
 /// arbitrary constants of its own: a line given anew makes its own constant
 /// (`ArbitraryConstantRegistry`), which `record_definition` puts in an entry
@@ -3117,9 +3135,22 @@ impl Log {
         // Only edits of the cell alone may follow; another entry that
         // redefines the object keeps it from moving.
         // The new value of an equation goes with its old definition.
+        // So does a plain value typed again for a free number or boolean
+        // (`k = false` twice, then `k = 4`): AlgebraProcessor (112919f) sets
+        // such a value in place, both objects being independent and of one
+        // class, so the construction that Construction.replace builds again
+        // has the object once, where it was made. Only literals of the class
+        // of the first entry count: a line that changed the class or reads
+        // an object is a redefinition and keeps the object from moving.
+        let class = match &ops[at] {
+            Op::Define(e) if made.is_some() && e.labels.len() == 1 => literal_class(e),
+            _ => None,
+        };
         let edit = |op: &Op| {
             matches!(op, Op::Define(e) if e.labels.len() == 1
-                && (cell || e.line.ends_with(EQUATION_VALUE)))
+                && (cell
+                    || e.line.ends_with(EQUATION_VALUE)
+                    || class.is_some() && literal_class(e) == class))
         };
         if ops[at + 1..].iter().any(|op| defines(op) && !edit(op)) {
             return None;

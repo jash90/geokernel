@@ -568,6 +568,111 @@ fn set_value_covers_the_free_kinds_and_undefined_numbers() {
     assert_eq!(number(&wb, "b"), 2.0);
 }
 
+/// GeoGebra 112919f on the JVM: `k = 2`, `w = Slider(k, 10)`,
+/// `SetValue(k, true)` gives `k = 1` and the minimum 1; with
+/// `w = Slider(-10, k)` it gives `k = 1` and the maximum 1.
+#[test]
+fn set_value_of_a_number_takes_a_boolean_as_one_or_zero() {
+    for (slider, end) in [("Slider(k, 10)", 0), ("Slider(-10, k)", 1)] {
+        let mut wb = Workbench::default();
+        allowed(&mut wb, &format!("k = 2\nw = {slider}"));
+        wb.run_command("SetValue(k, true)")
+            .unwrap_or_else(|e| panic!("{slider}: {e}"));
+        assert!((number(&wb, "k") - 1.0).abs() < 1e-9, "{slider}");
+        let c = wb.construction();
+        let bounds = c.slider_bounds(c.id("w").unwrap());
+        let bound = bounds[end].unwrap_or_else(|| panic!("{slider}: {bounds:?}"));
+        assert!((bound - 1.0).abs() < 1e-9, "{slider}: {bounds:?}");
+        wb.run_command("SetValue(k, false)").unwrap();
+        assert!(number(&wb, "k").abs() < 1e-9, "{slider}");
+    }
+}
+
+/// `GeoBoolean.getDouble` whatever way the boolean is written: the literal,
+/// a named boolean and an expression (`setValueIndependent`).
+#[test]
+fn set_value_reads_literal_named_and_computed_booleans_alike() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "n = 5\na = 3\nb = true\nc = false");
+    for (line, expected) in [
+        ("SetValue(n, true)", 1.0),
+        ("SetValue(n, false)", 0.0),
+        ("SetValue(n, b)", 1.0),
+        ("SetValue(n, c)", 0.0),
+        ("SetValue(n, a > 2)", 1.0),
+        ("SetValue(n, a > 5)", 0.0),
+        // a number is read as before
+        ("SetValue(n, 2.5)", 2.5),
+        ("SetValue(n, a + 1)", 4.0),
+    ] {
+        wb.run_command(line)
+            .unwrap_or_else(|e| panic!("{line}: {e}"));
+        assert_eq!(number(&wb, "n"), expected, "{line}");
+    }
+    // the booleans that were read keep their values
+    let c = wb.construction();
+    assert_eq!(c.value(c.id("b").unwrap()), Value::Bool(true));
+    assert_eq!(c.value(c.id("c").unwrap()), Value::Bool(false));
+    // a text is still no number
+    assert!(wb.run_command("SetValue(n, \"x\")").is_err());
+    assert_eq!(number(&wb, "n"), 4.0);
+    // the undefined number still leaves the number undefined
+    wb.run_command("SetValue(n, ?)").unwrap();
+    let c = wb.construction();
+    assert!(!c.value(c.id("n").unwrap()).is_defined());
+    // a dependent number is left alone (`setValue2`)
+    wb.load_script("a = 1\nd = a + 4\nb = true").unwrap();
+    wb.set_scripts_allowed(true);
+    wb.run_command("SetValue(d, b)").unwrap();
+    assert_eq!(number(&wb, "d"), 5.0);
+}
+
+/// A boolean is the number 1 or 0 for a slider, an angle and undo too:
+/// the same clamping (`GeoNumeric.setValue`) and the same steps.
+#[test]
+fn set_value_of_a_boolean_clamps_and_undoes_as_its_number_does() {
+    let script = "s = Slider(2, 5)\nt = Slider(-5, 0.5)\nα = Slider(0°, 90°, 15°)\nb = true";
+    let mut wb = Workbench::default();
+    allowed(&mut wb, script);
+    wb.run_command("SetValue(s, true)").unwrap();
+    assert_eq!(number(&wb, "s"), 2.0, "1 is under the minimum");
+    wb.run_command("SetValue(t, b)").unwrap();
+    assert_eq!(number(&wb, "t"), 0.5, "1 is over the maximum");
+    for (boolean, numeric) in [
+        ("SetValue(s, true)", "SetValue(s, 1)"),
+        ("SetValue(s, false)", "SetValue(s, 0)"),
+        ("SetValue(t, b)", "SetValue(t, 1)"),
+        ("SetValue(t, 1 > 2)", "SetValue(t, 0)"),
+        ("SetValue(α, true)", "SetValue(α, 1)"),
+        ("SetValue(α, false)", "SetValue(α, 0)"),
+    ] {
+        let label: &str = boolean["SetValue(".len()..].split(',').next().unwrap();
+        let run = |line: &str| {
+            let mut wb = Workbench::default();
+            allowed(&mut wb, script);
+            let before = number(&wb, label);
+            let depth = wb.undo_depth();
+            wb.run_command(line)
+                .unwrap_or_else(|e| panic!("{line}: {e}"));
+            let c = wb.construction();
+            let id = c.id(label).unwrap();
+            let set = (number(&wb, label), c.kind(id), wb.undo_depth());
+            let undone = wb.undo();
+            if undone {
+                assert_eq!(number(&wb, label), before, "{line}");
+                assert!(wb.redo(), "{line}");
+                assert_eq!(number(&wb, label), set.0, "{line}");
+            }
+            (set, undone, depth)
+        };
+        let (with_boolean, with_number) = (run(boolean), run(numeric));
+        assert_eq!(with_boolean, with_number, "{boolean}");
+        // an angle stays an angle
+        let ((_, kind, _), _, _) = with_boolean;
+        assert_eq!(kind == Kind::Angle, label == "α", "{boolean}");
+    }
+}
+
 #[test]
 fn set_coords_moves_screen_objects_and_parse_reads_a_text() {
     let mut wb = Workbench::default();

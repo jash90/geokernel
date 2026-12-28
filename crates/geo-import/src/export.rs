@@ -137,7 +137,7 @@ pub struct Presentation<'a> {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ObjectStyle {
     pub caption: String,
-    /// A saved literal point or number had an `<expression>` tag.
+    /// A saved literal point, number or Boolean had an `<expression>` tag.
     pub literal_expression: bool,
     /// An independent undefined number created by its element tag.
     pub bare_undefined_number: bool,
@@ -1269,6 +1269,18 @@ impl Writer<'_> {
                     return self.expression(id, &exp);
                 }
                 return Ok(());
+            }
+            // Desktop 112919f saves a typed `k = false` as an expression
+            // before its element. `GeoBoolean.setValue` clears that
+            // definition (`setDefinition(null)`), so only a literal no set
+            // has consumed is written: one typed in this document, or one
+            // of the file whose saved style is untouched. The journal line
+            // is not asked: it stays `k = false` after a `SetValue`.
+            Def::Boolean(value)
+                if c.has_boolean_literal(id)
+                    || saved_style.is_some_and(|style| style.literal_expression) =>
+            {
+                return self.expression(id, if value { "true" } else { "false" });
             }
             _ => {}
         }

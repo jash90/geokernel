@@ -249,6 +249,9 @@ pub struct Workbench {
     /// The sides of the polygons, for the colours; made on first use after
     /// the objects changed (see `objects_changed`).
     sides: OnceLock<Sides>,
+    /// Construction order after moving an element. Reset when objects or
+    /// their places change, like the polygon sides above.
+    protocol_ids: OnceLock<Vec<Id>>,
     /// Tests make every rebuild fail with this message while it is set.
     #[cfg(test)]
     pub fail_rebuilds: Option<String>,
@@ -376,10 +379,26 @@ impl Workbench {
         }
     }
 
-    /// Objects exposed to the algebra view and document clients.
+    /// Objects in the order of `getGeoSetConstructionOrder()`. A change to
+    /// the construction protocol can move an object without changing its id.
     pub fn object_ids(&self) -> impl Iterator<Item = Id> + '_ {
-        let listed = |&id: &Id| !self.construction.awaits_first_label(id);
-        crate::scriptlog::object_ids(&self.construction).filter(listed)
+        let c = &self.construction;
+        let order = self
+            .log
+            .protocol
+            .keeps_order()
+            .then(|| self.ids_in_protocol_order());
+        c.ids()
+            .map(move |id| {
+                order
+                    .and_then(|ids| ids.get(id.index()).copied())
+                    .unwrap_or(id)
+            })
+            .filter(move |&id| {
+                !crate::scriptlog::is_internal(c, id)
+                    && !c.is_blank_cell(id)
+                    && !c.awaits_first_label(id)
+            })
     }
 
     /// The colours of the objects. The sides of the polygons they need are
@@ -530,6 +549,7 @@ impl Workbench {
     /// called whenever objects were added, or the construction replaced.
     fn objects_changed(&mut self) {
         self.sides = OnceLock::new();
+        self.protocol_ids.take();
         self.styles_changed += 1;
     }
 
@@ -752,6 +772,14 @@ impl Workbench {
             self.history.push(input.trim());
             return Ok(());
         }
+        // A literal typed again for the object that has it already
+        // (`k = false`, `k = 2`, the value of a slider) is no special case.
+        // AlgebraInputD (112919f) evaluates with storeUndo = true, and the
+        // desktop UndoManagerD stores a FileAppState, whose equalsTo is
+        // always false: the checkpoint is kept although the XML is the
+        // same. The line below is redefined in place, fires its update
+        // event once and records its step like any other assignment.
+        //
         // The label is chosen once the open tool use is taken back, so that
         // it does not skip the labels of its points.
         let line = self.outside_tool_use(|w| {
@@ -1930,11 +1958,57 @@ impl Workbench {
         if let Some(constant) = self.construction.arbitrary_constant_of(target) {
             next.release_arbitrary_constant(self.construction.label(constant));
         }
+        // Construction.replace (112919f) builds the construction again from
+        // XML when the object has an algorithm child. A slider that names the
+        // object at an end is read there with the value it has, and the ends
+        // of the new class cut it (GeoNumeric.resolveMinMax). The journal
+        // has no line for a value that an old end set, so keep it here.
+        let was_boolean = self.construction.kind(target) == Kind::Boolean;
+        let end_values: Vec<(String, f64)> = if matches!(
+            self.construction.kind(target),
+            Kind::Boolean | Kind::Number | Kind::Angle
+        ) {
+            let c = &self.construction;
+            c.ids()
+                .filter(|&id| id != target && c.is_free_scalar(id) && c.has_slider_bounds(id))
+                .filter(|&id| {
+                    c.slider_boolean_inputs(id).contains(&Some(target))
+                        || c.reads(id).contains(&target)
+                })
+                .filter_map(|id| match c.value(id) {
+                    Value::Number(v) if v.is_finite() => Some((c.label(id).to_owned(), v)),
+                    _ => None,
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         let group = self.begin_event_group();
         let before = self.state(snapshot);
         if let Err(refused) = self.restore_redefined(next, target, &line) {
             self.abandon_group(group);
             return Err(refused.unwrap_or(error));
+        }
+        let class_changed = self
+            .construction
+            .id(&label)
+            .is_some_and(|id| was_boolean != (self.construction.kind(id) == Kind::Boolean));
+        for (name, value) in end_values.into_iter().filter(|_| class_changed) {
+            let c = &self.construction;
+            let Some(id) = c
+                .id(&name)
+                .filter(|&id| c.is_free_scalar(id) && c.has_slider_bounds(id))
+            else {
+                continue;
+            };
+            // A reversed interval leaves the number undefined, as the read does.
+            let Value::Number(now) = c.value(id) else {
+                continue;
+            };
+            let kept = c.clamp_slider(id, value);
+            if kept != now && self.construction.set_number(id, kept).is_ok() {
+                self.log.record_set(&name, Setting::Number(kept));
+            }
         }
         // `Construction.replace` builds from the saved form: no cell stays empty.
         self.construction.forget_blank_cells();
@@ -3667,12 +3741,59 @@ impl Workbench {
     }
 
     pub fn set_boolean(&mut self, id: Id, value: bool) -> bool {
+        self.put_boolean(id, value, false)
+    }
+
+    /// `SetValue` of a free Boolean (`GeoBoolean.set`, 112919f). Its
+    /// `setValue` starts with `setDefinition(null)`, so the first set of a
+    /// Boolean that still has its literal (`k = false`) changes the file
+    /// and is an undo step even when the value stays. Once the literal is
+    /// gone a set to the same value changes nothing, as before.
+    pub(crate) fn set_boolean_value(&mut self, id: Id, value: bool) -> bool {
+        self.put_boolean(id, value, true)
+    }
+
+    /// Whether the free Boolean `id` is saved with its `<expression>`: the
+    /// literal typed in this document, or the one of its file.
+    pub(crate) fn has_boolean_literal(&self, id: Id) -> bool {
+        let c = &self.construction;
+        id.index() < c.len()
+            && matches!(c.def(id), geo_kernel::Def::Boolean(_))
+            && (c.has_boolean_literal(id)
+                || self
+                    .file_object_styles
+                    .get(c.label(id))
+                    .is_some_and(|style| style.literal_expression))
+    }
+
+    /// The literal of a file no longer describes the Boolean. A style
+    /// without one is left as it was read; the copy of a previous
+    /// checkpoint is kept for undo.
+    pub(crate) fn discard_boolean_literal(&mut self, label: &str) {
+        if !self
+            .file_object_styles
+            .get(label)
+            .is_some_and(|style| style.literal_expression)
+        {
+            return;
+        }
+        let styles = Arc::make_mut(&mut self.file_object_styles);
+        if let Some(style) = styles.get_mut(label) {
+            Arc::make_mut(style).literal_expression = false;
+        }
+    }
+
+    /// `discards`: a same-value set still drops a literal (`SetValue`).
+    fn put_boolean(&mut self, id: Id, value: bool, discards: bool) -> bool {
         if id.index() >= self.construction.len() {
             return false;
         }
-        if self.construction.value(id) == Value::Bool(value) {
+        let same = self.construction.value(id) == Value::Bool(value);
+        if same {
             self.construction.update_again(&[id]);
-            return false;
+            if !(discards && self.has_boolean_literal(id)) {
+                return false;
+            }
         }
         if self.tool_use_pending() {
             self.cancel_tool_use();
@@ -3684,6 +3805,7 @@ impl Workbench {
         let at = self.log.len();
         let group = self.note_geometry_change(order);
         let label = self.construction.label(id).to_owned();
+        self.discard_boolean_literal(&label);
         self.log.before_new_draws(at, |log| {
             log.record_update(&self.construction, &label, Setting::Boolean(value))
         });

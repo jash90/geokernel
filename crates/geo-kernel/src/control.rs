@@ -134,12 +134,36 @@ impl Construction {
         let Def::Boolean(old) = def else {
             return Err(crate::kernel::Error::NotFree(self.label(id).to_owned()));
         };
-        if *old == value {
+        let changed = *old != value;
+        *old = value;
+        // `GeoBoolean.setValue` (112919f) calls `setDefinition(null)` before
+        // it stores the value, so a set to the value the Boolean already has
+        // still drops the typed literal: the file then has the element
+        // without its `<expression>`. The retained line is that definition
+        // here, as the exact decimal is for a free number
+        // (`GeoNumeric.setValue`).
+        if self.has_boolean_literal(id) {
+            self.retain_file_definition(id, "");
+        }
+        if !changed {
             return Ok(0);
         }
-        *old = value;
         self.values[id.index()] = crate::Value::Bool(value);
         Ok(self.propagate(id))
+    }
+
+    /// Whether the free Boolean `id` still has the literal it was typed as
+    /// (`k = false`): `GeoElement.getDefinition` of an independent
+    /// `GeoBoolean`, which the file saves as `<expression exp="false"/>`
+    /// before the element. The line retained when the object was made or
+    /// defined again says so; [`Self::set_boolean`] forgets it, and a check
+    /// box (`$checkBox`) never has one.
+    pub fn has_boolean_literal(&self, id: Id) -> bool {
+        matches!(self.defs.get(id.index()), Some(Def::Boolean(_)))
+            && self.file_definition(id).is_some_and(|line| {
+                line.split_once('=')
+                    .is_some_and(|(_, rhs)| matches!(rhs.trim(), "true" | "false"))
+            })
     }
 }
 
@@ -1208,6 +1232,39 @@ impl Construction {
 
 #[cfg(test)]
 mod tests {
+    /// `GeoBoolean.setValue` (112919f) starts with `setDefinition(null)`:
+    /// the literal goes with the first set, whatever the value. A check box
+    /// has no literal and keeps the line it was made from.
+    #[test]
+    fn a_set_boolean_forgets_its_typed_literal_even_at_the_same_value() {
+        let mut c = crate::script::load("k = false\nt = true\nb = $checkBox(false, _)").unwrap();
+        let [k, t, b] = ["k", "t", "b"].map(|label| c.id(label).unwrap());
+        c.retain_file_definition(k, "k = false");
+        c.retain_file_definition(t, "t = true");
+        c.retain_file_definition(b, "b = $checkBox(false, _)");
+        assert!(c.has_boolean_literal(k) && c.has_boolean_literal(t));
+        assert!(!c.has_boolean_literal(b));
+        // the same value: nothing is computed again, the literal is gone
+        assert_eq!(c.set_boolean(k, false).unwrap(), 0);
+        assert!(!c.has_boolean_literal(k));
+        assert_eq!(c.file_definition(k), None);
+        assert_eq!(c.value(k), crate::Value::Bool(false));
+        // a second set finds nothing to forget
+        assert_eq!(c.set_boolean(k, false).unwrap(), 0);
+        assert!(!c.has_boolean_literal(k));
+        // another value
+        c.set_boolean(t, false).unwrap();
+        assert!(!c.has_boolean_literal(t));
+        assert_eq!(c.value(t), crate::Value::Bool(false));
+        // the line of a check box is no literal and stays
+        c.set_boolean(b, false).unwrap();
+        assert_eq!(c.file_definition(b), Some("b = $checkBox(false, _)"));
+        // a number is no Boolean, whatever line it keeps
+        let n = crate::script::exec(&mut c, "n = 2").unwrap().unwrap();
+        c.retain_file_definition(n, "n = true");
+        assert!(!c.has_boolean_literal(n));
+    }
+
     #[test]
     fn a_button_takes_the_text_its_caption_has_now() {
         let mut c = crate::script::load(

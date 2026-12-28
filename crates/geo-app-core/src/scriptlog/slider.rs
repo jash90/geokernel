@@ -105,6 +105,24 @@ pub(super) fn outliving(
     let before = before.filter(|_| !gone.is_empty())?;
     let mut changed = false;
     let mut keep = |source: &mut String, end: Option<(&str, usize)>| {
+        // An end that Construction.replace detached (its object became
+        // another class without an algorithm child) is the constant it kept:
+        // the name in the line means the new object, which the slider never
+        // read. A deletion, or a copy that leaves the object out, writes
+        // that constant, not the value the name has now.
+        let detached = end.and_then(|(label, at)| {
+            let slider = before.id(label)?;
+            (*before.frozen_slider_ends(slider).get(at)?)
+                .then(|| before.slider_bound_sources(slider)[at].clone())
+                .flatten()
+        });
+        if let Some(constant) = detached {
+            if reads_removed(source, gone) {
+                *source = constant;
+                changed = true;
+            }
+            return;
+        }
         if reads_removed(source, gone)
             && !end.is_some_and(|end| reads_another(source, end, gone, before))
         {

@@ -45002,10 +45002,10 @@
         },
         {
           "objects": [
-            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
             { "label": "m", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
-            { "label": "b", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
-            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 4.0, "min": 2.0, "max": 4.0 },
+            { "label": "b", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 4.0, "min": 4.0, "max": 4.0 },
             { "label": "d", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 }
           ],
           "selected": [],
@@ -45488,10 +45488,10 @@
         },
         {
           "objects": [
-            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 3.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
             { "label": "m", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 10.0 },
             { "label": "m_{1}", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
-            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 4.0, "min": 3.0, "max": 4.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 4.0, "min": 4.0, "max": 4.0 },
             { "label": "d", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 }
           ],
           "selected": [],
@@ -48579,6 +48579,4390 @@
           ],
           "selected": [],
           "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-min-boolean-history",
+      "script": [
+        "k=false",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=3"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-min-boolean-read",
+      "script": [
+        "k=false",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=3"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-min-boolean-copy",
+      "script": [
+        "k=false",
+        "w=Slider(k,10)"
+      ],
+      "other": [
+        "k=6"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=3"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "other"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "store"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-min-toggled-history",
+      "script": [
+        "k=true",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "k=4"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-min-toggled-read",
+      "script": [
+        "k=true",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "k=4"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-min-toggled-copy",
+      "script": [
+        "k=true",
+        "w=Slider(k,10)"
+      ],
+      "other": [
+        "k=6"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "k=4"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "other"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "store"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-min-number-history",
+      "script": [
+        "k=2",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-min-number-read",
+      "script": [
+        "k=2",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-min-number-copy",
+      "script": [
+        "k=2",
+        "w=Slider(k,10)"
+      ],
+      "other": [
+        "k=6"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "other"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "store"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-max-boolean-history",
+      "script": [
+        "k=false",
+        "w=Slider(-10,k)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=3"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-max-boolean-read",
+      "script": [
+        "k=false",
+        "w=Slider(-10,k)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=3"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-max-boolean-copy",
+      "script": [
+        "k=false",
+        "w=Slider(-10,k)"
+      ],
+      "other": [
+        "k=6"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=3"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "other"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "store"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-max-toggled-history",
+      "script": [
+        "k=true",
+        "w=Slider(-10,k)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "k=4"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-max-toggled-read",
+      "script": [
+        "k=true",
+        "w=Slider(-10,k)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "k=4"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-max-toggled-copy",
+      "script": [
+        "k=true",
+        "w=Slider(-10,k)"
+      ],
+      "other": [
+        "k=6"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "k=4"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "other"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "store"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-max-number-history",
+      "script": [
+        "k=2",
+        "w=Slider(-10,k)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-max-number-read",
+      "script": [
+        "k=2",
+        "w=Slider(-10,k)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-max-number-copy",
+      "script": [
+        "k=2",
+        "w=Slider(-10,k)"
+      ],
+      "other": [
+        "k=6"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "other"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "store"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-two-boolean-history",
+      "script": [
+        "k=false",
+        "w=Slider(k,k+10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=3"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 3.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 3.0, "min": 3.0, "max": 13.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 3.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 3.0, "min": 3.0, "max": 13.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 8.0, "min": 8.0, "max": 18.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-two-boolean-read",
+      "script": [
+        "k=false",
+        "w=Slider(k,k+10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=3"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 3.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 3.0, "min": 3.0, "max": 13.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 8.0, "min": 8.0, "max": 18.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-two-boolean-copy",
+      "script": [
+        "k=false",
+        "w=Slider(k,k+10)"
+      ],
+      "other": [
+        "k=6"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=3"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "other"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "store"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 3.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 3.0, "min": 3.0, "max": 13.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 6.0, "max": 16.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 6.0, "max": 16.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 8.0, "min": 8.0, "max": 18.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-two-toggled-history",
+      "script": [
+        "k=true",
+        "w=Slider(k,k+10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "k=4"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 11.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 4.0, "min": 4.0, "max": 14.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 4.0, "min": 4.0, "max": 14.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 8.0, "min": 8.0, "max": 18.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-two-toggled-read",
+      "script": [
+        "k=true",
+        "w=Slider(k,k+10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "k=4"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 11.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 4.0, "min": 4.0, "max": 14.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 8.0, "min": 8.0, "max": 18.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-two-toggled-copy",
+      "script": [
+        "k=true",
+        "w=Slider(k,k+10)"
+      ],
+      "other": [
+        "k=6"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "k=4"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "other"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "store"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 11.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 4.0, "min": 4.0, "max": 14.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 7.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 7.0, "max": 17.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 6.0, "max": 16.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 7.0, "min": 6.0, "max": 16.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 8.0, "min": 8.0, "max": 18.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-two-number-history",
+      "script": [
+        "k=2",
+        "w=Slider(k,k+10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 12.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-two-number-read",
+      "script": [
+        "k=2",
+        "w=Slider(k,k+10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 12.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-replace-two-number-copy",
+      "script": [
+        "k=2",
+        "w=Slider(k,k+10)"
+      ],
+      "other": [
+        "k=6"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "run",
+          "SetValue(k,7)"
+        ],
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "other"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "store"
+        ],
+        [
+          "run",
+          "SetValue(k,8)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 12.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 6.0, "min": 6.0, "max": 16.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 6.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 6.0, "min": 6.0, "max": 16.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 8.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 8.0, "min": 8.0, "max": 18.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-repeated-false",
+      "script": [
+        "k=false",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "P=(2,2)"
+        ],
+        [
+          "run",
+          "k=false"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-repeated-true",
+      "script": [
+        "k=true",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "SetValue(k,true)"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "SetValue(k,true)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "P=(2,2)"
+        ],
+        [
+          "run",
+          "SetValue(k,true)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-repeated-number",
+      "script": [
+        "k=2",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=2"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "k=2"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "P=(2,2)"
+        ],
+        [
+          "run",
+          "k=2"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-repeated-set",
+      "script": [
+        "k=2",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "SetValue(k,2)"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "SetValue(k,2)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "P=(2,2)"
+        ],
+        [
+          "run",
+          "SetValue(k,2)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-repeated-slider",
+      "script": [
+        "k=Slider(0,10)",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=0"
+        ],
+        [
+          "opened"
+        ],
+        [
+          "run",
+          "k=0"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "run",
+          "P=(2,2)"
+        ],
+        [
+          "run",
+          "k=0"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": 0.0, "max": 10.0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-retype-number-text-single",
+      "script": [
+        "k=2",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=\"a\""
+        ],
+        [
+          "run",
+          "k=\"b\""
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "opened"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-retype-number-text-paste",
+      "script": [
+        "k=2",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "run",
+          "k=\"a\""
+        ],
+        [
+          "run",
+          "k=\"b\""
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "opened"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-retype-number-vector-single",
+      "script": [
+        "k=2",
+        "w=Slider(-10,k)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=Vector((1,2))"
+        ],
+        [
+          "run",
+          "k=Vector((3,4))"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "opened"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "vector", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "vector", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "vector", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "vector", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "vector", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-retype-number-vector-paste",
+      "script": [
+        "k=2",
+        "w=Slider(-10,k)"
+      ],
+      "steps": [
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "run",
+          "k=Vector((1,2))"
+        ],
+        [
+          "run",
+          "k=Vector((3,4))"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "opened"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "vector", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "vector", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "vector", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "vector", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 2.0 },
+            { "label": "k", "type": "vector", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-retype-number-point-single",
+      "script": [
+        "k=2",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=Point({1,2})"
+        ],
+        [
+          "run",
+          "k=Point({3,4})"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "opened"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 1.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 3.0, "y": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 1.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 3.0, "y": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 3.0, "y": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-retype-number-point-paste",
+      "script": [
+        "k=2",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "run",
+          "k=Point({1,2})"
+        ],
+        [
+          "run",
+          "k=Point({3,4})"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "opened"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 1.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 3.0, "y": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 1.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 3.0, "y": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 2.0, "min": 2.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 3.0, "y": 4.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-retype-boolean-text-single",
+      "script": [
+        "k=true",
+        "w=Slider(-10,k)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=\"yes\""
+        ],
+        [
+          "run",
+          "k=\"no\""
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "opened"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-retype-boolean-text-paste",
+      "script": [
+        "k=true",
+        "w=Slider(-10,k)"
+      ],
+      "steps": [
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "run",
+          "k=\"yes\""
+        ],
+        [
+          "run",
+          "k=\"no\""
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "opened"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 1.0 },
+            { "label": "k", "type": "text", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-retype-boolean-point-single",
+      "script": [
+        "k=true",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=Point({0,1})"
+        ],
+        [
+          "run",
+          "k=Point({2,-1})"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "opened"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 0.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": -1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 0.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": -1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": -1.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-retype-boolean-point-paste",
+      "script": [
+        "k=true",
+        "w=Slider(k,10)"
+      ],
+      "steps": [
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "run",
+          "k=Point({0,1})"
+        ],
+        [
+          "run",
+          "k=Point({2,-1})"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "opened"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 0.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": -1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 0.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": -1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 1.0, "min": 1.0, "max": 10.0 },
+            { "label": "k", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": -1.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-retype-boolean-angle-single",
+      "script": [
+        "k=false",
+        "w=Slider(-10,k)"
+      ],
+      "steps": [
+        [
+          "run",
+          "k=30°"
+        ],
+        [
+          "run",
+          "k=90°"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "opened"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "angle", "visible": false, "label_visible": true, "layer": 0, "value": 0.5235987755982989 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "angle", "visible": false, "label_visible": true, "layer": 0, "value": 1.5707963267948966 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "angle", "visible": false, "label_visible": true, "layer": 0, "value": 0.5235987755982989 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "angle", "visible": false, "label_visible": true, "layer": 0, "value": 1.5707963267948966 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "angle", "visible": false, "label_visible": true, "layer": 0, "value": 1.5707963267948966 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        }
+      ]
+    },
+    {
+      "id": "clipboard-slider-retype-boolean-angle-paste",
+      "script": [
+        "k=false",
+        "w=Slider(-10,k)"
+      ],
+      "steps": [
+        [
+          "select",
+          "w"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "run",
+          "k=30°"
+        ],
+        [
+          "run",
+          "k=90°"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "opened"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [
+            "w"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 },
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "angle", "visible": false, "label_visible": true, "layer": 0, "value": 0.5235987755982989 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "angle", "visible": false, "label_visible": true, "layer": 0, "value": 1.5707963267948966 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "angle", "visible": false, "label_visible": true, "layer": 0, "value": 0.5235987755982989 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "angle", "visible": false, "label_visible": true, "layer": 0, "value": 1.5707963267948966 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "w", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "w_{1}", "type": "numeric", "visible": true, "label_visible": true, "layer": 0, "value": 0.0, "min": -10.0, "max": 0.0 },
+            { "label": "k", "type": "angle", "visible": false, "label_visible": true, "layer": 0, "value": 1.5707963267948966 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
         }
       ]
     }

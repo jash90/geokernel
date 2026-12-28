@@ -794,6 +794,52 @@ for order, (i, j) in [("forward", (0, 1)), ("reverse", (1, 0))]:
         "steps": [["select", names[i], names[j]], ["copy"], ["paste"], ["store"], *UNDO_REDO],
     })
 
+# Change the class of an end while the slider is its only reader, and
+# while the expression of the other end also reads it. Construction.replace
+# takes different paths. Observe the next edit, reload or paste in each.
+for end, slider in [("min", "w=Slider(k,10)"), ("max", "w=Slider(-10,k)"),
+                    ("two", "w=Slider(k,k+10)")]:
+    for kind, first, change in [
+        ("boolean", "k=false", ["k=3"]),
+        ("toggled", "k=true", ["k=false", "k=4"]),
+        ("number", "k=2", ["k=false"]),
+    ]:
+        for action, more in [("history", UNDO_REDO), ("read", [["opened"]]),
+                             ("copy", COPY_OTHER)]:
+            steps = [["run", line] for line in change]
+            steps += [["run", "SetValue(k,7)"], *more, ["run", "SetValue(k,8)"]]
+            slider_case(f"replace-{end}-{kind}-{action}", steps, [first, slider],
+                        ["k=6"] if action == "copy" else None)
+
+# FileAppState keeps a typed assignment even if its value and XML match
+# the last checkpoint. The point makes the second undo observable.
+for title, first, assignment in [
+    ("false", "k=false", "k=false"),
+    ("true", "k=true", "SetValue(k,true)"),
+    ("number", "k=2", "k=2"),
+    ("set", "k=2", "SetValue(k,2)"),
+    ("slider", "k=Slider(0,10)", "k=0"),
+]:
+    slider_case("repeated-" + title, [["run", assignment], ["opened"],
+                                      ["run", assignment], *UNDO_REDO,
+                                      ["run", "P=(2,2)"], ["run", assignment],
+                                      ["undo"], ["undo"], ["redo"]],
+                [first, "w=Slider(k,10)"])
+
+# Two changes after a paste exercise the hidden constants of both sliders.
+# The same changes without a paste check the independent history of the end.
+for title, first, slider, change, again in [
+    ("number-text", "k=2", "w=Slider(k,10)", 'k="a"', 'k="b"'),
+    ("number-vector", "k=2", "w=Slider(-10,k)", "k=Vector((1,2))", "k=Vector((3,4))"),
+    ("number-point", "k=2", "w=Slider(k,10)", "k=Point({1,2})", "k=Point({3,4})"),
+    ("boolean-text", "k=true", "w=Slider(-10,k)", 'k="yes"', 'k="no"'),
+    ("boolean-point", "k=true", "w=Slider(k,10)", "k=Point({0,1})", "k=Point({2,-1})"),
+    ("boolean-angle", "k=false", "w=Slider(-10,k)", "k=30°", "k=90°"),
+]:
+    for mode, before in [("single", []), ("paste", [SELECT_W, ["copy"], ["paste"]])]:
+        steps = before + [["run", change], ["run", again], ["undo"], ["redo"], ["opened"]]
+        slider_case(f"retype-{title}-{mode}", steps, [first, slider])
+
 if __name__ == "__main__":
     path = pathlib.Path(__file__).with_name("inputs.json")
     path.write_text("[\n" + ",\n".join(json.dumps(case) for case in CASES) + "\n]\n")

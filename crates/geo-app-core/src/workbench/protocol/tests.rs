@@ -269,6 +269,113 @@ fn a_slider_moved_above_its_end_survives_saving() {
     }
 }
 
+/// Desktop 112919f probe (clipboard, FileAppState): k=2 or k=true,
+/// w=Slider(k,10), then the literal text k="abc", also after a copy and
+/// paste of w. Construction.replace takes its `!oldGeo.hasChildren()`
+/// branch and `copyStyleForRedefine` gives the new GeoText the flags of the
+/// old object: k is hidden with its label flag set, w stays before k and
+/// its minimum stays the constant it was.
+#[test]
+fn a_text_typed_over_a_number_or_a_boolean_keeps_its_label_flag() {
+    let label_shown = |w: &Workbench| w.construction().drawing_style(id(w, "k")).show_label;
+    for (start, kind, min) in [("2", Kind::Number, 2.0), ("true", Kind::Boolean, 1.0)] {
+        for pasted in [false, true] {
+            let at = format!("k = {start}, pasted {pasted}");
+            // As in the recording, type the lines in a new window.
+            // A script loaded from a file instead supplies its own flags.
+            let mut w = Workbench::default();
+            w.run_line(&format!("k = {start}")).unwrap();
+            w.run_line("w = Slider(k, 10)").unwrap();
+            assert!(!w.show_flag(id(&w, "k")), "{at}: initially hidden");
+            if pasted {
+                let mut clipboard = w.copy_objects(&["w".to_owned()]).unwrap().expect("a copy");
+                w.paste_objects(&mut clipboard)
+                    .unwrap_or_else(|e| panic!("{at}: {e}"));
+            }
+            assert!(label_shown(&w), "{at}: before");
+            let made = order(&w);
+            assert!(made.starts_with("k w"), "{at}: {made}");
+            let steps = w.undo_depth().0;
+            let check = |w: &Workbench, what: &str| {
+                let c = w.construction();
+                let (k, slider) = (id(w, "k"), id(w, "w"));
+                assert_eq!(c.kind(k), Kind::Text, "{at}: {what}");
+                assert_eq!(c.text(k), Some("abc"), "{at}: {what}");
+                assert!(label_shown(w), "{at}: {what}: the label flag");
+                assert!(!w.show_flag(k), "{at}: {what}: the show flag");
+                let order = order(w);
+                assert!(
+                    order.starts_with("w") && order.ends_with(" k"),
+                    "{at}: {what}: {order}"
+                );
+                assert!(!c.reads(slider).contains(&k), "{at}: {what}");
+                let bounds = c.slider_bounds(slider);
+                assert!(
+                    bounds[0].is_some_and(|bound| (bound - min).abs() < 1e-9)
+                        && bounds[1].is_some_and(|bound| (bound - 10.0).abs() < 1e-9),
+                    "{at}: {what}: {bounds:?}"
+                );
+            };
+
+            w.run_line("k = \"abc\"").unwrap();
+            assert_eq!(w.undo_depth().0, steps + 1, "{at}: one step");
+            check(&w, "redefined");
+            assert!(w.undo(), "{at}");
+            assert_eq!(w.construction().kind(id(&w, "k")), kind, "{at}: undo");
+            assert!(label_shown(&w), "{at}: undo");
+            assert_eq!(order(&w), made, "{at}: undo");
+            assert!(w.redo(), "{at}");
+            check(&w, "redo");
+            check(&restored(&w), "journal");
+            check(&reopened(&w), "file");
+            check(&reopened(&reopened(&w)), "file twice");
+        }
+    }
+}
+
+/// Only the flag of the old object is carried: a label that was switched
+/// off stays off, a text typed over a text is set in place with the class
+/// default (no label), and a vector typed over a number is no text.
+#[test]
+fn a_text_takes_no_label_flag_that_the_old_object_did_not_have() {
+    let label_shown =
+        |w: &Workbench, label: &str| w.construction().drawing_style(id(w, label)).show_label;
+
+    let mut w = workbench("k = 2\nw = Slider(k, 10)\n");
+    w.toggle_label(id(&w, "k"));
+    assert!(!label_shown(&w, "k"));
+    w.run_line("k = \"abc\"").unwrap();
+    for (again, what) in [
+        (&w, "redefined"),
+        (&restored(&w), "journal"),
+        (&reopened(&w), "file"),
+    ] {
+        assert_eq!(
+            again.construction().kind(id(again, "k")),
+            Kind::Text,
+            "{what}"
+        );
+        assert!(!label_shown(again, "k"), "{what}");
+    }
+
+    let mut w = workbench("t = \"first\"\n");
+    assert!(!label_shown(&w, "t"));
+    w.run_line("t = \"second\"").unwrap();
+    assert_eq!(w.construction().text(id(&w, "t")), Some("second"));
+    assert!(!label_shown(&w, "t"));
+    assert!(!label_shown(&restored(&w), "t"));
+
+    // The vector reads the default of its own class, as before.
+    let fresh = workbench("v = (1, 2)\n");
+    let mut w = workbench("k = 2\nw = Slider(k, 10)\n");
+    w.run_line("k = (1, 2)").unwrap();
+    assert_eq!(w.construction().kind(id(&w, "k")), Kind::Vector);
+    assert_eq!(
+        w.construction().drawing_style(id(&w, "k")),
+        fresh.construction().drawing_style(id(&fresh, "v"))
+    );
+}
+
 #[test]
 fn the_settings_and_the_step_survive_saving() {
     let mut w = workbench(FIVE);

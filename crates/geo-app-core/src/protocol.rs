@@ -350,7 +350,7 @@ fn key(wb: &Workbench) -> (u64, u64, u64) {
 
 /// A regular polygon makes its first two sides before its vertices
 /// (`AlgoPolygonRegularND`).
-fn output_rank(c: &Construction, id: Id) -> u8 {
+pub(crate) fn output_rank(c: &Construction, id: Id) -> u8 {
     match c.def(id) {
         Def::Polygon(PolygonDef::RegularSide { k, .. }) if k < 2 => 1,
         Def::Polygon(PolygonDef::RegularVertex { .. }) => 2,

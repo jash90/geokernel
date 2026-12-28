@@ -466,7 +466,7 @@ The container test of the same name in `tests/export.rs` opens the saved files i
 
 `crates/geo-golden/tests/clipboard.rs` compares copy, cut, paste, duplicate, delete,
 the insert of another document and the selection commands with `CopyPasteD` and
-`SelectionManager` in 359 recorded cases. The `clipboard-step-*` cases
+`SelectionManager` in 403 recorded cases. The `clipboard-step-*` cases
 check the step after copies of the point alone or together with some or
 all of its inputs. An input absent from the destination cannot bind to a
 fresh label allocated at the end of the paste. The `clipboard-input-*`
@@ -482,6 +482,11 @@ leaves the end open. An explicitly selected end travels with the slider
 and the first selected label takes the first free index. A number used
 in a formula still counts as a parent. The tests in
 `workbench/clipboard/tests.rs` also check what survives a save and reload.
+Changing the class of an end with no algorithm children detaches its old
+value. A formula reading the end can instead cause a reload of the entire
+construction. The `replace` and `repeated` cases compare these paths after
+paste, reload and undo. The Java probe uses the file checkpoints of Desktop
+(`FileAppState`), which keep successive writes of the same XML.
 
 The `clipboard-scripts-*` and `clipboard-style-*` cases check
 `Kernel.setSaveScriptsToXML` and `GeoElement.getShowObjectConditionXML`.

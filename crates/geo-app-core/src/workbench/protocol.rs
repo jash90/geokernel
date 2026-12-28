@@ -11,14 +11,51 @@ use geo_import::protocol::{NavigationBar, ProtocolSettings, DEFAULT_COLUMNS};
 use geo_kernel::kernel::{Construction, Id, Kind};
 use geo_kernel::script::{assignment_label, assignment_target, find_top_level, unquoted};
 
+/// Every id by the place of its element. The outputs of one command stay
+/// together behind the object that opens their element, in the order the
+/// protocol rows have (`output_rank`, then the id). An object in no element
+/// (a helper) stays behind the object made before it, as in
+/// `Construction::arrange_protocol`. The stable sort finds a nearly sorted
+/// list, and runs once per change, not per reader.
+fn construction_order(c: &Construction) -> Vec<Id> {
+    let mut place = (0, 0);
+    let mut placed: Vec<((usize, u8), Id)> = c
+        .ids()
+        .map(|id| {
+            if let Some(index) = c.protocol_index(id) {
+                place = (index + 1, crate::protocol::output_rank(c, id));
+            }
+            (place, id)
+        })
+        .collect();
+    placed.sort_by_key(|&(place, _)| place);
+    placed.into_iter().map(|(_, id)| id).collect()
+}
+
 /// What the construction was like before a line redefined an object.
 pub(super) struct Redefinition {
     target: Id,
     was_free: bool,
+    /// Whether the object was a boolean: a boolean and a number are not set
+    /// in place of each other, though both are free.
+    was_boolean: bool,
+    /// Whether the object was a number or an angle: neither is set in place
+    /// of an object of another class (a vector, a text, a point).
+    was_number: bool,
+    /// The label flag of the object before the line: a text that replaces a
+    /// number or a boolean takes it over.
+    label_shown: bool,
     rhs: Option<String>,
 }
 
 impl Workbench {
+    /// The protocol can move an object without changing its id. Cache the
+    /// order only for documents that have recorded such a move.
+    pub(super) fn ids_in_protocol_order(&self) -> &[Id] {
+        self.protocol_ids
+            .get_or_init(|| construction_order(&self.construction))
+    }
+
     /// The current step: the position of the last element that is shown, -1
     /// when nothing is.
     pub fn construction_step(&self) -> i32 {
@@ -164,6 +201,7 @@ impl Workbench {
             return false;
         }
         self.log.protocol.keep_order(&self.construction);
+        self.protocol_ids.take();
         self.log
             .grow_after_step(&mut self.construction, &mut self.boundary_outputs);
         self.settle_output_labels();
@@ -340,6 +378,9 @@ impl Workbench {
         Some(Redefinition {
             target,
             was_free: c.def(target).is_free(),
+            was_boolean: c.kind(target) == Kind::Boolean,
+            was_number: c.kind(target).is_number(),
+            label_shown: c.drawing_style(target).show_label,
             rhs: self.log.rhs_of(c.label(target)).map(str::to_owned),
         })
     }
@@ -350,17 +391,77 @@ impl Workbench {
         let label = c.label(before.target);
         let same = before.rhs.as_deref() == self.log.rhs_of(label);
         let still_free = before.was_free && c.def(before.target).is_free();
+        // A boolean typed over a number, or a number over a boolean, is not
+        // set in place: Construction.replace (112919f) runs, and without an
+        // algorithm child (`!oldGeo.hasChildren()`; a slider that named the
+        // object at an end is none and keeps a constant there) it removes
+        // the old object and adds the new one at the end of the
+        // construction list (`addToConstructionList(newGeo, true)`). With
+        // one the object reads nothing and keeps its place.
+        // The same holds for a number or an angle and any class that is
+        // neither (k=2, then k=(1,2) or k="abc"): AlgebraProcessor only
+        // sets a value in place for `compatibleTypes`, which pairs a
+        // number with an angle and with nothing else a free number can
+        // become, so Construction.replace adds the new object last.
+        let class_changed = before.was_boolean != (c.kind(before.target) == Kind::Boolean)
+            || before.was_number != c.kind(before.target).is_number();
         // The sides and vertices of a polygon keep their place with it.
         let polygon = c.kind(before.target) == Kind::Polygon;
-        if !same && !still_free && !polygon && c.replace_protocol_element(before.target) {
+        if !same
+            && (!still_free || class_changed)
+            && !polygon
+            && c.replace_protocol_element(before.target)
+        {
             self.log.protocol.keep_order(c);
+            // `object_ids` lists the object at its new place at once, as
+            // the reference's set in construction order does.
+            self.protocol_ids.take();
         }
+        self.carry_label_flag_to_text(before);
+    }
+
+    /// A text typed over a free number, angle or boolean keeps the label
+    /// flag of the object it replaces (k=2 or k=true, then k="abc").
+    ///
+    /// Reference (112919f): a text is no `compatibleTypes` partner of a
+    /// number or a boolean, so AlgebraProcessor hands the pair to
+    /// Construction.replace. Its `!oldGeo.hasChildren()` branch (a slider
+    /// that names the object at an end is a listener, no child) calls
+    /// `copyStyleForRedefine` (Construction.java:1502, 1807), and
+    /// `newGeo.setAllVisualProperties(oldGeo, false)` there overwrites the
+    /// class defaults of the new GeoText with the flags of the old object:
+    /// it stays hidden and its label flag stays set. A copy and paste of the
+    /// slider before the line changes neither object, so it changes nothing.
+    ///
+    /// The kernel keeps a drawing style that is stored, but a number that
+    /// was never styled has none, and the text would read the default of
+    /// its own class (no label). The flag is stored as an edit of the label,
+    /// so the journal, undo and redo, and a saved file all carry it.
+    fn carry_label_flag_to_text(&mut self, before: &Redefinition) {
+        let c = &mut self.construction;
+        let target = before.target;
+        if c.kind(target) != Kind::Text || !(before.was_number || before.was_boolean) {
+            return;
+        }
+        let mut style = c.drawing_style(target);
+        if style.show_label == before.label_shown {
+            return;
+        }
+        style.show_label = before.label_shown;
+        style.label_edited = true;
+        c.set_drawing_style(target, style);
+        self.log
+            .record_saved_property(geo_kernel::script::saved::Property::DrawingStyle {
+                label: c.label(target).to_owned(),
+                style,
+            });
     }
 
     /// Notes the order after a change that added objects (or a step line).
     /// `mid_step`: the change began before the last step, so a replay would
     /// add them elsewhere.
     pub(super) fn note_protocol_order(&mut self, mid_step: bool) {
+        self.protocol_ids.take();
         if mid_step || !self.construction.at_last_step() {
             self.log.protocol.keep_order(&self.construction);
         } else {
