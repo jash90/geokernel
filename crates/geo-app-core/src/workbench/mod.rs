@@ -616,10 +616,13 @@ impl Workbench {
     pub fn load_script(&mut self, src: &str) -> Result<(), String> {
         // A byte order mark (from a Windows editor) is not part of line 1.
         let src = src.strip_prefix('\u{feff}').unwrap_or(src);
+        file::is_readable_snapshot(src)?;
         let (c, log) = Log::load(src)?;
         self.replace(c, log);
         self.settle_kept_views();
         self.sync_density_plot_views();
+        // A saved script states the colours after the tables that show them.
+        self.construction.refresh_table_text_colors();
         // The scripts of another document need their own consent.
         self.scripting = script::Scripting::default();
         Ok(())
@@ -3810,6 +3813,9 @@ pub use relation_proof::RelationProof;
 mod rows;
 pub use rows::AlgebraGroup;
 mod script;
+mod script_file;
+#[cfg(test)]
+mod script_file_tests;
 mod sheet;
 mod show_hide;
 pub use script::get_time::set_local_offset;

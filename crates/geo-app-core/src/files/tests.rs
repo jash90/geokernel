@@ -255,6 +255,34 @@ fn save_uses_a_writable_native_file() {
     assert!(app.save_path.as_deref().unwrap().ends_with("b.v2.ggb"));
 }
 
+/// A script written by hand has comments that a save would drop.
+#[test]
+fn save_writes_only_a_script_of_this_application_again() {
+    let folder = Folder::new("scripts");
+    let file = folder.file("a.geo");
+    let mut app = app("A = (1, 1)\n");
+    app.document_loaded(Some(&file));
+    std::fs::write(&file, "# my notes\nA = (1, 1)\n").unwrap();
+    assert_eq!(app.save(), Saving::Asks);
+    assert!(app.save_path.as_deref().unwrap().ends_with("a.ggb"));
+    app.cancel_save();
+    let text = app.wb.script_file().unwrap().text;
+    for noted in [
+        text.replacen("A =", "# my notes\nA =", 1),
+        text.replacen("(1, 1)", "(1, 1) # the corner", 1),
+        text.replacen("A =", "\nA =", 1),
+    ] {
+        assert_ne!(noted, text);
+        std::fs::write(&file, noted).unwrap();
+        assert_eq!(app.save(), Saving::Asks);
+        app.cancel_save();
+    }
+    std::fs::write(&file, text).unwrap();
+    assert_eq!(app.save(), Saving::To(file.clone()));
+    app.document_saved(&file);
+    assert!(app.files.wrote(&file));
+}
+
 /// The command that the import cannot read has the lost point as its argument.
 #[test]
 fn save_asks_for_a_copy_after_a_root_of_a_partly_read_file_was_lost() {
@@ -295,6 +323,11 @@ fn names_of_saved_files() {
     assert_eq!(saved("my.v2"), Path::new("my.v2.ggb"));
     assert_eq!(saved("my.GGB"), Path::new("my.GGB"));
     assert_eq!(saved("dir/what*?"), Path::new("dir/what__.ggb"));
+    assert_eq!(saved("dir/what?.GEO"), Path::new("dir/what_.GEO"));
+    assert_eq!(saved("geo"), Path::new("geo.ggb"));
+    let script = |path: &str| script_path(Path::new(path));
+    assert_eq!(script("my.v2"), Path::new("my.v2.geo"));
+    assert_eq!(script("my.ggb"), Path::new("my.ggb"));
     assert_eq!(file_name("a<b>|\"c\":£"), "a_b___c___");
 }
 

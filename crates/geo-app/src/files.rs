@@ -60,7 +60,12 @@ pub fn menu(app: &mut App, ui: &mut egui::Ui) {
         save(app);
     }
     if row(ui, text::label(Label::SaveAsGgb), None) {
+        app.files.as_script = false;
         app.save_path = Some(crate::app::default_save_path(app.source_path.as_deref()));
+    }
+    if row(ui, text::label(Label::SaveAsScript), None) {
+        app.files.as_script = true;
+        app.save_path = Some(crate::app::default_script_path(app.source_path.as_deref()));
     }
     ui.separator();
     if row(ui, "Eksportuj animowany GIF…", None) {
@@ -282,7 +287,7 @@ pub fn save_as(app: &mut App, path: PathBuf) {
 /// A native overwrite confirmation applies only to the exact chosen name.
 /// If sanitizing or appending the extension changes it, ask about that file.
 pub(crate) fn save_chosen(app: &mut App, chosen: &Path) {
-    let path = geo_app_core::files::save_path(chosen);
+    let path = app.destination(chosen);
     if path == chosen && path.is_file() {
         replace(app, &path);
         return;
@@ -300,6 +305,7 @@ fn saved(app: &mut App, path: &Path, result: Result<(), String>) {
     app.save_error = None;
     app.save_path = None;
     match result {
+        Ok(()) if geo_app_core::files::is_script(path) => script_saved(app, path),
         Ok(()) => app.document_saved(path),
         Err(error) => {
             app.cancel_save();
@@ -310,6 +316,53 @@ fn saved(app: &mut App, path: &Path, result: Result<(), String>) {
             ));
         }
     }
+}
+
+/// A script does not hold everything. When objects are missing in it, the
+/// document keeps its file and its unsaved changes. When only the view and
+/// the settings are, the first save says so and nothing that waited for it
+/// goes on: the notice would be gone with the document.
+fn script_saved(app: &mut App, path: &Path) {
+    let missing = script_losses(app);
+    if missing.is_empty() && app.files.wrote(path) {
+        app.document_saved(path);
+        return;
+    }
+    app.cancel_save();
+    app.wb.notice = Some(if missing.is_empty() {
+        app.document_saved(path);
+        SCRIPT_LIMITS.to_owned()
+    } else {
+        format!(
+            "Skrypt zapisano bez części dokumentu: {}. Cały dokument zapisz jako plik .ggb.",
+            missing.join(", ")
+        )
+    });
+}
+
+pub(crate) const SCRIPT_LIMITS: &str = "Skrypt zawiera obiekty, ich wartości i wygląd. Widok, ustawienia dokumentu, ślad w arkuszu i tabelę CAS zapisuje tylko plik .ggb.";
+
+/// What the script that was just written lacks of the objects.
+fn script_losses(app: &App) -> Vec<String> {
+    let mut missing = Vec::new();
+    if !app.wb.cas_rows().is_empty() {
+        missing.push("tabela CAS".to_owned());
+    }
+    if app.wb.file_import_losses() != (0, 0) {
+        missing.push("obiekty, których nie odczytano z pliku".to_owned());
+    }
+    if app.wb.traces().next().is_some() {
+        missing.push("ślad w arkuszu".to_owned());
+    }
+    let changed = app.script_changes.as_slice();
+    if let Some(first) = changed.first() {
+        let more = match changed.len() {
+            1 => String::new(),
+            n => format!(" i {} innych", n - 1),
+        };
+        missing.push(format!("wierny stan obiektu {first}{more}"));
+    }
+    missing
 }
 
 /// Replaces a file in one step: a failure leaves the old one as it was.

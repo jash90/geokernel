@@ -339,6 +339,89 @@ fn save_as_asks_before_it_replaces_a_file() {
 }
 
 #[test]
+fn a_document_is_saved_as_a_script_and_opened_again() {
+    let folder = Folder::new("script");
+    let path = folder.0.join("a.geo");
+    let mut h = harness(SCRIPT);
+    changed(&mut h);
+    file_row(&mut h, "Zapisz jako skrypt .geo");
+    assert_eq!(h.state().save_path.as_deref(), Some("construction.geo"));
+    h.get_by_label_contains("tabelę CAS zapisuje tylko plik .ggb");
+    // without an extension, which the dialog for a script adds
+    let typed = path.with_extension("");
+    h.state_mut().save_path = Some(typed.to_string_lossy().into_owned());
+    h.run();
+    press_button(&mut h, "Zapisz");
+    let app = h.state();
+    assert!(app.save_error.is_none() && app.save_path.is_none());
+    assert!(app.is_saved());
+    assert_eq!(app.source_path.as_ref(), Some(&path));
+    assert!(app
+        .wb
+        .notice
+        .as_deref()
+        .unwrap()
+        .contains("zapisuje tylko plik .ggb"));
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("A = (1, 1)\nB = (2, 2)\n"), "{text}");
+
+    // the same file again, without a question and without the notice
+    h.state_mut().wb.notice = None;
+    h.state_mut().wb.run_line("C = (3, 3)").unwrap();
+    h.run();
+    press(&mut h, Modifiers::COMMAND, Key::S);
+    assert!(h.state().is_saved() && h.state().save_path.is_none());
+    assert_eq!(h.state().wb.notice, None);
+    file_row(&mut h, "Nowy");
+    drop_files(&mut h, &[&path]);
+    assert_eq!(labels(&h), ["A", "B", "C"]);
+}
+
+/// The limits of a script are told while the document is still there.
+#[test]
+fn the_first_save_of_an_opened_script_does_not_close_the_document() {
+    let folder = Folder::new("script-waits");
+    let mut wb = geo_app_core::workbench::Workbench::from_script(SCRIPT).unwrap();
+    wb.run_line("C = (3, 3)").unwrap();
+    let path = folder.file("a.geo", &wb.script_file().unwrap().text);
+    let mut h = harness("");
+    drop_files(&mut h, &[&path]);
+    changed(&mut h);
+    file_row(&mut h, "Nowy");
+    press_button(&mut h, "Zapisz");
+    assert_eq!(labels(&h), ["A", "C", "B"], "in the order they were made");
+    assert!(h.state().is_saved());
+    let notice = h.state().wb.notice.as_deref();
+    assert!(notice.unwrap().contains("zapisuje tylko plik .ggb"));
+    assert!(std::fs::read_to_string(&path)
+        .unwrap()
+        .contains("B = (2, 2)"));
+    file_row(&mut h, "Nowy");
+    assert!(labels(&h).is_empty());
+}
+
+/// Rows of the CAS view are lost in a script, so the document stays unsaved
+/// and what waited for the save does not happen.
+#[test]
+fn a_script_without_the_cas_rows_does_not_count_as_a_save() {
+    let folder = Folder::new("script-cas");
+    let path = folder.0.join("a.geo");
+    let mut h = harness(SCRIPT);
+    assert!(h.state_mut().wb.submit_cas(0, "1 + 2"));
+    changed(&mut h);
+    file_row(&mut h, "Nowy");
+    press_button(&mut h, "Zapisz");
+    h.state_mut().save_path = Some(path.to_string_lossy().into_owned());
+    h.run();
+    press_button(&mut h, "Zapisz");
+    assert!(path.is_file());
+    assert_eq!(labels(&h), ["A", "B"], "the document stays");
+    let app = h.state();
+    assert!(!app.is_saved() && app.source_path.is_none());
+    assert!(app.wb.notice.as_deref().unwrap().contains("tabela CAS"));
+}
+
+#[test]
 fn save_replaces_a_native_file_opened_without_import_losses() {
     let folder = Folder::new("opened");
     let path = folder.0.join("a.ggb");

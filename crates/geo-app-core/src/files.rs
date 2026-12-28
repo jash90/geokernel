@@ -103,6 +103,8 @@ pub struct Files {
     after_save: Option<Next>,
     /// What the window does in this frame.
     pub due: Option<Next>,
+    /// The Save As dialog was opened for a script.
+    pub as_script: bool,
     /// The question whether to replace this file is open.
     pub overwrite: Option<PathBuf>,
     /// The lines of the Insert File or Apply Template chooser.
@@ -158,6 +160,11 @@ impl Files {
         self.folder.as_deref()
     }
 
+    /// Whether this window wrote its document to `path` last.
+    pub fn wrote(&self, path: &Path) -> bool {
+        self.written.as_deref() == Some(path)
+    }
+
     /// A dialog of the File menu has the keyboard.
     pub fn asking(&self) -> bool {
         self.question.is_some()
@@ -183,14 +190,46 @@ pub fn file_name(name: &str) -> String {
     name.trim().to_owned()
 }
 
-/// The path a document is saved to: a valid name that ends in `.ggb`.
+/// The extension of a script, the text format of this application.
+const SCRIPT: &str = "geo";
+
+/// Whether a document saved to `path` is written as a script.
+pub fn is_script(path: &Path) -> bool {
+    has_extension(path, SCRIPT)
+}
+
+/// Whether the text is a script this application saved.
+pub fn is_saved_script(text: &[u8]) -> bool {
+    text.starts_with(crate::scriptlog::SNAPSHOT_HEADER.as_bytes())
+}
+
+/// Whether the file at `path` is a script this application saved. One
+/// written or annotated by hand has what a save would not keep.
+fn holds_saved_script(path: &Path) -> bool {
+    is_script(path)
+        && std::fs::read_to_string(path)
+            .is_ok_and(|text| crate::scriptlog::is_untouched_script(&text))
+}
+
+/// The path a document is saved to: a valid name that ends in `.ggb`, or in
+/// `.geo` for a script. Any other name gets `.ggb`.
 pub fn save_path(path: &Path) -> PathBuf {
+    save_path_with(path, "ggb")
+}
+
+/// The same for the dialog that saves a script: any other name gets `.geo`.
+pub fn script_path(path: &Path) -> PathBuf {
+    save_path_with(path, SCRIPT)
+}
+
+fn save_path_with(path: &Path, extension: &str) -> PathBuf {
     let mut path = match path.file_name().and_then(OsStr::to_str) {
         Some(name) => path.with_file_name(file_name(name)),
         None => path.to_path_buf(),
     };
-    if !has_extension(&path, "ggb") {
-        path.as_mut_os_string().push(".ggb");
+    if !has_extension(&path, "ggb") && !is_script(&path) {
+        path.as_mut_os_string().push(".");
+        path.as_mut_os_string().push(extension);
     }
     path
 }
@@ -406,7 +445,9 @@ impl App {
     /// Saves to the current writable native file or the file this window wrote.
     pub fn save(&mut self) -> Saving {
         let current = self.source_path.clone().filter(|path| {
-            (self.files.written.as_ref() == Some(path) || has_extension(path, "ggb"))
+            (self.files.written.as_ref() == Some(path)
+                || has_extension(path, "ggb")
+                || holds_saved_script(path))
                 && self.wb.can_save_native()
                 && std::fs::metadata(path)
                     .is_ok_and(|meta| meta.is_file() && !meta.permissions().readonly())
@@ -424,9 +465,19 @@ impl App {
                     Some(path) => save_path(&path.with_extension("")),
                     None => PathBuf::from("construction.ggb"),
                 };
+                self.files.as_script = false;
                 self.save_path = Some(path.to_string_lossy().into_owned());
                 Saving::Asks
             }
+        }
+    }
+
+    /// The file the path of the Save As dialog stands for.
+    pub fn destination(&self, path: &Path) -> PathBuf {
+        if self.files.as_script {
+            script_path(path)
+        } else {
+            save_path(path)
         }
     }
 
