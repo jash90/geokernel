@@ -189,6 +189,13 @@ fn move_entry(
                 Some((name, rest)) => {
                     format!("{}:{}", moved(name.trim(), to), move_references(rest, to)?)
                 }
+                // An imported $slider stores only three numeric
+                // literals. Its cell references live in the separate
+                // bounds, increment and animation properties.
+                None if entry.rhs().starts_with("$slider(") => {
+                    let (name, literal) = body.split_once('=').ok_or("missing slider label")?;
+                    format!("{} ={}", moved(name.trim(), to), literal)
+                }
                 None => move_references(body, to)?,
             }
         }
@@ -256,6 +263,16 @@ fn move_property(
             move_label(label, to);
             *body = move_references(body, to)?;
         }
+        Property::SliderStepText { label, step } => {
+            move_label(label, to);
+            *step = move_references(step, to)?;
+        }
+        Property::SliderStyle { label, style } => {
+            move_label(label, to);
+            if let Some(step) = &mut style.step_expression {
+                *step = move_references(step, to)?.into();
+            }
+        }
         Property::SliderOptions { label, options } => {
             move_label(label, to);
             for value in options {
@@ -307,8 +324,7 @@ fn move_property(
         | Property::PathPoint { label, .. }
         | Property::SliderLabel { label, .. }
         | Property::SliderIncrement { label, .. }
-        | Property::SliderStepText { label, .. }
-        | Property::SliderStyle { label, .. }
+        | Property::DetachedAngleStep { label }
         | Property::InputBoxStyle { label, .. }
         | Property::InputBoxDraft { label, .. }
         | Property::CheckboxStyle { label, .. }

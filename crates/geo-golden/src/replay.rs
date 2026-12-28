@@ -213,6 +213,7 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
     // The reference harness runs the scripts of its cases.
     document.set_scripts_allowed(true);
     crate::look::open_default_view(&mut document);
+    let undo = case.steps.iter().any(|s| matches!(s, Step::Undo));
     for (i, (step, snapshot)) in case.steps.iter().zip(&case.snapshots).enumerate() {
         let id = |label: &str| step_target(document.construction(), label);
         let result = match step {
@@ -419,6 +420,11 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
                 }
                 if !started {
                     document.set_animation_running(false);
+                }
+                // GoldenGenerator explicitly calls storeUndoInfo after
+                // the entire "animate" action when the case uses undo.
+                if undo {
+                    document.store_undo_point();
                 }
                 Ok(())
             }

@@ -96,11 +96,11 @@ pub struct Animation {
     serial: u64,
 }
 
-/// The values where animations stopped, by label.
-#[derive(Clone, Debug, Default)]
-pub struct StoppedValues(Vec<(String, Stopped)>);
+/// Positions produced by frames and missing from the journal, by label.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct StoppedValues(Vec<(String, Stopped, bool)>);
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Stopped {
     Number(f64),
     /// The place on the path and the normalized position there.
@@ -108,9 +108,14 @@ enum Stopped {
 }
 
 impl StoppedValues {
+    /// Whether there are any frames to restore.
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     /// The objects of `pairs` have their new labels.
     pub fn rename(&mut self, pairs: &[(String, String)]) {
-        for (label, _) in &mut self.0 {
+        for (label, _, _) in &mut self.0 {
             if let Some((_, new)) = pairs.iter().find(|(old, _)| old == label) {
                 label.clone_from(new);
             }
@@ -308,10 +313,33 @@ fn round_to_scale(x: f64, scale: f64) -> f64 {
 /// `DoubleUtil.checkDecimalFraction`: a value within `1e-13` of five
 /// decimals is those five decimals.
 pub(super) fn check_decimal_fraction(v: f64) -> f64 {
+    check_fraction(v, STANDARD_PRECISION)
+}
+
+/// The unbounded angle in SliderModel and AnimationStepModel. Kernel
+/// checks for whole degrees before rounding the decimal at precision 10.
+pub fn slider_degrees(radians: f64) -> String {
+    use crate::kernel::control::NumberRounding;
+    let degrees = crate::expr::math::check_integer(radians.to_degrees());
+    let degrees = check_fraction(degrees, STANDARD_PRECISION * 10.);
+    let mut text = NumberRounding::Decimals(8).text(degrees);
+    // DecimalFormat chooses the even last digit of two equally short
+    // representations. Keep the existing width when all digits fit.
+    if degrees.abs().next_up() - degrees.abs() > 1e-8 {
+        if let Some((_, digits)) = text.split_once('.') {
+            let places = digits.len();
+            if places <= 8 && text.parse::<f64>() == Ok(degrees) {
+                text = format!("{degrees:.places$}");
+            }
+        }
+    }
+    format!("{text}°")
+}
+
+fn check_fraction(v: f64, eps: f64) -> f64 {
     const INV_MIN_PRECISION: f64 = 1e5;
     let fraction = v * INV_MIN_PRECISION;
     let rounded = java_round(fraction) as f64;
-    let eps = STANDARD_PRECISION;
     if fraction == rounded || (fraction - eps < rounded && rounded < fraction + eps) {
         rounded / INV_MIN_PRECISION
     } else {
@@ -501,11 +529,46 @@ impl Construction {
             (old.animation_running && self.has_animations()) || (self.animation_running && started);
     }
 
+    /// Replay must not consume the live random sequence. Pause belongs
+    /// to the window too. An undo snapshot should not restart
+    /// the timer for the same paused objects. A newly started animation
+    /// (such as a redone SlowPlot) still starts it as usual.
+    pub fn keep_runtime_after_undo(&mut self, old: &Self) {
+        self.random = old.random.clone();
+        if !old.animation_running
+            && old.has_animations()
+            && self
+                .animations
+                .iter()
+                .filter(|(_, a)| a.playing)
+                .all(|(&id, _)| {
+                    old.id(self.label(id))
+                        .and_then(|id| old.animation(id))
+                        .is_some_and(|a| a.playing)
+                })
+        {
+            self.animation_running = false;
+        }
+    }
+
     /// What frames gave to the objects that play no more, in their order: a
     /// journal does not have it.
     pub fn stopped_values(&self) -> StoppedValues {
-        let stopped = self.animations.iter().filter(|(_, a)| !a.playing);
-        let values = stopped.filter_map(|(&id, a)| {
+        self.frame_values(false)
+    }
+
+    /// The construction XML of an undo step also saves the positions
+    /// of objects that have started their next run.
+    pub fn animation_undo_values(&self) -> StoppedValues {
+        self.frame_values(true)
+    }
+
+    fn frame_values(&self, include_playing: bool) -> StoppedValues {
+        let objects = self
+            .animations
+            .iter()
+            .filter(|(_, a)| include_playing || !a.playing);
+        let values = objects.filter_map(|(&id, a)| {
             let value = match self.path_state(id) {
                 Some(state) if state.parameter() == a.frame_value => {
                     Stopped::OnPath(state, self.path_animation_values.get(&id).copied())
@@ -515,16 +578,30 @@ impl Construction {
                 }
                 _ => return None,
             };
-            Some((self.label(id).to_owned(), value))
+            Some((self.label(id).to_owned(), value, a.playing))
         });
         StoppedValues(values.collect())
     }
 
     /// Gives the objects that do not play the values frames gave them.
     pub fn restore_stopped_values(&mut self, stopped: &StoppedValues) {
-        for (label, value) in &stopped.0 {
+        self.restore_frame_values(stopped, false);
+    }
+
+    /// Restores the positions saved at an undo point, including
+    /// the start of a run that was still playing.
+    pub fn restore_animation_undo_values(&mut self, values: &StoppedValues) {
+        self.restore_frame_values(values, true);
+    }
+
+    fn restore_frame_values(&mut self, stopped: &StoppedValues, include_playing: bool) {
+        for (label, value, playing) in &stopped.0 {
             let Some(id) = self.id(label) else { continue };
-            if self.animations.get(&id).is_none_or(|a| a.playing) {
+            if self
+                .animations
+                .get(&id)
+                .is_none_or(|a| !include_playing && a.playing)
+            {
                 continue;
             }
             let frame_value = match (value, self.defs[id.0]) {
@@ -535,15 +612,23 @@ impl Construction {
                     }
                     self.path_state(id).map(|state| state.parameter())
                 }
-                (Stopped::Number(v), Def::Number(_) | Def::Angle(_)) => {
-                    let _ = self.update_number(id, *v, false);
-                    Some(*v)
-                }
+                (Stopped::Number(v), def) if def.free_scalar().is_some() => self
+                    .update_number(id, *v, false)
+                    .ok()
+                    .and_then(|_| self.number(id)),
                 _ => None,
             };
             if let (Some(value), Some(a)) = (frame_value, self.animations.get_mut(&id)) {
                 a.frame_value = value;
+                if include_playing {
+                    // IncreasingOnce may have stopped on its own since
+                    // the most recent journaled change of playback.
+                    a.playing = *playing;
+                }
             }
+        }
+        if include_playing && !self.has_animations() {
+            self.animation_running = false;
         }
     }
 
@@ -714,6 +799,76 @@ impl Construction {
             self.kind(id) == crate::Kind::Angle,
             self.animation(id).is_some_and(|a| a.playing),
         )
+    }
+
+    /// On XML read an absent output of AlgoRoots has a label if a
+    /// speed uses it. Its return does not update that speed by itself.
+    /// A sibling input, such as k in k*x(B), still propagates normally.
+    pub fn read_slider_speed_inputs(&mut self) {
+        self.refresh_inactive_speeds();
+        self.inactive_speed_inputs.clear();
+        // An unopened Slider command keeps its expression as text
+        // until its first frame. Give it a reader only when necessary.
+        if self
+            .transient_slider_inputs
+            .iter()
+            .any(|&parent| !self.value(parent).is_defined())
+        {
+            let pending: Vec<_> = self
+                .slider_animation_options
+                .iter()
+                .filter(|(id, _)| !self.animations.contains_key(*id))
+                .filter_map(|(&id, options)| {
+                    let source = options.args[1].as_deref()?;
+                    if crate::expr::plain_number(source).is_some() {
+                        return None;
+                    }
+                    crate::expr::argument_parents(self, source)
+                        .into_iter()
+                        .any(|parent| self.missing_interval_output(parent))
+                        .then(|| (id, source.to_owned()))
+                })
+                .collect();
+            for (id, source) in pending {
+                let _ = self.set_playback_speed(id, &source);
+            }
+        }
+        for (&id, a) in &self.animations {
+            let Some(object) = a.speed_object else {
+                continue;
+            };
+            if !self.has_slider_bounds(id) || !self.label(object).starts_with("\0speed") {
+                continue;
+            }
+            for parent in self.reads(object) {
+                if self.missing_interval_output(parent) {
+                    self.inactive_speed_inputs.insert((parent, object));
+                }
+            }
+        }
+    }
+
+    fn missing_interval_output(&self, parent: Id) -> bool {
+        !self.value(parent).is_defined()
+            && match self.def(parent) {
+                Def::Analysis(d) => d.removable_slot().is_some_and(|slot| slot > 0),
+                Def::IntersectBoundary(d) => d.interval_index().is_some_and(|slot| slot > 0),
+                _ => false,
+            }
+    }
+
+    /// UpdateConstruction visits these algorithms directly, even
+    /// though a returning root did not notify them.
+    pub fn refresh_inactive_speeds(&mut self) {
+        if self.inactive_speed_inputs.is_empty() {
+            return;
+        }
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        for &(_, reader) in &self.inactive_speed_inputs {
+            dirty.insert(self.evaluation_rank(reader));
+        }
+        self.propagate_dirty(dirty, 0);
     }
 
     /// The speed as read by getAnimationSpeed, including before the
@@ -920,12 +1075,22 @@ impl Construction {
     }
 
     fn apply_speed(&mut self, id: Id, mut animation: Animation, speed: Speed, source: &str) {
+        if let Some(old) = animation.speed_object {
+            if !self.inactive_speed_inputs.is_empty() {
+                self.inactive_speed_inputs
+                    .retain(|&(_, object)| object != old);
+            }
+        }
         match speed {
             Speed::Constant(speed) => {
                 animation.speed = speed;
                 animation.speed_object = None;
             }
             Speed::Object(object) => {
+                self.retired_speed_readers.remove(&object);
+                if self.has_slider_bounds(id) && self.label(object).starts_with("\0speed") {
+                    self.keep_slider_inputs(source);
+                }
                 animation.speed_object = Some(object);
                 animation.speed = number_at(self, object);
             }
@@ -1082,12 +1247,12 @@ impl Construction {
         let step = match self.numeric_value(source) {
             None => return Err(format!("`{source}` is not a number")),
             Some(step) if step.is_nan() => None,
-            Some(step) if step.is_finite() && step > 0.0 => Some(step),
-            Some(_) => return Err("invalid animation step".into()),
+            Some(step) => Some(step),
         };
-        self.set_slider_increment(id, step);
-        // MyXMLHandler keeps the NumberValue of a step expression.
-        if step.is_some() && crate::expr::plain_number(source).is_none() {
+        self.set_slider_increment(id, step.filter(|s| s.is_finite()));
+        // Preserve the literal's spelling too. The panel rounds to
+        // eight decimal places, but the XML retains the definition.
+        if step.is_some() {
             self.set_slider_animation_options(id, &[source], false);
         }
         // the animation an object gets when it starts follows the increment
@@ -1178,6 +1343,11 @@ impl Construction {
     pub(super) fn set_animation_position(&mut self, id: Id, position: f64) {
         if let Some(a) = self.animations.get_mut(&id) {
             a.position = position;
+            if !a.frame_value.is_nan() {
+                // A cascade can clamp this frame while another slider
+                // advances. The clamped value is the one written to XML.
+                a.frame_value = position;
+            }
         }
     }
 

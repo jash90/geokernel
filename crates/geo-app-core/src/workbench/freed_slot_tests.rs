@@ -770,10 +770,12 @@ fn a_property_that_reads_a_lost_root_is_not_saved() {
     for (script, few) in LOSING {
         for reader in READERS {
             let (mut w, text, saved) = reading(script, reader, "B");
-            for opened in [false, true] {
+            for _ in 0..2 {
                 edit(&mut w, &[few]);
-                if opened && reader.4 == "speed" {
-                    // The kernel has the speed of an opened slider and keeps its root.
+                if reader.0 == "s" {
+                    // The command creates a dependent NumberValue for both
+                    // step and speed, even before the file has been read.
+                    assert!(w.construction().id("B").is_some(), "{script}: {saved}");
                     assert!(xml(&w).contains(&saved), "{script}: {saved}");
                 } else if refusal(&w) != unsaved(reader.0, &text) {
                     let refusal = refusal(&w);
@@ -797,17 +799,102 @@ fn a_property_that_reads_a_lost_root_is_not_saved() {
     }
 }
 
-/// The kernel keeps the root that a speed of the window reads, but an opened
-/// file frees the root before it sets the speed.
+/// Desktop 112919f. If the root was missing at XML read, its
+/// coordinate is still the speed definition. The speed is zero until
+/// the next read with the point defined, even when it reappears earlier.
 #[test]
-fn a_speed_that_reads_a_lost_root_is_not_saved_from_an_opened_file() {
-    let mut w = edited(PARTLY, &["s = Slider(0, 5)"]);
-    set(&mut w, "s", Field::AnimationSpeed, "x(B)");
-    edit(&mut w, &["4"]);
-    let mut opened = reopened(&w);
-    assert_eq!(refusal(&opened), unsaved("s", "x(B)"));
-    edit(&mut opened, &["10", "reopen"]);
-    assert!(element(&opened, "s").contains("speed=\"x(B)\""));
+fn a_speed_read_while_its_root_is_undefined_keeps_the_label_on_open() {
+    for (script, few) in LOSING {
+        for source in ["x(B)", "x(B)+1"] {
+            let mut w = edited(script, &["s = Slider(0, 5)"]);
+            set(&mut w, "s", Field::AnimationSpeed, source);
+            let speed = |w: &Workbench| {
+                let c = w.construction();
+                c.slider_speed_value(c.id("s").unwrap())
+            };
+            let initial = speed(&w);
+            let saved = element(&w, "s");
+            let tag = saved
+                .split_once("speed=\"")
+                .unwrap()
+                .1
+                .split('"')
+                .next()
+                .unwrap();
+            let attr = format!("speed=\"{tag}\"");
+            assert!(tag.contains("x(B)"));
+            assert!(initial > 0.);
+            edit(&mut w, &[few, "reopen"]);
+            assert!(w.construction().id("B").is_some(), "{script}");
+            assert!(element(&w, "s").contains(&attr));
+            assert_eq!(speed(&w), 0.);
+            edit(&mut w, &["10"]);
+            assert!(w.construction().numeric_value("x(B)").unwrap().is_finite());
+            assert_eq!(speed(&w), 0., "{script}");
+            assert!(element(&w, "s").contains(&attr));
+            edit(&mut w, &["reopen"]);
+            assert_eq!(speed(&w), initial);
+            edit(&mut w, &[few, "10"]);
+            assert_eq!(speed(&w), initial);
+            edit(&mut w, &["undo"]);
+            assert_eq!(speed(&w), 0.);
+            edit(&mut w, &["redo"]);
+            assert_eq!(speed(&w), initial);
+        }
+    }
+}
+
+/// Only inputs that were already present at file read notify this
+/// expression. An explicit construction update visits every algorithm.
+#[test]
+fn the_other_inputs_of_a_speed_still_trigger_an_update() {
+    let mut w = edited(
+        PARTLY,
+        &[
+            "k=2",
+            "s=Slider(0,5,0.1,k x(B))",
+            "t=Slider(0,5,0.1,x(B)+1)",
+            "u=Slider(0,5,0.1,x(B)+b)",
+            "4",
+            "reopen",
+            "10",
+        ],
+    );
+    let speed = |w: &Workbench, name: &str| {
+        let c = w.construction();
+        c.slider_speed_value(c.id(name).unwrap())
+    };
+    let x = w.construction().numeric_value("x(B)").unwrap();
+    assert_eq!(speed(&w, "s"), 0.);
+    assert_eq!(speed(&w, "t"), 0.);
+    assert_eq!(speed(&w, "u"), x + 10.);
+    edit(&mut w, &["SetValue(k,3)"]);
+    assert_eq!(speed(&w, "s"), 3. * x);
+    assert_eq!(speed(&w, "t"), 0.);
+    edit(&mut w, &["UpdateConstruction()"]);
+    assert_eq!(speed(&w, "t"), x + 1.);
+}
+
+#[test]
+fn replacing_a_speed_does_not_leave_a_reader_in_the_xml_snapshot() {
+    for s in ["s=Slider(0,5)", "s=Slider(0,5,0.1,x(B))"] {
+        let mut w = edited(PARTLY, &[s]);
+        let id = w.construction().id("s").unwrap();
+        if w.construction().slider_speed_source(id).is_none() {
+            set(&mut w, "s", Field::AnimationSpeed, "x(B)");
+        }
+        set(&mut w, "s", Field::AnimationSpeed, "1");
+        edit(&mut w, &["4"]);
+        assert!(w.construction().id("B").is_some(), "{s}");
+        assert!(!element(&w, "s").contains("x(B)"));
+        edit(&mut w, &["10", "undo"]);
+        assert!(w.construction().id("B").is_none(), "{s}");
+        edit(&mut w, &["redo"]);
+        assert!(w.construction().id("B").is_some(), "{s}");
+        assert_eq!(refusal(&w), "saved");
+        edit(&mut w, &["reopen", "4"]);
+        assert!(w.construction().id("B").is_none(), "{s}");
+    }
 }
 
 /// Only a file would lose the property.
@@ -827,11 +914,16 @@ fn a_tool_is_made_beside_a_property_that_reads_a_lost_root() {
     let mut wrong = Vec::new();
     for (script, few) in LOSING {
         for reader in READERS {
-            let (mut w, text, _) = reading(script, reader, "B");
+            let (mut w, text, saved) = reading(script, reader, "B");
             edit(&mut w, &["D = (2, 2)", "E = (5, 3)", "M = Midpoint(D, E)"]);
             let tool = made(&w).unwrap();
             edit(&mut w, &[few]);
-            assert_eq!(refusal(&w), unsaved(reader.0, &text));
+            if reader.0 == "s" {
+                assert!(w.construction().id("B").is_some());
+                assert!(xml(&w).contains(&saved));
+            } else {
+                assert_eq!(refusal(&w), unsaved(reader.0, &text));
+            }
             if made(&w).as_ref() != Ok(&tool) {
                 wrong.push(format!("{script:?} {} {text}: {:?}", reader.0, made(&w)));
             }
@@ -854,6 +946,78 @@ fn a_chart_needs_room_beside_a_property_that_reads_a_lost_root_too() {
     assert_eq!(refusal(&w), "saved");
 }
 
+/// Desktop 112919f, AnimationStepModel and CmdSlider. A coordinate
+/// expression keeps the interval output even when it is undefined.
+/// Reopening an undefined step makes it automatic. A later file read
+/// omits that expression and releases its last reader.
+#[test]
+fn a_slider_increment_keeps_the_root_it_reads_until_its_last_reader_is_gone() {
+    for (script, few) in LOSING {
+        for input in ["command", "dialog"] {
+            let at = format!("{script} {input}");
+            let line = if input == "command" {
+                "s=Slider(0,5,x(B))"
+            } else {
+                "s=Slider(0,5)"
+            };
+            let mut w = edited(script, &[line]);
+            if input == "dialog" {
+                set(&mut w, "s", Field::SliderStep, "x(B)");
+            }
+            let step = |doc: &Workbench| {
+                let c = doc.construction();
+                c.slider_step_value(c.id("s").unwrap())
+            };
+            let initial = step(&w);
+            assert!(initial.is_finite(), "{at}");
+            edit(&mut w, &[few]);
+            let c = w.construction();
+            assert!(c.id("B").is_some(), "{at}");
+            assert!(step(&w).is_nan(), "{at}");
+            assert!(element(&w, "s").contains("step=\"x(B)\""), "{at}");
+            let mut opened = reopened(&w);
+            assert!(opened.construction().id("B").is_some(), "{at}");
+            assert_eq!(step(&opened), 0.1, "{at}");
+            assert_eq!(outputs(&opened), r#"<output a0="A" a1="B" a2=""/>"#, "{at}");
+            assert!(!element(&opened, "s").contains("step=\""), "{at}");
+            edit(&mut opened, &["10", few]);
+            assert!(opened.construction().id("B").is_some(), "{at}");
+            assert_eq!(step(&opened), 0.1, "{at}");
+            edit(&mut opened, &["reopen"]);
+            assert!(opened.construction().id("B").is_none(), "{at}");
+            edit(&mut w, &["10"]);
+            assert_eq!(step(&w), initial, "{at}");
+            edit(&mut w, &["undo"]);
+            assert_eq!(step(&w), 0.1, "{at}");
+            assert!(w.construction().id("B").is_some(), "{at}");
+            edit(&mut w, &["redo"]);
+            assert_eq!(step(&w), initial, "{at}");
+            set(&mut w, "s", Field::SliderStep, "1");
+            edit(&mut w, &[few]);
+            assert!(w.construction().id("B").is_some(), "{at}");
+            assert_eq!(step(&w), 1., "{at}");
+            edit(&mut w, &["10", "undo"]);
+            assert!(w.construction().id("B").is_none(), "{at}");
+            assert_eq!(step(&w), 1., "{at}");
+        }
+    }
+}
+
+#[test]
+fn a_slider_with_a_truly_missing_increment_input_is_not_saved() {
+    let mut w = edited(PARTLY, &["s=Slider(0,5)", "4"]);
+    assert!(w.construction().id("B").is_none());
+    let id = w.construction().id("s").unwrap();
+    let mut style = w.construction().slider_style(id).clone();
+    style.step_expression = Some("x(B)".into());
+    w.save_property(Property::SliderStyle {
+        label: "s".into(),
+        style,
+    })
+    .unwrap();
+    assert_eq!(refusal(&w), unsaved("s", "x(B)"));
+}
+
 /// Desktop 112919f. A slider whose file had no animation tag and
 /// the slider of a slow plot both keep live references on file.
 /// Replacing a slider copies the step value and the speed expression.
@@ -869,8 +1033,7 @@ fn replacing_a_slider_that_reads_a_root_and_editing_its_step_differ() {
         let id = w.construction().id(slider).unwrap();
         let x = w.construction().numeric_value("x(B)").unwrap();
 
-        // When an edit leaves a live step that names a genuinely
-        // missing output the export must still refuse to lose it.
+        // The live step retains its input even while it has no value.
         w.save_property(Property::SliderStepText {
             label: slider.to_owned(),
             step: "x(B)".to_owned(),
@@ -878,8 +1041,14 @@ fn replacing_a_slider_that_reads_a_root_and_editing_its_step_differ() {
         .unwrap();
         assert_eq!(w.construction().slider_step_source(id), Some("x(B)"));
         edit(&mut w, &["4"]);
-        assert!(w.construction().id("B").is_none());
-        assert_eq!(refusal(&w), unsaved(slider, "x(B)"));
+        assert!(w.construction().id("B").is_some());
+        assert!(w.construction().slider_step_value(id).is_nan());
+        assert!(element(&w, slider).contains("step=\"x(B)\""));
+        // TextPropertyModel ignores an empty edit of an empty field.
+        assert_eq!(w.property_value(id, Field::SliderStep), "");
+        w.edit_property(&[slider.into()], Field::SliderStep, "", None)
+            .unwrap();
+        assert!(w.construction().slider_step_value(id).is_nan());
         edit(&mut w, &["10"]);
         assert!(element(&w, slider).contains("step=\"x(B)\""));
 
@@ -896,8 +1065,7 @@ fn replacing_a_slider_that_reads_a_root_and_editing_its_step_differ() {
         edit(&mut w, &["redo"]);
         assert!(element(&w, slider).contains(&fixed));
 
-        // A live speed reads zero at the same point. A reader that
-        // has already lost the root cannot safely save this expression.
+        // The speed reads zero at the same point, retaining the label.
         edit(
             &mut w,
             &[&format!("{slider} = Slider(0, 5, 0.1, x(B))"), "4"],
@@ -910,7 +1078,9 @@ fn replacing_a_slider_that_reads_a_root_and_editing_its_step_differ() {
         assert!(element(&w, slider).contains("speed=\"x(B)\""));
         if slider == "s" {
             let opened = reopened(&w);
-            assert_eq!(refusal(&opened), unsaved(slider, "x(B)"));
+            assert!(opened.construction().id("B").is_some());
+            assert_eq!(speed(&opened), Some(0.));
+            assert!(element(&opened, slider).contains("speed=\"x(B)\""));
         }
         edit(&mut w, &["10"]);
         assert_eq!(speed(&w), Some(x));

@@ -44,29 +44,6 @@ pub(crate) type Names = HashMap<String, String>;
 /// A name no journal line contains.
 const PLACEHOLDER: &str = "CLIPBOARDmagicSTRING";
 
-fn is_word(c: char) -> bool {
-    c.is_alphanumeric() || matches!(c, '_' | '\'')
-}
-
-/// The end of the label that starts at `at`: word characters and the
-/// subscripts in braces (`A_{12}`).
-fn label_end(text: &str, at: usize) -> usize {
-    let mut end = at;
-    while let Some(c) = text[end..].chars().next() {
-        if is_word(c) {
-            end += c.len_utf8();
-        } else if c == '{' && text[at..end].ends_with('_') {
-            match text[end..].find('}') {
-                Some(close) => end += close + 1,
-                None => break,
-            }
-        } else {
-            break;
-        }
-    }
-    end
-}
-
 /// The new name of `word`, which may be written in its other indexed form
 /// (`A_1` for the object `A_{1}`).
 fn new_name<'a>(word: &str, names: &'a Names) -> Option<&'a str> {
@@ -85,36 +62,7 @@ fn new_name<'a>(word: &str, names: &'a Names) -> Option<&'a str> {
 /// `text` with its labels renamed, outside the quoted strings; `keep` names
 /// the words that are no reference here (a bound variable).
 fn rename_labels(text: &str, names: &Names, keep: &dyn Fn(&str) -> bool) -> String {
-    let mut out = String::with_capacity(text.len());
-    let bound = Bound::new(text);
-    let (mut quoted, mut escaped) = (false, false);
-    let mut at = 0;
-    while let Some(c) = text[at..].chars().next() {
-        if !quoted && is_word(c) {
-            let end = label_end(text, at);
-            let word = &text[at..end];
-            match new_name(word, names).filter(|_| {
-                !keep(word)
-                    && !bound.binds(word, at)
-                    && !geo_kernel::bound::square_command(word, &text[end..])
-            }) {
-                Some(name) => out.push_str(name),
-                None => out.push_str(word),
-            }
-            at = end;
-            continue;
-        }
-        if escaped {
-            escaped = false;
-        } else if quoted && c == '\\' {
-            escaped = true;
-        } else if c == '"' {
-            quoted = !quoted;
-        }
-        out.push(c);
-        at += c.len_utf8();
-    }
-    out
+    rename_words(text, &|word| new_name(word, names).filter(|_| !keep(word)))
 }
 
 /// The corner points of an image definition are encoded (see
@@ -146,6 +94,11 @@ fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Pro
             for channel in style.dynamic.channels.iter_mut().flatten() {
                 *channel = words(channel);
             }
+            if let Some(saved) = style.saved_animation.as_mut() {
+                for source in [&mut saved.step, &mut saved.speed].into_iter().flatten() {
+                    *source = words(source);
+                }
+            }
         }
         Property::SliderBounds { bounds, .. } => {
             for bound in bounds.iter_mut().flatten() {
@@ -161,6 +114,12 @@ fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Pro
                 *source = words(source);
             }
         }
+        Property::SliderOptions { options, .. } => {
+            for source in options {
+                *source = words(source);
+            }
+        }
+        Property::SliderStepText { step, .. } => *step = words(step),
         Property::SliderStyle { style, .. } => {
             if let Some(step) = &mut style.step_expression {
                 *step = words(step).into();
@@ -279,7 +238,13 @@ impl Op {
                         return Ok(None);
                     }
                 }
-                let read = entry.labels.first().and_then(|label| reads.get(label));
+                // Slider options are presentation inputs, absent
+                // from the construction edges in `reads`.
+                let read = if slider::arguments(entry).is_some() {
+                    None
+                } else {
+                    entry.labels.first().and_then(|label| reads.get(label))
+                };
                 // A word that names no input of the object is a variable.
                 let keep = |word: &str| {
                     read.is_some_and(|read| {

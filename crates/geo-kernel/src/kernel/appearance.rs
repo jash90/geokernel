@@ -718,15 +718,13 @@ impl Construction {
                 if let Some(previous) = self.animations.get(&id) {
                     animation.resume_from(previous);
                 }
-                // A speed object is not a value of the dialog: it stays
-                // while the speed shown is the one the animation reads, also
-                // when neither is a number yet.
-                if let Some(old) = self.animations.get(&id).filter(|animation| {
-                    animation.speed == playback.speed
-                        || animation.speed.is_nan() && playback.speed.is_nan()
-                }) {
+                // Replay may see the object's initial speed here and a
+                // later frame's speed in playback. Keep the definition
+                // through start/stop and mode edits. An actual speed
+                // edit supplies a new saved source below.
+                if let Some(old) = self.animations.get(&id) {
                     animation.speed_object = old.speed_object;
-                } else if playback.speed == 1.0 && !self.animations.contains_key(&id) {
+                } else if playback.speed == 1.0 {
                     // The dialog shows 1 until the object first animates;
                     // it starts with the speed of its command.
                     let fresh = self.fresh_animation(id);

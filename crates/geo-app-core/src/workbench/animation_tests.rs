@@ -4,6 +4,731 @@
 
 use super::*;
 
+/// Desktop 112919f. The drag uses UpdateActionStore, in contrast to
+/// the XML snapshot that follows a zoom. A frame itself creates no step.
+#[test]
+fn a_drag_during_animation_keeps_the_last_snapshot_before_the_drag() {
+    for add_z in [false, true] {
+        let mut w = Workbench::from_script("A=(0,0)\na=Slider(0,10,0.1)").unwrap();
+        w.run_line("StartAnimation(a)").unwrap();
+        let state = |w: &Workbench, x: f64, value: f64| {
+            let c = w.construction();
+            assert_eq!(c.value(c.id("A").unwrap()), Value::Point { x, y: x });
+            assert_eq!(c.value(c.id("a").unwrap()), Value::Number(value));
+        };
+        w.animate(10.);
+        let id = w.construction().id("A").unwrap();
+        w.begin_drag(Some(id));
+        w.drag_point(id, 1., 1.);
+        for _ in 0..3 {
+            w.animate(10.);
+        }
+        w.drag_point(id, 2., 2.);
+        w.end_drag(Some(id), true);
+        state(&w, 2., 0.4);
+        w.animate(10.);
+        w.animate(10.);
+        state(&w, 2., 0.6);
+        if add_z {
+            w.run_line("Z=(-4,3)").unwrap();
+            assert!(w.undo());
+            state(&w, 0., 0.);
+        }
+        assert!(w.undo());
+        state(&w, 0., if add_z { 0. } else { 0.6 });
+        if !add_z {
+            assert!(w.undo());
+            state(&w, 0., 0.);
+            assert!(w.redo());
+            state(&w, 0., 0.);
+        }
+        assert!(w.redo());
+        state(&w, 2., 0.);
+        if add_z {
+            assert!(w.redo());
+            state(&w, 2., 0.6);
+        }
+    }
+}
+
+#[test]
+fn a_view_step_during_animation_restores_the_saved_frame() {
+    use crate::view::Camera;
+    let mut w = Workbench::from_script("a=Slider(0,10,0.1)").unwrap();
+    let camera = |scale| Camera::uniform(0., 0., scale);
+    w.set_camera(camera(50.));
+    w.run_line("StartAnimation(a)").unwrap();
+    let check = |w: &Workbench, scale: f64, value: f64| {
+        let c = w.construction();
+        let id = c.id("a").unwrap();
+        assert_eq!(w.camera(), Some(camera(scale)));
+        assert_eq!(c.value(id), Value::Number(value));
+        assert!(c.animation(id).unwrap().playing);
+    };
+    for _ in 0..3 {
+        w.animate(10.);
+    }
+    w.set_camera(camera(100.));
+    w.record_view_step(camera(50.));
+    check(&w, 100., 0.3);
+    w.animate(10.);
+    w.animate(10.);
+    check(&w, 100., 0.5);
+    assert!(w.undo());
+    check(&w, 50., 0.);
+    assert!(w.redo());
+    check(&w, 100., 0.3);
+    w.animate(10.);
+    w.run_line("Z=(-4,3)").unwrap();
+    check(&w, 100., 0.4);
+    assert!(w.undo());
+    check(&w, 100., 0.3);
+    assert!(w.undo());
+    check(&w, 50., 0.);
+    assert!(w.redo());
+    check(&w, 100., 0.3);
+    assert!(w.redo());
+    check(&w, 100., 0.4);
+}
+
+/// Changing two GeoNumerics in reverse start order, followed by
+/// GeoElement.updateCascade over the batch, at ten frames per second.
+fn two_running_sliders(decreasing: bool) {
+    use crate::properties::Field;
+    let (script, mode, frames) = if decreasing {
+        ("a=Slider(0,10,1,10)\nb=Slider(0,a,1,10)", "2", 6)
+    } else {
+        ("a=Slider(0,5,0.1,10)\nb=Slider(0,10,0.1)", "3", 12)
+    };
+    let mut w = Workbench::from_script(script).unwrap();
+    if decreasing {
+        w.run_line("SetValue(a,10)").unwrap();
+    }
+    w.edit_property(&["a".into()], Field::AnimationMode, mode, None)
+        .unwrap();
+    w.run_line("StartAnimation(a,b)").unwrap();
+    let check = |w: &Workbench, offset: usize| {
+        let c = w.construction();
+        let a = c.id("a").unwrap();
+        let b = c.id("b").unwrap();
+        let (av, bv) = if decreasing {
+            [(10., 0.), (4., 4.), (2., 2.), (1., 1.)][offset]
+        } else {
+            [(0., 0.), (5., 1.2), (5., 1.4), (5., 1.5)][offset]
+        };
+        assert_eq!(c.value(a), Value::Number(av), "a at {offset}");
+        assert_eq!(c.value(b), Value::Number(bv), "b at {offset}");
+        assert_eq!(
+            c.animation(a).unwrap().playing,
+            decreasing || offset == 0,
+            "a at {offset}"
+        );
+        assert!(c.animation(b).unwrap().playing);
+        assert_eq!(c.id("Z").is_some(), offset > 0);
+        assert_eq!(c.id("U").is_some(), offset > 1);
+    };
+    check(&w, 0);
+    for i in 1..=frames {
+        w.animate(10.);
+        if decreasing {
+            let c = w.construction();
+            assert_eq!(
+                c.value(c.id("b").unwrap()),
+                Value::Number(f64::from(i.min(10 - i))),
+                "frame {i}"
+            );
+        }
+    }
+    w.run_line("Z=(-4,3)").unwrap();
+    check(&w, 1);
+    w.animate(10.);
+    w.animate(10.);
+    w.run_line("U=(1,1)").unwrap();
+    check(&w, 2);
+    w.animate(10.);
+    check(&w, 3);
+    assert!(w.undo());
+    check(&w, 1);
+    assert!(w.undo());
+    check(&w, 0);
+    assert!(w.redo());
+    check(&w, 1);
+    assert!(w.redo());
+    check(&w, 2);
+}
+
+#[test]
+fn slider_undo_when_another_slider_stops_on_its_own() {
+    two_running_sliders(false);
+}
+
+#[test]
+fn slider_undo_after_a_simultaneous_change_of_its_bound() {
+    two_running_sliders(true);
+}
+
+/// Desktop 112919f. AnimatingModel.applyChanges with three then
+/// two doAnimationStep calls at 10 fps. Undo reads the file that
+/// started the second run, including its initial position.
+#[test]
+fn undoing_the_stop_of_a_second_animation_restores_its_start() {
+    use crate::properties::Field;
+    for (label, script) in [
+        ("a", "a=Slider(0,10,0.1)"),
+        ("a", "a=Slider(0,720°,1°)"),
+        ("a", "k=2\na=Slider(0,10,0.1,k)"),
+        ("P", "c=Circle((0,0),2)\nP=Point(c)"),
+        ("P", "d=Segment((0,0),(10,0))\nP=Point(d)"),
+    ] {
+        let mut w = Workbench::from_script(script).unwrap();
+        let state = |w: &Workbench| {
+            let c = w.construction();
+            let id = c.id(label).unwrap();
+            (c.value(id), c.animation(id).is_some_and(|a| a.playing))
+        };
+        let play = |w: &mut Workbench, playing: bool| {
+            w.edit_property(
+                &[label.to_owned()],
+                Field::Animating,
+                if playing { "true" } else { "false" },
+                None,
+            )
+            .unwrap();
+            if playing {
+                w.set_animation_running(true);
+            }
+        };
+        let from = state(&w).0;
+        play(&mut w, true);
+        for _ in 0..3 {
+            w.animate(10.);
+        }
+        play(&mut w, false);
+        let middle = state(&w).0;
+        play(&mut w, true);
+        for _ in 0..2 {
+            w.animate(10.);
+        }
+        play(&mut w, false);
+        let end = state(&w).0;
+        assert_ne!(from, middle, "{script}");
+        assert_ne!(middle, end, "{script}");
+        for _ in 0..2 {
+            for target in [(middle, true), (middle, false), (from, true)] {
+                assert!(w.undo(), "{script}");
+                assert_eq!(state(&w), target, "{script} undo");
+            }
+            for target in [(middle, false), (middle, true), (end, false)] {
+                assert!(w.redo(), "{script}");
+                assert_eq!(state(&w), target, "{script} redo");
+            }
+        }
+        assert!(w.undo());
+        w.set_animation_running(true);
+        for _ in 0..2 {
+            w.animate(10.);
+        }
+        assert_eq!(state(&w), (end, true), "{script} continue");
+    }
+}
+
+/// Desktop 112919f. A change in the middle of playback stores the
+/// values of that frame. Later frames do not move that undo point.
+#[test]
+fn an_edit_during_animation_saves_the_last_completed_frame() {
+    use crate::properties::Field;
+    for edit in ["p=6", "step", "SetValue(a,2)"] {
+        let mut w = Workbench::from_script("a=Slider(0,10,0.1)").unwrap();
+        let value = |w: &Workbench| {
+            let c = w.construction();
+            c.value(c.id("a").unwrap())
+        };
+        let play = |w: &mut Workbench, flag: &str| {
+            w.edit_property(&["a".to_owned()], Field::Animating, flag, None)
+                .unwrap();
+            w.set_animation_running(flag == "true");
+        };
+        play(&mut w, "true");
+        for _ in 0..3 {
+            w.animate(10.);
+        }
+        assert_eq!(value(&w), geo_kernel::Value::Number(0.3));
+        if edit == "step" {
+            w.edit_property(&["a".to_owned()], Field::SliderStep, "0.2", None)
+                .unwrap();
+        } else {
+            w.run_line(edit).unwrap();
+        }
+        let middle = value(&w);
+        for _ in 0..2 {
+            w.animate(10.);
+        }
+        play(&mut w, "false");
+        let end = value(&w);
+        assert_ne!(middle, end, "{edit}");
+        assert!(w.undo());
+        assert_eq!(value(&w), middle, "{edit} before stop");
+        assert!(w.undo());
+        assert_eq!(
+            value(&w),
+            geo_kernel::Value::Number(0.),
+            "{edit} first start"
+        );
+        assert!(w.redo());
+        assert_eq!(value(&w), middle, "{edit} middle");
+        assert!(w.redo());
+        assert_eq!(value(&w), end, "{edit} end");
+    }
+}
+
+/// AnimationStepModel.applyChanges and getText in Desktop 112919f.
+/// The object behind an empty field may still have dependent inputs.
+#[test]
+fn edited_slider_increments_follow_renamed_inputs_and_moved_cells() {
+    use crate::properties::Field;
+    use crate::spreadsheet::{Insert, Selection};
+    use geo_kernel::spreadsheet::Address;
+    for (name, renamed) in [("k", "u"), ("A1", "B1")] {
+        for from_file in [false, true] {
+            for edited in [false, true] {
+                let mut w = if edited {
+                    let mut w =
+                        Workbench::from_script(&format!("{name}=2\na=Slider(0,5)")).unwrap();
+                    for field in [Field::SliderStep, Field::AnimationSpeed] {
+                        w.edit_property(&["a".into()], field, &format!("{name}/4"), None)
+                            .unwrap();
+                    }
+                    w
+                } else {
+                    Workbench::from_script(&format!("{name}=2\na=Slider(0,5,{name}/4,{name}/4)"))
+                        .unwrap()
+                };
+                let read = |w: &mut Workbench| {
+                    let bytes = w.export_ggb(None).unwrap();
+                    w.load_bytes(&bytes, "step.ggb").unwrap();
+                };
+                if from_file {
+                    read(&mut w);
+                }
+                let check = |w: &Workbench, label: &str, value: f64| {
+                    let c = w.construction();
+                    let id = c.id("a").unwrap();
+                    assert_eq!(
+                        w.property_value(id, Field::SliderStep),
+                        format!("{label} / 4"),
+                        "{name} {from_file}"
+                    );
+                    assert_eq!(c.slider_step_value(id), value);
+                    assert_eq!(
+                        c.slider_speed_value(id),
+                        value,
+                        "{name} edited={edited} file={from_file} {label}"
+                    );
+                };
+                check(&w, name, 0.5);
+                if name == "A1" {
+                    let cell = Address::parse(name).unwrap();
+                    w.insert_cells(Selection::cells(cell, cell), Insert::Left)
+                        .unwrap();
+                } else {
+                    w.rename_object(name, renamed).unwrap();
+                }
+                check(&w, renamed, 0.5);
+                w.run_line(&format!("SetValue({renamed},4)")).unwrap();
+                check(&w, renamed, 1.);
+                assert!(w.undo());
+                check(&w, renamed, 0.5);
+                assert!(w.redo());
+                check(&w, renamed, 1.);
+                read(&mut w);
+                w.run_line(&format!("SetValue({renamed},8)")).unwrap();
+                check(&w, renamed, 2.);
+            }
+        }
+    }
+}
+
+#[test]
+fn slider_step_edits_keep_their_expression_and_signed_values() {
+    use crate::properties::Field;
+    for end in ["10", "720°"] {
+        let angle = end == "720°";
+        let mut w = Workbench::from_script(&format!("k=2\na=Slider(0,{end},1)")).unwrap();
+        let change = |w: &mut Workbench, text: &str| {
+            w.edit_property(&["a".to_owned()], Field::SliderStep, text, None)
+                .unwrap_or_else(|e| panic!("{end} {text:?} {e:?}"));
+        };
+        let check = |w: &Workbench, n: f64, field: &str, attr: Option<&str>| {
+            let c = w.construction();
+            let a = c.id("a").unwrap();
+            let at = format!("{end} {n} {field:?} {attr:?}");
+            let value = c.slider_step_value(a);
+            assert!(value == n || (value - n).abs() < 1e-12, "{at} got {value}");
+            assert_eq!(w.property_value(a, Field::SliderStep), field, "{at}");
+            let bytes = w.export_ggb(None).unwrap();
+            let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+            let el = xml
+                .split_once(r#"label="a">"#)
+                .unwrap()
+                .1
+                .split_once("</element>")
+                .unwrap()
+                .0;
+            let stored = el
+                .split_once(" step=\"")
+                .map(|(_, r)| r.split('"').next().unwrap());
+            assert_eq!(stored, attr, "{at}");
+        };
+        let reload = |w: &mut Workbench| {
+            let bytes = w.export_ggb(None).unwrap();
+            w.load_bytes(&bytes, "step.ggb").unwrap();
+        };
+        let auto = if angle { 2f64.to_radians() } else { 0.1 };
+        change(&mut w, "2*k");
+        check(&w, 4., "2k", Some("(2 * k)"));
+        w.run_line("SetValue(k,4)").unwrap();
+        check(&w, 8., "2k", Some("(2 * k)"));
+        change(&mut w, "");
+        check(&w, auto, "", None);
+        reload(&mut w);
+        if angle {
+            check(&w, 1f64.to_radians(), "1°", Some("0.017453292519943295"));
+        } else {
+            check(&w, auto, "", None);
+        }
+        for (src, n, label, degree) in [
+            ("-1", -1., "-1", "-57.29577951°"),
+            ("0", 0., "0", "0°"),
+            ("1.00", 1., "1", "57.29577951°"),
+            ("1", 1., "1", "57.29577951°"),
+            ("1°", 1f64.to_radians(), "1°", "1°"),
+            ("-1°", (-1f64).to_radians(), "-1°", "-1°"),
+        ] {
+            change(&mut w, src);
+            check(&w, n, if angle { degree } else { label }, Some(src));
+            reload(&mut w);
+            check(&w, n, if angle { degree } else { label }, Some(src));
+        }
+        // AnimationStepModel distinguishes the scientific literal E
+        // from the factor Euler's number written with a lower-case e.
+        for (src, n, label, degree, attr) in [
+            ("1E-9", 1e-9, "1*10^(-9)", "0.00000006°", "1E-9"),
+            ("1E-9*k", 4e-9, "1*10^(-9)k", "1*10^(-9)k", "(1E-9 * k)"),
+            ("2E+2", 200., "2*10^(2)", "11459.15590262°", "2E+2"),
+            ("-0", -0., "-0", "0°", "-0"),
+            ("-0.0", -0., "0", "0°", "-0.0"),
+            ("+0", 0., "0", "0°", "0"),
+            (
+                "1e-9",
+                std::f64::consts::E - 9.,
+                "1ℯ - 9",
+                "-359.91593932°",
+                "(1 * ℯ) - 9",
+            ),
+        ] {
+            change(&mut w, src);
+            check(&w, n, if angle { degree } else { label }, Some(attr));
+            reload(&mut w);
+            check(&w, n, if angle { degree } else { label }, Some(attr));
+        }
+        change(&mut w, "?");
+        check(&w, auto, if angle { "2°" } else { "" }, None);
+        change(&mut w, "1/k");
+        check(&w, 0.25, "1 / k", Some("1 / k"));
+        w.run_line("SetValue(k,0)").unwrap();
+        check(&w, f64::INFINITY, "1 / k", Some("1 / k"));
+        reload(&mut w);
+        w.run_line("SetValue(k,2)").unwrap();
+        check(&w, 0.5, "1 / k", Some("1 / k"));
+        change(&mut w, "k/k");
+        w.run_line("SetValue(k,0)").unwrap();
+        assert!(w
+            .construction()
+            .slider_step_value(w.construction().id("a").unwrap())
+            .is_nan());
+        change(&mut w, "k/k");
+        w.run_line("SetValue(k,3)").unwrap();
+        check(&w, auto, "", None);
+        change(&mut w, "1/0");
+        check(
+            &w,
+            f64::INFINITY,
+            if angle { "∞°" } else { "1 / 0" },
+            Some("1 / 0"),
+        );
+    }
+}
+
+/// AnimationStepModel and getXML after each edit in Desktop 112919f.
+/// The field can expand a single exponent token into a product.
+#[test]
+fn slider_step_labels_group_scientific_operands_in_quotients_and_powers() {
+    use crate::properties::Field;
+    for end in ["10", "720°"] {
+        let mut w = Workbench::from_script(&format!("k=2\na=Slider(0,{end},1)")).unwrap();
+        for (src, xml, number, angle) in [
+            ("k/1E3", "k / (1E3)", "k / (1*10^(3))", "k / (1*10^(3))"),
+            (
+                "1E3/2E3",
+                "(1E3) / (2E3)",
+                "(1*10^(3)) / (2*10^(3))",
+                "28.64788976°",
+            ),
+            ("-1E2/k", "(-1E2) / k", "(-1*10^(2)) / k", "(-1*10^(2)) / k"),
+            ("k/1E-2", "k / (1E-2)", "k / (1*10^(-2))", "k / (1*10^(-2))"),
+            (
+                "k/(-1E2)",
+                "k / (-1E2)",
+                "k / (-1*10^(2))",
+                "k / (-1*10^(2))",
+            ),
+            (
+                "(1E3/k)^2",
+                "((1E3) / k)^(2)",
+                "((1*10^(3)) / k)²",
+                "((1*10^(3)) / k)²",
+            ),
+            ("1E3^k", "(1E3)^(k)", "(1*10^(3))^k", "(1*10^(3))^k"),
+            ("k^1E3", "k^(1E3)", "k^(1*10^(3))", "k^(1*10^(3))"),
+            ("k^(-1E3)", "k^(-1E3)", "k^(-1*10^(3))", "k^(-1*10^(3))"),
+            (
+                "1E2^(1E1)",
+                "(1E2)^(1E1)",
+                "(1*10^(2))^(1*10^(1))",
+                "5.72957795130823 ⋅ 10²¹°",
+            ),
+            ("1E2°", "1E2°", "1*10^(2)°", "100°"),
+            ("1/1E2°", "1 / (1E2°)", "1 / (1*10^(2)°)", "32.8280635°"),
+            ("1E13", "1E13", "1*10^(13)", "572957795130823.2°"),
+            ("1E14", "1E14", "1*10^(14)", "5729577951308232°"),
+            ("1E15", "1E15", "1*10^(15)", "5.72957795130823 ⋅ 10¹⁶°"),
+            ("-1E16", "-1E16", "-1*10^(16)", "-5.72957795130823 ⋅ 10¹⁷°"),
+            ("1E100", "1E100", "1*10^(100)", "5.72957795130823 ⋅ 10¹⁰¹°"),
+            ("1E307", "1E307", "1*10^(307)", "∞°"),
+            ("1E-10", "1E-10", "1*10^(-10)", "0°"),
+            ("2.345678901", "2.345678901", "2.3456789", "134.39750112°"),
+            ("01", "01", "01", "57.29577951°"),
+            ("(1E2)", "1E2", "1*10^(2)", "5729.57795131°"),
+            ("-1E-3*k", "(-1E-3 * k)", "-1*10^(-3) k", "-1*10^(-3) k"),
+            (
+                "3E-4*k/2E-3",
+                "(3E-4 * k / (2E-3))",
+                "3*10^(-4)k / (2*10^(-3))",
+                "3*10^(-4)k / (2*10^(-3))",
+            ),
+            ("1E3^(-1E2)", "(1E3)^(-1E2)", "(1*10^(3))^(-1*10^(2))", "0°"),
+            (
+                "(k+1)/2.5",
+                "(k + 1) / 2.5",
+                "(k + 1) / 2.5",
+                "(k + 1) / 2.5",
+            ),
+            ("k/2.5", "k / 2.5", "k / 2.5", "k / 2.5"),
+            ("2.5/k", "2.5 / k", "2.5 / k", "2.5 / k"),
+            ("(-2.50)*k", "(-2.50 * k)", "-2.5 k", "-2.5 k"),
+            (
+                "(3E-4*k)/0.5",
+                "((3E-4 * k)) / 0.5",
+                "(3*10^(-4)k) / 0.5",
+                "(3*10^(-4)k) / 0.5",
+            ),
+            ("(2*k)/3", "((2 * k)) / 3", "(2k) / 3", "(2k) / 3"),
+            ("4/(2*k)", "4 / ((2 * k))", "4 / (2k)", "4 / (2k)"),
+            (
+                "k/1E3*5",
+                "(k / (1E3) * 5)",
+                "k / (1*10^(3)) * 5",
+                "k / (1*10^(3)) * 5",
+            ),
+        ] {
+            w.edit_property(&["a".into()], Field::SliderStep, src, None)
+                .unwrap();
+            let id = w.construction().id("a").unwrap();
+            let field = if end == "10" { number } else { angle };
+            assert_eq!(
+                w.property_value(id, Field::SliderStep),
+                field,
+                "{end} {src}"
+            );
+            let bytes = w.export_ggb(None).unwrap();
+            let saved = geo_import::archive::extract_xml(&bytes).unwrap();
+            let element = saved
+                .split_once(r#"label="a">"#)
+                .unwrap()
+                .1
+                .split_once("</element>")
+                .unwrap()
+                .0;
+            assert!(
+                element.contains(&format!(" step=\"{xml}\"")),
+                "{end} {src} {element}"
+            );
+        }
+    }
+}
+
+/// Desktop 112919f. Both undo and redo read the saved step through
+/// processAnimationStepList. A missing angle step and a present
+/// expression which evaluates to NaN on read have different results.
+#[test]
+fn an_automatic_angle_slider_remembers_the_kind_of_its_removed_step() {
+    use crate::properties::Field;
+    for (step, gone, detached) in [
+        ("k", "k", false),
+        ("(k)", "k", false),
+        ("n", "n", false),
+        ("k/2", "k", true),
+        ("n/2", "n", true),
+        ("b", "b", true),
+        ("b", "k", true),
+        ("b/2", "b", true),
+        ("u", "u", false),
+        ("u/2", "u", true),
+    ] {
+        for edit in [false, true] {
+            let at = format!("{step} delete={gone} edit={edit}");
+            let init = if edit { "1°" } else { step };
+            let mut w =
+                Workbench::from_script(&format!("k=2\nn=10°\nb=2*k\nu=?\na=Slider(0,720°,{init})"))
+                    .unwrap();
+            let change = |w: &mut Workbench, s: &str| {
+                w.edit_property(&["a".into()], Field::SliderStep, s, None)
+                    .unwrap();
+            };
+            let check = |w: &Workbench, field: &str, degrees: f64| {
+                let c = w.construction();
+                let id = c.id("a").unwrap();
+                assert_eq!(w.property_value(id, Field::SliderStep), field, "{at}");
+                assert_eq!(c.slider_step_value(id), degrees.to_radians(), "{at}");
+                if degrees == 2. {
+                    assert!(c.slider_step_source(id).is_none());
+                }
+            };
+            if edit {
+                change(&mut w, step);
+            }
+            // An undefined edit leaves the previous literal in place.
+            let literal = edit && step.starts_with('u');
+            change(&mut w, "");
+            check(&w, if literal { "2°" } else { "" }, 2.);
+            w.run_line(&format!("Delete({gone})")).unwrap();
+            let field = if detached && !literal { "" } else { "2°" };
+            check(&w, field, 2.);
+            w.run_line(&format!("{gone} = 7")).unwrap();
+            check(&w, field, 2.);
+            w.rename_object(gone, "m").unwrap();
+            check(&w, field, 2.);
+            let bytes = w.export_ggb(None).unwrap();
+            w.load_bytes(&bytes, "automatic.ggb").unwrap();
+            check(&w, "1°", 1.);
+        }
+    }
+}
+
+#[test]
+fn an_explicit_checkpoint_records_the_batch_of_frames_once() {
+    let mut w = Workbench::from_script("a=Slider(0,10,0.1)").unwrap();
+    let a = w.construction().id("a").unwrap();
+    w.edit_property(
+        &["a".into()],
+        crate::properties::Field::Animating,
+        "true",
+        None,
+    )
+    .unwrap();
+    for _ in 0..3 {
+        w.animate(10.);
+    }
+    assert_eq!(w.undo_depth(), (1, 0));
+    w.store_undo_point();
+    w.store_undo_point();
+    assert_eq!(w.undo_depth(), (2, 0));
+    w.run_line("p=4").unwrap();
+    assert!(w.undo());
+    assert_eq!(w.construction().value(a), Value::Number(0.3));
+    assert!(w.undo());
+    assert_eq!(w.construction().value(a), Value::Number(0.));
+    assert!(w.redo());
+    assert_eq!(w.construction().value(a), Value::Number(0.3));
+    assert!(w.is_animating());
+}
+
+#[test]
+fn slider_step_history_reads_the_increment_like_a_reopened_file() {
+    use crate::properties::Field;
+    for end in ["10", "720°"] {
+        let angle = end == "720°";
+        let mut w = Workbench::from_script(&format!("k=2\na=Slider(0,{end})")).unwrap();
+        let change = |w: &mut Workbench, step: &str| {
+            w.edit_property(&["a".into()], Field::SliderStep, step, None)
+                .unwrap();
+        };
+        let check = |w: &Workbench, value: f64, field: &str| {
+            let c = w.construction();
+            let id = c.id("a").unwrap();
+            assert_eq!(w.property_value(id, Field::SliderStep), field, "{end}");
+            assert_eq!(c.slider_step_value(id), value, "{end}");
+        };
+        let automatic = if angle { 2f64.to_radians() } else { 0.1 };
+        let default = if angle { 1f64.to_radians() } else { 0.1 };
+        let default_field = if angle { "1°" } else { "" };
+        change(&mut w, "0");
+        change(&mut w, "");
+        check(&w, automatic, if angle { "2°" } else { "" });
+        assert!(w.undo());
+        check(&w, 0., if angle { "0°" } else { "0" });
+        assert!(w.redo());
+        check(&w, default, default_field);
+        change(&mut w, "k/k");
+        w.run_line("SetValue(k,0)").unwrap();
+        assert!(w
+            .construction()
+            .slider_step_value(w.construction().id("a").unwrap())
+            .is_nan());
+        change(&mut w, "k/k");
+        w.run_line("SetValue(k,4)").unwrap();
+        assert!(w.undo());
+        check(&w, default, default_field);
+        assert!(w.undo());
+        check(&w, automatic, "");
+        assert!(w.redo());
+        check(&w, default, default_field);
+    }
+}
+
+#[test]
+fn changing_a_slider_step_after_playback_keeps_its_speed_object() {
+    use crate::properties::Field;
+    for end in ["10", "720°"] {
+        let mut w = Workbench::from_script(&format!("k=2\na=Slider(0,{end},2*k,k)")).unwrap();
+        let change = |w: &mut Workbench, step: &str| {
+            w.edit_property(&["a".into()], Field::SliderStep, step, None)
+                .unwrap();
+        };
+        change(&mut w, "0.1");
+        w.run_line("StartAnimation(a,true)").unwrap();
+        for _ in 0..7 {
+            let _ = w.animate(10.);
+        }
+        w.run_line("StartAnimation(a,false)").unwrap();
+        change(&mut w, "2*k");
+        assert!(w.undo());
+        assert!(w.redo());
+        w.run_line("SetValue(k,4)").unwrap();
+        let check = |w: &Workbench| {
+            let c = w.construction();
+            let id = c.id("a").unwrap();
+            assert_eq!(c.slider_speed_value(id), 4., "{end}");
+            assert_eq!(c.slider_step_value(id), 8., "{end}");
+            assert_eq!(w.property_value(id, Field::AnimationSpeed), "k");
+        };
+        check(&w);
+        let bytes = w.export_ggb(None).unwrap();
+        w.load_bytes(&bytes, "speed.ggb").unwrap();
+        check(&w);
+    }
+}
+
 #[test]
 fn a_live_step_can_make_a_frame_undefined_without_losing_its_position() {
     // Desktop 112919f. Two frames at 10 fps after each change of k.

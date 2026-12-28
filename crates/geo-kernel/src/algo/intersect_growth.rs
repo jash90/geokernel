@@ -376,6 +376,17 @@ impl BoundaryOutputs {
         )
     }
 
+    /// On opening a file, an interval intersection performs the
+    /// same removal pass as a root, even though its sampling interval
+    /// is independent of the window. Keep outputs used by a reader.
+    pub fn release_unread_intersections(&mut self, c: &mut Construction) -> bool {
+        self.update(
+            c,
+            |c, group| matches!(c.def(group.first), Def::IntersectBoundary(def) if def.grows_with_default_labels()),
+            None::<fn(&Construction, Id, &str)>,
+        )
+    }
+
     /// Only the removals of [`Self::grow_after`], for a replay whose
     /// journal gives every label a slot takes: `AlgoRoots.initPoints`
     /// removes each output from slot `max(n, 1)` on that no object reads

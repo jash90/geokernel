@@ -345,7 +345,7 @@ fields! {
     SliderHorizontal, Slider, "Suwak poziomy", Check;
     SliderFixed, Slider, "Zablokuj położenie suwaka", Check;
     SliderRandom, Slider, "Losowe wartości suwaka", Check;
-    SliderStep, Slider, "Krok suwaka", Number(0.0, f64::MAX);
+    SliderStep, Slider, "Krok suwaka", Text;
     AnimationStep, Algebra, "Przyrost", Text;
     VerticalIncrement, Algebra, "Przyrost pionowy", Text;
     // The reference's speed field takes any finite number; the kernel
@@ -604,10 +604,6 @@ impl Field {
         }
         if self == Self::Thickness && c.has_slider_bounds(id) {
             return Number(-f64::MAX, f64::from(i32::MAX) / 2.0);
-        }
-        // the increment of an angle is typed with its unit, `5°`
-        if self == Self::SliderStep && is_angle_slider(c, id) {
-            return Text;
         }
         self.input()
     }

@@ -112,6 +112,21 @@ impl Workbench {
                     .map(|(label, style)| (label.into(), style.into()))
                     .collect(),
             );
+            // The XML reader evaluates the speed before the first
+            // update of the output groups. Register its inputs now:
+            // opening the views can release an undefined interval root
+            // before journal_file_presentation installs the animation.
+            for (label, animation) in &imported.slider_animation {
+                if let Some(speed) = &animation.speed {
+                    if self
+                        .construction
+                        .id(label)
+                        .is_some_and(|id| self.construction.has_slider_bounds(id))
+                    {
+                        self.construction.keep_slider_inputs(speed);
+                    }
+                }
+            }
             Arc::make_mut(&mut self.label_presentation).slider_animation =
                 imported.slider_animation;
             self.file_view = imported.view;
@@ -134,6 +149,12 @@ impl Workbench {
             Arc::make_mut(&mut self.label_presentation).offsets = imported.label_offsets;
             self.load_breakpoints();
             self.load_protocol(imported.protocol, protocol_colors);
+            if self
+                .boundary_outputs
+                .release_unread_intersections(&mut self.construction)
+            {
+                self.objects_changed();
+            }
             let traces: std::collections::BTreeMap<_, _> = self
                 .file_object_styles
                 .iter()
@@ -151,6 +172,7 @@ impl Workbench {
             self.draw_imported_sliders(&opening_defaults);
             self.draw_imported_numbers(&opening_defaults);
             self.journal_file_presentation();
+            self.construction.read_slider_speed_inputs();
             self.construction.refresh_table_text_colors();
             self.randomize_on_open();
             self.refresh_script_bounds();

@@ -778,22 +778,29 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
             label: name(label),
             presentation: presentation.clone(),
         },
+        Property::DetachedAngleStep { label } => Property::DetachedAngleStep { label: name(label) },
         Property::SliderIncrement { label, step } => Property::SliderIncrement {
             label: name(label),
             step: *step,
         },
         Property::SliderStepText { label, step } => Property::SliderStepText {
             label: name(label),
-            step: step.clone(),
+            step: rename_words(step, new),
         },
         Property::SliderOptions { label, options } => Property::SliderOptions {
             label: name(label),
             options: options.each_ref().map(|value| rename_words(value, new)),
         },
-        Property::SliderStyle { label, style } => Property::SliderStyle {
-            label: name(label),
-            style: style.clone(),
-        },
+        Property::SliderStyle { label, style } => {
+            let mut style = style.clone();
+            if let Some(step) = &mut style.step_expression {
+                *step = rename_words(step, new).into();
+            }
+            Property::SliderStyle {
+                label: name(label),
+                style,
+            }
+        }
         Property::InputBoxStyle { label, style } => Property::InputBoxStyle {
             label: name(label),
             style: *style,
@@ -1316,6 +1323,12 @@ impl Log {
             Op::Define(e) => Some(e),
             _ => None,
         })
+    }
+
+    /// A discarded speed can keep a root in use until the document
+    /// is read again. Replay must therefore see the original edit too.
+    pub(crate) fn record_speed_replacement(&mut self, property: Property) {
+        self.ops.push(Op::SavedProperty(Box::new(property)));
     }
 
     pub(crate) fn record_saved_property(&mut self, property: Property) {

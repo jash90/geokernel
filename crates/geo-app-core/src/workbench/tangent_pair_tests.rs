@@ -302,10 +302,20 @@ fn an_animation_keeps_the_order_of_the_tangents() {
     assert_near(images(&w), expected, "frames");
     assert!(w.delete(w.construction().id("Z").unwrap()));
     assert_near(images(&w), expected, "an unrelated deletion");
+    // Desktop 112919f. Pausing the timer records no undo step.
+    // Undoing deleteSelectedObjects reads the file at the start of
+    // the run (a=-4), while redo reads the last frame (a=-0.7).
+    let start = [(-4.483, -2.676), (1.353, -1.737)];
+    let value = |w: &Workbench| w.construction().numeric_value("a").unwrap();
     assert!(w.undo());
-    assert_near(images(&w), expected, "undo");
+    assert_eq!(value(&w), -4.0);
+    assert_near(images(&w), start, "undo");
+    assert!(w.redo());
+    assert_eq!(value(&w), -0.7);
+    assert_near(images(&w), expected, "redo");
+    assert!(w.undo());
     w.run_line("c = Circle((0, (a + 2) / 2), 1 + 0)").unwrap();
-    assert_near(images(&w), expected, "the circle redefined");
+    assert_near(images(&w), start, "the circle redefined");
 }
 
 /// The second jump exchanges the tangents, after another slider has played.

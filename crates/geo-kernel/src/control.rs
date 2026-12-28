@@ -995,6 +995,9 @@ impl Construction {
         if self.slider_style(id).step != style.step
             || self.slider_style(id).step_expression != style.step_expression
         {
+            if let Some(source) = style.step_expression.as_deref() {
+                self.keep_slider_inputs(source);
+            }
             let automatic = self.automatic_option(id);
             if let Some(animation) = self.animations.get_mut(&id) {
                 animation.auto_step =
@@ -1010,15 +1013,32 @@ impl Construction {
     /// A deliberate increment edit also replaces the step in the command's
     /// animation options. Restoring older slider layouts keeps their precedence.
     pub(crate) fn set_slider_increment(&mut self, id: Id, step: Option<f64>) {
+        // setAutoStep does not replace the previous value. The panel
+        // distinguishes an anonymous constant from a named or dependent
+        // increment on an angle even when no step is written to XML.
+        let prior = if step.is_none() && self.kind(id) == crate::Kind::Angle {
+            self.slider_animation_options(id)[0]
+                .or(self.slider_style(id).step_expression.as_deref())
+                .filter(|s| !self.constant_numeric_argument(s))
+                .map(str::to_owned)
+        } else {
+            None
+        };
         let mut style = self.slider_style(id).clone();
         style.step = step;
         style.step_expression = None;
         self.set_slider_style(id, style);
         let options = self.slider_animation_options.entry(id).or_default();
-        options.args[0] = step.map(|step| step.to_string());
+        options.args[0] = step.map(|step| step.to_string()).or(prior);
         options.automatic = step.is_none();
+        if step.is_some() {
+            options.detached_expression = false;
+        }
         if let Some(animation) = self.animations.get_mut(&id) {
             animation.auto_step = step.is_none();
+            if let Some(step) = step {
+                animation.step = step;
+            }
         }
     }
 

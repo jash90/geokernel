@@ -3,6 +3,205 @@ use super::*;
 mod pictures;
 mod scripts;
 
+/// CopyPasteD (Desktop 112919f) includes a free numeric input of
+/// an animation step only when selected in its own right.
+#[test]
+fn a_copied_slider_uses_the_edited_step_in_its_destination() {
+    use crate::properties::Field;
+    for selected in [false, true] {
+        let mut w = wb("k=2\na=Slider(0,5)");
+        w.edit_property(&["a".into()], Field::SliderStep, "k/4", None)
+            .unwrap();
+        let selection = if selected {
+            &["a", "k"][..]
+        } else {
+            &["a"][..]
+        };
+        let check = |w: &Workbench, label: &str, value: f64, field: &str| {
+            let c = w.construction();
+            let id = c.id(label).unwrap();
+            assert_eq!(
+                w.property_value(id, Field::SliderStep),
+                field,
+                "{selected} {label}"
+            );
+            assert_eq!(c.slider_step_value(id), value);
+        };
+        let mut inside = copy(&w, selection);
+        let mut outside = copy(&w, selection);
+        let mut collision = copy(&w, selection);
+        paste(&mut w, &mut inside);
+        w.run_line("SetValue(k,4)").unwrap();
+        check(&w, "a", 1., "k / 4");
+        if selected {
+            check(&w, "a_{1}", 0.5, "k_{1} / 4");
+            w.run_line("SetValue(k_{1},8)").unwrap();
+            check(&w, "a_{1}", 2., "k_{1} / 4");
+        } else {
+            check(&w, "a_{1}", 1., "k / 4");
+        }
+        let mut target = wb("k=9");
+        paste(&mut target, &mut collision);
+        if selected {
+            check(&target, "a", 0.5, "k_{1} / 4");
+            assert!(!target.is_visible(target.construction().id("k_{1}").unwrap()));
+        } else {
+            check(&target, "a", 2.25, "k / 4");
+        }
+        let mut other = wb("D=(8,0)");
+        paste(&mut other, &mut outside);
+        if selected {
+            check(&other, "a", 0.5, "k / 4");
+        } else {
+            assert!(other.construction().id("k").is_none());
+            check(&other, "a", 0.1, "");
+        }
+    }
+}
+
+#[test]
+fn a_slider_copy_resolves_speed_and_increment_after_label_conflicts() {
+    use crate::properties::Field;
+    for edit in [false, true] {
+        for opened in [false, true] {
+            for selected in [false, true] {
+                let mut src = if edit {
+                    let mut w = wb("k=2\na=Slider(0,5)");
+                    w.edit_property(&["a".into()], Field::SliderStep, "k/4", None)
+                        .unwrap();
+                    w.edit_property(&["a".into()], Field::AnimationSpeed, "k/4", None)
+                        .unwrap();
+                    w
+                } else {
+                    wb("k=2\na=Slider(0,5,k/4,k/4)")
+                };
+                if opened {
+                    src = reopened(&src);
+                }
+                let select = if selected {
+                    &["a", "k"][..]
+                } else {
+                    &["a"][..]
+                };
+                let at = format!("{edit} {opened} {selected}");
+                for (mut w, has_k) in [(wb("D=(8,0)"), false), (wb("k=9"), true)] {
+                    let mut copied = copy(&src, select);
+                    let check = |w: &Workbench, n: f64| {
+                        let c = w.construction();
+                        let id = c.id("a").unwrap();
+                        let (step, speed) = if selected || has_k {
+                            (n / 4., n / 4.)
+                        } else {
+                            (0.1, 1.)
+                        };
+                        assert_eq!(c.slider_step_value(id), step, "step {at} {has_k}");
+                        assert_eq!(c.slider_speed_value(id), speed, "speed {at} {has_k}");
+                    };
+                    w.paste_objects(&mut copied)
+                        .unwrap_or_else(|e| panic!("{at} {has_k}: {e}"));
+                    let initial = if selected { 2. } else { 9. };
+                    check(&w, initial);
+                    assert!(w.undo());
+                    assert!(w.redo());
+                    check(&w, initial);
+                    w = reopened(&w);
+                    check(&w, initial);
+                    if selected || has_k {
+                        let name = if selected && has_k { "k_{1}" } else { "k" };
+                        w.run_line(&format!("SetValue({name},6)")).unwrap();
+                        check(&w, 6.);
+                    } else {
+                        w.run_line("k=6").unwrap();
+                        check(&w, 6.);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// CopyPasteD (Desktop 112919f) reads the step once to decide if
+/// it is automatic. A valid but undefined speed keeps its inputs.
+#[test]
+fn pasting_an_increment_over_a_missing_or_undefined_input() {
+    for source in ["k/4", "k"] {
+        let w = wb(&format!("k=2\na=Slider(0,5,{source},{source})"));
+        for (target, speed) in [("P=(1,0)", 1.), ("k=?", 0.), ("k=(8,0)", 0.)] {
+            let mut other = wb(target);
+            let mut clipboard = copy(&w, &["a"]);
+            other.paste_objects(&mut clipboard).unwrap();
+            let check = |w: &Workbench, speed: f64| {
+                let c = w.construction();
+                let id = c.id("a").unwrap();
+                assert_eq!(c.slider_step_value(id), 0.1, "{source} {target}");
+                assert_eq!(c.slider_speed_value(id), speed, "{source} {target}");
+            };
+            check(&other, speed);
+            assert!(other.undo());
+            assert!(other.redo());
+            check(&other, speed);
+            other = reopened(&other);
+            check(&other, speed);
+            if target == "k=?" {
+                other.run_line("SetValue(k,4)").unwrap();
+                check(&other, if source == "k" { 4. } else { 1. });
+            }
+        }
+    }
+}
+
+#[test]
+fn copying_a_selection_skips_a_locked_angle_slider() {
+    let source = wb("k=2\na=Slider(0,720°,1°)");
+    let clipboard = copy(&source, &["a", "k"]);
+    assert_eq!(clipboard.labels(), &["k"]);
+    assert!(source.copy_objects(&["a".into()]).unwrap().is_none());
+    assert!(source
+        .copy_for_insert()
+        .unwrap()
+        .unwrap()
+        .labels()
+        .contains(&"a".to_owned()));
+}
+
+/// CopyPasteD reads its XML before assigning the final labels. A
+/// copied slider cannot capture its own new name as an input.
+#[test]
+fn a_new_label_does_not_capture_an_unselected_animation_input() {
+    for name in ["a_{1}", "a_1"] {
+        let w = wb(&format!("a_{{1}}=2\na=Slider(0,5,{name}/4,{name}/4)"));
+        for selected in [true, false] {
+            let labels = if selected {
+                &["a", "a_{1}"][..]
+            } else {
+                &["a"][..]
+            };
+            let mut other = wb("a=7");
+            let mut clipboard = copy(&w, labels);
+            other.paste_objects(&mut clipboard).unwrap();
+            let check = |w: &Workbench| {
+                let c = w.construction();
+                let id = c.id("a_{1}").unwrap();
+                let (step, speed) = if selected { (0.5, 0.5) } else { (0.1, 1.) };
+                assert_eq!(
+                    c.slider_step_value(id),
+                    step,
+                    "step {name} selected={selected}"
+                );
+                assert_eq!(
+                    c.slider_speed_value(id),
+                    speed,
+                    "speed {name} selected={selected}"
+                );
+            };
+            check(&other);
+            other.run_line("SetValue(a_{1},4)").unwrap();
+            check(&other);
+            check(&reopened(&other));
+        }
+    }
+}
+
 fn wb(script: &str) -> Workbench {
     Workbench::from_script(script).unwrap()
 }

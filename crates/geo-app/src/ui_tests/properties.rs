@@ -481,12 +481,6 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                     let value = if current < max { current + 1 } else { min };
                     enter(&mut h, field.label(), &value.to_string());
                 }
-                Input::Number(_, _) if field == Field::SliderStep => {
-                    // This slider has no explicit step. AnimationStepModel
-                    // leaves the automatic number's field empty.
-                    assert_eq!(before, "");
-                    enter(&mut h, field.label(), "0.5");
-                }
                 Input::Number(min, max) => {
                     let current = before.parse::<f64>().unwrap();
                     let value = if current + 1.0 <= max {
@@ -509,6 +503,10 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                         | Field::DynamicGreen
                         | Field::DynamicBlue
                         | Field::DynamicAlpha => "0.7",
+                        Field::SliderStep => {
+                            assert_eq!(before, "");
+                            "0.5"
+                        }
                         Field::AnimationStep => "0.5",
                         Field::VerticalIncrement => "0.25",
                         Field::StartPoint => "A",

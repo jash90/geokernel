@@ -165,7 +165,7 @@ fn slider_size_and_animation_accept_numeric_expressions_in_the_slider_tab() {
         (SliderWidth, "60 n", "120"),
         (SliderKnob, "3 n", "6"),
         (Thickness, "n + 0.5", "2.5"),
-        (SliderStep, "n / 4", "0.5"),
+        (SliderStep, "n / 4", "n / 4"),
         // AnimationSpeedModel shows the number object's label.
         (AnimationSpeed, "3 n", "3n"),
     ];
@@ -187,8 +187,10 @@ fn slider_size_and_animation_accept_numeric_expressions_in_the_slider_tab() {
             );
         }
         assert_eq!(c.animation_speed(slider), Some(6.0));
+        assert_eq!(c.slider_step_value(slider), 0.5);
         restored.set_number(source, 3.0);
         assert_eq!(restored.construction().animation_speed(slider), Some(9.0));
+        assert_eq!(restored.construction().slider_step_value(slider), 0.75);
     }
 }
 

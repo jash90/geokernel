@@ -161,7 +161,11 @@ pub enum Property {
         label: String,
         step: Option<f64>,
     },
-    /// The increment of an angle slider as typed, `5°`
+    /// The algorithm of an automatic angle step survived its input.
+    DetachedAngleStep {
+        label: String,
+    },
+    /// The increment of a slider as typed, e.g. `5°`
     /// (`AnimationStepModel.applyChanges`).
     SliderStepText {
         label: String,
@@ -247,6 +251,7 @@ impl Property {
             | Self::SliderBounds { label, .. }
             | Self::SliderLabel { label, .. }
             | Self::SliderIncrement { label, .. }
+            | Self::DetachedAngleStep { label }
             | Self::SliderStepText { label, .. }
             | Self::SliderOptions { label, .. }
             | Self::SliderStyle { label, .. }
@@ -482,6 +487,14 @@ impl Property {
                     return Err("invalid slider increment".into());
                 }
                 c.set_slider_increment(id, *step);
+                Ok(())
+            }
+            Self::DetachedAngleStep { label } => {
+                let id = object(c, label)?;
+                if !c.has_slider_bounds(id) || c.kind(id) != Kind::Angle {
+                    return Err("expected an angle slider".into());
+                }
+                c.detach_automatic_angle_step(id);
                 Ok(())
             }
             Self::SliderStepText { label, step } => {
@@ -875,6 +888,9 @@ impl fmt::Display for Property {
                 encode_text(label),
                 step.map_or_else(|| "_".into(), |step| format!("{step:?}"))
             ),
+            Self::DetachedAngleStep { label } => {
+                write!(f, "$sliderIncrement({}, dependent)", encode_text(label))
+            }
             Self::SliderStepText { label, step } => write!(
                 f,
                 "$sliderStepText({}, {})",
@@ -1288,6 +1304,9 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                     bounds: [bound(*min)?, bound(*max)?],
                 })
             }
+            ("$sliderIncrement", [label, "dependent"]) => Ok(Property::DetachedAngleStep {
+                label: decode_text(label)?,
+            }),
             ("$sliderIncrement", [label, step]) => Ok(Property::SliderIncrement {
                 label: decode_text(label)?,
                 step: (*step != "_")
