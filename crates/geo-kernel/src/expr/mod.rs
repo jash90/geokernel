@@ -2614,6 +2614,11 @@ pub(crate) fn parents(c: &Construction, def: &Def) -> Vec<Id> {
     }
 }
 
+/// Objects directly read by an expression used as a command argument.
+pub(crate) fn argument_parents(c: &Construction, text: &str) -> Vec<Id> {
+    parse::parse_argument(c, text).map_or_else(|_| Vec::new(), |parsed| parsed.parents)
+}
+
 /// Objects named by the current input of a top-level ParseToNumber command.
 pub(crate) fn parsed_number_inputs(c: &Construction, d: ExprDef) -> Option<Vec<Id>> {
     let e = entry(c, d);

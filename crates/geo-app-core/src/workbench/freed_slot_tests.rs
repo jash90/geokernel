@@ -854,11 +854,11 @@ fn a_chart_needs_room_beside_a_property_that_reads_a_lost_root_too() {
     assert_eq!(refusal(&w), "saved");
 }
 
-/// A slider whose file had no such tag and the slider of a slow plot save the
-/// typed texts as they are. The reader drops them with a notice, and it does
-/// not open the file of a slow plot with such a text at all.
+/// Desktop 112919f. A slider whose file had no animation tag and
+/// the slider of a slow plot both keep live references on file.
+/// Replacing a slider copies the step value and the speed expression.
 #[test]
-fn a_typed_slider_without_a_saved_animation_is_not_saved_either() {
+fn replacing_a_slider_that_reads_a_root_and_editing_its_step_differ() {
     let w = edited(PARTLY, &["s = Slider(0, 5)"]);
     let tags = element(&w, "s");
     let bare = tags.lines().filter(|tag| !tag.starts_with("<animation"));
@@ -866,13 +866,82 @@ fn a_typed_slider_without_a_saved_animation_is_not_saved_either() {
     assert!(!element(&bare, "s").contains("<animation"));
     let plot = edited(PARTLY, &["SlowPlot(f)"]);
     for (mut w, slider) in [(bare, "s"), (plot, "a")] {
-        for (options, saved) in [("x(B)", "step=\"x(B)\""), ("0.1, x(B)", "speed=\"x(B)\"")] {
-            let line = format!("{slider} = Slider(0, 5, {options})");
-            edit(&mut w, &[&line, "4"]);
-            assert_eq!(refusal(&w), unsaved(slider, "x(B)"));
-            edit(&mut w, &["10"]);
-            assert!(element(&w, slider).contains(saved), "{saved}");
+        let id = w.construction().id(slider).unwrap();
+        let x = w.construction().numeric_value("x(B)").unwrap();
+
+        // When an edit leaves a live step that names a genuinely
+        // missing output the export must still refuse to lose it.
+        w.save_property(Property::SliderStepText {
+            label: slider.to_owned(),
+            step: "x(B)".to_owned(),
+        })
+        .unwrap();
+        assert_eq!(w.construction().slider_step_source(id), Some("x(B)"));
+        edit(&mut w, &["4"]);
+        assert!(w.construction().id("B").is_none());
+        assert_eq!(refusal(&w), unsaved(slider, "x(B)"));
+        edit(&mut w, &["10"]);
+        assert!(element(&w, slider).contains("step=\"x(B)\""));
+
+        // The anonymous x(B) of a replacement holds the label while
+        // the document is open, even though the step now holds a number.
+        edit(&mut w, &[&format!("{slider} = Slider(0, 5, x(B))"), "4"]);
+        assert!(w.construction().id("B").is_some());
+        assert_eq!(w.construction().fixed_slider_step(id), Some(x));
+        let fixed = format!("step=\"{x}\"");
+        assert!(element(&w, slider).contains(&fixed));
+        edit(&mut w, &["10", "undo"]);
+        assert!(w.construction().id("B").is_none());
+        assert!(element(&w, slider).contains(&fixed));
+        edit(&mut w, &["redo"]);
+        assert!(element(&w, slider).contains(&fixed));
+
+        // A live speed reads zero at the same point. A reader that
+        // has already lost the root cannot safely save this expression.
+        edit(
+            &mut w,
+            &[&format!("{slider} = Slider(0, 5, 0.1, x(B))"), "4"],
+        );
+        let speed = |w: &Workbench| {
+            let c = w.construction();
+            c.animation_speed(c.id(slider).unwrap())
+        };
+        assert_eq!(speed(&w), Some(0.));
+        assert!(element(&w, slider).contains("speed=\"x(B)\""));
+        if slider == "s" {
+            let opened = reopened(&w);
+            assert_eq!(refusal(&opened), unsaved(slider, "x(B)"));
         }
+        edit(&mut w, &["10"]);
+        assert_eq!(speed(&w), Some(x));
+        assert!(element(&w, slider).contains("speed=\"x(B)\""));
+    }
+}
+
+/// Desktop 112919f. A discarded speed still retains a missing
+/// root until undo or reload rebuilds the command without that reader.
+#[test]
+fn a_replaced_slider_speed_keeps_its_root_only_until_undo() {
+    for speed in ["a+1", "2"] {
+        let mut w = edited(PARTLY, &["a = Slider(0,5)"]);
+        edit(
+            &mut w,
+            &[
+                "StartAnimation(a,true)",
+                "a = Slider(0,5,0.1,x(B))",
+                &format!("a = Slider(0,5,0.1,{speed})"),
+                "4",
+            ],
+        );
+        assert!(w.construction().id("B").is_some());
+        assert!(!element(&w, "a").contains("x(B)"));
+        edit(&mut w, &["10", "undo"]);
+        assert!(w.construction().id("B").is_none());
+        edit(&mut w, &["redo"]);
+        assert!(w.construction().id("B").is_some());
+        let mut opened = reopened(&w);
+        edit(&mut opened, &["4"]);
+        assert!(opened.construction().id("B").is_none());
     }
 }
 

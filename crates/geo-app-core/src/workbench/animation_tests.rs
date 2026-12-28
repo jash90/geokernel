@@ -5,6 +5,518 @@
 use super::*;
 
 #[test]
+fn a_live_step_can_make_a_frame_undefined_without_losing_its_position() {
+    // Desktop 112919f. Two frames at 10 fps after each change of k.
+    // The animation position advances even when rounding to the current
+    // step produces NaN. A later finite step uses that position.
+    const NAN: f64 = f64::NAN;
+    for (end, step, frames) in [
+        ("10", "k", [1., 1., 0., 0., 1.5, 1.6, NAN, NAN, 2., 2.]),
+        ("10", "1/k", [2., 2., NAN, NAN, 0., 0., NAN, NAN, 0., 0.]),
+        ("10", "k/k", [1., 1., NAN, NAN, 2., 2., NAN, NAN, 2., 2.]),
+        (
+            "720°",
+            "k*1°",
+            [
+                1.1257373675363425,
+                1.2479104151759457,
+                0.,
+                0.,
+                1.6283921921107094,
+                1.7540558982543013,
+                NAN,
+                NAN,
+                2.129301687433082,
+                2.254965393576674,
+            ],
+        ),
+    ] {
+        let mut wb =
+            Workbench::from_script(&format!("k=0.5\na=Slider(0,{end},{step})\nd=a+1")).unwrap();
+        wb.run_line("SetValue(a,1)").unwrap();
+        wb.run_line("StartAnimation(a,true)").unwrap();
+        for (next, pair) in ["", "0", "-0.1", "?", "0.2"]
+            .into_iter()
+            .zip(frames.as_chunks::<2>().0)
+        {
+            if !next.is_empty() {
+                wb.run_line(&format!("SetValue(k,{next})")).unwrap();
+            }
+            for &want in pair {
+                wb.animate(10.);
+                let c = wb.construction();
+                for (label, expected) in [("a", want), ("d", want + 1.)] {
+                    let got = c.value(c.id(label).unwrap());
+                    let ok = if expected.is_nan() {
+                        !got.is_defined()
+                    } else {
+                        matches!(got,Value::Number(v) if (v-expected).abs()<1e-9)
+                    };
+                    assert!(ok, "{step} k={next} {label}: {got:?}, expected {expected}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn replacing_a_slider_freezes_the_current_step_and_keeps_speed_live() {
+    // Desktop 112919f. Both fresh and reopened sliders copy the step
+    // value through GeoElement.setBasicVisualStyle. Speed still reads k.
+    use crate::properties::Field;
+    for end in ["10", "720°"] {
+        for open in [false, true] {
+            for source in ["k", "1/k", "k/k", "2*k"] {
+                let mut wb =
+                    Workbench::from_script(&format!("k=0.5\na=Slider(0,{end},{source},2*k)"))
+                        .unwrap();
+                wb.run_line("SetValue(a,1)").unwrap();
+                wb.run_line("SetValue(k,0.25)").unwrap();
+                if open {
+                    let bytes = wb.export_ggb(None).unwrap();
+                    wb.load_bytes(&bytes, "step.ggb").unwrap();
+                }
+                wb.run_line(&format!("a = Slider(0,{end})")).unwrap();
+                wb.run_line("SetValue(k,2)").unwrap();
+                let (fixed, label) = match source {
+                    "k" => (0.25, ["0.25", "14.32394488°"]),
+                    "1/k" => (4., ["4", "229.18311805°"]),
+                    "k/k" => (1., ["1", "57.29577951°"]),
+                    _ => (0.5, ["0.5", "28.64788976°"]),
+                };
+                for (explicit, value, title, speed) in [
+                    (false, fixed, label, 4.),
+                    (true, 2., ["2", "114.59155903°"], 12.),
+                ] {
+                    if explicit {
+                        wb.run_line(&format!("a = Slider(0,{end},k,3*k)")).unwrap();
+                        wb.run_line("SetValue(k,4)").unwrap();
+                    }
+                    wb.run_line("StartAnimation(a,true)").unwrap();
+                    let at = format!("{source} {open} {end} {explicit}");
+                    let c = wb.construction();
+                    let id = c.id("a").unwrap();
+                    assert_eq!(c.fixed_slider_step(id), Some(value), "{at}");
+                    assert_eq!(c.animation_speed(id), Some(speed), "{at}");
+                    assert_eq!(
+                        wb.property_value(id, Field::SliderStep),
+                        title[usize::from(end == "720°")],
+                        "{at}"
+                    );
+                    let bytes = wb.export_ggb(None).unwrap();
+                    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+                    assert!(xml.contains(&format!("step=\"{value}\"")), "{at}");
+                    wb.animate(10.);
+                    wb.run_line("StartAnimation(a,false)").unwrap();
+                    let bytes = wb.export_ggb(None).unwrap();
+                    wb.load_bytes(&bytes, "step.ggb").unwrap();
+                    let c = wb.construction();
+                    assert_eq!(c.fixed_slider_step(c.id("a").unwrap()), Some(value), "{at}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn replacing_a_slider_copies_constant_bounds_but_keeps_dependent_ones_live() {
+    // Desktop 112919f. The first Slider writes the expression. On
+    // replacement an unlabelled independent number is copied by value.
+    let mut literal = Workbench::from_script("a=Slider(0,7.0,0.1)").unwrap();
+    for _ in 0..3 {
+        let data = literal.export_ggb(None).unwrap();
+        let xml = geo_import::archive::extract_xml(&data).unwrap();
+        assert!(xml.contains("max=\"7.0\""), "{xml}");
+        literal.load_bytes(&data, "bounds.ggb").unwrap();
+    }
+    for (end, first, next) in [
+        ("2+3", "2 + 3", "5"),
+        ("720°", "720°", "12.566370614359172"),
+        ("2*360°", "(2 * 360°)", "12.566370614359172"),
+        ("4*pi", "(4 * pi)", "12.566370614359172"),
+        ("π", "pi", "3.141592653589793"),
+        ("sqrt(25)", "sqrt(25)", "5"),
+        ("pi/2", "pi / 2", "1.5707963267948966"),
+        ("n", "n", "n"),
+        ("2*n", "(2 * n)", "(2 * n)"),
+        ("360°+k", "360° + k", "360° + k"),
+        ("k", "k", "k"),
+        ("2*k", "(2 * k)", "(2 * k)"),
+        ("max(1,n)", "Max[1, n]", "Max[1, n]"),
+        ("n+1", "n + 1", "n + 1"),
+        ("7.0", "7.0", "7"),
+    ] {
+        let mut wb = Workbench::from_script("n=2\nk=90°").unwrap();
+        let slider = format!("a=Slider(0,{end},0.1,n/2)");
+        for (i, expected) in [first, next, next, next].into_iter().enumerate() {
+            match i {
+                0 | 1 => wb.run_line(&slider).unwrap(),
+                2 => {
+                    let file = wb.export_ggb(None).unwrap();
+                    wb.load_bytes(&file, "bounds.ggb").unwrap();
+                }
+                _ => {
+                    wb.run_line("SetValue(n,5)").unwrap();
+                    wb.run_line("SetValue(k,180°)").unwrap();
+                }
+            }
+            let c = wb.construction();
+            let id = c.id("a").unwrap();
+            let high = c.numeric_value(end).unwrap();
+            assert!(
+                (c.slider_bounds(id)[1].unwrap() - high).abs() < 1e-9,
+                "{end} at {i}"
+            );
+            let file = wb.export_ggb(None).unwrap();
+            let xml = geo_import::archive::extract_xml(&file).unwrap();
+            let el = xml
+                .split_once(r#"label="a">"#)
+                .unwrap()
+                .1
+                .split_once("</element>")
+                .unwrap()
+                .0;
+            assert!(
+                el.contains(&format!("max=\"{expected}\"")),
+                "{end} at {i}: {el}"
+            );
+            assert!(el.contains("speed=\"n / 2\""), "{end} at {i}: {el}");
+        }
+    }
+}
+
+#[test]
+fn slider_speed_fields_and_xml_keep_the_number_definition_through_playback() {
+    // Desktop 112919f AnimationSpeedModel and getXMLAnimationTags.
+    // The label in the field and the label on file can differ, even
+    // for a unit speed written with a decimal point.
+    use crate::properties::Field;
+    for end in ["10", "720°"] {
+        for (src, shown, xml_speed) in [
+            ("1", "1", None),
+            ("1.0", "1", Some("1.0")),
+            ("1.00", "1", Some("1.00")),
+            ("0", "0", Some("0")),
+            ("1/2", "1 / 2", Some("1 / 2")),
+            ("2*k", "2k", Some("(2 * k)")),
+            ("-2*k", "-2 k", Some("(-2 * k)")),
+            ("k/k", "k / k", Some("k / k")),
+            ("k", "k", Some("k")),
+            ("k*1°", "k°", Some("k°")),
+            ("k^2", "k²", Some("k^(2)")),
+            ("pi/2", "π / 2", Some("pi / 2")),
+            ("1/0", "1 / 0", Some("1 / 0")),
+            ("0/0", "0 / 0", Some("0 / 0")),
+            ("?", "?", Some("NaN")),
+        ] {
+            let mut wb =
+                Workbench::from_script(&format!("k=1\na=Slider(0,{end},{src},{src})")).unwrap();
+            for action in [
+                "",
+                "SetValue(k,2)",
+                "reload",
+                "SetValue(k,3)",
+                "StartAnimation(a,true)",
+                "frame",
+                "StartAnimation(a,false)",
+                "reload",
+            ] {
+                match action {
+                    "" => {}
+                    "reload" => {
+                        let data = wb.export_ggb(None).unwrap();
+                        wb.load_bytes(&data, "speed.ggb").unwrap();
+                    }
+                    "frame" => {
+                        wb.animate(10.);
+                    }
+                    line => {
+                        wb.run_line(line).unwrap();
+                    }
+                }
+                let c = wb.construction();
+                let id = c.id("a").unwrap();
+                let at = format!("{src} {end} {action}");
+                let value = c.numeric_value(src).unwrap();
+                let limited = if value.is_nan() {
+                    0.
+                } else {
+                    value.clamp(-100., 100.)
+                };
+                assert!((c.slider_speed_value(id) - limited).abs() < 1e-9, "{at}");
+                assert_eq!(wb.property_value(id, Field::AnimationSpeed), shown, "{at}");
+                let data = wb.export_ggb(None).unwrap();
+                let xml = geo_import::archive::extract_xml(&data).unwrap();
+                let el = xml
+                    .split_once(r#"label="a">"#)
+                    .unwrap()
+                    .1
+                    .split_once("</element>")
+                    .unwrap()
+                    .0;
+                let speed = el
+                    .split_once("speed=\"")
+                    .and_then(|(_, v)| v.split('"').next());
+                assert_eq!(speed, xml_speed, "{at}");
+            }
+        }
+    }
+}
+
+#[test]
+fn an_edited_slider_speed_replaces_the_original_command_on_file() {
+    use crate::properties::Field;
+    for initial in ["2*k", "k", "4", "1.0", "1/0"] {
+        for opened in [false, true] {
+            let mut wb =
+                Workbench::from_script(&format!("k=2\na=Slider(0,10,1,{initial})")).unwrap();
+            let reopen = |wb: &mut Workbench| {
+                let data = wb.export_ggb(None).unwrap();
+                wb.load_bytes(&data, "edited.ggb").unwrap();
+            };
+            if opened {
+                reopen(&mut wb);
+            }
+            for (action, speed, text, saved) in [
+                ("3", 3., "3", Some("3")),
+                ("SetValue(k,4)", 3., "3", Some("3")),
+                ("StartAnimation(a,true)", 3., "3", Some("3")),
+                ("StartAnimation(a,false)", 3., "3", Some("3")),
+                ("2*k", 8., "2k", Some("(2 * k)")),
+                ("SetValue(k,1)", 2., "2k", Some("(2 * k)")),
+                ("1.00", 1., "1", Some("1.00")),
+                ("reload", 1., "1", Some("1.00")),
+                ("SetValue(k,5)", 1., "1", Some("1.00")),
+                ("1", 1., "1", None),
+                ("reload", 1., "1", None),
+            ] {
+                if action == "reload" {
+                    reopen(&mut wb);
+                } else if action.contains('(') {
+                    wb.run_line(action).unwrap();
+                } else {
+                    wb.edit_property(&["a".to_owned()], Field::AnimationSpeed, action, None)
+                        .unwrap();
+                }
+                let c = wb.construction();
+                let id = c.id("a").unwrap();
+                let at = format!("{initial} {opened} {action}");
+                assert_eq!(c.slider_speed_value(id), speed, "{at}");
+                assert_eq!(wb.property_value(id, Field::AnimationSpeed), text, "{at}");
+                let data = wb.export_ggb(None).unwrap();
+                let xml = geo_import::archive::extract_xml(&data).unwrap();
+                let el = xml
+                    .split_once(r#"label="a">"#)
+                    .unwrap()
+                    .1
+                    .split_once("</element>")
+                    .unwrap()
+                    .0;
+                let attr = el
+                    .split_once("speed=\"")
+                    .and_then(|(_, v)| v.split('"').next());
+                assert_eq!(attr, saved, "{at}");
+            }
+        }
+    }
+}
+
+#[test]
+fn repeatedly_replacing_a_slider_reuses_its_private_speed_expression() {
+    let mut wb = Workbench::from_script("b=1\na=Slider(0,5,1,b+1)").unwrap();
+    wb.run_line("StartAnimation(a,true)").unwrap();
+    wb.rename_object("b", "c").unwrap();
+    wb.run_line("b=7").unwrap();
+    wb.run_line("a=Slider(0,5,1,b+1)").unwrap();
+    let a = wb.construction().id("a").unwrap();
+    let len = wb.construction().len();
+    assert_eq!(wb.construction().slider_speed_value(a), 8.);
+    // Include a later object, a constant and a named input. Never
+    // rewrite the named input or keep the previous expression live.
+    for _ in 0..16 {
+        for (src, want) in [
+            ("a+1", 1.),
+            ("a+2", 2.),
+            ("1", 1.),
+            ("3", 3.),
+            ("b", 7.),
+            ("b+1", 8.),
+        ] {
+            wb.run_line(&format!("a=Slider(0,5,1,{src})")).unwrap();
+            let c = wb.construction();
+            assert_eq!(c.slider_speed_value(a), want, "{src}");
+            assert_eq!(c.slider_speed_source(a).as_deref(), Some(src));
+            assert_eq!(c.numeric_value("b"), Some(7.));
+            assert_eq!(c.len(), len, "{src}");
+        }
+    }
+    assert!(wb.delete(a));
+    assert!(wb.undo());
+    let c = wb.construction();
+    assert_eq!(c.slider_speed_value(c.id("a").unwrap()), 8.);
+}
+
+#[test]
+fn a_slider_can_take_the_next_frames_speed_from_the_last_value() {
+    // Desktop 112919f. Ten frames per second, with each change
+    // followed by updateCascade, as in the animation manager.
+    use crate::properties::Field;
+    for (source, label, add, expected) in [
+        ("a+1", "a + 1", 1., [5., 5., 6., 6., 7.]),
+        ("d", "d", 1., [5., 5., 6., 6., 7.]),
+        ("a", "a", 0., [4., 5., 5., 6., 6.]),
+    ] {
+        let mut wb = Workbench::from_script("v=3\na=Slider(0,10,1,v)").unwrap();
+        for line in [
+            "SetValue(a,2)",
+            "d=a+1",
+            "StartAnimation(a,true)",
+            "StartAnimation(a,false)",
+        ] {
+            wb.run_line(line).unwrap();
+        }
+        wb.run_line(&format!("a=Slider(0,10,1,{source})")).unwrap();
+        let check = |w: &Workbench, value: f64| {
+            let c = w.construction();
+            let id = c.id("a").unwrap();
+            assert_eq!(c.value(id), Value::Number(value), "{source}");
+            assert_eq!(c.slider_speed_value(id), value + add, "{source}");
+            assert_eq!(
+                w.property_value(id, Field::AnimationSpeed),
+                label,
+                "{source}"
+            );
+        };
+        check(&wb, 2.);
+        wb.run_line("SetValue(a,4)").unwrap();
+        wb.run_line("StartAnimation(a,true)").unwrap();
+        for value in expected {
+            wb.animate(10.);
+            check(&wb, value);
+        }
+        wb.run_line("StartAnimation(a,false)").unwrap();
+        let data = wb.export_ggb(None).unwrap();
+        let xml = geo_import::archive::extract_xml(&data).unwrap();
+        assert!(xml.contains(&format!("speed=\"{label}\"")));
+        wb.load_bytes(&data, "self.ggb").unwrap();
+        check(&wb, expected[4]);
+        wb.run_line("SetValue(a,3)").unwrap();
+        wb.run_line("StartAnimation(a,true)").unwrap();
+        for value in [3., 4.] {
+            wb.animate(10.);
+            check(&wb, value);
+        }
+    }
+}
+
+#[test]
+fn replacing_an_undefined_speed_reads_the_next_speed_until_it_changes_again() {
+    // Desktop 112919f. A stopped playback can contain NaN. Restoring
+    // an unrelated property must not reinstall that old playback speed.
+    let mut wb = Workbench::from_script("k=2\nn=5\nw=3\nv=2\nu=?\na=Slider(0,10,k,u)").unwrap();
+    let data = wb.export_ggb(None).unwrap();
+    wb.load_bytes(&data, "speed.ggb").unwrap();
+    for line in [
+        "a=Slider(0,n+1,1)",
+        "SetValue(n,8)",
+        "StartAnimation(a,true)",
+        "SetValue(v,5)",
+    ] {
+        wb.run_line(line).unwrap();
+    }
+    wb.animate(10.);
+    wb.run_line("StartAnimation(a,false)").unwrap();
+    for (line, speed, source) in [
+        ("a=Slider(0,n,1,w)", 3., "w"),
+        ("a=Slider(0,n,1,v)", 5., "v"),
+        ("StartAnimation(a,true)", 5., "v"),
+        ("SetValue(v,3)", 3., "v"),
+        ("StartAnimation(a,false)", 3., "v"),
+    ] {
+        wb.run_line(line).unwrap();
+        let c = wb.construction();
+        let id = c.id("a").unwrap();
+        assert_eq!(c.animation_speed(id), Some(speed), "{line}");
+        assert_eq!(
+            c.animation_speed_source(id).as_deref(),
+            Some(source),
+            "{line}"
+        );
+    }
+}
+
+#[test]
+fn a_new_speed_expression_survives_starting_an_existing_slider_again() {
+    // The animation last read a speed of 6 when k was 3. Starting
+    // playback after k has changed takes the current speed of 8.
+    let mut wb = Workbench::from_script("k=0.25\na=Slider(0,10,k)").unwrap();
+    for line in [
+        "SetValue(a,1)",
+        "StartAnimation(a,true)",
+        "StartAnimation(a,false)",
+    ] {
+        wb.run_line(line).unwrap();
+    }
+    let bytes = wb.export_ggb(None).unwrap();
+    wb.load_bytes(&bytes, "speed.ggb").unwrap();
+    for line in [
+        "SetValue(k,3)",
+        "a=Slider(0,10,k,2*k)",
+        "SetValue(k,4)",
+        "StartAnimation(a,true)",
+    ] {
+        wb.run_line(line).unwrap();
+    }
+    let id = wb.construction().id("a").unwrap();
+    assert_eq!(wb.construction().animation_speed(id), Some(8.));
+    wb.animate(10.);
+    assert_eq!(wb.construction().value(id), Value::Number(3.));
+    wb.run_line("SetValue(k,5)").unwrap();
+    assert_eq!(wb.construction().animation_speed(id), Some(10.));
+    let bytes = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    assert!(xml.contains("speed=\"(2 * k)\""));
+}
+
+#[test]
+fn copying_a_step_at_a_pole_preserves_the_original_automatic_flag() {
+    use crate::properties::Field;
+    for end in ["10", "720°"] {
+        for (src, want, text) in [("1/k", f64::INFINITY, "Infinity"), ("k/k", f64::NAN, "NaN")] {
+            let mut wb =
+                Workbench::from_script(&format!("k=0.5\na=Slider(0,{end},{src})")).unwrap();
+            wb.run_line("SetValue(a,1)").unwrap();
+            wb.run_line("SetValue(k,0)").unwrap();
+            wb.run_line(&format!("a = Slider(0,{end})")).unwrap();
+            wb.run_line("SetValue(k,2)").unwrap();
+            let id = wb.construction().id("a").unwrap();
+            let value = wb
+                .construction()
+                .fixed_slider_step(id)
+                .expect("fixed before the pole");
+            assert!(
+                value == want || value.is_nan() && want.is_nan(),
+                "{src} {end} {value}"
+            );
+            let label = if want.is_nan() {
+                ""
+            } else if end == "10" {
+                "∞"
+            } else {
+                "∞°"
+            };
+            assert_eq!(wb.property_value(id, Field::SliderStep), label);
+            let bytes = wb.export_ggb(None).unwrap();
+            let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+            assert!(xml.contains(&format!("step=\"{text}\"")));
+            wb.run_line("StartAnimation(a,true)").unwrap();
+            wb.animate(10.);
+            assert!(!wb.construction().value(id).is_defined());
+        }
+    }
+}
+
+#[test]
 fn a_saved_slider_step_expression_follows_its_number_after_reopening() {
     let xml = r#"<geogebra><kernel><startAnimation val="true"/></kernel><construction>
         <element type="numeric" label="b"><value val="2"/></element>

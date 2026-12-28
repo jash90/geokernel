@@ -1272,6 +1272,8 @@ impl Format {
                 let right = term(b, 0)?;
                 let left = if before_quotient(ctx.node(a)) {
                     self.parenthesize(left)
+                } else if matches!(ctx.node(a), Node::Bin(Bin::Div, ..)) {
+                    left
                 } else {
                     self.fraction_operand(ctx, a, left)
                 };
@@ -1289,7 +1291,15 @@ impl Format {
                 // the printed `-1` and appends the right side at the order of
                 // the product; without them `-x` brackets a product or a
                 // quotient (`-(x * a)`)
-                let level = u8::from(!(substitute && self.simplify_coefficients)) * 10 + 50;
+                let level =
+                    if !self.latex && !substitute && matches!(ctx.node(b), Node::Bin(Bin::Mul, ..))
+                    {
+                        // A product is bracketed even if the right factor
+                        // turns it into a suffix, as in -(k * 1°).
+                        81
+                    } else {
+                        u8::from(!(substitute && self.simplify_coefficients)) * 10 + 50
+                    };
                 (60, format!("-{}", term(b, level)?))
             }
             Bin::Div if self.latex => (80, format!(r"\frac{{{}}}{{{}}}", term(a, 0)?, term(b, 0)?)),
@@ -1408,6 +1418,16 @@ impl Format {
                 // a product or a quotient on the right needs no brackets
                 // (`requiresBrackets`), a negative one does: `2(-b)`
                 let right = term(b, 50)?;
+                if !self.latex && !substitute && right == "1°" {
+                    // StringTemplate.appendMultiplySpecial also treats a
+                    // printed unit degree as the degree suffix.
+                    let left = if is_leaf(ctx.node(a)) || product_brackets(ctx.node(a)) {
+                        left
+                    } else {
+                        self.parenthesize(left)
+                    };
+                    return self.finish(format!("{left}°"), 80, outer);
+                }
                 let sep = product_separator(self, ctx, a, ctx, b, (&left, &right), substitute);
                 let right = if right.starts_with('-') {
                     self.parenthesize(right)
@@ -1454,11 +1474,17 @@ impl Format {
                 (40, format!("{left}{sign}{term}"))
             }
             Bin::Div => {
-                let operand = |i| {
-                    let text = term(i, 60)?;
+                let operand = |i, left: bool| {
+                    // divideString allows a quotient on the left. A
+                    // degree suffix still represents a product on both
+                    // sides, even though its printed form binds tightly.
+                    let node = ctx.node(i);
+                    let nested = left && matches!(node, Node::Bin(Bin::Div, ..));
+                    let product = !substitute && matches!(node, Node::Bin(Bin::Mul, ..));
+                    let text = term(i, if nested || product { 50 } else { 60 })?;
                     Some(
-                        if matches!(ctx.node(i), Node::Obj(_))
-                            && !single_operand(ctx, i, substitute)
+                        if product
+                            || matches!(node, Node::Obj(_)) && !single_operand(ctx, i, substitute)
                         {
                             self.parenthesize(text)
                         } else {
@@ -1466,7 +1492,10 @@ impl Format {
                         },
                     )
                 };
-                (50, format!("{} / {}", operand(a)?, operand(b)?))
+                (
+                    50,
+                    format!("{} / {}", operand(a, true)?, operand(b, false)?),
+                )
             }
             // `COMPAREterm`, also `⊆`, `⊂`, `∥` and `⟂`: an operand is
             // bracketed below `∈` (`StringTemplate.append` by the
@@ -1802,6 +1831,14 @@ impl Format {
             });
         }
         let left = self.expression(ctx, a, substitute, 0)?;
+        if !substitute && right == "1°" {
+            let left = if is_leaf(ctx.node(a)) {
+                left
+            } else {
+                self.parenthesize(left)
+            };
+            return Some(format!("{left}°"));
+        }
         let left = if product_brackets(ctx.node(a)) {
             self.parenthesize(left)
         } else {

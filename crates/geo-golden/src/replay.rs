@@ -562,15 +562,44 @@ fn check_slider_animation(
     let bytes = document
         .export_ggb(None)
         .map_err(|error| error.to_string())?;
+    // The oracle reads slider.getXML() before reopening. Validate the
+    // import as well, but compare the attributes actually saved. Reading
+    // a NaN step makes it automatic and a missing angle step becomes 1°.
     let imported = geo_import::import(&bytes).map_err(|error| error.to_string())?;
-    let actual = imported
+    let loaded = imported
         .slider_animation
         .get(label)
+        .ok_or_else(|| format!("no imported animation for `{label}`"))?;
+    let xml = geo_import::archive::extract_xml(&bytes).map_err(|error| error.to_string())?;
+    let actual = geo_import::xml::parse(&xml)
+        .map_err(|error| error.to_string())?
+        .items
+        .into_iter()
+        .find_map(|item| match item {
+            geo_import::xml::Item::Element(el) if el.label == label => el.slider_animation,
+            _ => None,
+        })
         .ok_or_else(|| format!("no saved animation for `{label}`"))?;
     let number = |source: &str| document.construction().numeric_value(source);
+    let c = document.construction();
+    let default_step = c
+        .id(label)
+        .and_then(|id| c.default_slider_step(id))
+        .map(|n| n.to_string());
+    let loaded_step = match options.step.as_deref() {
+        Some(s) if matches!(s, "?" | "NaN") || number(s).is_some_and(f64::is_nan) => None,
+        None => default_step.as_deref(),
+        step => step,
+    };
     for (name, actual, expected) in [
         ("step", actual.step.as_deref(), options.step.as_deref()),
         ("speed", actual.speed.as_deref(), options.speed.as_deref()),
+        ("reopened step", loaded.step.as_deref(), loaded_step),
+        (
+            "reopened speed",
+            loaded.speed.as_deref(),
+            options.speed.as_deref(),
+        ),
     ] {
         if actual != expected {
             let equal = actual

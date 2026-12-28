@@ -1,9 +1,23 @@
 //! Bounds of free numeric sliders, including expressions.
 
+use super::angle::AngleStyle;
 use super::animation::next_pretty_number;
 use super::{Construction, Def, Error, Id, Value};
 use crate::Kind;
 use std::collections::HashSet;
+
+/// CmdSlider chooses automatic stepping once, when evaluating its
+/// arguments. A live step can later become undefined without turning
+/// automatic. Keep that distinction even before an animation starts.
+#[derive(Clone, Debug, Default)]
+pub(super) struct SliderOptions {
+    pub(super) args: [Option<String>; 2],
+    pub(super) automatic: bool,
+    copied: bool,
+    /// The private expression of a redefined slider, also while a
+    /// constant or named speed has taken its place.
+    pub(super) speed_slot: Option<Id>,
+}
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Bound {
@@ -55,6 +69,14 @@ impl Construction {
                 let (_, min, max) = self.sliders[slot];
                 [Some(min), Some(max)]
             })
+    }
+
+    /// GeoNumeric copies the independent endpoints of a replacement
+    /// by value. A newly entered command can still carry their definitions.
+    pub fn copied_slider_bounds(&self, id: Id) -> bool {
+        self.slider_animation_options
+            .get(&id)
+            .is_some_and(|o| o.copied)
     }
 
     /// The saved endpoint values or expressions used when writing a slider.
@@ -215,8 +237,29 @@ impl Construction {
             self.set_animation_position(id, position);
         }
         if min.zip(max).is_some_and(|(min, max)| min > max) {
+            self.clear_angle_sweep(id);
             self.values[id.index()] = Value::Undefined;
             self.propagate(id);
+        } else if matches!(self.defs[id.0],Def::AngleObject(d) if d.is_free() && d.style!=AngleStyle::Unbounded)
+            && min.is_some()
+            && max.is_some()
+            && old_value.is_finite()
+        {
+            // The XML reader installs the lower endpoint, then the
+            // upper one. With two literals the second call takes the
+            // sweep limited by the lower endpoint alone. A subsequent
+            // update of either live bound resolves both limits again.
+            let upper = if bounds
+                .into_iter()
+                .flatten()
+                .all(|text| self.constant_numeric_argument(text))
+            {
+                None
+            } else {
+                max
+            };
+            let next = clamp(old_value, [min, upper]);
+            self.set_number(id, next).map_err(|e| e.to_string())?;
         } else if clamp(value, [min, max]).to_bits() != value.to_bits() {
             self.set_number(id, value).map_err(|e| e.to_string())?;
         }
@@ -229,6 +272,14 @@ impl Construction {
         bounds: [Option<Bound>; 2],
         old_max: Option<Bound>,
     ) -> bool {
+        let bounds = bounds.map(|bound| match bound {
+            Some(Bound::Object(input)) if self.label(input).starts_with('\0') => self
+                .construction_source(input)
+                .and_then(|src| crate::expr::independent_number(self, src))
+                .map(Bound::Literal)
+                .or(bound),
+            _ => bound,
+        });
         let mut requires_replay = false;
         // CmdSlider sets the lower endpoint first. That can make the
         // slider undefined before the upper endpoint brings it back.
@@ -244,29 +295,71 @@ impl Construction {
         requires_replay
     }
 
-    pub(super) fn copy_redefined_slider_animation(
-        &mut self,
-        id: Id,
-        step: Option<String>,
-        speed: Option<String>,
-    ) {
-        // Copying the old style freezes its step after both endpoint cascades.
-        let step = step.or_else(|| {
-            let source = self.slider_animation_options(id)[0]?;
-            Some(match self.numeric_value(source) {
-                Some(f64::INFINITY) => "Infinity".to_owned(),
-                Some(f64::NEG_INFINITY) => "-Infinity".to_owned(),
-                Some(value) => value.to_string(),
-                _ => source.to_owned(),
-            })
-        });
-        if step.is_some() || speed.is_some() {
-            let options = self.slider_animation_options.entry(id).or_default();
-            options[0] = step;
-            if speed.is_some() {
-                options[1] = speed;
+    pub(super) fn copy_redefined_slider_animation(&mut self, id: Id, replacement: SliderOptions) {
+        let [step, speed] = replacement.args;
+        // The intermediate anonymous expression created by CmdSlider
+        // is still a child for label allocation. Only keep its removable
+        // point inputs. A set bounds this by the number of outputs.
+        let previous_speed = self.slider_speed_source(id);
+        for text in step
+            .as_deref()
+            .into_iter()
+            .chain(speed.as_ref().and(previous_speed.as_deref()))
+        {
+            for parent in crate::expr::argument_parents(self, text) {
+                if matches!(
+                    self.def(parent),
+                    Def::Analysis(super::AnalysisDef::Root { .. }) | Def::IntersectBoundary(_)
+                ) {
+                    self.transient_slider_inputs.insert(parent);
+                }
             }
         }
+        // GeoElement.setBasicVisualStyle copies the value of the step
+        // after both endpoint cascades, even when the new command gave
+        // an expression. GeoNumeric copies the automatic flag separately.
+        // An existing fixed increment can have become NaN or infinite
+        // since it was entered. It remains fixed until the XML read.
+        let fixed = match step.as_deref() {
+            Some(_) if replacement.automatic => None,
+            Some(source) => self.numeric_value(source),
+            None => self.fixed_slider_step(id),
+        };
+        if let Some(style) = self.slider_styles.get_mut(&id) {
+            style.step = fixed.filter(|v| v.is_finite());
+            style.step_expression = None;
+        }
+        let options = self.slider_animation_options.entry(id).or_default();
+        options.copied = true;
+        options.automatic = fixed.is_none();
+        options.args[0] = fixed.map(bound_source);
+        // Speed is still a live NumberValue. An animation that already
+        // exists must pick up the replacement too, including after load.
+        if let Some(animation) = self.animations.get_mut(&id) {
+            animation.auto_step = fixed.is_none();
+            if let Some(value) = fixed {
+                animation.step = value;
+            }
+        }
+        if let Some(source) = speed {
+            // A refused speed leaves the previous speed and its XML
+            // intact. Do not write an option the animation did not take.
+            if !self.animations.contains_key(&id) || self.replace_slider_speed(id, &source).is_ok()
+            {
+                self.slider_animation_options.entry(id).or_default().args[1] = Some(source);
+            }
+        }
+    }
+
+    /// The XML snapshot contains only current speeds and copied steps. Anonymous
+    /// readers of their inputs no longer keep output labels alive.
+    pub fn forget_transient_slider_inputs(&mut self) -> bool {
+        std::mem::take(&mut self.transient_slider_inputs)
+            .into_iter()
+            .fold(false, |released, id| {
+                let label = self.label(id).to_owned();
+                crate::script::free_label_for(self, &label) || released
+            })
     }
 
     /// Explicit step and speed expressions from the slider command.
@@ -274,14 +367,49 @@ impl Construction {
         self.slider_animation_options
             .get(&id)
             .map_or([None; 2], |options| {
-                options.each_ref().map(|arg| arg.as_deref())
+                options.args.each_ref().map(|arg| arg.as_deref())
             })
     }
 
-    pub(crate) fn set_slider_animation_options(&mut self, id: Id, args: &[&str]) {
+    pub(super) fn automatic_option(&self, id: Id) -> bool {
+        self.slider_animation_options
+            .get(&id)
+            .is_some_and(|o| o.automatic)
+    }
+
+    /// The expression to keep on file, unless this slider was given
+    /// an automatic increment. A saved style can supply the expression
+    /// without any Slider command in the construction.
+    pub fn slider_step_source(&self, id: Id) -> Option<&str> {
+        if self.automatic_option(id) {
+            return None;
+        }
+        self.slider_animation_options(id)[0].or(self.slider_style(id).step_expression.as_deref())
+    }
+
+    /// A replacement hides the old label while its definition is
+    /// checked. Step and speed are read from the previous value. They
+    /// are not parents of the definition. Expose that label only for
+    /// this read, before creating the new object or checking its ends.
+    pub(crate) fn slider_option_value(&mut self, name: &str, source: &str) -> Option<f64> {
+        let Some(old) = self.replacement_target.filter(|&id| {
+            self.label(id) == name
+                && self.def(id).free_scalar().is_some()
+                && self.id(name).is_none()
+        }) else {
+            return self.numeric_value(source);
+        };
+        self.by_label.insert(name.to_owned(), old);
+        let value = self.numeric_value(source);
+        self.by_label.remove(name);
+        value
+    }
+
+    pub(crate) fn set_slider_animation_options(&mut self, id: Id, args: &[&str], automatic: bool) {
         if !args.is_empty() {
             let options = self.slider_animation_options.entry(id).or_default();
-            for (option, &arg) in options.iter_mut().zip(args) {
+            options.automatic = automatic;
+            for (option, &arg) in options.args.iter_mut().zip(args) {
                 *option = Some(arg.to_owned());
             }
         }
@@ -394,6 +522,15 @@ impl Construction {
         )
     }
 
+    // GeoAngle.setUndefined also clears the raw sweep. This happens
+    // when the endpoints cross. A direct SetValue later writes a new
+    // sweep and applies the two limits in their usual order.
+    fn clear_angle_sweep(&mut self, id: Id) {
+        if self.kind(id) == Kind::Angle {
+            self.defs[id.0] = free_scalar(self.defs[id.0], f64::NAN);
+        }
+    }
+
     /// `GeoNumeric.resolveMinMax` cascades only when the slider value changes.
     pub(super) fn update_slider_bounds(&mut self, id: Id) -> bool {
         let [Some(min), Some(max)] = self.slider_bounds(id) else {
@@ -401,8 +538,24 @@ impl Construction {
         };
         let old = self.values[id.0];
         let value = if min <= max {
-            Value::Number(self.number(id).unwrap_or(1.0).clamp(min, max))
+            let from = self.number(id).unwrap_or(1.0);
+            let value = match self.defs[id.0] {
+                Def::AngleObject(d) if d.is_free() && d.style != AngleStyle::Unbounded => {
+                    // resolveMinMax calls setValue even when the displayed
+                    // number stays unchanged. XML then writes the new raw sweep.
+                    self.defs[id.0] =
+                        free_scalar(self.defs[id.0], AngleStyle::Anticlockwise.value(from));
+                    d.style.value(from).clamp(min, max)
+                }
+                _ => {
+                    let value = from.clamp(min, max);
+                    self.defs[id.0] = free_scalar(self.defs[id.0], value);
+                    value
+                }
+            };
+            Value::Number(value)
         } else {
+            self.clear_angle_sweep(id);
             Value::Undefined
         };
         if old.identical(&value) {
@@ -411,7 +564,6 @@ impl Construction {
         crate::expr::forget_decimal(self, id);
         self.values[id.0] = value;
         if let Value::Number(value) = value {
-            self.defs[id.0] = free_scalar(self.defs[id.0], value);
             self.set_animation_position(id, value);
         }
         true

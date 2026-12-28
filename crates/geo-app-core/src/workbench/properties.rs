@@ -83,6 +83,14 @@ fn coords(position: TextPosition) -> (f64, f64) {
 /// An angle in degrees as the slider tab prints it (`formatAngle` with eight
 /// decimals, unbounded): `360°`, `28.64788976°`.
 fn degrees(radians: f64) -> String {
+    if radians.is_infinite() {
+        return if radians.is_sign_negative() {
+            "-∞°"
+        } else {
+            "∞°"
+        }
+        .to_owned();
+    }
     let text = format!("{:.8}", radians.to_degrees());
     let text = text.trim_end_matches('0').trim_end_matches('.');
     let text = if text == "-0" { "0" } else { text };
@@ -509,19 +517,36 @@ impl Workbench {
             SliderFixed => slider.fixed.to_string(),
             SliderRandom => c.is_random_slider(id).to_string(),
             SliderStep => {
-                let step = c.slider_animation_options(id)[0]
-                    .and_then(|src| c.numeric_value(src))
-                    .or(slider.step)
-                    .unwrap_or(0.0);
-                // an angle's increment in degrees (`AnimationStepModel`)
-                if crate::properties::is_angle_slider(c, id) {
-                    degrees(step)
+                // AnimationStepModel shows the label of a named increment,
+                // the angle of a literal and an empty automatic number.
+                let angle = crate::properties::is_angle_slider(c, id);
+                let source =
+                    c.slider_animation_options(id)[0].or(slider.step_expression.as_deref());
+                if c.fixed_slider_step(id).is_some_and(f64::is_nan) {
+                    String::new()
+                } else if angle && source.is_none_or(|s| c.constant_numeric_argument(s)) {
+                    degrees(c.slider_step_value(id))
+                } else if let Some(label) = c.slider_step_source(id) {
+                    c.slider_step_label(label)
+                        .unwrap_or_else(|| label.to_owned())
                 } else {
-                    show(step)
+                    c.fixed_slider_step(id)
+                        .map(|step| {
+                            let raw = show(step);
+                            c.slider_step_label(&raw).unwrap_or(raw)
+                        })
+                        .unwrap_or_default()
                 }
             }
             AnimationSpeed => c
-                .animation_speed_source(id)
+                .slider_speed_source(id)
+                .map(|s| {
+                    if s == "NaN" {
+                        "?".to_owned()
+                    } else {
+                        c.slider_step_label(&s).unwrap_or(s)
+                    }
+                })
                 .unwrap_or_else(|| show(playback(c, id, file_animation).speed)),
             // `GeoElement` starts every object with a step of 0.1
             AnimationStep => a
@@ -1096,6 +1121,11 @@ impl Workbench {
             } else {
                 // the colour it has, chosen now, counts (`setObjColor`)
                 self.property_value(id, field) != raw
+                    // AnimationSpeedPanel applies the entered number,
+                    // even if its rounded label still reads the same.
+                    || (field == AnimationSpeed
+                        && self.construction.slider_speed_source(id)
+                            .is_some_and(|s| s != raw && s.parse::<f64>().is_ok()))
                     || (matches!(field, StartPoint | VerticalIncrement)
                         && self.construction.has_path_placement(id))
                     || (field == Color
@@ -1921,7 +1951,10 @@ impl Workbench {
             }
             Animating | AnimationSpeed | AnimationMode => {
                 let mut value = playback(c, id, file_animation);
-                let mut speed_source = c.animation_speed_source(id);
+                // An imported slider may have been given a new speed by
+                // Slider before its first playback. Starting it must not
+                // replace the command's expression with the dialog default.
+                let mut speed_source = c.slider_speed_source(id);
                 match field {
                     Animating => value.playing = checked,
                     AnimationSpeed => {

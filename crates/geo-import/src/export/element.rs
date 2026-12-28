@@ -189,11 +189,12 @@ impl<'a> Writer<'a> {
             .and_then(|(_, rhs)| script::split_call(rhs.trim_start_matches('=').trim()))
             .filter(|(command, args)| *command == "Slider" && args.len() >= 2);
         let saved_bounds = self.presentation.slider_bounds.get(label).copied();
-        let format_slider_expressions = saved.is_some() && slider_command.is_none();
+        let format_slider_expressions = saved.is_some() || slider_command.is_some();
         let explicit = saved_bounds.is_some() || slider_command.is_some();
         let mut bounds: [Option<String>; 2] = match c.def(id) {
             Def::Number(_) => match (saved_bounds, slider_command.as_ref()) {
                 (Some(saved), _) => saved.map(|bound| bound.map(str::to_owned)),
+                (None, Some(_)) if c.copied_slider_bounds(id) => numeric.clone(),
                 (None, Some((_, args))) => [0, 1].map(|i| match numeric[i].as_deref() {
                     Some("NaN") => Some("NaN".to_owned()),
                     _ => Some(args[i].to_owned()),
@@ -708,20 +709,33 @@ impl<'a> Writer<'a> {
         // a speed that is a number object or an expression is saved as that
         let speed_object = c.animation_speed_source(id);
         if bounded {
-            let [step, speed] = c.slider_animation_options(id);
+            let step = c.slider_step_source(id);
+            let speed = c.slider_animation_options(id)[1];
             // A slider whose file had no such tag saves these texts as they are.
             for source in step.into_iter().chain(speed_object.as_deref().or(speed)) {
                 self.refuse_lost(id, source);
             }
-            let style_step = c.slider_style(id).step.map(number);
+            // CmdSlider makes an undefined step automatic. An automatic
+            // increment leaves out the attribute even on an angle.
+            // Imported animation attributes are formatted by animation()
+            // below. Applying the XML template twice would parse its
+            // output and can change the grouping of a negative angle.
+            let formatted = step
+                .filter(|_| animation.is_none() || !format_slider_expressions)
+                .map(|s| self.numeric_label(s));
+            let step = formatted.as_deref().or(step);
+            let format_speed = animation.is_none() || !format_slider_expressions;
+            let source = speed_object.as_deref().or(speed);
+            let formatted_speed = source
+                .filter(|_| format_speed)
+                .map(|s| self.numeric_label(s));
+            let speed = formatted_speed.as_deref().or(source);
             match animation {
                 Some(animation) => self.animation(
                     id,
                     &SliderAnimation {
                         step: step.map(str::to_owned).or_else(|| animation.step.clone()),
-                        speed: speed_object
-                            .or_else(|| speed.map(str::to_owned))
-                            .or_else(|| animation.speed.clone()),
+                        speed: speed.map(str::to_owned).or_else(|| animation.speed.clone()),
                         playing: c.animation(id).map_or(animation.playing, |a| a.playing),
                         mode: animation.mode,
                     },
@@ -741,9 +755,8 @@ impl<'a> Writer<'a> {
                     if let Some(step) = step.or((!a.auto_step).then_some(saved_step.as_str())) {
                         attrs.push(("step", step));
                     }
-                    if let Some(speed) = speed_object
-                        .as_deref()
-                        .or(speed)
+                    if let Some(speed) = speed
+                        .filter(|&s| s != "1")
                         .or((a.speed != 1.0).then_some(saved_speed.as_str()))
                     {
                         attrs.push(("speed", speed));
@@ -753,16 +766,20 @@ impl<'a> Writer<'a> {
                 }
                 None => {
                     // the default speed is left out
-                    let speed = speed_object.as_deref().or(speed).filter(|&s| s != "1");
+                    let speed = speed.filter(|&s| s != "1");
                     let mut attrs = Vec::new();
                     if let Some(speed) = speed {
                         attrs.push(("speed", speed));
                     }
-                    attrs.extend([
-                        ("type", "0"),
-                        ("playing", "false"),
-                        ("step", step.or(style_step.as_deref()).unwrap_or("0.1")),
-                    ]);
+                    attrs.extend([("type", "0"), ("playing", "false")]);
+                    let style_step = if step.is_none() {
+                        c.fixed_slider_step(id).map(number)
+                    } else {
+                        None
+                    };
+                    if let Some(step) = step.or(style_step.as_deref()) {
+                        attrs.push(("step", step));
+                    }
                     self.xml.tag("animation", &attrs)?;
                 }
             }

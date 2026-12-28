@@ -2047,6 +2047,9 @@ impl Workbench {
         // Undo reads the objects with the session defaults in force.
         // A visible slider added to an unopened view can still lack a track.
         self.draw_imported_sliders(&self.defaults.clone());
+        if self.construction.forget_transient_slider_inputs() {
+            self.release_outputs();
+        }
         self.construction.reload_anonymous_placements();
         self.step_decor = Some(self.decors_now());
         Ok(())
