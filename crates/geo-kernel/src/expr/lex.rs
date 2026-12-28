@@ -223,7 +223,11 @@ pub(super) fn tokens_with_square_calls(
         } else if is_name_char(ch) && !ch.is_numeric() || matches!(ch, '_' | '\0') {
             let mut end = start;
             while let Some(&(i, c)) = chars.peek() {
-                if is_name_char(c) || matches!(c, '_' | '\'') || (i == start && c == '\0') {
+                if is_name_char(c)
+                    || matches!(c, '_' | '\'')
+                    || (square_calls && c == '’')
+                    || (i == start && c == '\0')
+                {
                     chars.next();
                     end = i + c.len_utf8();
                     // a subscript in braces: `a_{12}`

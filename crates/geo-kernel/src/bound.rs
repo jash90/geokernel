@@ -106,6 +106,12 @@ pub fn rename_line(line: &str, name: &NewName, text: bool) -> String {
     edit.unwrap_or(renamed)
 }
 
+/// In saved expressions the brackets on a command are significant.
+/// e.g. after renaming Sum to a, Sum[L] + Sum becomes Sum[L] + a.
+pub fn square_command(word: &str, rest: &str) -> bool {
+    rest.starts_with('[') && crate::expr::is_expression_command(word)
+}
+
 /// `text` with the new names of objects in the place of whole words, outside
 /// the quoted strings and journal comments such as `# equation value`.
 pub fn rename_words(text: &str, name: &NewName) -> String {
@@ -119,9 +125,10 @@ pub fn rename_words(text: &str, name: &NewName) -> String {
         if end > at {
             let word = &text[at..end];
             let new = name(word).filter(|_| {
-                !bound
-                    .get_or_insert_with(|| Bound::new(text))
-                    .binds(word, at)
+                !square_command(word, &text[end..])
+                    && !bound
+                        .get_or_insert_with(|| Bound::new(text))
+                        .binds(word, at)
             });
             // `2a` with the new name `E3` is still a product
             if new.is_some_and(|new| new.starts_with('E'))

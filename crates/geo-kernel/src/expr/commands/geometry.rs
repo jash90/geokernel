@@ -338,7 +338,7 @@ pub(super) fn list_value<const M: bool>(
 ) -> Option<Val> {
     Some(match op {
         ListOp::Length | ListOp::Dimension => {
-            Val::N(ctx.list(l).map_or(f64::NAN, |(_, len)| f64::from(len)))
+            Val::N(ctx.shape_length(l).map_or(f64::NAN, f64::from))
         }
         ListOp::ApplyMatrixCoordinates { vector } => {
             match apply_matrix_coordinates(ctx, l, n, vector).map(Value::cartesian) {

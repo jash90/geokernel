@@ -562,9 +562,40 @@ fn point_list_increments_charge_list_evaluation_to_the_style_budget() {
             Some(result)
         );
     }
+    // A boolean list counts its true values. It cannot provide two
+    // weights for all 256 elements of L.
+    let (source, lists) = expressions.point_increment(&c, "Sum[B]").unwrap();
+    assert_eq!(lists, [c.id("B").unwrap()]);
+    assert_eq!(
+        geo_kernel::expr::point_increment_value(&c, &source),
+        Some(1.0)
+    );
+    let mut tiny = StyleExpressions::with_budget("Sum[B]".len() as u64 + 1);
+    assert!(tiny
+        .point_increment(&c, "Sum[B]")
+        .unwrap_err()
+        .contains("evaluation budget"));
+    // CmdSum chooses TextFold for all texts. The XML reader stores
+    // NaN for the result. A text and a number have no common fold.
+    for source in [r#"Sum[{"a", "b"}]"#, r#"Product[{"a","b"}]"#] {
+        let (step, inputs) = expressions.point_increment(&c, source).unwrap();
+        assert_eq!(step, "NaN");
+        assert!(inputs.is_empty());
+        assert!(geo_kernel::expr::point_increment_value(&c, &step)
+            .unwrap()
+            .is_nan());
+    }
+    // Mismatched frequency counts produce a live undefined
+    // value. Both list references survive XML export.
+    let (saved, inputs) = expressions.point_increment(&c, "Sum[L, B]").unwrap();
+    assert_eq!(saved, "Sum[L, B]");
+    assert_eq!(inputs, [c.id("L").unwrap(), c.id("B").unwrap()]);
+    assert!(geo_kernel::expr::point_increment_value(&c, &saved)
+        .unwrap()
+        .is_nan());
     for unsupported in [
-        "Sum[L, B]",
-        "Sum[B]",
+        "Sum[{\"a\", 1}]",
+        "Product[{\"a\", 1}]",
         "Sum[Sequence(k, k, 1, 1000000)]",
         "If(L == L, Length[L], n)",
         "If(true, Length[L], SetValue(n, 7))",
@@ -578,7 +609,7 @@ fn point_list_increments_charge_list_evaluation_to_the_style_budget() {
 }
 
 #[test]
-fn point_list_increment_sum_with_shadow_requires_a_named_numeric_or_empty_list() {
+fn point_list_increment_sum_with_shadow_requires_explicit_command_brackets() {
     use geo_import::convert::StyleExpressions;
 
     let c = geo_kernel::script::load("L = Sequence(1, 256)\nE = {}\nB = {true, false}\nSum = 7")
@@ -594,7 +625,27 @@ fn point_list_increment_sum_with_shadow_requires_a_named_numeric_or_empty_list()
         expressions.point_increment(&c, "Sum[E]").unwrap(),
         ("Sum[E]".to_owned(), vec![c.id("E").unwrap()])
     );
-    for unsupported in ["Sum(L)", "Sum [L]", "Sum[L, 2]", "Sum[B]"] {
+    // Pinned GeoGebra reads these as commands even with Sum = 7.
+    for (source, label, expected) in [("Sum[L, 2]", "L", 3.0), ("Sum[B]", "B", 1.0)] {
+        let (saved, inputs) = expressions.point_increment(&c, source).unwrap();
+        assert_eq!(saved, source);
+        assert_eq!(inputs, [c.id(label).unwrap()]);
+        assert_eq!(
+            geo_kernel::expr::point_increment_value(&c, &saved),
+            Some(expected)
+        );
+    }
+    assert_eq!(
+        expressions.point_increment(&c, "Sum(L)").unwrap(),
+        ("NaN".to_owned(), Vec::new())
+    );
+    let (saved, inputs) = expressions.point_increment(&c, "Sum[L, B]").unwrap();
+    assert_eq!(saved, "Sum[L, B]");
+    assert_eq!(inputs, [c.id("L").unwrap(), c.id("B").unwrap()]);
+    assert!(geo_kernel::expr::point_increment_value(&c, &saved)
+        .unwrap()
+        .is_nan());
+    for unsupported in ["Sum [L]", "Sum[Sum]"] {
         assert!(
             expressions.point_increment(&c, unsupported).is_err(),
             "{unsupported}"
@@ -629,7 +680,14 @@ fn shadowed_point_list_length_arithmetic_spends_the_style_budget() {
     assert!(exact.point_increment(&c, length).is_err());
 
     let mut expressions = StyleExpressions::default();
-    assert!(expressions.point_increment(&c, "Length(L) + 1").is_err());
+    for src in ["Length(L) + 1", "Length(L)"] {
+        assert_eq!(
+            expressions.point_increment(&c, src).unwrap(),
+            ("NaN".to_owned(), Vec::new()),
+            "{src}"
+        );
+    }
+    assert!(expressions.point_increment(&c, "Length [L] + 1").is_err());
     assert!(expressions.number(&c, "Length[L] + 1").is_err());
     assert!(c.arithmetic_value("Length(L) + 1").is_none());
 }
@@ -859,4 +917,1285 @@ fn zip64_markers_without_extended_fields_are_refused() {
     let n = copy.len();
     copy[n - 12..n - 8].copy_from_slice(&0xFFFF_FFFFu32.to_le_bytes());
     assert!(matches!(import(&copy), Err(ImportError::Zip(m)) if m.contains("zip64")));
+}
+
+#[test]
+fn mixed_list_steps_keep_the_numeric_type_of_the_selected_element() {
+    use geo_kernel::{expr::point_increment_value, script::load};
+    // A GeoPoint with incrementY read by the pinned Desktop XML loader.
+    // These are the three live samples, before the next XML read.
+    let mut c = load("n = 2\nA = (0,0)\nL = {n, \"a\", 3}\nR = {1, (n, 2), 3}\nB = {n, true, 3}\nT = {\"a\", n, 3}\nF = {n, x^2, 3}\nS = {true, n > 1, false}\nK = {1,2,3}").unwrap();
+    let cases: &[(&str, [f64; 3])] = &[
+        ("Length(L)", [3.0, 3.0, 3.0]),
+        ("Mean(L)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Max(L)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Length(R)", [3.0, 3.0, 3.0]),
+        ("Sum(R)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Sum(R,1)", [f64::NAN; 3]),
+        ("Sum(F,1)", [f64::NAN; 3]),
+        ("Product(R)", [f64::NAN; 3]),
+        ("Product(F)", [f64::NAN; 3]),
+        ("Sum(If(n>1,K,L))", [6., f64::NAN, 6.]),
+        ("Sum(If(n>1,K,L))+1", [7., f64::NAN, 7.]),
+        ("Sum(If(n>1,K,L),1)", [1., 1., 1.]),
+        ("Product(If(n>1,K,R))", [6., f64::NAN, 6.]),
+        ("Length(B)", [3.0, 3.0, 3.0]),
+        ("Sum(B)", [6.0, 5.0, 7.0]),
+        ("Mean(B)", [2.0, 1.6666666666666667, 2.3333333333333335]),
+        ("Length(T)", [3.0, 3.0, 3.0]),
+        ("Length(F)", [3.0, 3.0, 3.0]),
+        ("Sum(F)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Length(S)", [3.0, 3.0, 3.0]),
+        ("Sum(S)", [2.0, 1.0, 2.0]),
+        (
+            "Mean(S)",
+            [0.6666666666666666, 0.3333333333333333, 0.6666666666666666],
+        ),
+        ("Element(L,n)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Element(T,n)", [2.0, f64::NAN, 3.0]),
+        ("Element(B,n)", [1.0, 1.0, 3.0]),
+        ("Element(R,n)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Element(F,n)", [f64::NAN, f64::NAN, f64::NAN]),
+        ("Element(S,n)", [1.0, 1.0, 0.0]),
+        ("If(n>1,Length(L),Sum(K))", [3.0, 6.0, 3.0]),
+        ("Sum(Take(L,1,1))", [2.0, 1.0, 3.0]),
+        ("Sum(First(B,n))", [3.0, 1.0, 7.0]),
+        ("Length(Unique(R))", [3.0, 3.0, 3.0]),
+        ("Sum(If(n>1,K,B))", [6.0, 5.0, 6.0]),
+        ("Product(B)", [6.0, 3.0, 9.0]),
+    ];
+    let mut expressions = geo_import::convert::StyleExpressions::default();
+    let mut failures = Vec::new();
+    let mut sources = Vec::new();
+    for &(src, expected) in cases {
+        match expressions.point_increment(&c, src) {
+            Ok((saved, ids)) => {
+                if matches!(
+                    src,
+                    "Sum(R)"
+                        | "Sum(F)"
+                        | "Sum(R,1)"
+                        | "Sum(F,1)"
+                        | "Product(R)"
+                        | "Product(F)"
+                        | "Element(L,n)"
+                        | "Element(R,n)"
+                        | "Element(F,n)"
+                ) {
+                    assert_eq!(saved, "NaN", "{src}");
+                    assert!(ids.is_empty());
+                } else {
+                    assert_ne!(saved, "NaN", "{src}");
+                    assert!(!ids.is_empty(), "{src}");
+                }
+                sources.push((saved, expected))
+            }
+            Err(err) => failures.push(format!("n=2 {src} import: {err}")),
+        }
+    }
+    for rejected in [
+        "Sum(L)",
+        "Sum(T)",
+        "Sum(Join(L,K))",
+        "Sum(L,1)",
+        "Sum(L)+1",
+        "Sum(K)+Sum(L)",
+        "If(n>1,Sum(K),Sum(L))",
+        "Sum(If(n<2,K,L))",
+        "Product(L)",
+        "Sum(First(L,n))",
+    ] {
+        assert!(
+            expressions.point_increment(&c, rejected).is_err(),
+            "{rejected}"
+        );
+    }
+    for (column, n) in [2.0, 1.0, 3.0].into_iter().enumerate() {
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        for (src, expected) in &sources {
+            let value = point_increment_value(&c, src);
+            let want = expected[column];
+            if !value.is_some_and(|v| {
+                (v - want).abs() <= 1e-9 || (v == want) || (v.is_nan() && want.is_nan())
+            }) {
+                failures.push(format!("n={n} {src}: expected {want}, got {value:?}"));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn the_xml_reader_binds_conditions_and_folds_before_the_first_change() {
+    use geo_kernel::script::load;
+    // The pinned Desktop XML reader evaluates n = 2, 1, 3 and then
+    // writes and reads the construction once more at n = 3.
+    let script="n = 2\nA = (0,0)\nL = {n, \"a\", 3}\nR = {1, (n, 2), 3}\nB = {n, true, 3}\nT = {\"a\", n, 3}\nF = {n, x^2, 3}\nS = {true, n > 1, false}\nK = {1,2,3}\nV = {(1,1),(n,2),(4,5)}\nW = {\"a\",\"b\",\"c\"}\nU = {x,x^2,n x}";
+    let cases: &[(&str, [f64; 4])] = &[
+        ("If(n>1,3,Element(L,n))", [3.0, f64::NAN, 3.0, 3.0]),
+        ("If(n>1,Element(T,n),0)", [2.0, 0.0, 3.0, 3.0]),
+        ("Sum(If(n>1,K,L))+1", [7.0, f64::NAN, 7.0, 7.0]),
+        ("Length(If(n>1,K,W))", [3.0; 4]),
+        ("Sum(If(n>1,K,W))", [6.0, f64::NAN, 6.0, 6.0]),
+        ("Sum(If(n>1,K,V))", [6.0, f64::NAN, 6.0, 6.0]),
+        ("Product(If(n>1,K,U))", [6.0, f64::NAN, 6.0, 6.0]),
+        ("Element(If(n>1,K,V),n)", [2.0, f64::NAN, 3.0, 3.0]),
+        ("n+Element(T,n)", [4.0, f64::NAN, 6.0, 6.0]),
+        ("Element(T,n)", [2.0, f64::NAN, 3.0, 3.0]),
+        ("Sum({Element(T,n),1})", [3.0, f64::NAN, 4.0, 4.0]),
+        ("If(n==2,n,\"a\")", [2.0, f64::NAN, f64::NAN, f64::NAN]),
+        ("Sum(If(n==2,K,W))", [6.0, f64::NAN, f64::NAN, f64::NAN]),
+        (
+            "Sum({If(n==2,1,\"a\"),n})",
+            [3.0, f64::NAN, f64::NAN, f64::NAN],
+        ),
+        ("Element(If(n==2,K,T),n)", [2.0, f64::NAN, 3.0, 3.0]),
+        (
+            "If(n==1,x(Element(V,n)),Element(T,n))",
+            [2.0, 1.0, 3.0, 3.0],
+        ),
+        (
+            "If(n==2,Sum(K),Sum(W))",
+            [6.0, f64::NAN, f64::NAN, f64::NAN],
+        ),
+        ("If(n>1,3,Sum(W))", [3.0, f64::NAN, 3.0, 3.0]),
+        ("If(n>1,3,Product(W,2))", [3.0, f64::NAN, 3.0, 3.0]),
+        ("If(n>1,Sum(K),Element(L,n))", [6.0, f64::NAN, 6.0, 6.0]),
+        (
+            "Sum({If(n==1,1,\"a\"),n,3})",
+            [f64::NAN, 5.0, f64::NAN, f64::NAN],
+        ),
+        ("If(n==2,0,Element(L,n))+1", [1.0, f64::NAN, f64::NAN, 4.0]),
+    ];
+    for &(src, expected) in cases {
+        let mut c = load(script).unwrap();
+        let a = c.id("A").unwrap();
+        let n = c.id("n").unwrap();
+        let mut expressions = geo_import::convert::StyleExpressions::default();
+        let (saved, _) = expressions.point_increment(&c, src).unwrap();
+        assert_ne!(saved, "NaN", "{src}");
+        let mut style = c.appearance(a).clone();
+        style
+            .file_tags
+            .insert("incrementY".into(), vec![("val".into(), saved.clone())]);
+        c.set_appearance(a, style).unwrap();
+        for (stage, number) in [2., 1., 3., 3.].into_iter().enumerate() {
+            if stage == 3 {
+                c.reload_anonymous_placements();
+            } else if stage != 0 {
+                c.set_number(n, number).unwrap();
+            }
+            let v = c.vertical_increment(a, &saved);
+            let want = expected[stage];
+            assert!(
+                v.is_some_and(|x| (x - want).abs() <= 1e-9 || (x.is_nan() && want.is_nan())),
+                "{src} at {stage}: expected {want}, got {v:?}"
+            );
+        }
+    }
+
+    let c = load(script).unwrap();
+    let mut expressions = geo_import::convert::StyleExpressions::default();
+    for src in [
+        "If(n>1,Element(L,n),1)",
+        "If(n<2,Element(L,n),1)",
+        "If(n>1,Element(R,n),3)",
+        "If(n>1,Element(F,n),3)",
+        "If(n>1,Element(V,n),1)",
+        "If(n>1,0,Element(R,n))",
+        "If(n>1,Element(T,n),Element(R,n))",
+        "If(n<2,Element(T,n),Element(R,n))",
+        "If(n>1,4,Sum(F))",
+        "Sum(W,n)",
+        "Product(W,2)",
+        "Sum(R,1)",
+        "Sum(F,1)",
+        "n+Element(L,n)",
+        "Element(L,n)",
+        "If(n==2,\"a\",n)",
+        "If(n==2,Sum(W),Sum(K))",
+        "If(n==1,Sum(W),Sum(K))",
+        "If(n==1,Sum(V),Sum(K))",
+        "If(n==1,Sum(W))",
+        "If(n>1,3,Element(F,n))",
+        "If(n>1,3,Sum(F))",
+        "If(n>1,3,Element(R,n))",
+        "Sum(W,0)",
+        "Product(W,0)",
+        "Sum(If(n==2,W,K))",
+    ] {
+        let (name, parents) = expressions.point_increment(&c, src).unwrap();
+        assert_eq!(name, "NaN", "{src}");
+        assert!(parents.is_empty(), "{src}");
+    }
+    for src in [
+        "If(n>1,Sum(K),Sum(L))",
+        "Sum(If(n<2,K,L))+1",
+        "Sum(L,1)",
+        "Sum({n,\"a\",3})",
+        "Sum(Join(L,K))",
+        "Product(Join(L,K))",
+        "Sum(Join(L,K))+1",
+        "If(n>1,1,Product(Join(L,K)))",
+        "If(n==2,Sum(K),Sum(T))",
+        "If(n==2,Sum(K),Sum(L))",
+        "Sum({If(n==1,\"a\",1),n,3})",
+    ] {
+        assert!(expressions.point_increment(&c, src).is_err(), "{src}");
+    }
+}
+
+#[test]
+fn the_xml_reader_keeps_the_element_template_through_nested_operations() {
+    // Desktop XML reads at three starting indices. The last column is
+    // the value after re-reading at the final index. None means that
+    // the reader no longer accepts the expression at that index.
+    const NA: f64 = f64::NAN;
+    let base = |n: f64| {
+        let mut c = geo_kernel::script::load("n = 3\nA = (0,0)\nL = {n, \"a\", 3}\nR = {1, (n, 2), 3}\nB = {n, true, 3}\nT = {\"a\", n, 3}\nF = {n, x^2, 3}\nS = {true, n > 1, false}\nK = {1,2,3}\nV = {(1,1),(n,2),(4,5)}\nW = {\"a\",\"b\",\"c\"}\nU = {x,x^2,n x}\nD = {(1,2),n,3}\nE = {1,2,(n,2)}\nH = {1,2,3,(1,1)}\nJ = {1,\"a\",(n,2)}\nI = {1,(n,2),\"a\"}").unwrap();
+        c.set_number(c.id("n").unwrap(), n).unwrap();
+        c
+    };
+    let changes = |stages: [f64; 3], cases: &[(&str, [f64; 3], Option<f64>)]| {
+        for &(src, expected, reopened) in cases {
+            let mut c = base(stages[0]);
+            let a = c.id("A").unwrap();
+            let n = c.id("n").unwrap();
+            let mut expressions = geo_import::convert::StyleExpressions::default();
+            let (saved, _) = expressions
+                .point_increment(&c, src)
+                .unwrap_or_else(|e| panic!("{src} {e}"));
+            let mut style = c.appearance(a).clone();
+            style
+                .file_tags
+                .insert("incrementY".into(), vec![("val".into(), saved.clone())]);
+            c.set_appearance(a, style).unwrap();
+            let check = |value: Option<f64>, want: f64| {
+                assert!(
+                    value
+                        .is_some_and(|x| (x - want).abs() <= 1e-9 || (x.is_nan() && want.is_nan())),
+                    "{src} expected {want}, got {value:?}"
+                );
+            };
+            for (index, want) in expected.into_iter().enumerate() {
+                if index != 0 {
+                    c.set_number(n, stages[index]).unwrap();
+                }
+                check(c.vertical_increment(a, &saved), want);
+            }
+            if let Some(want) = reopened {
+                c.reload_anonymous_placements();
+                check(c.vertical_increment(a, &saved), want);
+            } else {
+                assert!(expressions.point_increment(&c, src).is_err(), "{src}");
+            }
+        }
+    };
+    changes(
+        [2., 1., 3.],
+        &[
+            ("If[n==2,0,Element[L,n]+1]", [0.0, NA, NA], Some(4.0)),
+            ("If[n<2,Element[T,n],0]+1", [1.0, NA, 1.0], Some(1.0)),
+            ("If[n>1,Element[T,n],0]+1", [3.0, 1.0, 4.0], Some(4.0)),
+            ("If[n>1,Element[T,n]+1,0]", [3.0, 0.0, 4.0], Some(4.0)),
+            ("If[n==2,0,L(n)+1]", [0.0, NA, NA], Some(4.0)),
+            ("If[n==2,0,2 Element[L,n]]", [0.0, NA, NA], Some(6.0)),
+            ("If[n==2,0,Element[L,n]-1]", [0.0, NA, NA], Some(2.0)),
+            ("If[n==2,0,Element[L,n]*1]", [0.0, NA, NA], Some(3.0)),
+            ("If[n==2,0,Length(Element[L,n])]", [0.0, NA, NA], None),
+            (
+                "If[n==2,0,If[n==1,Element[L,n],9]]",
+                [0.0, NA, NA],
+                Some(9.0),
+            ),
+            ("If[n>1,Element[T,n],0]*3", [6.0, 0.0, 9.0], Some(9.0)),
+            ("If[n>1,Element[T,n],1]+1", [3.0, 2.0, 4.0], Some(4.0)),
+            ("If[n>1,2,x(Element[R,n])]", [2.0, 1.0, 2.0], Some(2.0)),
+            ("If[n==2,0,Element[R,n]]", [NA, NA, NA], Some(NA)),
+            ("If[n==2,0,Element[F,n]]", [NA, NA, NA], Some(NA)),
+            ("If[n==2,0,Element[L,n]+n]+1", [1.0, NA, NA], Some(7.0)),
+            ("If[n>1,Element[T,n],1]^2", [4.0, 1.0, 9.0], Some(9.0)),
+            (
+                "If[n==2,0,If(n==1,2,Element(L,n))]+2",
+                [2.0, 4.0, NA],
+                Some(5.0),
+            ),
+            ("Length(Element[L,n])", [1.0, NA, NA], None),
+            (
+                "Length(If(n==2,Element[L,n],\"ok\"))",
+                [1.0, 2.0, 2.0],
+                None,
+            ),
+            ("Sum[If[n==2,K,L]]+1", [7.0, NA, NA], None),
+            (
+                "If[n>1,1,Element(L,n)]+If[n==2,0,Element(T,n)]",
+                [1.0, NA, 4.0],
+                Some(4.0),
+            ),
+        ],
+    );
+    changes(
+        [1., 2., 3.],
+        &[
+            ("If[n<2,Element[L,n],0]+1", [2.0, 1.0, 1.0], Some(1.0)),
+            ("If[n<2,Element[L,n],0]", [1.0, 0.0, 0.0], Some(0.0)),
+            ("If[n<2,Element[L,n],0]*2", [2.0, 0.0, 0.0], Some(0.0)),
+            ("If[n==1,Element[L,n],2]+1", [2.0, 3.0, 3.0], Some(3.0)),
+            ("If[n<2,0,Element[T,n]+1]", [0.0, NA, NA], Some(4.0)),
+            (
+                "If[n==1,Element[L,n],Element[T,n]]+2",
+                [3.0, NA, NA],
+                Some(5.0),
+            ),
+            ("If[n==1,2,Element[T,n]]+3", [5.0, NA, NA], Some(6.0)),
+        ],
+    );
+    changes(
+        [3., 1., 2.],
+        &[
+            ("Element(R,n)", [NA, NA, NA], Some(NA)),
+            ("x(Element(R,n))", [3.0, 1.0, 2.0], Some(2.0)),
+            ("y(Element(R,n))", [0.0, 0.0, 2.0], Some(2.0)),
+            ("If(n>1,2,Element(R,n))", [NA, NA, NA], Some(NA)),
+            ("R(n)", [3.0, 1.0, NA], Some(NA)),
+            ("Element(D,n)", [NA, NA, NA], Some(NA)),
+            ("x(Element(D,n))", [3.0, 1.0, 2.0], None),
+            ("y(Element(D,n))", [0.0, 2.0, 0.0], None),
+            ("If(n>1,2,Element(D,n))", [NA, NA, NA], Some(NA)),
+            ("D(n)", [3.0, NA, 2.0], Some(2.0)),
+            ("Element(E,n)", [NA, NA, NA], Some(NA)),
+            ("x(Element(E,n))", [3.0, 1.0, 2.0], Some(2.0)),
+            ("y(Element(E,n))", [2.0, 0.0, 0.0], Some(0.0)),
+            ("If(n>1,2,Element(E,n))", [NA, NA, NA], Some(NA)),
+            ("E(n)", [NA, NA, NA], Some(NA)),
+            ("Element(H,n)", [NA, NA, NA], Some(NA)),
+            ("x(Element(H,n))", [3.0, 1.0, 2.0], Some(2.0)),
+            ("y(Element(H,n))", [0.0, 0.0, 0.0], Some(0.0)),
+            ("If(n>1,2,Element(H,n))", [NA, NA, NA], Some(NA)),
+            ("H(n)", [3.0, 1.0, 2.0], Some(2.0)),
+            ("Element(J,n)", [NA, NA, NA], Some(NA)),
+            ("x(Element(J,n))", [3.0, 1.0, NA], None),
+            ("y(Element(J,n))", [2.0, 0.0, NA], None),
+            ("If(n>1,2,Element(J,n))", [NA, NA, NA], Some(NA)),
+            ("J(n)", [NA, NA, NA], Some(NA)),
+            ("Element(I,n)", [NA, NA, NA], Some(NA)),
+            ("If(n>1,2,Element(I,n))", [2.0, NA, 2.0], Some(NA)),
+            ("I(n)", [NA, NA, NA], Some(NA)),
+            ("Element(F,n)", [NA, NA, NA], Some(NA)),
+            ("x(Element(F,n))", [NA, NA, NA], Some(NA)),
+            ("If(n>1,2,Element(F,n))", [NA, NA, NA], Some(NA)),
+            ("F(n)", [3.0, 1.0, NA], Some(NA)),
+            ("Element(T,n)", [3.0, NA, 2.0], Some(2.0)),
+            ("If(n>1,2,Element(T,n))", [2.0, NA, 2.0], Some(2.0)),
+            ("T(n)", [3.0, NA, 2.0], Some(2.0)),
+            ("Element(L,n)", [3.0, 1.0, NA], Some(NA)),
+            ("If(n>1,2,Element(L,n))", [2.0, 1.0, 2.0], Some(2.0)),
+            ("L(n)", [3.0, 1.0, NA], Some(NA)),
+        ],
+    );
+    for (n, src) in [
+        (2., "If[n==2,0,Element[L,n]/2]"),
+        (2., "If[n==2,0,abs(Element[L,n])]"),
+        (2., "If[n==2,0,Sum({Element[L,n],1})]"),
+        (3., "x(Element(I,n))"),
+        (3., "y(Element(I,n))"),
+        (3., "y(Element(F,n))"),
+        (3., "x(Element(T,n))"),
+        (3., "y(Element(T,n))"),
+        (3., "x(Element(L,n))"),
+        (3., "y(Element(L,n))"),
+    ] {
+        let mut expressions = geo_import::convert::StyleExpressions::default();
+        assert!(expressions.point_increment(&base(n), src).is_err(), "{src}");
+    }
+}
+
+#[test]
+fn nonnumeric_statistic_inputs_remain_live_even_when_their_result_is_undefined() {
+    use geo_kernel::{expr::point_increment_value, script::load};
+    let mut c =
+        load("n = 2\nV = {(1,1),(n,2),(4,5)}\nW = {\"a\",\"b\",\"c\"}\nU = {x,x^2,n x}").unwrap();
+    let mut expressions = geo_import::convert::StyleExpressions::default();
+    for op in [
+        "Min",
+        "Max",
+        "Mean",
+        "Median",
+        "SD",
+        "SampleSD",
+        "Variance",
+        "SampleVariance",
+        "MAD",
+        "Q1",
+        "Q3",
+        "SigmaXX",
+    ] {
+        for label in ["V", "W", "U"] {
+            let src = format!("{op}({label})");
+            let (saved, parents) = expressions.point_increment(&c, &src).unwrap();
+            assert_eq!(parents, [c.id(label).unwrap()], "{src}");
+            for (n, squares) in [(2., 21.), (1., 18.), (3., 26.)] {
+                c.set_number(c.id("n").unwrap(), n).unwrap();
+                let value = point_increment_value(&c, &saved);
+                if src == "SigmaXX(V)" {
+                    assert_eq!(value, Some(squares));
+                } else {
+                    assert!(value.is_some_and(f64::is_nan), "{src} {value:?}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn mixed_list_steps_choose_a_new_result_type_only_on_file_read() {
+    use geo_kernel::{
+        expr::{point_increment_value, validate_live_point_increment, PointIncrement},
+        script::load,
+    };
+    let mut c = load("n = 2\nA = (0,0)\nK = {1,2,3}\nL = {n,\"a\",3}\nT = {\"a\",n,3}\nV = {(1,1),(n,2),(4,5)}\nW = {\"a\",\"b\",\"c\"}\nU = {x,x^2,n x}").unwrap();
+    let mut expressions = geo_import::convert::StyleExpressions::default();
+    for src in [
+        "Sum(V)",
+        "Product(V)",
+        "Element(V,n)",
+        "Element(W,n)",
+        "Element(U,n)",
+        "Sum(U)",
+        "Product(U)",
+        "Sum(W)",
+        "Product(W)",
+    ] {
+        assert_eq!(
+            expressions
+                .point_increment(&c, src)
+                .unwrap_or_else(|e| panic!("{src} {e}")),
+            ("NaN".to_owned(), Vec::new()),
+            "{src}"
+        );
+    }
+    let cases = [
+        ("Element(T,n)", [2., 3.]),
+        ("Sum(If(n>1,K,L))", [6., 6.]),
+        ("Sum(If(n>1,K,V))", [6., 6.]),
+        ("Product(If(n>1,K,V))", [6., 6.]),
+        ("Sum(If(n>1,K,U))", [6., 6.]),
+        ("Sum(If(n>1,K,W))", [6., 6.]),
+        ("Element(If(n>1,K,V),n)", [2., 3.]),
+    ];
+    for (src, want) in cases {
+        c.set_number(c.id("n").unwrap(), 2.).unwrap();
+        let (saved, inputs) = expressions
+            .point_increment(&c, src)
+            .unwrap_or_else(|e| panic!("{src} {e}"));
+        assert_eq!(saved, src);
+        assert_eq!(point_increment_value(&c, src), Some(want[0]), "{src}");
+        c.set_number(c.id("n").unwrap(), 1.).unwrap();
+        assert!(
+            point_increment_value(&c, src).is_some_and(|x| x.is_nan()),
+            "{src}"
+        );
+        assert!(
+            matches!(validate_live_point_increment(&c,src,2048),
+            Ok(Some(PointIncrement::ListExpression(lists))) if lists==inputs),
+            "{src}"
+        );
+        let after_read = expressions.point_increment(&c, src);
+        if src.contains(",L)") {
+            assert!(after_read.is_err(), "{src}");
+        } else {
+            assert_eq!(after_read.unwrap(), ("NaN".to_owned(), Vec::new()), "{src}");
+        }
+        c.set_number(c.id("n").unwrap(), 3.).unwrap();
+        assert_eq!(point_increment_value(&c, src), Some(want[1]), "{src}");
+    }
+    for invalid in ["Sum(U,x)", "Product(U,x)", "Sum(U,y)", "Sum(U,t)"] {
+        assert!(
+            expressions.point_increment(&c, invalid).is_err(),
+            "{invalid}"
+        );
+    }
+}
+
+#[test]
+fn explicit_command_brackets_only_invoke_named_functions_inside_zip() {
+    let c = geo_kernel::script::load("n = 2\nL = {2,n,8}\nf(x) = x^2+n\nA = (0,0)").unwrap();
+    let mut expressions = geo_import::convert::StyleExpressions::default();
+    // Desktop omits the entire tag, including for a nested invalid
+    // command. Sequence and Zip do not bind the same way.
+    for src in [
+        "f[n]",
+        "L[n]",
+        "Length[f[L]]",
+        "Sum[f[L]]",
+        "If[IsDefined[f[x]],1,2]",
+        "Length[Sequence[f[k], k, 1, 3]]",
+        "Sum(Sequence(f[k], k, 1, n))",
+        "Length(Sequence(f[k], k, 1, n))",
+        "Length[w*L]",
+        "Length[q*L]",
+        "If[IsDefined[w],n,1]",
+    ] {
+        assert!(expressions.point_increment(&c, src).is_err(), "{src}");
+    }
+    for (src, want) in [
+        ("f(n)", 6.0),
+        ("L(n)", 2.0),
+        ("Element[L,n]", 2.0),
+        ("Length[Zip[f[k], k, L]]", 3.0),
+        ("Sum[Zip[f[k], k, L]]", 78.0),
+        ("Length[Zip[f(k), k, L]]", 3.0),
+        ("Length(Sequence(f(k), k, 1, n))", 2.0),
+        ("Length[f(L)]", 3.0),
+    ] {
+        let (saved, _) = expressions
+            .point_increment(&c, src)
+            .unwrap_or_else(|e| panic!("{src}: {e}"));
+        assert_eq!(
+            geo_kernel::expr::point_increment_value(&c, &saved),
+            Some(want),
+            "{src}"
+        );
+    }
+}
+
+#[test]
+fn the_fold_of_a_list_in_a_point_step_keeps_its_class_until_the_next_read() {
+    use geo_import::convert::StyleExpressions;
+    use geo_kernel::expr::{validate_live_point_increment, PointIncrement};
+    // The pinned Desktop reader saw L = {2,n,8} first at n = 2.
+    // The second read was at n = 1, when the other branch won.
+    const NA: f64 = f64::NAN;
+    for (src, want, freeze) in [
+        ("Sum(If(n>1,L,x*L))", [12., NA, NA, NA], true),
+        ("Sum(If(n>1,L,x^0*L))", [12., NA, NA, NA], true),
+        ("Sum(If(n>1,L,x^0+L))", [12., NA, NA, NA], true),
+        ("Sum(If(n>1,L,f*L))", [12., NA, NA, NA], true),
+        ("Sum(If(n>1,L,x*L))^0", [1., NA, NA, NA], true),
+        ("IsDefined(Sum(If(n>1,L,x*L)))", [1., 0., 1., 1.], false),
+        ("IsDefined(Sum(If(n>1,x*L,L)))", [1., 1., 1., 0.], false),
+        ("Mean(If(n>1,L,x*L))", [4., NA, NA, 13. / 3.], false),
+        ("Length(If(n>1,L,x*L))", [3.; 4], false),
+        ("If(n>1,3,Mean(x*L))", [3., NA, NA, 3.], false),
+        ("Mean(x^0*L)", [NA; 4], false),
+    ] {
+        let mut c =
+            geo_kernel::script::load("n = 2\nL = {2,n,8}\nf(x) = x^2+n\nA = (0,0)").unwrap();
+        let a = c.id("A").unwrap();
+        let n = c.id("n").unwrap();
+        let mut reader = StyleExpressions::default();
+        let (mut saved, inputs) = reader
+            .point_increment(&c, src)
+            .unwrap_or_else(|e| panic!("{src} {e}"));
+        assert_eq!(saved, src);
+        assert!(inputs.contains(&c.id("L").unwrap()));
+        for (i, want) in want.into_iter().enumerate() {
+            if i == 1 || i == 3 {
+                c.set_number(n, if i == 1 { 1. } else { 3. }).unwrap();
+            }
+            if i == 2 {
+                assert!(
+                    matches!(validate_live_point_increment(&c,src,2048),Ok(Some(PointIncrement::ListExpression(ref ids))) if *ids==inputs),
+                    "{src}"
+                );
+                let after = reader.point_increment(&c, src).unwrap();
+                assert_eq!(
+                    after,
+                    if freeze {
+                        ("NaN".to_owned(), Vec::new())
+                    } else {
+                        (src.to_owned(), inputs.clone())
+                    },
+                    "{src}"
+                );
+                saved = after.0;
+            }
+            if i == 0 || i == 2 {
+                let mut style = c.appearance(a).clone();
+                style
+                    .file_tags
+                    .insert("incrementY".into(), vec![("val".into(), saved.clone())]);
+                c.set_appearance(a, style).unwrap();
+                c.reload_anonymous_placements();
+            }
+            let got = c.vertical_increment(a, &saved);
+            assert!(
+                got.is_some_and(|x| (x - want).abs() <= 1e-9 || (x.is_nan() && want.is_nan())),
+                "{src} at {i}: expected {want} got {got:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn weighted_steps_keep_incompatible_operands_and_charge_their_reads() {
+    let c = geo_kernel::script::load("L = Sequence(1,256)\nB = {true,false}").unwrap();
+    let mut reader = geo_import::convert::StyleExpressions::default();
+    for op in [
+        "Mean",
+        "SD",
+        "SampleSD",
+        "Variance",
+        "SampleVariance",
+        "MAD",
+        "Median",
+        "Min",
+        "Max",
+        "SigmaXX",
+        "Product",
+        "Q1",
+        "Q3",
+    ] {
+        let src = format!("{op}[L,B]");
+        let (saved, inputs) = reader.point_increment(&c, &src).unwrap();
+        assert_eq!(inputs, [c.id("L").unwrap(), c.id("B").unwrap()]);
+        assert_eq!(saved, src);
+        let got = geo_kernel::expr::point_increment_value(&c, &src).unwrap();
+        if matches!(op, "Q1" | "Q3") {
+            assert_eq!(got, 0.0, "{src}");
+        } else {
+            assert!(got.is_nan(), "{src} {got}");
+        }
+    }
+    for src in [
+        r#"Sum[L, {"a","b"}]"#,
+        r#"Product[L,{"a","b"}]"#,
+        r#"Sum[L, {1, "b"}]"#,
+        "Sum[L, {(1,2), (3,4)}]",
+    ] {
+        let (saved, inputs) = reader.point_increment(&c, src).unwrap();
+        assert_eq!(saved, src);
+        assert_eq!(inputs, [c.id("L").unwrap()]);
+        assert!(
+            geo_kernel::expr::point_increment_value(&c, src)
+                .unwrap()
+                .is_nan(),
+            "{src}"
+        );
+    }
+}
+
+#[test]
+fn coordinate_calls_in_steps_distinguish_functions_from_numeric_and_point_folds() {
+    // Desktop 112919f. A function of x makes x(...) multiplication.
+    // The XML reader stores a literal NaN in this case. A point with
+    // undefined coordinates retains the expression and its parents.
+    const NA: f64 = f64::NAN;
+    let init = || {
+        geo_kernel::script::load("n = 2\nA = (0,0)\nL = {n,\"a\",3}\nR = {1,(n,2),3}\nF = {n,x^2,3}\nK = {n,1,3}\nU = {x,x^2,n x}\nf(x) = n x\ng(x) = x^3\nb = n>1\nh(x,y) = x+y\nO = {h,1}\nP = {f,h}\nQ = {1,h}").unwrap()
+    };
+    let base = init();
+    let mut reader = geo_import::convert::StyleExpressions::default();
+    for src in [
+        "x(If(n>1,f,f))",
+        "x(If(n>1,3,f))",
+        "x(If(n>1,f,3))",
+        "x(If(n>1,f))",
+        "x(Sum(F))",
+        "x(Sum(U))",
+        "x(Product(F))",
+        "x(Product(U))",
+        "x(f+1)",
+        "x(f+g)",
+        "x(f*f)",
+        "x(If(n>1,f,g)+1)",
+        "x(If(b,x,x^2))",
+        "x(Element(F,n))",
+        "x(Element(U,n))",
+        "x(If(b,Element(F,n),f))",
+        "x(If(b,Element(F,n),n))",
+        "x(Sum(If(b,U,F)))",
+        "x(Sum(Sequence(x^k,k,1,3)))",
+        "x(Derivative(f))",
+        "x(Integral(f))",
+        "x(NDerivative(f))",
+        "x(f')",
+        "x(f(x))",
+        "x(x)",
+        "y(y)",
+        "x(x+y)",
+        "y(x+y)",
+        "x(Sum(F,n))",
+        "x(Sum(U,n))",
+        "x(Product(U,n))",
+        "x(Product(F,n))",
+        "x(If(b,f,g))",
+        "x(If(b,n,g))",
+        "x(If(b,If(n>2,f(g(x)),Element(R,n)),n))",
+        "x(Sum(F,1))",
+        "x(Sum(F,2))",
+        "x(Product(F,1))",
+        "x(Product(F,2))",
+        "x(Sum(If(b,F,K)))",
+        "x(Product(If(b,F,U)))",
+        "x(Sum(Join(F,K)))",
+        "x(Sum(Reverse(F)))",
+        "x(If(b,Element(F,1),f))",
+        "x(If(b,Element(F,2),n))",
+        "x(If(b,Element(U,n),n))",
+        "x(If(b,Element(F,n),Element(R,n)))",
+        "x(If(b,f,Element(R,n)))",
+        // The surviving heading, including the selected branch of If.
+        "y(y+1)",
+        "y(If(b,y,f))",
+        "x(If(b,3,f)+y)",
+        "x(If(b,y,f))+x",
+        "x(If(b,x,y))",
+        "x(If(n>2,y,x))",
+        "x(If(b,If(n>2,y,f(x)),y))",
+        "x(If(b,y+f,1))",
+        "x(If(b,y,y+x))",
+        "x(Sum({n,z,3}))",
+        "x(Sum({1,n,t}))",
+        "x(Sum({x,n,y}))",
+        "y(Sum({y,n,x}))",
+        "y(Sum({f,y,n}))",
+        "y(Sum({y,f,n}))",
+        "x(n)+f+y",
+        "y(n)+f+y",
+        "x(n)+If(b,f,n)+y",
+        "x(n)+Sum({1,n,z})+y",
+        // The selected list supplies the formal even when both branches have one.
+        "Sum({x, 2x}, 0)",
+        "y(Sum({y})+1)",
+        "Sum({y})",
+        "Sum({f})",
+        "y(Sum(If(false,{x,1},{y,1})))",
+        "y(Sum(If(true,{y,1},{y,1})))",
+        "x(Sum(If(true,{x,1},{y,1})))",
+        "x(Sum(If(false,{y,1},{x,1})))",
+        "y(Sum(If(b,{y,n,x},{x,n,y})))",
+        "x(Sum(If(n>2,{y,n,x},{x,n,y})))",
+        "x(Sum(If(b,{x,1},{n,1})))",
+        "If(IsDefined(Sum(If(b,{x,2},K))),1,0)+y(If(IsDefined(Sum({n,y,3})),x,y))",
+        "If(IsDefined(Sum(If(b,{x,2},K))),1,0)+x(If(IsDefined(Sum({n,y,3})),y,x))",
+        "If(IsDefined(Sum(If(b,{x,2},K))),1,0)+y(If(IsDefined(Sum({y,n,x})),x,y))",
+        "x(Sum({f}))",
+        "x(Sum({f,g}))",
+        "x(Product({f,g}))",
+        "Sum({f,n})",
+        "x(Product({f,n}))",
+        "Product({x,f})",
+        "y(Sum(If(b,{y},{f})))",
+        "x(Sum(If(b,{z,2},{t,n})))",
+        "Product(If(b,{z,2},{t,n}))",
+        "y(Sum(If(b,{y,n,x},{f})))",
+        // The variables in a conditional and a two-variable function affect the fold.
+        "x(If(x<1,1,2))",
+        "x(If(true,x,Sum({y,1})))",
+        "x(If(x<1,x,y))",
+        "y(If(x<1,x,y))",
+        "x(If(x<1,y,1))",
+        "y(If(x<1,y,1))",
+        "x(If(y<1,x,y))",
+        "y(If(y<1,x,y))",
+        "Sum(O)",
+        "x(Sum(O))",
+        "y(Sum(O))",
+        "x(Sum(P))",
+        "y(Sum(P))",
+        "x(Sum({h,n}))",
+        "y(Sum({h,n}))",
+        "x(Sum({h,f}))",
+        "y(Sum({h,f}))",
+        "Sum({h,x})",
+        "x(Sum({h,x}))",
+        "y(Sum({h,x}))",
+        // An undefined nested fold can have variables or no heading yet.
+        "x(n)+y+Sum({x,x})",
+        "x(n)+x+Sum({x,x})",
+        "x(n)+If(b,x,y)+y",
+        "Sum({5,y})",
+        "Sum({Sum({5,y})})",
+        "Sum({Sum({5,y}),1})",
+        "Sum({Sum({5,y}),x})",
+        "Sum({Sum({5,y}),x})+1",
+        "x(Sum({Sum({5,y}),x}))",
+        "If(b,Sum({5,y}),3)",
+        "x(Sum({x,Sum({5,y}),1}))",
+    ] {
+        let (saved, parents) = reader
+            .point_increment(&base, src)
+            .unwrap_or_else(|e| panic!("{src} {e}"));
+        assert_eq!(saved, "NaN", "{src}");
+        assert!(parents.is_empty(), "{src}");
+    }
+    for src in [
+        "y(If(n>1,f,f))",
+        "y(If(n>1,3,f))",
+        "y(If(n>1,f,3))",
+        "y(If(n>1,f))",
+        "x(If(n>1,3))",
+        "y(If(n>1,3))",
+        "x(If(n>1,3,7))",
+        "y(If(n>1,3,7))",
+        "y(Sum(F))",
+        "y(Sum(U))",
+        "y(Product(F))",
+        "y(Product(U))",
+        "y(f+1)",
+        "y(f+g)",
+        "y(f*f)",
+        "y(If(n>1,f,g)+1)",
+        "y(If(b,x,x^2))",
+        "y(Element(F,n))",
+        "y(Element(U,n))",
+        "y(If(b,Element(F,n),f))",
+        "y(If(b,Element(F,n),n))",
+        "y(Sum(If(b,U,F)))",
+        "x(Sum(K))",
+        "y(Sum(K))",
+        "y(Sum(Sequence(x^k,k,1,3)))",
+        "y(Derivative(f))",
+        "y(Integral(f))",
+        "y(NDerivative(f))",
+        "y(f')",
+        "x(f(n))",
+        "y(f(n))",
+        "y(f(x))",
+        "y(x)",
+        "x(y)",
+        "x(Sum(K,n))",
+        "y(Sum(L,n))",
+        "y(Sum(F,1))",
+        "y(Sum(F,2))",
+        "y(Product(F,1))",
+        "y(Product(F,2))",
+        "x(Sum(If(b,K,F)))",
+        "y(Sum(If(b,K,F)))",
+        "x(Sum(If(b,K,U)))",
+        "y(Sum(If(b,K,U)))",
+        "y(Sum(If(b,F,K)))",
+        "y(Product(If(b,F,U)))",
+        "x(Sum(L))",
+        "y(Sum(L))",
+        "y(Sum(Join(F,K)))",
+        "y(Sum(Reverse(F)))",
+        "x(Sum(First(F,1)))",
+        "y(Sum(First(F,1)))",
+        "y(If(b,Element(F,1),f))",
+        "y(If(b,Element(F,2),n))",
+        "y(If(b,Element(U,n),n))",
+        "y(If(b,Element(F,n),Element(R,n)))",
+        "y(If(b,f,Element(R,n)))",
+        // A variable local to a command cannot bind a sibling call.
+        "x(y+1)",
+        "x(n+y)",
+        "x(z+1)",
+        "x(t+1)",
+        "x(If(b,y,f))",
+        "x(If(b,y,f)+y)",
+        "y(If(b,f,y))",
+        "y(If(b,x,y))",
+        "y(If(n>2,y,x))",
+        "y(If(b,If(n>2,y,f(x)),y))",
+        "y(If(b,y+f,1))",
+        "x(Sum({n,y,3}))",
+        "y(Sum({n,y,3}))",
+        "x(Sum({1,x^2,(n,3)}))",
+        "Sum({(n,2),x,n})",
+        "Product({(n,2),x,n})",
+        "y(Sum({x,n,y}))",
+        "x(Sum({y,n,x}))",
+        "x(Sum({n,f,y}))",
+        "x(n)+f",
+        "x(n)+If(b,x,y)",
+        "y(n)+If(b,y,f)",
+        "y(n)+Sum({y,1,2})",
+        "x(n)+Sum({n,y,3})+x",
+        "y(n)+Sum({n,y,3})+y",
+        "Sum({n,y,3})+x",
+        "Product({n,y,3})+x",
+        // The other branch's heading cannot bind the coordinate.
+        "x(Sum({y}) + 1)",
+        "x(y + 1)",
+        "x(Sum(If(false,{x,1},{y,1})))",
+        "x(Sum(If(true,{y,1},{y,1})))",
+        "y(Sum(If(true,{x,1},{y,1})))",
+        "y(Sum(If(false,{y,1},{x,1})))",
+        "x(Sum(If(b,{y,n,x},{x,n,y})))",
+        "y(Sum(If(n>2,{y,n,x},{x,n,y})))",
+        "y(Sum(If(b,{x,1},{n,1})))",
+        "x(Sum(If(b,{n,y},{x,1})))",
+        "y(Sum(If(b,{n,y},{x,1})))",
+        "x(Sum(If(n>2,{x,1},{n,y})))",
+        "y(Sum(If(n>2,{x,1},{n,y})))",
+        "If(IsDefined(Sum(If(b,{x,2},K))),1,0)+x(If(IsDefined(Sum({n,y,3})),x,y))",
+        "If(IsDefined(Sum(If(b,{x,2},K))),1,0)+x(If(IsDefined(Sum({y,n,x})),x,y))",
+        "y(Sum(If(b,{f},{y})))",
+        "x(Sum(If(b,{y},{f})))",
+        "x(Product(If(b,{y},{x})))",
+        "x(Sum(If(b,{y,n,x},{f})))",
+        // The variables in a conditional and a two-variable function affect the fold.
+        "Sum(y)",
+        "Product(y)",
+        "y(If(x<1,1,2))",
+        "y(If(true,x,Sum({y,1})))",
+        "x(Sum(Q))",
+        "y(Sum(Q))",
+        "x(Sum({n,h}))",
+        "y(Sum({n,h}))",
+        // An undefined nested fold can have variables or no heading yet.
+        "x(n)+Sum({x,x})",
+        "x(n)+If(b,y,f)+y",
+        "Sum(If(x>2,{x},{1}))",
+        "Length(If(x>2,{x},{1}))",
+        "If(IsDefined(Sum(If(x>2,{x},{1}))),1,0)",
+        "Sum(If(x>2,{1},{x}))",
+        "Length(If(y>2,{1},{x}))",
+        "x(Sum(If(y>2,{1},{x})))",
+        "Sum({5,y})+1",
+        "Sum({Sum({5,y})})+1",
+        "x(Sum({Sum({5,y})}))",
+        "Sum({Sum({5,y}),1})+1",
+        "If(b,Sum({5,y}),3)+1",
+        "If(b,Sum({5,y}),3)+1+x(A)",
+    ] {
+        assert!(reader.point_increment(&base, src).is_err(), "{src}");
+    }
+    for (src, want) in [
+        ("x(If(b,(n,2),(4,7)))", [2.0, 4.0, 3.0, 3.0]),
+        ("y(If(b,(n,2),(4,7)))", [2.0, 7.0, 2.0, 2.0]),
+        ("x(Sum(R))", [NA, NA, NA, NA]),
+        ("y(Sum(R))", [NA, NA, NA, NA]),
+        ("x((Sum(K,n),0))", [3.0, 1.0, 7.0, 7.0]),
+        ("y((0,Product(K,n)))", [2.0, 1.0, 9.0, 9.0]),
+        ("y(If(b,(1,n),(n,4)))", [2.0, 4.0, 3.0, 3.0]),
+        ("y(Sum(R,n))", [NA, NA, NA, NA]),
+        ("x(Element(R,n))", [2.0, 1.0, 3.0, 3.0]),
+        ("y(Element(R,n))", [2.0, 0.0, 0.0, 0.0]),
+        ("x(Element(R,2))", [2.0, 1.0, 3.0, 3.0]),
+        ("y(Element(R,2))", [2.0, 2.0, 2.0, 2.0]),
+        ("x((Element(K,n),0))", [1.0, 1.0, 3.0, 3.0]),
+        ("y((0,f(g(n))))", [16.0, 1.0, 81.0, 81.0]),
+        ("x((g(f(n)),0))", [64.0, 1.0, 729.0, 729.0]),
+        ("x(If(b,If(n>2,(n,1),(4,n)),(5,n)))", [4.0, 5.0, 3.0, 3.0]),
+        ("y(If(b,If(n>2,(n,1),(4,n)),(5,n)))", [2.0, 1.0, 1.0, 1.0]),
+        ("y(If(b,Element(R,2),n))", [2.0, 0.0, 2.0, 2.0]),
+        ("x(If(b,Element(R,n),f))", [2.0, NA, 3.0, 3.0]),
+        ("y(If(b,Element(R,n),f))", [2.0, NA, 0.0, 0.0]),
+        // An incomplete multivariable fold still exists as a list item.
+        ("If(IsDefined(Sum({n,y,3})),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({x,y})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({x,n,y})),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Product({y,n,x})),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({1,z^2,n})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("Length({Sum({n,y,3})})", [1.0, 1.0, 1.0, 1.0]),
+        // A multivariable fold needs a prefix of functions on each edit.
+        ("Sum({})", [0.0, 0.0, 0.0, 0.0]),
+        ("Product({})", [NA, NA, NA, NA]),
+        ("If(IsDefined(Sum({f})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({y})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Product({})),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Product({f})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({f,n})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Product({x,f})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        (
+            "If(IsDefined(Sum(If(b,{y},{x}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Product(If(b,{z,2},{t,n}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Product(If(b,{n,y},{x,1}))),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,n,x},{f}))),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Product(If(b,{y,n,x},{f}))),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,1},{x,f}))),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{x,2},{y,1}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,1},{x,2}))),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,y},{y,1}))),1,0)",
+            [1.0, 0.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{x,n,f},{y,1}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y, x^2},{y,1}))),1,0)",
+            [1.0, 0.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y},{y,1}))),1,0)",
+            [1.0, 0.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,1},{1}))),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,K,{y,1}))),1,0)",
+            [1.0, 0.0, 1.0, 1.0],
+        ),
+        ("If(IsDefined(Sum(U)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        (
+            "If(IsDefined(Sum(If(b,U,{y,1}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,1},U))),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,F,{y,1}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        ("If(IsDefined(Sum({y,2},1)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({y,2},0)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({y,2},n)),1,0)", [0.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({y,n,x},1)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({y,n,x},n)),1,0)", [0.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({n,y},1)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({n,y},3)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({y,f},1)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({y,f},n)),1,0)", [1.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({x,f},3)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({x,0/0})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({x,1/n},n)),1,0)", [1.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({y,f,0/0},2)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({y,f,0/0},n)),1,0)", [1.0, 1.0, 0.0, 0.0]),
+        (
+            "If(IsDefined(Sum(If(b,{y,n},{x,y}),3)),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,n},{x,y}),n)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{x,1},{y,n}),2)),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,1},{f}))),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,1},{f}),n)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        // The variables in a conditional and a two-variable function affect the fold.
+        (
+            "If(IsDefined(Sum({If(true,x,y),1})),1,2)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(true,x,Sum({y,1})),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(true,x,Sum({y,y})),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(b,x,Sum({n,y})),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(n>2,x,Sum({y,n,x})),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(b,Sum({y,1}),x),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(n>2,Sum({y,1}),x),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(b,x,y),1})),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(b,y,x),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(b,2,x),1})),1,0)+x(A)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(n>2,y,y+x),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        ("If(IsDefined(Sum(F)+1),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        (
+            "If(IsDefined(Sum(If(b,F,K))+1),1,0)+x(A)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        ("If(IsDefined(Sum(If(b,U,F))),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        (
+            "If(IsDefined(Sum(If(b,{x,1},{y,1}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Product(If(b,F,K))+n),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        ("If(IsDefined(Sum(O)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(O,1)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum(O,n)),1,0)", [0.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(P)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum(P,n)),1,0)", [1.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(Q)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(Q,1)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({h,n},n)),1,0)", [0.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({h,x})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum(If(b,O,K))),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(If(b,O,K),n)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(If(b,P,F))),1,0)", [1.0, 0.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum(If(b,P,F),n)),1,0)", [1.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(If(b,P,O))),1,0)", [1.0, 0.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum(If(b,P,O),n)),1,0)", [1.0, 1.0, 0.0, 0.0]),
+        // An undefined nested fold can have variables or no heading yet.
+        ("Sum({1,2})+Length({3,4})", [5.0, 5.0, 5.0, 5.0]),
+        ("If(IsDefined(Sum({5,y})),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({Sum({5,y})})),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        (
+            "If(IsDefined(Sum({Sum({5,y}),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({Sum({5,y}),x})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({5,y}),3)),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,3,Sum({5,y}))),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({5,y}),x)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,x,Sum({5,y}))),1,0)",
+            [1.0, 0.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({5,y}),y)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({Sum({5,y}),x,y})),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum({1,Sum({5,y}),x})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({y,5}),3)),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({y,5}),x)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,x,Sum({y,5}))),1,0)",
+            [1.0, 0.0, 1.0, 1.0],
+        ),
+        ("If(IsDefined(Sum({Sum({y,5})})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        (
+            "If(IsDefined(Sum({x,Sum({y,5})})),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum({Sum({y,5}),x,y})),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum({1,Sum({y,5}),x})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({y,y}),3)),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(If(b,x,Sum({y,y}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        ("If(IsDefined(Sum({Sum({y,y})})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        (
+            "If(IsDefined(Sum({Sum({y,y}),1,x})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({5,y,x}),3)),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({5,y,x}),x)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({5,y,x}),y)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({Sum({5,y,x})})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({x,Sum({5,y,x})})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+    ] {
+        let mut c = init();
+        let a = c.id("A").unwrap();
+        let n = c.id("n").unwrap();
+        let (saved, _) = reader
+            .point_increment(&c, src)
+            .unwrap_or_else(|e| panic!("{src} {e}"));
+        assert_ne!(saved, "NaN", "{src}");
+        let mut look = c.appearance(a).clone();
+        look.file_tags
+            .insert("incrementY".into(), vec![("val".into(), saved.clone())]);
+        c.set_appearance(a, look).unwrap();
+        for (stage, expected) in want.into_iter().enumerate() {
+            match stage {
+                1 => {
+                    c.set_number(n, 1.).unwrap();
+                }
+                2 => {
+                    c.set_number(n, 3.).unwrap();
+                }
+                3 => c.reload_anonymous_placements(),
+                _ => {}
+            }
+            let actual = c.vertical_increment(a, &saved);
+            assert!(
+                actual.is_some_and(
+                    |v| (v - expected).abs() <= 1e-9 || v.is_nan() && expected.is_nan()
+                ),
+                "{src}, stage {stage}: expected {expected}, got {actual:?}"
+            );
+        }
+    }
 }

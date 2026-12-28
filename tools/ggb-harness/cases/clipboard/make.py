@@ -521,6 +521,172 @@ for action, steps in [
                   ["run", "SetConditionToShowObject(A,k)"], *steps],
     })
 
+# Track the live step, not just the point coordinates. A paste can
+# read different labels in the destination or arrive without the inputs.
+for family, expression, inputs in [
+    ("scalar", "n+1", ["n"]),
+    ("length", "Length[L]", ["L"]),
+    ("sum", "Sum[L]", ["L"]),
+    ("map", "Sum[f(L)]", ["L", "f"]),
+    ("slope", "Slope[FitLine[S]]", ["S"]),
+]:
+    selection = ["select", "n", *[name for name in inputs if name != "n"], "A"]
+    only = ["select", "A"]
+    for action, steps in [
+        ("paste", [only, ["copy"], ["paste"], ["run", "SetValue(n,3)"], ["undo"], ["redo"]]),
+        ("duplicate", [only, ["duplicate"], ["run", "SetValue(n,3)"]]),
+        ("cut", [only, ["cut"], ["paste"], ["run", "SetValue(n,3)"]]),
+        ("joint", [selection, ["copy"], ["paste"], ["run", "SetValue(n,3)"]]),
+        ("cross", [only, ["copy"], ["other"], ["paste"]]),
+        ("collision", [only, ["copy"], ["other"], ["paste"], ["run", "SetValue(n,4)"]]),
+        ("together", [selection, ["copy"], ["other"], ["paste"], ["run", "SetValue(n,4)"]]),
+    ]:
+        other = ["D=(8,9)"]
+        if action in ("collision", "together"):
+            other.extend(["n=3", "L={n,6}", "f(x)=10x", "S={(1,n),(2,6)}"])
+        CASES.append({
+            "id": f"clipboard-step-{family}-{action}",
+            "script": ["n=2", "L={2,n,8}", "f(x)=x^2+n", "S={(1,n),(2,8)}", "A=(0,0)"],
+            "other": other,
+            "steps": [["vertical", "A", expression], *steps],
+        })
+
+# InternalClipboard checks the direct algorithm inputs. A literal or
+# an anonymous dependent expression can be missing from the selection
+# even when all of the named ancestors were copied.
+for title, definition in [
+    ("numeric", "{n,2}"), ("names", "{n,n}"), ("copy", "{n,m}"),
+    ("dependent", "{n,m+1}"), ("points", "{(n,m),(2,3)}"),
+    ("list", "{{n,m},{n,n}}"), ("computed", "Sequence(n,m)"),
+    ("nested", "Reverse({n,m})"), ("literal", "{(n,m)}"),
+    ("reused", "{A,B}"), ("moved", "{A,A+(1,2)}"),
+    ("sequence", "Sequence(n*k,k,1,m)"), ("number", "n+m"),
+    ("size", "Length({n,m})"), ("one", "{n}"), ("repeat", "{n,n,n}"),
+]:
+    CASES.append({
+        "id": "clipboard-step-algorithm-" + title,
+        "script": ["n=2", "m=4", "A=(0,0)", "B=(1,3)", f"L={definition}"],
+        "steps": [["select", "n", "m", "A", "B"], ["copy"], ["paste"],
+                  ["undo"], ["redo"]],
+    })
+
+# Once a paste lost the unresolved step, adding that name back to
+# the destination must not attach a new reference.
+for title, expression in [("number", "n+1"), ("list", "Sum[L]"),
+                          ("mapped", "Sum[f(L)]")]:
+    CASES.append({
+        "id": "clipboard-step-late-" + title,
+        "script": ["n=2", "L={2,n,8}", "f(x)=x^2+n", "A=(0,0)"],
+        "other": ["D=(8,9)"],
+        "steps": [["vertical", "A", expression], ["select", "A"], ["copy"],
+                  ["other"], ["paste"], ["run", "n=5"], ["run", "L={n,6}"],
+                  ["run", "f(x)=10x"], ["undo"], ["redo"]],
+    })
+
+# Compare direct algorithm inputs with constants and unnamed objects
+# inside the same expression. Changing a pasted number reads the new
+# dependencies without changing the original inputs.
+for title, definition in [
+    ("expr-constant", "n+6"), ("command-constant", "Sequence(n,6)"),
+    ("command-expression", "Sequence(n,m+1)"), ("point-sum", "A+(1,2)"),
+    ("point-coordinates", "(n,m)"), ("segment-named", "Segment(A,B)"),
+    ("segment-local", "Segment(A,A+(1,2))"), ("circle-number", "Circle(A,n)"),
+    ("circle-constant", "Circle(A,2)"), ("list-sum", "{n,m}+1"),
+    ("distance-sum", "Distance(A,B)+n"), ("parameters", "n*x+m"),
+    ("cosine", "cos(n)"), ("root", "sqrt(n+1)"),
+    ("abs", "abs(m-n)"), ("evaluate", "If(n>1,m,n)"),
+    ("distance-local", "Distance(A,B+(1,2))"), ("distance-named", "Distance(A,B)"),
+    ("midpoint", "Midpoint(A,B)"), ("midpoint-local", "Midpoint(A,(1,1))"),
+]:
+    CASES.append({
+        "id": "clipboard-input-" + title,
+        "script": ["n=2", "m=4", "A=(0,0)", "B=(1,3)", f"K={definition}"],
+        "steps": [["select", "n", "m", "A", "B"], ["copy"], ["paste"],
+                  ["run", "SetValue(n_{1},3)"], ["undo"], ["redo"]],
+    })
+
+# Only part of a step's input graph crosses to a document where the
+# same names already exist. Distinguish the two documents by changing
+# the original number, the existing number and any pasted copy.
+for title, names in [
+    ("point", []), ("number", ["n"]), ("list", ["L"]), ("function", ["f"]),
+    ("both", ["L", "f"]), ("all", ["n", "L", "f"]),
+    ("list-number", ["n", "L"]), ("function-number", ["n", "f"]),
+]:
+    steps = [["vertical", "P", "Sum[f(L)]"], ["select", "P", *names], ["copy"],
+             ["other"], ["paste"], ["run", "SetValue(n,6)"], ["undo"], ["redo"]]
+    if "n" in names:
+        steps.append(["run", "SetValue(n_{1},3)"])
+    steps.extend([["back"], ["run", "SetValue(n,4)"], ["other"]])
+    CASES.append({
+        "id": "clipboard-step-binding-" + title,
+        "script": ["n=2", "L={2,n,8}", "f(x)=x^2+n", "P=(0,0)"],
+        "other": ["n=5", "L={3,n,5}", "f(x)=3 x+2"],
+        "steps": steps,
+    })
+
+# A missing step input can have the same spelling as a fresh paste
+# label. The source and destination need not contain the same labels.
+for title, step, selected, other in [
+    ("taken", "k_{1}", ["k", "P"], ["k=5"]),
+    ("existing", "k_{1}", ["k", "P"], ["k=5", "k_{1}=6"]),
+    ("self", "y(P)+k", ["P", "k"], ["P=(5,10)", "k=5"]),
+    ("self-name", "x(P)", ["P"], ["P=(6,3)"]),
+    ("list", "Length[T_{1}]", ["T", "P"], ["T={2,3}"]),
+    ("list-name", "Length[T_{1}]", ["T", "P"], ["T={2,3}", "T_{1}={4}"]),
+]:
+    CASES.append({
+        "id": "clipboard-step-conflict-" + title,
+        "script": ["k=1", "k_{1}=2", "P=(1,3)", "T={1,2,3}", "T_{1}={6,7,8,9}"],
+        "other": other,
+        "steps": [["vertical", "P", step], ["select", *selected], ["copy"], ["other"],
+                  ["paste"], ["run", "Q=(6,2)"], ["undo"], ["redo"]],
+    })
+
+# The index of a sequence is local, even in a document containing a
+# number of the same name.
+for title, extra in [("local", []), ("name", ["k=4"])]:
+    CASES.append({
+        "id": "clipboard-iterator-" + title,
+        "script": ["a=1", "b=3", "L=Sequence(k,k,a,b)", *extra],
+        "steps": [["select", "a", "b"], ["copy"], ["paste"], ["undo"], ["redo"]],
+    })
+
+# Lists without drawable elements omit the show flag in XML. A paste
+# and an undo snapshot both read the file, with different defaults.
+for title, definition in [
+    ("numbers", "{1,2}"), ("dependent", "{n,2}"), ("sequence", "Sequence(n)"),
+    ("booleans", "{true,false}"), ("points", "{A,B}"), ("text", '{"a","b"}'),
+    ("mixed", "{A,n}"), ("nested", "{{1,2},{3,4}}"),
+    ("computed", "{n,2}+1"),
+]:
+    for action, before in [
+        ("hidden", [["hide", "L"]]),
+        ("paste", [["select", "L"], ["copy"], ["paste"]]),
+    ]:
+        CASES.append({
+            "id": f"clipboard-list-{title}-{action}",
+            "script": ["n=2", "A=(0,0)", "B=(1,3)", f"L={definition}"],
+            "steps": before + [["run", "C=(5,4)"], ["undo"], ["redo"]],
+        })
+
+# The lower-level paste API stores an explicit checkpoint. Check
+# whether a dependent sequence keeps its pasted visibility on redo.
+for title, lines, names in [
+    ("sequence", ["A=(0,0)", "B=(4,0)", "v=Vector(A,B)", "n=3",
+                  "L=Sequence(i^2,i,1,n)"], ["L"]),
+    ("iterator", ["k=3", "t=1", "f(x)=x^2+k", "l1=Sequence(k,k,1,5)",
+                  'T="k = " + k'], ["f", "l1", "T", "k", "t"]),
+    ("names", ["n=3", "m=4", "L={n,m}"], ["L"]),
+    ("member", ["n=3", "L={n,1}"], ["L"]),
+    ("points", ["n=3", "L=Sequence((k,k),k,1,n)"], ["L"]),
+]:
+    CASES.append({
+        "id": "clipboard-checkpoint-" + title,
+        "script": lines,
+        "steps": [["select", *names], ["copy"], ["paste"], ["store"], ["undo"], ["redo"]],
+    })
+
 if __name__ == "__main__":
     path = pathlib.Path(__file__).with_name("inputs.json")
     path.write_text("[\n" + ",\n".join(json.dumps(case) for case in CASES) + "\n]\n")

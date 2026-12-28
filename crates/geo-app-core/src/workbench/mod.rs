@@ -130,6 +130,8 @@ pub struct Workbench {
     /// (`viewFlags` is null): putting them into a view or taking them out
     /// starts from no view (`GeoElement.setVisibility`).
     fresh_in_first_view: std::collections::BTreeSet<String>,
+    /// Last values of point steps whose anonymous inputs were removed.
+    detached_steps: BTreeMap<String, f64>,
     boundary_outputs: BoundaryOutputs,
     file_settings: geo_import::Settings,
     file_import_losses: (usize, usize),
@@ -590,6 +592,7 @@ impl Workbench {
         self.unstored_before = None;
         self.unstored_step = false;
         self.file_object_styles = Arc::default();
+        self.detached_steps.clear();
         self.file_view = None;
         self.file_cas_visible = None;
         self.file_spreadsheet_view = None;
@@ -1463,6 +1466,20 @@ impl Workbench {
         if let Some(styles) = file_object_styles {
             self.file_object_styles = styles;
         }
+        if snapshot {
+            self.detached_steps.clear();
+        } else if !self.detached_steps.is_empty() {
+            let names = crate::scriptlog::last_names(pairs);
+            self.detached_steps = std::mem::take(&mut self.detached_steps)
+                .into_iter()
+                .filter_map(|(label, step)| {
+                    let label = names.get(label.as_str()).copied().unwrap_or(&label);
+                    c.id(label)
+                        .filter(|&id| c.kind(id) == Kind::Point)
+                        .map(|_| (label.to_owned(), step))
+                })
+                .collect();
+        }
         let carried = protocol::carried_step(&self.construction, &c);
         if !snapshot {
             c.carry_turtles_from(&self.construction, renamed);
@@ -1858,10 +1875,7 @@ impl Workbench {
         }
         let before = self.state(snapshot);
         let gesture = self.gesture.take();
-        let restored = self.restore_accepted(next, false, None, &[], None, |old, c, _| {
-            c.keep_function_calls_on_delete(&old.construction);
-            Ok(())
-        });
+        let restored = self.restore_after_removal(next);
         self.gesture = gesture;
         if restored.is_err() {
             return false;
@@ -1979,6 +1993,23 @@ impl Workbench {
                 .read_angle_definitions(&self.construction);
             self.restore_presentation(log, true, next.file_object_styles, next.label_presentation)?;
             self.construction.restore_stopped_values(&next.stopped);
+            // Reading an undo file makes the list afresh. With no
+            // <show>, GeoList.setParentAlgorithm shows a dependent list,
+            // even if the clipboard initially hid its copy.
+            let shown: Vec<_> = self
+                .log
+                .hidden
+                .iter()
+                .filter(|label| {
+                    self.construction.id(label).is_some_and(|id| {
+                        self.list_omits_show(id) && !self.construction.is_independent_list(id)
+                    })
+                })
+                .cloned()
+                .collect();
+            for label in shown {
+                self.log.hidden.remove(&label);
+            }
             // the reference reads the step's file again: its proofs are
             // decided in the state the step restores
             self.construction.decide_proofs_again();
@@ -2363,6 +2394,16 @@ impl Workbench {
             (_, Value::HomogeneousPoint { z, .. }) => z != 0.0,
             (_, value) => value.is_defined(),
         }
+    }
+
+    /// Only drawable lists have a show flag in Desktop XML. Use the same
+    /// check for the clipboard, history and the graphics view.
+    fn list_omits_show(&self, id: Id) -> bool {
+        let c = &self.construction;
+        c.kind(id) == Kind::List
+            && !crate::widget::is_drop_down(c, id)
+            && c.elements(id)
+                .is_some_and(|list| !self.list_has_drawable_members(list))
     }
 
     fn list_has_drawable_members(&self, list: geo_kernel::expr::List<'_>) -> bool {
@@ -3328,6 +3369,7 @@ mod customtools;
 mod defaults;
 #[cfg(test)]
 mod defaults_tests;
+mod detached_steps;
 mod drag;
 mod editor;
 mod file;

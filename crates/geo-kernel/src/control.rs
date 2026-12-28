@@ -356,38 +356,69 @@ impl Construction {
         self.input_box_styles.get(&id).copied().unwrap_or_default()
     }
 
-    /// Assigning the same start point expression again creates a fresh
-    /// placement only if the expression carries an anonymous path point.
-    pub fn has_start_point_placement(&self, id: Id) -> bool {
+    /// Assigning the same expression again creates a fresh placement
+    /// for an anonymous path point or a conditional list selection.
+    pub fn has_path_placement(&self, id: Id) -> bool {
         self.anchor_paths.get(&id).is_some()
+    }
+
+    /// Sources that retain a symbolic result when a point is deleted.
+    pub fn step_derivative_sources(&self, id: Id) -> impl Iterator<Item = Id> + '_ {
+        self.anchor_paths
+            .get(&id)
+            .into_iter()
+            .flat_map(|p| p.derivative_sources())
     }
 
     /// Undo reads XML after the inputs have their restored values.
     /// A replayed journal may have evaluated Point(path) before the
-    /// last move. Place just those anonymous points again.
+    /// last move. Rebind the points and the types of Element branches.
     pub fn reload_anonymous_placements(&mut self) {
-        for owner in std::mem::take(&mut self.anchor_paths).into_owners() {
-            self.remember_anchor_paths(owner);
-        }
+        crate::expr::point_anchor::Placements::reload(self);
     }
 
     /// Capture placement when an expression is attached or read from XML.
     /// Editing another property does not reposition the point.
-    pub(super) fn remember_anchor_paths(&mut self, id: Id) {
-        let class = match self.kind(id) {
-            Kind::Vector => "vector",
-            Kind::List => "list",
+    pub(crate) fn remember_anchor_paths(&mut self, id: Id) {
+        let (class, tag) = match self.kind(id) {
+            Kind::Vector => ("vector", "startPoint"),
+            Kind::List => ("list", "startPoint"),
+            Kind::Point => ("point", "incrementY"),
             _ => return,
         };
         let paths = {
-            let attr = self.start_attributes(id, class);
-            let name = attr("exp").or_else(|| attr("label"));
+            let attr = self.placement_attributes(id, class, tag);
+            let increment = tag == "incrementY";
+            let name = if increment {
+                attr("val")
+            } else {
+                attr("exp").or_else(|| attr("label"))
+            };
             if name.is_some_and(|s| self.anchor_paths.get(&id).is_some_and(|old| old.matches(s))) {
                 return;
             }
-            name.and_then(|s| crate::expr::point_anchor::SavedPaths::new(self, s))
+            name.and_then(|s| crate::expr::point_anchor::SavedPaths::new(self, s, increment))
         };
+        if let Some(saved) = &paths {
+            saved.commit_derivatives(self);
+        }
         self.anchor_paths.assign(id, paths);
+    }
+
+    /// Read the point's live vertical increment. An expression evaluated
+    /// without its owner instead places any anonymous points afresh.
+    pub fn vertical_increment(&self, id: Id, source: &str) -> Option<f64> {
+        if let Some(paths) = self
+            .anchor_paths
+            .get(&id)
+            .filter(|p| self.kind(id) == Kind::Point && p.matches(source))
+        {
+            return match paths.value(self, id)? {
+                crate::Value::Number(n) => Some(n),
+                _ => None,
+            };
+        }
+        crate::expr::point_increment_value(self, source)
     }
 
     /// Resolve the tag of a particular object, including any unlabelled
@@ -442,18 +473,19 @@ impl Construction {
 
     /// The edited tag replaces the complete saved tag, including when
     /// the editor removes a start point.
-    fn start_attributes<'a>(
+    fn placement_attributes<'a>(
         &'a self,
         id: Id,
         class: &str,
+        tag_name: &str,
     ) -> impl Fn(&str) -> Option<&'a str> + 'a {
         let style = self.appearance(id);
-        let edit = style.file_tags.get("startPoint");
+        let edit = style.file_tags.get(tag_name);
         let saved = style
             .saved_tags
             .as_ref()
             .filter(|tags| tags.class == class)
-            .and_then(|tags| tags.tags.iter().rev().find(|tag| tag.name == "startPoint"));
+            .and_then(|tags| tags.tags.iter().rev().find(|tag| tag.name == tag_name));
         move |key: &str| {
             if let Some(attrs) = edit {
                 attrs
@@ -476,7 +508,10 @@ impl Construction {
         if self.kind(id) != Kind::Vector {
             return None;
         }
-        let point = self.resolve_object_start_point(id, self.start_attributes(id, "vector"))?;
+        let point = self.resolve_object_start_point(
+            id,
+            self.placement_attributes(id, "vector", "startPoint"),
+        )?;
         Some(point.and_then(|[x, y, z]| {
             let start = if z == 0.0 { (0.0, 0.0) } else { (x / z, y / z) };
             (start.0.is_finite() && start.1.is_finite()).then_some(start)
@@ -490,7 +525,7 @@ impl Construction {
             Kind::InputBox => "textfield",
             _ => return None,
         };
-        let attr = self.start_attributes(id, class);
+        let attr = self.placement_attributes(id, class, "startPoint");
         let [x, y, z] = self.resolve_start_point(&attr)?.unwrap_or([f64::NAN; 3]);
         Some(if attr("absolute") == Some("true") {
             (true, (f64::from((x / z) as i32), f64::from((y / z) as i32)))

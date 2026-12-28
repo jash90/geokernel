@@ -17,29 +17,77 @@ const MAX_OBJECTS: usize = 64;
 /// additionally retains its placement, in traversal order for nested calls.
 /// The path itself is resolved again in the current construction.
 pub(crate) struct SavedPaths {
+    step: Option<eval::StepMemory>,
+    element_classes: Vec<(u32, Kind)>,
     source: String,
+    increment: bool,
     inputs: Vec<Id>,
     states: Vec<Option<PathState>>,
 }
 
 impl SavedPaths {
-    pub(crate) fn new(c: &Construction, source: &str) -> Option<Self> {
-        if source.len() > MAX_PRESENTATION_WORK as usize || !source.contains("Point") {
+    pub(crate) fn new(c: &Construction, source: &str, increment: bool) -> Option<Self> {
+        if source.len() > MAX_PRESENTATION_WORK as usize {
             return None;
         }
-        let normalized = crate::script::normalize_calls(c, source);
-        let text = normalized.as_deref().unwrap_or(source);
+        let mut step = (increment
+            && ((source.contains("Defined") && source.contains("Integral"))
+                || source.contains("Derivative")
+                || source.contains(['\'', '’'])))
+        .then(eval::StepMemory::default);
+        if step.is_none()
+            && !(source.contains("Point")
+                || (increment
+                    && (source.contains("If")
+                        || source.contains("Element")
+                        || source.contains("Length"))))
+        {
+            return None;
+        }
         let mut states = Vec::new();
         let paths = Paths {
+            element_classes: &[],
             previous: [].iter(),
             next: Some(&mut states),
         };
-        let (inputs, _) = run(c, text, true, paths)?;
-        states.iter().any(Option::is_some).then(|| Self {
+        let mut element_classes = Vec::new();
+        let (mut inputs, _) = attached(
+            c,
+            source,
+            increment,
+            paths,
+            Some(&mut element_classes),
+            &mut step,
+        )?;
+        if step.is_none() && !states.iter().any(Option::is_some) {
+            if element_classes.is_empty() {
+                return None;
+            }
+            // The class is fixed at import and never needs a listener.
+            inputs.clear();
+        }
+        Some(Self {
+            step,
+            element_classes,
             source: source.into(),
+            increment,
             inputs,
             states,
         })
+    }
+
+    pub(crate) fn derivative_sources(&self) -> impl Iterator<Item = Id> + '_ {
+        self.step
+            .iter()
+            .flat_map(|m| m.derivatives.iter().map(|&(id, _)| id))
+    }
+
+    pub(crate) fn commit_derivatives(&self, c: &mut Construction) {
+        if let Some(memory) = &self.step {
+            for &(source, order) in &memory.derivatives {
+                c.remember_step_derivative(source, order);
+            }
+        }
     }
 
     pub(crate) fn matches(&self, source: &str) -> bool {
@@ -51,21 +99,50 @@ impl SavedPaths {
         // owner. Read from the current carrier and its previous parameter
         // once. Already updated placements must not run pathChanged again.
         if c.anchor_paths.pending.contains(&owner) {
-            self.follow(c, Some(&mut Vec::new()))
+            self.follow(c, Some(&mut Vec::new()), &mut self.step.clone())
         } else {
-            self.follow(c, None)
+            self.follow(c, None, &mut self.step.clone())
         }
     }
 
-    fn follow(&self, c: &Construction, next: Option<&mut Vec<Option<PathState>>>) -> Option<Value> {
-        let normalized = crate::script::normalize_calls(c, &self.source);
-        let text = normalized.as_deref().unwrap_or(&self.source);
+    fn follow(
+        &self,
+        c: &Construction,
+        next: Option<&mut Vec<Option<PathState>>>,
+        step: &mut Option<eval::StepMemory>,
+    ) -> Option<Value> {
         let paths = Paths {
+            element_classes: &self.element_classes,
             previous: self.states.iter(),
             next,
         };
-        run(c, text, true, paths).map(|(_, value)| value)
+        attached(c, &self.source, self.increment, paths, None, step).map(|(_, value)| value)
     }
+}
+
+// A vector or list has a point expression. A vertical increment can
+// measure several anonymous points in one numeric expression.
+fn attached(
+    c: &Construction,
+    source: &str,
+    increment: bool,
+    paths: Paths<'_>,
+    elements: Option<&mut Vec<(u32, Kind)>>,
+    memory: &mut Option<eval::StepMemory>,
+) -> Option<(Vec<Id>, Value)> {
+    if increment {
+        return with_evaluation_budget(MAX_PRESENTATION_WORK, || {
+            let parsed = super::parse::parse_step_with_paths(c, source, paths).ok()?;
+            if let Some(classes) = elements {
+                classes.extend(super::point_increment::element_classes(&parsed));
+            }
+            let parents = parsed.parents.clone();
+            let step = super::parsed_step_value(c, parsed, memory)?;
+            Some((parents, Value::Number(step)))
+        });
+    }
+    let normalized = crate::script::normalize_calls(c, source);
+    run(c, normalized.as_deref().unwrap_or(source), true, paths)
 }
 
 /// A change of domain can clamp a parameter. Subsequent edits follow
@@ -103,8 +180,20 @@ impl Placements {
         }
     }
 
-    pub(crate) fn into_owners(self) -> impl Iterator<Item = Id> {
-        self.owners.into_keys()
+    pub(crate) fn reload(c: &mut Construction) {
+        let owners = std::mem::take(&mut c.anchor_paths).owners;
+        // Initial evaluation must see the stored result. In particular
+        // an undefined upper bound on the next edit keeps this state.
+        let mut sources = std::collections::BTreeSet::new();
+        for paths in owners.values() {
+            sources.extend(paths.derivative_sources());
+        }
+        for source in sources {
+            c.reload_step_derivatives(source);
+        }
+        for owner in owners.into_keys() {
+            c.remember_anchor_paths(owner);
+        }
     }
 
     pub(crate) fn discard_since(&mut self, first: Id) {
@@ -134,8 +223,9 @@ impl Placements {
             let refusals = eval::shared_work_refusals();
             let mut next = Vec::new();
             if let Some(paths) = c.anchor_paths.get(&owner) {
-                let complete =
-                    paths.follow(c, Some(&mut next)).is_some() && next.len() == paths.states.len();
+                let mut step = paths.step.clone();
+                let complete = paths.follow(c, Some(&mut next), &mut step).is_some()
+                    && next.len() == paths.states.len();
                 // Do not discard this owner or drain the rest of the queue
                 // if the shared budget cut a placement short. Normal parse
                 // failures with a full allowance cannot block later owners.
@@ -147,7 +237,21 @@ impl Placements {
                     break;
                 }
                 if complete {
-                    c.anchor_paths.owners.get_mut(&owner)?.states = next;
+                    if let Some(memory) = &step {
+                        let previous = paths.step.as_ref().map(|s| &s.derivatives);
+                        let requests: Vec<_> = memory
+                            .derivatives
+                            .iter()
+                            .copied()
+                            .filter(|pair| previous.is_none_or(|old| !old.contains(pair)))
+                            .collect();
+                        for (source, order) in requests {
+                            c.remember_step_derivative(source, order);
+                        }
+                    }
+                    let paths = c.anchor_paths.owners.get_mut(&owner)?;
+                    paths.states = next;
+                    paths.step = step;
                 }
             }
             c.anchor_paths.pending.remove(&owner);
@@ -157,7 +261,8 @@ impl Placements {
 }
 
 #[derive(Default)]
-struct Paths<'a> {
+pub(super) struct Paths<'a> {
+    pub(super) element_classes: &'a [(u32, Kind)],
     previous: std::slice::Iter<'a, Option<PathState>>,
     next: Option<&'a mut Vec<Option<PathState>>>,
 }
@@ -263,7 +368,12 @@ pub(super) fn nested(c: &Construction, text: &str, evaluate: bool) -> Option<(Ve
     run(c, text, evaluate, Paths::default())
 }
 
-fn run(c: &Construction, text: &str, evaluate: bool, paths: Paths<'_>) -> Option<(Vec<Id>, Value)> {
+fn run(
+    c: &Construction,
+    text: &str,
+    evaluate: bool,
+    mut paths: Paths<'_>,
+) -> Option<(Vec<Id>, Value)> {
     if text.len() > MAX_PRESENTATION_WORK as usize || !text.ends_with(')') {
         return None;
     }
@@ -276,12 +386,134 @@ fn run(c: &Construction, text: &str, evaluate: bool, paths: Paths<'_>) -> Option
             local,
             inputs: Vec::new(),
             points: Vec::new(),
-            paths,
+            paths: &mut paths,
             evaluate,
         };
         let id = anchor.command(text, 0)?;
         (anchor.local.kind(id) == Kind::Point).then(|| (anchor.inputs, anchor.local.value(id)))
     })
+}
+
+/// Read an anonymous construction as a measurement in a vertical step.
+/// It lives in a separate arena so a label can never escape back into the
+/// document. The caller shares one work budget across all such reads.
+impl Paths<'_> {
+    pub(super) fn measurement(
+        &mut self,
+        c: &Construction,
+        text: &str,
+    ) -> Option<(Vec<Id>, super::Node)> {
+        let start = self.previous.clone();
+        let size = self.next.as_ref().map_or(0, |v| v.len());
+        let result = measurement(c, text, self);
+        if result.is_none() {
+            // The numeric parser can still read the call. A rejected
+            // construction must not consume the next point's placement.
+            self.previous = start;
+            if let Some(next) = self.next.as_deref_mut() {
+                next.truncate(size);
+            }
+        }
+        result
+    }
+}
+
+fn measurement(
+    c: &Construction,
+    text: &str,
+    paths: &mut Paths<'_>,
+) -> Option<(Vec<Id>, super::Node)> {
+    use super::Node;
+    if text.len() > MAX_PRESENTATION_WORK as usize || !eval::reserve_work(1) {
+        return None;
+    }
+    let normalized = crate::script::normalize_expression_calls(c, text);
+    let text = normalized.as_deref().unwrap_or(text);
+    let mut local = Construction::new();
+    let [xmin, xmax, ymin, ymax, sx, sy] = c.view();
+    local.set_view(xmin, xmax, ymin, ymax, sx, sy);
+    let mut anchor = Anchor {
+        source: c,
+        local,
+        inputs: Vec::new(),
+        points: Vec::new(),
+        paths,
+        evaluate: true,
+    };
+    let (name, args) = split_call(text)?;
+    let value = match (name, args.as_slice()) {
+        ("x" | "y" | "z" | "IsDefined" | "Defined", [arg]) => {
+            let id = if super::equation::has_equation_separator(arg) {
+                anchor.argument(arg, 0)?
+            } else {
+                anchor.command(arg, 0)?
+            };
+            let value = anchor.local.stored_value(id);
+            if matches!(name, "IsDefined" | "Defined") {
+                Node::Bool(value.is_defined())
+            } else {
+                let xyz = match value.cartesian() {
+                    Value::Line { a, b, c } => [a, b, c],
+                    Value::Segment { .. } | Value::Ray { .. } => {
+                        let (a, b, c) = anchor.local.raw_carrier(id)?;
+                        [a, b, c]
+                    }
+                    Value::Point { x, y } | Value::Vector { x, y } => [x, y, 0.],
+                    _ if matches!(
+                        anchor.local.kind(id),
+                        Kind::Line | Kind::Segment | Kind::Ray | Kind::Point | Kind::Vector
+                    ) =>
+                    {
+                        [f64::NAN; 3]
+                    }
+                    _ => return None,
+                };
+                Node::Num(
+                    xyz[match name {
+                        "x" => 0,
+                        "y" => 1,
+                        _ => 2,
+                    }],
+                )
+            }
+        }
+        ("Polygon", _) => {
+            let id = anchor.command(text, 0)?;
+            match anchor.local.stored_value(id) {
+                Value::Polygon { area } => Node::Num(area.abs()),
+                _ if anchor.local.kind(id) == Kind::Polygon => Node::Num(f64::NAN),
+                _ => return None,
+            }
+        }
+        ("Segment", _) | ("Length", [_])
+            if name == "Segment"
+                || matches!(split_call(args[0]), Some(("Segment" | "Vector", _))) =>
+        {
+            // A segment can be the numeric operand itself. For instance
+            // s/2 becomes Segment[D,E]/2 when the label s is deleted.
+            let operand = if name == "Segment" { text } else { args[0] };
+            let id = anchor.command(operand, 0)?;
+            match anchor.local.stored_value(id).cartesian() {
+                Value::Vector { x, y } => Node::Num(x.hypot(y)),
+                Value::Segment { x1, y1, x2, y2 } => {
+                    Node::Num(crate::algo::measure::segment_length(x1, y1, x2, y2))
+                }
+                _ if matches!(anchor.local.kind(id), Kind::Segment | Kind::Vector) => {
+                    Node::Num(f64::NAN)
+                }
+                _ => return None,
+            }
+        }
+        ("Slope" | "Distance", _) => {
+            let id = anchor.command(text, 0)?;
+            if anchor.local.kind(id) != Kind::Number {
+                return None;
+            }
+            Node::Num(anchor.local.number(id).unwrap_or(f64::NAN))
+        }
+        _ => return None,
+    };
+    Some((anchor.inputs, value))
 }
 
 #[derive(Default)]
@@ -290,16 +522,16 @@ struct InlineList {
     len: u32,
 }
 
-struct Anchor<'a> {
+struct Anchor<'a, 'p> {
     source: &'a Construction,
     local: Construction,
     inputs: Vec<Id>,
     points: Vec<(Id, Id)>,
-    paths: Paths<'a>,
+    paths: &'a mut Paths<'p>,
     evaluate: bool,
 }
 
-impl Anchor<'_> {
+impl Anchor<'_, '_> {
     fn next_label(&self) -> Option<String> {
         if self.local.len() >= MAX_OBJECTS || !eval::reserve_work(1) {
             return None;
@@ -321,6 +553,9 @@ impl Anchor<'_> {
         // supplies a private construction and a shared work deadline.
         if args.len() > MAX_OBJECTS || !eval::reserve_work(args.len() as u64) {
             return None;
+        }
+        if matches!(name, "FitLine" | "FitLineY" | "FitLineX") {
+            return self.fitted_line(&args, name == "FitLineX", depth);
         }
         // A graph cannot be copied as a coefficient or a point. Borrow
         // the document's own expression and the current list member.
@@ -360,6 +595,77 @@ impl Anchor<'_> {
         }
         let def = parse_def(&self.local, &format!("{name}({})", labels.join(","))).ok()?;
         self.add(def)
+    }
+
+    fn snapshot_line(&mut self, value: Value) -> Option<Id> {
+        let label = self.next_label()?;
+        self.local
+            .add_geometry_snapshot(&label, Kind::Line, value, None)
+            .ok()
+    }
+
+    fn fitted_line(&mut self, args: &[&str], x_on_y: bool, depth: usize) -> Option<Id> {
+        let items;
+        let arg = match args {
+            [list] => *list,
+            [_, _, ..] => {
+                items = format!("{{{}}}", args.join(","));
+                &items
+            }
+            _ => return None,
+        };
+        // A literal can contain anonymous construction commands such as
+        // ClosestPoint. Evaluate those in the same private construction.
+        if let Some(items) = crate::script::split_list_literal(arg) {
+            if items.iter().any(|item| {
+                matches!(
+                    split_call(item),
+                    Some((
+                        "Point" | "PointIn" | "ClosestPoint" | "Intersect" | "Midpoint",
+                        _
+                    ))
+                )
+            }) {
+                let id = self.literal_list(&items, depth)?;
+                let value = crate::algo::lines::fit_line(self.local.elements(id)?, x_on_y)
+                    .unwrap_or(Value::Undefined);
+                return self.snapshot_line(value);
+            }
+        }
+        let parsed = super::parse::parse_argument(self.source, arg).ok()?;
+        if parsed.uses_var
+            || parsed.uses_y
+            || !matches!(parsed.tys[parsed.root as usize], Ty::List(_))
+        {
+            return None;
+        }
+        super::point_list_increment(self.source, &parsed)?;
+        for &id in &parsed.parents {
+            if !self.inputs.contains(&id) {
+                self.inputs.push(id);
+            }
+        }
+        if !self.evaluate {
+            return self.snapshot_line(Value::Undefined);
+        }
+        let entry = Entry::new(self.source, parsed, false);
+        let arena = eval::Lists::new(Vec::new());
+        let ctx = eval::Ctx::<true> {
+            meter: Some(&arena),
+            lists: Some(&arena),
+            ..eval::Ctx::new(self.source, &entry, &eval::Env::None)
+        };
+        let (start, len) = ctx.list(entry.root).unwrap_or_default();
+        if arena.over() || super::work_done().saturating_add(u64::from(len)) > eval::work_deadline()
+        {
+            return None;
+        }
+        // A run can borrow a construction list. Its start is an arena
+        // address, not necessarily an offset into the scratch buffer.
+        let value = arena.with_list(self.source, start, len, |list| {
+            Some(crate::algo::lines::fit_line(list, x_on_y).unwrap_or(Value::Undefined))
+        })?;
+        self.snapshot_line(value)
     }
 
     fn path_kind(kind: Kind) -> bool {
@@ -455,14 +761,28 @@ impl Anchor<'_> {
     fn list_operation(source: &str) -> bool {
         matches!(
             split_call(source),
-            Some(("Reverse" | "First" | "Last" | "Take" | "Sort" | "Join", _))
+            Some((
+                "Reverse" | "First" | "Last" | "Take" | "Sort" | "Join" | "Sequence",
+                _
+            ))
         )
     }
 
     /// Validate without evaluating any elements. On a value read use the
     /// same bounded list evaluation as an arithmetic start point.
     fn list_expression(&mut self, source: &str, functions: bool) -> Option<InlineList> {
-        let parsed = anchor_argument(self.source, source)?;
+        let parsed = if matches!(split_call(source), Some(("Sequence", _))) {
+            // Validate the bound variable and the list body under the
+            // same restrictions as a numeric list step.
+            let parsed = super::parse::parse_argument(self.source, source).ok()?;
+            if parsed.uses_var || parsed.uses_y {
+                return None;
+            }
+            super::point_list_increment(self.source, &parsed)?;
+            parsed
+        } else {
+            anchor_argument(self.source, source)?
+        };
         let Ty::List(kind) = parsed.tys[parsed.root as usize] else {
             return None;
         };
@@ -1294,6 +1614,25 @@ impl Anchor<'_> {
             {
                 return self.carrier(input);
             }
+        }
+        if super::equation::has_equation_separator(text) {
+            let (inputs, value, conic) =
+                super::equation::presentation_geometry(self.source, text, self.evaluate)?;
+            for input in inputs {
+                if !self.inputs.contains(&input) {
+                    self.inputs.push(input);
+                }
+            }
+            let label = self.next_label()?;
+            let kind = if conic.is_some() {
+                Kind::Conic
+            } else {
+                Kind::Line
+            };
+            return self
+                .local
+                .add_geometry_snapshot(&label, kind, value, conic)
+                .ok();
         }
         // Preserve the type of an anonymous carrier when its numeric
         // interpretation (for example a segment length) also parses.

@@ -93,7 +93,11 @@ fn rename_labels(text: &str, names: &Names, keep: &dyn Fn(&str) -> bool) -> Stri
         if !quoted && is_word(c) {
             let end = label_end(text, at);
             let word = &text[at..end];
-            match new_name(word, names).filter(|_| !keep(word) && !bound.binds(word, at)) {
+            match new_name(word, names).filter(|_| {
+                !keep(word)
+                    && !bound.binds(word, at)
+                    && !geo_kernel::bound::square_command(word, &text[end..])
+            }) {
                 Some(name) => out.push_str(name),
                 None => out.push_str(word),
             }
@@ -136,6 +140,9 @@ fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Pro
     let mut renamed = property_renamed(property, &renaming(label, PLACEHOLDER), true)?;
     match &mut renamed {
         Property::Appearance { style, .. } => {
+            // A copied step follows copied inputs. An unselected input
+            // keeps its name and resolves in the receiving construction.
+            rename_point_references(style, &|word| new_name(word, names));
             for channel in style.dynamic.channels.iter_mut().flatten() {
                 *channel = words(channel);
             }

@@ -39,8 +39,8 @@
 //! of `Derivative.get`, one `ExpressionNode.derivative` pass per order.
 
 mod cas_map;
-pub(crate) use cas_map::CasSymbols;
 pub use cas_map::NanCasState;
+pub(crate) use cas_map::{restored_step_derivative, CasSymbols};
 pub use cas_map::{MAX_KEY_BYTES as MAX_CAS_KEY_BYTES, MAX_RESULTS as MAX_CAS_RESULTS};
 
 use super::{Group, Parents, POINT};
@@ -1242,7 +1242,7 @@ fn definite_integral(c: &Construction, d: &CalculusDef) -> Option<Value> {
     let lower = number(c, a_id);
     let upper = number(c, b_id);
     // `DoubleUtil.isEqual` at the standard precision
-    if is_equal(lower, upper, STANDARD_PRECISION) {
+    if same_bounds(lower, upper) {
         return Some(Value::Number(0.0));
     }
     let f = |x: f64| c.function_value(function, x).unwrap_or(f64::NAN);
@@ -1579,11 +1579,6 @@ fn data_integration(
     lower: f64,
     upper: f64,
 ) -> f64 {
-    let (lower, upper, sign) = if lower > upper {
-        (upper, lower, -1.0)
-    } else {
-        (lower, upper, 1.0)
-    };
     let (Some(keys), Some(values)) = (c.elements(keys), c.elements(values)) else {
         return f64::NAN;
     };
@@ -1591,7 +1586,23 @@ fn data_integration(
         let cell = |list: &crate::expr::list::List| list.numeric_cell(k).unwrap_or(f64::NAN);
         (cell(&keys), cell(&values))
     };
-    let n = keys.len();
+    table_area(keys.len(), point, f, lower, upper)
+}
+
+/// Both a DataFunction and the sampled branch of NIntegral use the
+/// same linear interpolation and the same clipped trapezoids.
+fn table_area(
+    n: usize,
+    point: impl Fn(usize) -> (f64, f64),
+    f: &impl Fn(f64) -> f64,
+    lower: f64,
+    upper: f64,
+) -> f64 {
+    let (lower, upper, sign) = if lower > upper {
+        (upper, lower, -1.0)
+    } else {
+        (lower, upper, 1.0)
+    };
     if n == 0 || point(n - 1).0 < upper || point(0).0 > lower {
         return f64::NAN;
     }
@@ -1766,16 +1777,135 @@ fn source_entry(c: &Construction, f: Id) -> Option<&Entry> {
         .flatten()
 }
 
-/// The adaptive Gauss quadrature every numeric integral runs
-/// (`AlgoIntegralDefinite.numericIntegration`, the port `elliptic` keeps).
+/// DoubleUtil.isEqual on the two bounds of a definite integral.
+pub(crate) fn same_bounds(lower: f64, upper: f64) -> bool {
+    is_equal(lower, upper, STANDARD_PRECISION)
+}
+
+/// Integrate a temporary point step without creating a definite integral
+/// object. Use the same endpoint checks and branch boundaries as the
+/// construction evaluator. The caller owns the sampling context.
+/// An invalid endpoint sends a regular integral to computeSpecial.
+/// A divergent interior sample follows the ordinary numeric path.
+pub(crate) fn step_quadrature(
+    c: &Construction,
+    entry: Option<&Entry>,
+    f: &impl Fn(f64) -> f64,
+    lower: f64,
+    upper: f64,
+) -> Option<f64> {
+    if !f(lower).is_finite() || !f(upper).is_finite() {
+        return None;
+    }
+    Some(
+        if let Some(tree) = entry.filter(|e| is_conditional(e, e.root)) {
+            conditional_integral(c, tree, lower, upper)
+        } else {
+            gauss_integral(f, lower, upper)
+        },
+    )
+}
+
+/// Recognise a single cut and two affine pieces before reducing
+/// repeated samples to a midpoint on one side of the cut.
+fn affine_branches(
+    c: &Construction,
+    e: &Entry,
+    charge: &impl Fn(u64) -> bool,
+) -> Option<(Bin, f64, u32, u32)> {
+    let Node::If(IfMode::Else | IfMode::List, cond, yes, no) = e.nodes[e.root as usize] else {
+        return None;
+    };
+    if no == NONE || !charge(e.nodes.len() as u64) {
+        return None;
+    }
+    let Node::Bin(op, l, r) = e.nodes[cond as usize] else {
+        return None;
+    };
+    let (cmp, bound) = if variable_number(e, l, r) {
+        (op, number_constant(c, e, r))
+    } else if variable_number(e, r, l) {
+        (reverse(op), number_constant(c, e, l))
+    } else {
+        return None;
+    };
+    if !bound.is_finite() {
+        return None;
+    }
+    let (left, right) = match cmp {
+        Bin::Less | Bin::LessEqual => (yes, no),
+        Bin::Greater | Bin::GreaterEqual => (no, yes),
+        _ => return None,
+    };
+    let mut builder = Builder::function(e);
+    let work = expr::work_deadline().saturating_sub(expr::work_done());
+    builder.limit_expansion(work);
+    let linear = [left, right]
+        .into_iter()
+        .all(|i| builder.expand(c, i).is_ok_and(|p| p.degree() <= 1));
+    if !charge(work - builder.expansion_left()) || !linear {
+        return None;
+    }
+    Some((cmp, bound, left, right))
+}
+
+/// Without CAS the input p'(x) stays a function call in the
+/// integrand. Desktop samples through its conditional instead of
+/// splitting at the algebraic bound as it does for NDerivative(p).
+/// For a single comparison between affine branches, skip the repeated
+/// evaluations on either side while keeping the sampled cut.
+pub(crate) fn sampled_prime_area(
+    c: &Construction,
+    e: &Entry,
+    a: f64,
+    b: f64,
+    charge: impl Fn(u64) -> bool,
+) -> Option<f64> {
+    if expr::has_cas() {
+        return None;
+    }
+    let (cmp, bound, left, right) = affine_branches(c, e, &charge)?;
+    let low = a.min(b);
+    let high = a.max(b);
+    let cut = super::elliptic::sampled_cut(low, high, |x| {
+        if !charge(1) {
+            return None;
+        }
+        use expr::math::{is_greater, is_greater_equal};
+        Some(match cmp {
+            Bin::Less => is_greater(bound, x),
+            Bin::LessEqual => is_greater_equal(bound, x),
+            Bin::Greater => !is_greater(x, bound),
+            Bin::GreaterEqual => !is_greater_equal(x, bound),
+            _ => unreachable!(),
+        })
+    })?;
+    let first = gauss_integral(&|x| expr::sample_subtree(c, e, left, x), low, cut);
+    let second = gauss_integral(&|x| expr::sample_subtree(c, e, right, x), cut, high);
+    Some(if a < b {
+        first + second
+    } else {
+        -(first + second)
+    })
+}
+
+/// The adaptive Gauss quadrature every numeric integral runs.
 fn gauss_integral(f: &impl Fn(f64) -> f64, a: f64, b: f64) -> f64 {
     let charged = |x: f64| {
         // one unit per function evaluation, so the quadrature stays inside
         // the kernel's work budget
+        let end = expr::work_deadline();
+        if expr::work_done() > end {
+            return None;
+        }
         expr::charge(1);
-        f(x)
+        if expr::work_done() > end {
+            return None;
+        }
+        let y = f(x);
+        (expr::work_done() <= end).then_some(y)
     };
-    super::elliptic::numeric_integration(&charged, a, b)
+    super::elliptic::try_numeric_integration(&charged, a, b)
 }
 
 /// `Bounds` (GeoGebra): the interval a branch of a conditional function is
@@ -2515,7 +2645,7 @@ fn coefficient_node(b: &mut Builder, form: Coefficient, value: f64) -> u32 {
 /// leaves a `NaN` where GeoGebra's `wrap(Double.NaN)` does, which makes the
 /// result undefined as a whole (a `NaN` at the root) or undefined-valued on
 /// part of the domain (a `NaN` inside).
-fn rule_integral(c: &Construction, entry: &Entry) -> Option<Parsed> {
+pub(crate) fn rule_integral(c: &Construction, entry: &Entry) -> Option<Parsed> {
     let mut b = Builder::function(entry);
     let root = integrate_node(c, &mut b, entry.root, 0);
     b.finish(c, root).ok()
@@ -3008,7 +3138,10 @@ fn rule_derivative_for(
     order: u32,
     parameter: Option<u32>,
 ) -> Option<Parsed> {
-    let budget = Budget::new();
+    // A style expression can have less work left than a standalone
+    // calculus command. Share its deadline through every rule pass.
+    let mut budget = Budget::new();
+    budget.end = budget.end.min(expr::work_deadline());
     let mut parsed: Option<Parsed> = None;
     for _ in 0..order {
         let pass;
@@ -3023,8 +3156,7 @@ fn rule_derivative_for(
         // charging that keeps a huge order (the rules build a new tree per
         // pass) inside the work budget, and past it the derivative is
         // undefined
-        expr::charge(8 * source.nodes.len() as u64);
-        if budget.over() {
+        if !expr::reserve_work(8 * source.nodes.len() as u64) || budget.over() {
             return None;
         }
         let mut b = Builder::function(source);
@@ -3124,8 +3256,10 @@ fn differentiate_node(c: &Construction, b: &mut Builder, i: u32, depth: u32) -> 
                 let body = expr::evaluatable::tree(c, f, arg, |node| b.push(node));
                 return differentiate_node(c, b, body, depth + 1);
             };
-            expr::charge(entry.nodes.len() as u64);
-            if entry.nodes.len() > MAX_RULE_NODES || stop_derivative(b, depth) {
+            if entry.nodes.len() > MAX_RULE_NODES
+                || !expr::reserve_work(entry.nodes.len() as u64)
+                || stop_derivative(b, depth)
+            {
                 b.exhausted = true;
                 return i;
             }
@@ -3800,18 +3934,8 @@ fn clone_with_subst(
 /// AlgoIntegralNumericInterval.numericIntegral samples the cumulative integral.
 /// The final step may extend past the requested endpoint. Refuse intervals
 /// that cannot advance or cannot fit the shared evaluation and storage limits.
-fn integral_samples(
-    c: &Construction,
-    f: Id,
-    mut x: f64,
-    mut y: f64,
-    end: f64,
-) -> Option<Vec<(f64, f64)>> {
-    if c.value(f) != Value::Function
-        || !x.is_finite()
-        || !end.is_finite()
-        || end - x > 0.1 * expr::MAX_ELEMENTS as f64
-    {
+fn integral_samples(c: &Construction, f: Id, x: f64, y: f64, end: f64) -> Option<Vec<(f64, f64)>> {
+    if c.value(f) != Value::Function {
         return None;
     }
     let sample = |t| {
@@ -3821,8 +3945,28 @@ fn integral_samples(
         }
         expr::function_value(c, f, t).unwrap_or(f64::NAN)
     };
+    interval_samples(x, y, end, end, &sample, |a, b| {
+        Some(super::elliptic::simple_gauss(&sample, a, b))
+    })
+}
+
+/// The last full sample may be just beyond the requested end.
+/// None stops work immediately. A numeric NaN requests a shorter step.
+fn interval_samples(
+    mut x: f64,
+    mut y: f64,
+    end: f64,
+    needed: f64,
+    sample: &impl Fn(f64) -> f64,
+    increment: impl Fn(f64, f64) -> Option<f64>,
+) -> Option<Vec<(f64, f64)>> {
+    if !x.is_finite() || !end.is_finite() || end - x > 0.1 * expr::MAX_ELEMENTS as f64 {
+        return None;
+    }
     let mut points = vec![(x, y)];
-    while x < end {
+    // Five failed refinements advance x without a new sample. Keep
+    // going until a stored abscissa brackets the requested position.
+    while x < end && points.last()?.0 < needed {
         if points.len() >= expr::MAX_ELEMENTS as usize {
             return None;
         }
@@ -3831,7 +3975,7 @@ fn integral_samples(
             if x + step <= x {
                 return None;
             }
-            let increment = super::elliptic::simple_gauss(&sample, x, x + step);
+            let increment = increment(x, x + step)?;
             if expr::work_done() > expr::work_deadline() {
                 return None;
             }
@@ -3853,6 +3997,100 @@ fn integral_samples(
     Some(points)
 }
 
+/// A simple pole with a constant numerator. Folding those constants
+/// once avoids a new expression traversal at each of the Gauss nodes.
+fn reciprocal(c: &Construction, e: &Entry) -> Option<(f64, f64)> {
+    let Node::Bin(Bin::Div, num, den) = e.nodes[e.root as usize] else {
+        return None;
+    };
+    let Node::Bin(Bin::Sub, a, b) = e.nodes[den as usize] else {
+        return None;
+    };
+    let constant = |i: u32| match e.nodes[i as usize] {
+        Node::Num(n) => Some(n),
+        Node::Obj(id) => match c.value(id) {
+            Value::Number(v) => Some(v),
+            _ => None,
+        },
+        _ => None,
+    };
+    let num = constant(num)?;
+    let (k, pole) = if e.nodes[a as usize] == Node::Var {
+        (num, constant(b)?)
+    } else if e.nodes[b as usize] == Node::Var {
+        (-num, constant(a)?)
+    } else {
+        return None;
+    };
+    (k.is_finite() && pole.is_finite() && k != 0.).then_some((k, pole))
+}
+
+/// Area of a sampled NIntegral in a point step. The reference forms
+/// the table before interpolating, including the final overshoot. Only
+/// the prefix needed to contain both query bounds is materialised.
+pub(crate) fn sampled_interval_area(
+    c: &Construction,
+    e: &Entry,
+    (x, y, end): (f64, f64, f64),
+    (lower, upper): (f64, f64),
+    charge: impl Fn(u64) -> bool,
+) -> Option<f64> {
+    if !end.is_finite() || lower.min(upper) < x || lower.max(upper) > end + 0.1 {
+        return Some(f64::NAN);
+    }
+    let pieces = affine_branches(c, e, &charge);
+    let inverse = reciprocal(c, e);
+    let sample = |t| {
+        if !charge(1) {
+            return None;
+        }
+        let v = if let Some((k, pole)) = inverse {
+            k / (t - pole)
+        } else {
+            expr::sample_tree(c, e, t)
+        };
+        (expr::work_done() <= expr::work_deadline()).then_some(v)
+    };
+    let increment = |a: f64, b: f64| {
+        if !charge(1) {
+            return None;
+        }
+        if let Some((_, bound, left, right)) = pieces {
+            // Each Gauss rule integrates an affine piece exactly.
+            // Keep the actual rule for an interval spanning the cut.
+            if bound <= a || bound >= b {
+                let piece = if bound <= a { right } else { left };
+                return Some((b - a) * expr::sample_subtree(c, e, piece, (a + b) * 0.5));
+            }
+        }
+        if let Some((k, pole)) = inverse {
+            // A pole at an endpoint has a logarithmically divergent
+            // quadrature. The finite rule cannot meet the relative
+            // convergence threshold before exhausting its 500 samples.
+            // Allow for rounding of the 0.1 steps only, and use the full
+            // rule when its absolute tolerance could dominate.
+            if k.abs() >= 1e-6 && (a - pole).abs().min((b - pole).abs()) < (b - a) * 1e-12 {
+                return Some(f64::NAN);
+            }
+        }
+        super::elliptic::try_simple_gauss(&sample, a, b)
+    };
+    let points = interval_samples(
+        x,
+        y,
+        end,
+        lower.max(upper),
+        &|t| sample(t).unwrap_or(f64::NAN),
+        increment,
+    )?;
+    let n = points.len();
+    if !charge(2 * n as u64) {
+        return None;
+    }
+    let f = |x| interpolate_data(n, |i| points[i].0, |i| points[i].1, true, x);
+    Some(table_area(n, |i| points[i], &f, lower, upper))
+}
+
 /// The symbolic branch shifts the antiderivative through (a, b) and
 /// restricts it to [a, c]. Failed rules select the sampled branch.
 fn numeric_interval_tree(c: &Construction, d: &CalculusDef) -> Option<Parsed> {
@@ -3867,6 +4105,26 @@ fn numeric_interval_tree(c: &Construction, d: &CalculusDef) -> Option<Parsed> {
     };
     let (function, a_id, b_id, c_id) = (gid(function), gid(a_id), gid(b_id), gid(c_id));
     let entry = source_entry(c, function)?;
+    numeric_interval_expression(
+        c,
+        entry,
+        Node::Obj(a_id),
+        number(c, a_id),
+        number(c, b_id),
+        Node::Obj(c_id),
+    )
+}
+
+/// Share the interval and the initial value with numeric integrals in
+/// presentation expressions. The latter resolve their bounds per read.
+pub(crate) fn numeric_interval_expression(
+    c: &Construction,
+    entry: &Entry,
+    start: Node,
+    ad: f64,
+    bd: f64,
+    end: Node,
+) -> Option<Parsed> {
     // a conditional source goes straight to the data table
     if matches!(
         expr::nodes_of(entry)[expr::root_of(entry) as usize],
@@ -3880,7 +4138,6 @@ fn numeric_interval_tree(c: &Construction, d: &CalculusDef) -> Option<Parsed> {
     if parsed_has_nan(&integral) {
         return None;
     }
-    let (ad, bd) = (number(c, a_id), number(c, b_id));
     // the offset b - I(a), both read at this update
     let at_a = expr::sample_parsed(c, &integral, ad);
     let offset = bd - at_a;
@@ -3889,10 +4146,10 @@ fn numeric_interval_tree(c: &Construction, d: &CalculusDef) -> Option<Parsed> {
     let mut b = Builder::function(&integral);
     // the condition x >= a && x <= c
     let var = b.push(Node::Var);
-    let obj_a = b.push(Node::Obj(a_id));
+    let obj_a = b.push(start);
     let ge = b.push(Node::Bin(Bin::GreaterEqual, var, obj_a));
     let var = b.push(Node::Var);
-    let obj_c = b.push(Node::Obj(c_id));
+    let obj_c = b.push(end);
     let le = b.push(Node::Bin(Bin::LessEqual, var, obj_c));
     let cond = b.push(Node::Bin(Bin::And, ge, le));
     // the antiderivative plus the offset, under the condition
@@ -5237,6 +5494,43 @@ fn derivative_walks_a_long_condition_list_at_one_depth() {
     }
     let entry = expr::function_entry(&c, b.finish(&c, root).unwrap());
     assert!(rule_derivative(&c, &entry, 1).is_some());
+}
+
+#[test]
+fn a_sample_prefix_crosses_an_interval_with_five_failed_steps() {
+    // When all five attempts fail, the abscissa advances without
+    // appending a point. Interpolation still needs the next success.
+    let inc = |a: f64, b: f64| {
+        Some(if a < 0.26 && b > 0.25 {
+            f64::NAN
+        } else {
+            b - a
+        })
+    };
+    let target: f64 = 0.255;
+    let sample = |_| 1.;
+    let points = interval_samples(0., 0., 1., target, &sample, inc).unwrap();
+    let full = interval_samples(0., 0., 1., 1., &sample, inc).unwrap();
+    assert!(points.last().unwrap().0 >= target);
+    let needed = full.partition_point(|p| p.0 < target);
+    assert_eq!(points, full[..=needed]);
+}
+
+#[test]
+fn a_simple_pole_at_a_sample_endpoint_exhausts_the_rule() {
+    use super::elliptic::simple_gauss;
+    for pole in [1., 2., 3., -4.] {
+        for step in [0.1, 0.05, 0.025, 0.0125, 0.00625] {
+            for gap in [0., step * 9e-13, -step * 9e-13] {
+                for scale in [1e-6, 1., -2.] {
+                    let f = |x: f64| scale / (x - pole);
+                    let edge = pole + gap;
+                    assert!(simple_gauss(&f, edge - step, edge).is_nan());
+                    assert!(simple_gauss(&f, edge, edge + step).is_nan());
+                }
+            }
+        }
+    }
 }
 
 #[test]
