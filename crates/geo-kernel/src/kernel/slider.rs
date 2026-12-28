@@ -42,6 +42,10 @@ pub(super) struct ScalarStyle {
 pub(super) enum Bound {
     Literal(f64),
     Object(Id),
+    /// GeoBoolean is a GeoNumberValue, but setIntervalMin/Max
+    /// registers listeners only on GeoNumeric. Query the boolean's
+    /// current value without scheduling a clamp when it changes.
+    Boolean(Id),
     /// An endpoint that reads the slider or is computed after its formula.
     /// No edge in the dependency order. Its update resolves the slider
     /// afterwards, in the order that GeoNumeric notifies listeners.
@@ -51,7 +55,7 @@ pub(super) enum Bound {
 impl Bound {
     fn input(self) -> Option<Id> {
         match self {
-            Self::Object(id) | Self::Passive(id) => Some(id),
+            Self::Object(id) | Self::Passive(id) | Self::Boolean(id) => Some(id),
             Self::Literal(_) => None,
         }
     }
@@ -59,8 +63,9 @@ impl Bound {
     fn value(self, c: &Construction) -> f64 {
         match self {
             Self::Literal(v) => v,
-            Self::Object(id) | Self::Passive(id) => match c.value(id) {
+            Self::Object(id) | Self::Passive(id) | Self::Boolean(id) => match c.value(id) {
                 Value::Number(v) => v,
+                Value::Bool(v) => f64::from(u8::from(v)),
                 _ => f64::NAN,
             },
         }
@@ -75,7 +80,7 @@ impl Bound {
 
     pub(super) fn exists_before(self, len: usize) -> bool {
         match self {
-            Self::Object(id) | Self::Passive(id) => {
+            Self::Object(id) | Self::Passive(id) | Self::Boolean(id) => {
                 id.index() < len || super::axis::get(id).is_some()
             }
             Self::Literal(_) => true,
@@ -103,6 +108,32 @@ impl Construction {
                 let (_, min, max) = self.sliders[slot];
                 [Some(min), Some(max)]
             })
+    }
+
+    /// The endpoints of the slider `id` that are booleans. GeoBoolean is a
+    /// GeoNumberValue, so CmdSlider and the XML reader hand it to
+    /// GeoNumeric.setIntervalMin/Max as it is. Only a GeoNumeric endpoint
+    /// registers a min/max listener, hence these are absent from `reads`
+    /// and a change of the boolean does not resolve the interval. Copy,
+    /// deletion and the next file read have to ask for them here.
+    pub fn slider_boolean_inputs(&self, id: Id) -> [Option<Id>; 2] {
+        self.saved_slider_bounds
+            .get(&id)
+            .map_or([None; 2], |bounds| {
+                bounds.map(|bound| match bound {
+                    Some(Bound::Boolean(input)) => Some(input),
+                    _ => None,
+                })
+            })
+    }
+
+    /// Whether AlgebraProcessor.evaluateToNumeric would give a GeoBoolean
+    /// for this endpoint text: a boolean object or a boolean expression.
+    pub fn is_boolean_slider_endpoint(&self, source: &str) -> bool {
+        match self.resolve_label(source) {
+            Some(id) => self.kind(id) == Kind::Boolean,
+            None => crate::expr::is_boolean_argument(self, source),
+        }
     }
 
     /// GeoNumeric copies the independent endpoints of a replacement
@@ -328,7 +359,7 @@ impl Construction {
                 bounds.map(|bound| {
                     bound.map(|bound| match bound {
                         Bound::Literal(v) => bound_source(v),
-                        Bound::Object(id) | Bound::Passive(id) => {
+                        Bound::Object(id) | Bound::Passive(id) | Bound::Boolean(id) => {
                             let label = self.label(id);
                             if label.starts_with('\0') {
                                 self.construction_source(id).unwrap_or(label).to_owned()
@@ -849,7 +880,12 @@ impl Construction {
             id
         } else {
             let mut label = format!("\0bound{}", self.len());
-            if !crate::expr::argument_object(self, source, &label, Kind::Number) {
+            // A boolean expression such as `a > 2` is a dependent GeoBoolean
+            // in resArgs. It bounds the slider by 0 or 1 like a named one.
+            // A numeric expression is tried first and stays as it was.
+            if !crate::expr::argument_object(self, source, &label, Kind::Number)
+                && !crate::expr::argument_object(self, source, &label, Kind::Boolean)
+            {
                 // a command that reads geometry in place: `Distance(A, (0, 0))`
                 label = crate::script::saved_argument(self, source, 0)
                     .ok()
@@ -860,6 +896,9 @@ impl Construction {
             self.remember_construction_source(id, source);
             id
         };
+        if self.kind(id) == Kind::Boolean {
+            return Ok(Bound::Boolean(id));
+        }
         // an angle endpoint, `0°`, bounds an angle slider (`GeoAngle` is a
         // `GeoNumberValue`)
         if !matches!(self.kind(id), Kind::Number | Kind::Angle) {
@@ -925,13 +964,15 @@ impl Construction {
         let mark = self.checkpoint();
         let before = self.len();
         let bound = self.slider_bound(owner, text)?;
-        if let Bound::Object(next) | Bound::Passive(next) = bound {
+        if let Bound::Object(next) | Bound::Passive(next) | Bound::Boolean(next) = bound {
             if self.same_private_bound(prev, next, before) {
                 self.discard_since(mark);
-                return Ok(if matches!(bound, Bound::Passive(_)) {
-                    Bound::Passive(prev)
-                } else {
-                    Bound::Object(prev)
+                return Ok(match bound {
+                    Bound::Passive(_) => Bound::Passive(prev),
+                    // A private boolean expression is reused like a
+                    // numeric one and still registers no listener.
+                    Bound::Boolean(_) => Bound::Boolean(prev),
+                    _ => Bound::Object(prev),
                 });
             }
         }
@@ -982,7 +1023,7 @@ impl Construction {
         let bound = self.edited_slider_bound(owner, index, source)?;
         let angle = match bound {
             Bound::Object(id) | Bound::Passive(id) => self.kind(id) == Kind::Angle,
-            Bound::Literal(_) => false,
+            Bound::Literal(_) | Bound::Boolean(_) => false,
         };
         if replace {
             if let Bound::Object(id) = bound {
@@ -1439,6 +1480,96 @@ mod tests {
         assert_eq!(outlives("w", "k"), Ok(true));
         assert_eq!(outlives("a", "b"), Ok(true));
         assert_eq!(outlives("d", "w"), Ok(false));
+    }
+
+    fn number(c: &crate::Construction, label: &str) -> f64 {
+        match c.value(c.id(label).unwrap()) {
+            Value::Number(value) => value,
+            other => panic!("{label} is {other:?}"),
+        }
+    }
+
+    fn assert_bounds(c: &crate::Construction, label: &str, expected: [f64; 2]) {
+        let bounds = c.slider_bounds(c.id(label).unwrap());
+        for (bound, expected) in bounds.into_iter().zip(expected) {
+            let bound = bound.unwrap_or_else(|| panic!("{label}: {bounds:?}"));
+            assert!((bound - expected).abs() < 1e-9, "{label}: {bounds:?}");
+        }
+    }
+
+    /// CmdSlider passes a GeoBoolean (a GeoNumberValue) to setIntervalMin,
+    /// which registers a listener on a GeoNumeric only: the minimum follows
+    /// the boolean, the value waits for the next set or file read.
+    #[test]
+    fn a_boolean_minimum_is_read_without_a_listener() {
+        let mut c = script::load("k = false\nw = Slider(k, 10)\nd = 2 w").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        assert_eq!(c.kind(w), crate::Kind::Number);
+        assert_eq!(c.slider_boolean_inputs(w), [Some(k), None]);
+        assert_eq!(c.slider_bound_sources(w)[0].as_deref(), Some("k"));
+        // no `If(k, 1, 0)` in between and no listener edge
+        assert!(!c.reads(w).contains(&k), "{:?}", c.reads(w));
+        assert!(c.ids().all(|id| !c.reads(id).contains(&k)));
+        assert_bounds(&c, "w", [0.0, 10.0]);
+        assert!(number(&c, "w").abs() < 1e-9);
+        c.set_boolean(k, true).unwrap();
+        assert_bounds(&c, "w", [1.0, 10.0]);
+        assert!(number(&c, "w").abs() < 1e-9);
+        assert!(number(&c, "d").abs() < 1e-9);
+        // GeoNumeric.setValue still cuts at the active minimum
+        c.set_number(w, 0.5).unwrap();
+        assert!((number(&c, "w") - 1.0).abs() < 1e-9);
+        assert!((number(&c, "d") - 2.0).abs() < 1e-9);
+        c.set_boolean(k, false).unwrap();
+        assert_bounds(&c, "w", [0.0, 10.0]);
+        assert!((number(&c, "w") - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_boolean_maximum_is_read_without_a_listener() {
+        let mut c = script::load("k = true\nw = Slider(-2, k)\nd = 2 w").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        assert_eq!(c.slider_boolean_inputs(w), [None, Some(k)]);
+        assert_bounds(&c, "w", [-2.0, 1.0]);
+        c.set_number(w, 1.0).unwrap();
+        assert!((number(&c, "w") - 1.0).abs() < 1e-9);
+        c.set_boolean(k, false).unwrap();
+        assert_bounds(&c, "w", [-2.0, 0.0]);
+        assert!((number(&c, "w") - 1.0).abs() < 1e-9);
+        assert!((number(&c, "d") - 2.0).abs() < 1e-9);
+        // setIntervalMax of a file read resolves the interval
+        c.restore_slider_bounds(w, [Some("-2"), Some("k")]).unwrap();
+        assert_eq!(c.slider_boolean_inputs(w), [None, Some(k)]);
+        assert!(number(&c, "w").abs() < 1e-9);
+        assert!(number(&c, "d").abs() < 1e-9);
+    }
+
+    /// resArgs makes a dependent GeoBoolean of a comparison. It is no
+    /// GeoNumeric either, so it bounds the slider without a listener.
+    #[test]
+    fn a_boolean_expression_bounds_a_slider_without_a_listener() {
+        let mut c = script::load("a = 1\nw = Slider(a > 2, 10)").unwrap();
+        let [a, w] = ["a", "w"].map(|label| c.id(label).unwrap());
+        assert!(c.slider_boolean_inputs(w)[0].is_some());
+        assert!(c.is_boolean_slider_endpoint("a > 2"));
+        assert!(!c.is_boolean_slider_endpoint("a + 2"));
+        assert_bounds(&c, "w", [0.0, 10.0]);
+        c.set_number(a, 3.0).unwrap();
+        assert_bounds(&c, "w", [1.0, 10.0]);
+        assert!(number(&c, "w").abs() < 1e-9);
+    }
+
+    /// The numeric operand of the other places is unchanged: a boolean
+    /// step is still the number 0 or 1, and a numeric end still listens.
+    #[test]
+    fn a_numeric_end_still_clamps_next_to_a_boolean_one() {
+        let mut c = script::load("k = true\nm = 5\nw = Slider(k, m)").unwrap();
+        let [k, m, w] = ["k", "m", "w"].map(|label| c.id(label).unwrap());
+        assert_eq!(c.slider_boolean_inputs(w), [Some(k), None]);
+        assert!(c.reads(w).contains(&m) && !c.reads(w).contains(&k));
+        c.set_number(w, 4.0).unwrap();
+        c.set_number(m, 3.0).unwrap();
+        assert!((number(&c, "w") - 3.0).abs() < 1e-9);
     }
 
     /// `Slider(0°, 180°)` makes an angle (`CmdSlider`), whose endpoints keep

@@ -56,6 +56,8 @@ struct Object {
     x: Option<f64>,
     y: Option<f64>,
     value: Option<f64>,
+    min: Option<f64>,
+    max: Option<f64>,
     /// Event, language and text.
     #[serde(default)]
     scripts: Vec<[String; 3]>,
@@ -179,11 +181,11 @@ fn run(app: &mut App, step: &[serde_json::Value]) {
         }
         "store" => app.wb.store_undo_point(),
         "undo" => {
-            app.wb.undo();
+            app.undo();
             take_view(app);
         }
         "redo" => {
-            app.wb.redo();
+            app.redo();
             take_view(app);
         }
         "mode" => {
@@ -300,6 +302,11 @@ fn current(app: &App, recorded: &State, start: &State) -> State {
                 Value::Number(n) => value = Some(n + 0.0),
                 _ => {}
             }
+            let [min, max] = if c.is_free_scalar(id) {
+                c.slider_bounds(id)
+            } else {
+                [None; 2]
+            };
             let style = c.drawing_style(id);
             Object {
                 label: c.label(id).to_owned(),
@@ -326,6 +333,8 @@ fn current(app: &App, recorded: &State, start: &State) -> State {
                 x,
                 y,
                 value,
+                min,
+                max,
                 scripts: SCRIPT_EVENTS
                     .iter()
                     .flat_map(|event| {
@@ -351,11 +360,42 @@ fn current(app: &App, recorded: &State, start: &State) -> State {
     }
 }
 
+// Do not round a slider and its ends for comparison. An endpoint can
+// change its value (or disappear) without moving the knob.
+fn check_numbers(expected: &State, actual: &State, case: &str, step: usize) {
+    let objects: BTreeMap<_, _> = actual
+        .objects
+        .iter()
+        .map(|o| (plain(&o.label), o))
+        .collect();
+    for object in &expected.objects {
+        let label = plain(&object.label);
+        let Some(other) = objects.get(&label) else {
+            continue;
+        }; // reported by describe
+        for (name, reference, port) in [
+            ("min", object.min, other.min),
+            ("max", object.max, other.max),
+            ("value", object.value, other.value),
+        ] {
+            let same = match (reference, port) {
+                (None, None) => true,
+                (Some(a), Some(b)) => geo_golden::compare::numbers_agree(a, b),
+                _ => false,
+            };
+            assert!(
+                same,
+                "{case} after step {step}: {label} {name} expected {reference:?}, got {port:?}"
+            );
+        }
+    }
+}
+
 #[test]
 fn the_clipboard_and_the_selection_agree_with_the_recording() {
     let text = include_str!("fixtures/clipboard.json");
     let recording: Recording = serde_json::from_str(text).unwrap();
-    assert_eq!(recording.cases.len(), 311);
+    assert_eq!(recording.cases.len(), 359);
     let mut report = String::new();
     for case in &recording.cases {
         let mut app = open(&case.script, &case.states[0]);
@@ -383,7 +423,9 @@ fn the_clipboard_and_the_selection_agree_with_the_recording() {
                 app.track_changes();
             }
             let expected = describe(state, ordered);
-            let actual = describe(&current(&app, state, start), ordered);
+            let port = current(&app, state, start);
+            check_numbers(state, &port, &case.id, index);
+            let actual = describe(&port, ordered);
             if expected != actual {
                 report += &format!("{} after step {index}\n", case.id);
                 for line in expected.iter().filter(|line| !actual.contains(line)) {

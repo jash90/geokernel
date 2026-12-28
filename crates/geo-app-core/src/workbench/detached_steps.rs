@@ -328,6 +328,16 @@ impl Workbench {
                     ([Some(lo), hi], geo_kernel::Value::Number(v))
                         if hi.map_or(v < lo, |hi| lo > hi)
                 )
+            // A boolean endpoint has no min/max listener (only a GeoNumeric
+            // registers one), so its change leaves the value outside the
+            // interval until setIntervalMin/Max of the next XML read.
+            || c.is_free_scalar(id)
+                && c.slider_boolean_inputs(id).iter().any(Option::is_some)
+                && matches!(
+                    (c.slider_bounds(id), c.value(id)),
+                    ([Some(lo), Some(hi)], geo_kernel::Value::Number(v))
+                        if lo <= hi && (v < lo || v > hi)
+                )
     }
 
     /// The reference reads the definitions again from the undo file.

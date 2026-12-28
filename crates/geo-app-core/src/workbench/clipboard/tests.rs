@@ -202,6 +202,210 @@ fn a_new_label_does_not_capture_an_unselected_animation_input() {
     }
 }
 
+#[test]
+fn pasted_slider_listeners_follow_the_destination_even_after_a_save() {
+    let source = wb("k=2\nm=4\nw=Slider(k,m,k/10,k/2)\nd=2w");
+    for selected in [true, false] {
+        let selection = if selected {
+            &["w", "k"][..]
+        } else {
+            &["w"][..]
+        };
+        let mut clipboard = copy(&source, selection);
+        let mut target = wb("k=3\nm=10");
+        paste(&mut target, &mut clipboard);
+        let input = if selected { "k_{1}" } else { "k" };
+        let check = |w: &Workbench, lo: f64| {
+            let c = w.construction();
+            let id = c.id("w").unwrap();
+            assert_eq!(
+                c.slider_bound_sources(id),
+                [Some(input.into()), Some("m".into())]
+            );
+            assert_eq!(c.slider_bounds(id), [Some(lo), Some(10.)]);
+            assert_eq!(c.slider_step_value(id), lo / 10.);
+            assert_eq!(c.slider_speed_value(id), lo / 2.);
+            assert_eq!(c.value(id), geo_kernel::Value::Number(lo));
+            assert_eq!(
+                c.value(c.id("d").unwrap()),
+                geo_kernel::Value::Number(2. * lo)
+            );
+        };
+        let lo = if selected { 2. } else { 3. };
+        check(&target, lo);
+        let mut target = reopened(&target);
+        check(&target, lo);
+        target.run_line(&format!("SetValue({input},6)")).unwrap();
+        check(&target, 6.);
+        check(&reopened(&target), 6.);
+    }
+}
+
+#[test]
+fn a_wrong_type_is_an_undefined_endpoint_and_a_missing_name_gets_the_default_on_read() {
+    let source = wb("k=2\nm=4\nw=Slider(k,m)");
+    for (script, name, after) in [
+        ("k=(1,2)\nm=10", Some("NaN"), None),
+        ("m=10", None, Some(-5.)),
+    ] {
+        let mut clip = copy(&source, &["w"]);
+        let mut target = wb(script);
+        target.paste_objects(&mut clip).unwrap();
+        let c = target.construction();
+        let id = c.id("w").unwrap();
+        assert_eq!(c.slider_bound_sources(id)[0].as_deref(), name);
+        assert_eq!(c.slider_bounds(id), [None, Some(10.)]);
+        let check = |w: &Workbench| {
+            let c = w.construction();
+            assert_eq!(c.slider_bounds(c.id("w").unwrap()), [after, Some(10.)]);
+        };
+        check(&reopened(&target));
+        assert!(target.undo());
+        assert!(target.redo());
+        check(&target);
+        check(&reopened(&target));
+    }
+}
+
+/// The value and one active end (0 the minimum, 1 the maximum) of sliders.
+fn check_sliders(w: &Workbench, labels: &[String], value: f64, end: usize, bound: f64, at: &str) {
+    let c = w.construction();
+    for label in labels {
+        let id = c.id(label).unwrap_or_else(|| panic!("{at}: no {label}"));
+        match c.value(id) {
+            geo_kernel::Value::Number(v) => {
+                assert!((v - value).abs() < 1e-9, "{at}: {label} = {v}")
+            }
+            other => panic!("{at}: {label} is {other:?}"),
+        }
+        let bounds = c.slider_bounds(id);
+        assert!(
+            bounds[end].is_some_and(|b| (b - bound).abs() < 1e-9),
+            "{at}: {label} {bounds:?}"
+        );
+    }
+}
+
+/// ClipboardProbe (Desktop 112919f): k=false, w=Slider(k,10), d=2w, copy
+/// and paste w, SetValue(k,true). A GeoBoolean end registers no min/max
+/// listener (GeoNumeric.setIntervalMin does so for a GeoNumeric only), so
+/// both sliders stay 0 above the new minimum 1. Undo reads 0 and minimum 0
+/// again. Redo reads the XML with k=true, where setIntervalMin resolves
+/// the interval: 1 and minimum 1.
+#[test]
+fn a_boolean_slider_end_cuts_the_value_only_when_its_file_is_read() {
+    let mut w = wb("k=false\nw=Slider(k,10)\nd=2w");
+    let mut clipboard = copy(&w, &["w"]);
+    let pasted = w.paste_objects(&mut clipboard).unwrap();
+    let copy_label = pasted
+        .iter()
+        .find(|label| label.starts_with('w'))
+        .expect("a pasted slider")
+        .clone();
+    assert_ne!(copy_label, "w");
+    // the unselected boolean is not copied: both sliders name `k`
+    assert!(w.construction().id("k_{1}").is_none());
+    let sliders = ["w".to_owned(), copy_label];
+    for label in &sliders {
+        let c = w.construction();
+        let id = c.id(label).unwrap();
+        assert_eq!(
+            c.slider_bound_sources(id)[0].as_deref(),
+            Some("k"),
+            "{label}"
+        );
+        assert_eq!(c.slider_boolean_inputs(id)[0], c.id("k"), "{label}");
+    }
+    check_sliders(&w, &sliders, 0., 0, 0., "pasted");
+    w.run_line("SetValue(k,true)").unwrap();
+    check_sliders(&w, &sliders, 0., 0, 1., "set");
+    assert!(w.undo());
+    check_sliders(&w, &sliders, 0., 0, 0., "undo");
+    assert!(w.redo());
+    check_sliders(&w, &sliders, 1., 0, 1., "redo");
+    let c = w.construction();
+    assert_eq!(c.value(c.id("d").unwrap()), geo_kernel::Value::Number(2.));
+    // the same steps again give the same values
+    assert!(w.undo());
+    check_sliders(&w, &sliders, 0., 0, 0., "second undo");
+    assert!(w.redo());
+    check_sliders(&w, &sliders, 1., 0, 1., "second redo");
+    let mut again = reopened(&w);
+    check_sliders(&again, &sliders, 1., 0, 1., "reopened");
+    // still no listener after the file read
+    again.run_line("SetValue(k,false)").unwrap();
+    check_sliders(&again, &sliders, 1., 0, 0., "reopened and set");
+}
+
+/// ClipboardProbe (Desktop 112919f): the source has the number k=-1, the
+/// destination the boolean k=false. The pasted minimum names the boolean
+/// of the destination and behaves as one made there.
+#[test]
+fn a_pasted_numeric_end_that_names_a_boolean_follows_the_same_steps() {
+    let source = wb("k=-1\nw=Slider(k,10)\nd=2w");
+    let mut clipboard = copy(&source, &["w"]);
+    let mut target = wb("k=false");
+    target.paste_objects(&mut clipboard).unwrap();
+    let sliders = ["w".to_owned()];
+    let c = target.construction();
+    let id = c.id("w").unwrap();
+    assert_eq!(c.slider_boolean_inputs(id)[0], c.id("k"));
+    check_sliders(&target, &sliders, 0., 0, 0., "pasted");
+    target.run_line("SetValue(k,true)").unwrap();
+    check_sliders(&target, &sliders, 0., 0, 1., "set");
+    assert!(target.undo());
+    check_sliders(&target, &sliders, 0., 0, 0., "undo");
+    assert!(target.redo());
+    check_sliders(&target, &sliders, 1., 0, 1., "redo");
+    check_sliders(&reopened(&target), &sliders, 1., 0, 1., "reopened");
+}
+
+/// The file read alone (no undo step in between) and the maximum:
+/// ConsElementXMLHandler.processMinMaxList calls setIntervalMin and
+/// setIntervalMax, each of which runs GeoNumeric.resolveMinMax.
+#[test]
+fn reading_a_file_resolves_a_boolean_minimum_or_maximum() {
+    let mut low = wb("k=false\nw=Slider(k,10)\nd=2w");
+    let sliders = ["w".to_owned()];
+    low.run_line("SetValue(k,true)").unwrap();
+    check_sliders(&low, &sliders, 0., 0, 1., "minimum set");
+    check_sliders(&reopened(&low), &sliders, 1., 0, 1., "minimum read");
+
+    let mut high = wb("k=true\nw=Slider(-2,k)\nd=2w");
+    high.run_line("SetValue(w,1)").unwrap();
+    check_sliders(&high, &sliders, 1., 1, 1., "maximum");
+    high.run_line("SetValue(k,false)").unwrap();
+    check_sliders(&high, &sliders, 1., 1, 0., "maximum set");
+    assert!(high.undo());
+    check_sliders(&high, &sliders, 1., 1, 1., "maximum undo");
+    assert!(high.redo());
+    check_sliders(&high, &sliders, 0., 1, 0., "maximum redo");
+    let c = high.construction();
+    assert_eq!(c.value(c.id("d").unwrap()), geo_kernel::Value::Number(0.));
+    check_sliders(&reopened(&high), &sliders, 0., 1, 0., "maximum read");
+}
+
+/// A slider is no dependent of the boolean at its end (there is no
+/// algorithm between them), so it outlives the boolean with the 0 or 1 the
+/// removed GeoBoolean still gives.
+#[test]
+fn deleting_a_boolean_end_leaves_the_slider_with_its_interval() {
+    let mut w = wb("k=true\nw=Slider(k,10)\nd=2w");
+    let sliders = ["w".to_owned()];
+    check_sliders(&w, &sliders, 1., 0, 1., "made");
+    assert!(w.delete_objects(&["k".to_owned()], false));
+    assert!(w.construction().id("k").is_none());
+    check_sliders(&w, &sliders, 1., 0, 1., "deleted");
+    check_sliders(&w, &sliders, 1., 1, 10., "deleted");
+    let c = w.construction();
+    assert_eq!(c.value(c.id("d").unwrap()), geo_kernel::Value::Number(2.));
+    assert!(w.undo());
+    let c = w.construction();
+    let id = c.id("w").unwrap();
+    assert_eq!(c.slider_boolean_inputs(id)[0], c.id("k"));
+    check_sliders(&w, &sliders, 1., 0, 1., "restored");
+}
+
 fn wb(script: &str) -> Workbench {
     Workbench::from_script(script).unwrap()
 }

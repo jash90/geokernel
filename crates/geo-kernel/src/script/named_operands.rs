@@ -179,6 +179,15 @@ pub(super) fn define(
         let Some(slot) = slot(c, command, &args, index) else {
             continue;
         };
+        // CmdSlider hands a GeoBoolean endpoint to setIntervalMin/Max as
+        // it is (GeoBoolean is a GeoNumberValue). Only a GeoNumeric
+        // registers a min/max listener, so `If(b, 1, 0)` in its place
+        // would clamp the slider whenever the boolean changes. The kernel
+        // keeps the boolean itself as the endpoint. Step and speed still
+        // take the number.
+        if command == "Slider" && index < 2 && c.kind(id) == Kind::Boolean {
+            continue;
+        }
         match operand(c, id, arg, slot) {
             Ok(None) => {}
             Ok(Some(text)) => operands.push((index, text)),

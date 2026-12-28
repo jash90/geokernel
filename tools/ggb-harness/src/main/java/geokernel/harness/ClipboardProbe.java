@@ -288,6 +288,16 @@ public final class ClipboardProbe {
             } else if (geo instanceof GeoNumeric number && geo.isDefined()) {
                 object.put("value", number.getValue());
             }
+            if (geo instanceof GeoNumeric number && number.isIndependent()) {
+                double min = number.getIntervalMin();
+                double max = number.getIntervalMax();
+                if (Double.isFinite(min)) {
+                    object.put("min", min);
+                }
+                if (Double.isFinite(max)) {
+                    object.put("max", max);
+                }
+            }
             var scripts = scripts(geo);
             if (!scripts.isEmpty()) {
                 object.put("scripts", scripts);

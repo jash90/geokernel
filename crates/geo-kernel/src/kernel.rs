@@ -2941,6 +2941,21 @@ impl Construction {
         self.children(id)
     }
 
+    /// The construction algorithms reached by SelectionManager and
+    /// CopyPaste. An endpoint listener does not make an algorithm, but
+    /// a formula using that same endpoint must still be included.
+    pub fn algorithm_dependents(&self, id: Id) -> impl Iterator<Item = Id> + '_ {
+        self.direct_dependents(id)
+            .filter(move |&child| !self.is_slider_listener(id, child))
+    }
+
+    fn is_slider_listener(&self, parent: Id, child: Id) -> bool {
+        self.saved_slider_bounds.contains_key(&child)
+            && (self.is_free_scalar(child)
+                || self.slider_bound_parents(child).any(|end| end == parent)
+                    && !self.read_ids(&self.def(child)).contains(&parent))
+    }
+
     /// Whether `child` stays when `parent` is deleted: its edge only updates
     /// a spreadsheet lookup or range, or it is a slider, which listens to
     /// the objects at its ends (`GeoNumeric.minMaxListeners`).
@@ -6122,11 +6137,7 @@ impl Construction {
             {
                 continue;
             }
-            if self.saved_slider_bounds.contains_key(&child)
-                && (self.is_free_scalar(child)
-                    || self.slider_bound_parents(child).any(|end| end == parent)
-                        && !self.read_ids(&self.def(child)).contains(&parent))
-            {
+            if self.is_slider_listener(parent, child) {
                 sliders.push(child);
             } else {
                 dirty.insert(self.evaluation_rank(child));
