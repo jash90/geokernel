@@ -687,9 +687,18 @@ fn a_number_is_saved_with_the_colour_chosen_for_it() {
     wb.set_scripts_allowed(true);
     wb.run_command("SetColor(a, \"Red\")").unwrap();
     assert_eq!(value(&reopened(&wb), "a", Color), "#FF0000");
-    // a colour that depends on numbers is not lost
+    // The inherited foreground and the dynamic channel are
+    // independent. A snapshot holds the channel. The file names
+    // it once the user chooses the foreground (saved-copy-look-004).
     let channel = ["b".to_owned()];
     wb.edit_property(&channel, DynamicRed, "1", None).unwrap();
+    assert_eq!(value(&wb, "b", DynamicRed), "1");
+    assert_eq!(value(&restored(&wb), "b", DynamicRed), "1");
+    assert_eq!(
+        value(&reopened(&wb), "b", DynamicRed),
+        value(&there, "h", DynamicRed)
+    );
+    wb.edit_property(&channel, Color, &given, None).unwrap();
     assert_eq!(value(&reopened(&wb), "b", DynamicRed), "1");
 }
 

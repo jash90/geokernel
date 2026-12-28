@@ -440,10 +440,21 @@ pub(crate) fn convert_tool(
             saved_style.layer = Some(layer);
         }
         style.show_label = el.label_shown.unwrap_or(style.show_label);
+        // ConsElementXMLHandler.handleSlider reads the bounds before
+        // the required width. A bounds-only tag can drive an optimizer
+        // even though the reader never completed a track layout.
+        let numeric_track = el.kind == "numeric"
+            && saved_style
+                .slider
+                .as_deref()
+                .is_some_and(|s| s.width.is_some());
         // Classic loads GeoAngle with its angle class default, including
         // angles shown as sliders. An explicit track width always wins.
         style.line_thickness = match el.thickness {
             Some(width) => width,
+            // The XML reader starts a numeric at four. Drawing an
+            // uncoloured slider can still give it the slider default.
+            None if numeric_track => 4,
             None if el.kind == "angle" => DrawingStyle::GRAPHICS_THICKNESS,
             None => style.line_thickness,
         };
@@ -464,6 +475,12 @@ pub(crate) fn convert_tool(
         // one (`ConsElementXMLHandler`); a number writes its opacity always.
         if matches!(el.kind.as_str(), "numeric" | "angle") {
             let slider = saved_style.slider.is_some();
+            if numeric_track && saved_style.line.is_none() {
+                saved_style.line = Some(crate::export::LineStyle {
+                    thickness: Some(style.line_thickness),
+                    ..Default::default()
+                });
+            }
             let background = saved_style.background;
             if let Some(line) = saved_style.line.as_mut().filter(|l| l.opacity.is_none()) {
                 line.opacity = Some(match background {

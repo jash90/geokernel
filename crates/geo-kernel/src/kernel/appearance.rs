@@ -528,15 +528,24 @@ impl Construction {
         })
     }
 
-    /// Whether the number or the angle still has the colour a template gave
-    /// it. A colour that depends on numbers was chosen, and one that went to
-    /// an object of another kind counts as chosen.
+    /// Whether the number or angle still has the colour a template
+    /// gave it. Dynamic channels are separate from isColorSet.
+    /// A change of kind or drawing status can set a new colour.
     pub fn keeps_template_color(&self, id: Id) -> bool {
         let look = self.appearance(id);
         matches!(self.kind(id), Kind::Number | Kind::Angle)
-            && look.dynamic.channels.iter().all(Option::is_none)
             && look.template_color.is_some()
             && look.template_color == self.as_template_color(id)
+    }
+
+    /// The fallback colour of a plain number in the algebra view
+    /// does not count as an explicit foreground in GeoNumeric.
+    pub fn has_default_number_color(&self, id: Id) -> bool {
+        self.kind(id) == Kind::Number
+            && !self.has_slider_bounds(id)
+            && !self.is_drawn_number(id)
+            && self.drawing_style(id).color.is_none()
+            && self.appearance(id).saved_foreground.is_none()
     }
 
     /// A chart, an area or a slope: a number the view draws that is no slider

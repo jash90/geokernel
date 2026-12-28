@@ -80,6 +80,7 @@ fn condition_of(w: &mut Workbench, label: &str, condition: &str, note: bool) -> 
         w.objects_changed();
     }
     w.version += 1;
+    w.initialise_slider_drawing(id);
     w.fire_update(&[id]);
     Ok(())
 }
@@ -103,6 +104,11 @@ fn set_visible_in_view(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
             w.set_shown(id, true);
         }
         w.put_in_view(id, graphics, shown);
+        // CmdSetVisibleInView only adds a drawable when this view
+        // exists. Merely adding the view flag does not paint a track.
+        if shown && w.shows_view(graphics) {
+            w.draw_shown_slider(id);
+        }
         w.update_repaint(id);
         w.turtle_shown(id, shown);
     }
@@ -134,6 +140,16 @@ impl Workbench {
         Some(condition_of(self, label.trim(), condition.trim(), false))
     }
 
+    /// The show flag and membership can both be unchanged when
+    /// drawing is the only change made by this command.
+    fn draw_shown_slider(&mut self, id: Id) {
+        if self.needs_slider_drawing(id) {
+            self.note_change();
+            self.initialise_slider_drawing(id);
+            self.version += 1;
+        }
+    }
+
     fn set_layer_shown(&mut self, command: &str, args: &[&str], shown: bool) -> Result<(), String> {
         let [layer] = args else {
             return Err(count_error(command, "1"));
@@ -148,6 +164,9 @@ impl Workbench {
             .collect();
         for &id in &objects {
             self.set_shown(id, shown);
+            if shown {
+                self.draw_shown_slider(id);
+            }
         }
         self.fire_update(&objects);
         Ok(())

@@ -4161,6 +4161,14 @@ fn check_styles(name: &str, wb: &Workbench, view: Option<FileView>, snap: &Value
         // supplies it. Every other class keeps the field default; a saved 4
         // of a pie chart reads back as the name (`GeoElement.setLabelMode`).
         let label_mode = i32::from(matches!(c.kind(id), Kind::Number | Kind::Angle));
+        // A fresh numeric without a chosen colour omits objColor. Compare
+        // the reader's construction default too (saved-new-look-007).
+        let color = if c.has_default_number_color(id) {
+            assert!(!presentation.colors.contains_key(label), "{where_}");
+            [28, 28, 31]
+        } else {
+            presentation.colors[label]
+        };
         let mut expected = json!({
             "shown": !presentation.hidden.contains(label) && !plain_number,
             "label_shown": drawing.show_label,
@@ -4168,7 +4176,7 @@ fn check_styles(name: &str, wb: &Workbench, view: Option<FileView>, snap: &Value
             "label_mode": label_mode,
             "label_offset": offset,
             "caption": caption,
-            "color": presentation.colors[label],
+            "color": color,
             "dynamic_color": null,
             "background": null,
             "selection_allowed": true,

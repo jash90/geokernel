@@ -62,6 +62,7 @@ impl Workbench {
     fn load_document(&mut self, bytes: &[u8], name: &str, complete: bool) -> Result<(), String> {
         if geo_import::looks_like_construction(bytes) {
             let protocol_colors = self.protocol_uses_colors();
+            let opening_defaults = self.defaults.clone();
             let imported = geo_import::import_for_replay(bytes).map_err(|error| {
                 let message = if complete {
                     error.to_string()
@@ -146,6 +147,8 @@ impl Workbench {
                 })
                 .collect();
             self.log.traces = std::sync::Arc::new(traces);
+            drop(styles);
+            self.draw_imported_sliders(&opening_defaults);
             self.journal_file_presentation();
             self.construction.refresh_table_text_colors();
             self.randomize_on_open();
@@ -665,10 +668,15 @@ impl Workbench {
             let label = c.label(id);
             // An object from a file keeps the colour and opacity saved there.
             if !self.file_object_styles.contains_key(label) {
-                let color = palette.static_color(id);
-                presentation
-                    .colors
-                    .insert(label, [color.r, color.g, color.b]);
+                // The algebra palette does not set GeoNumeric.isColorSet.
+                // Writing its fallback would turn it into a chosen colour
+                // on the next read (saved-new-look-007).
+                if !c.has_default_number_color(id) {
+                    let color = palette.static_color(id);
+                    presentation
+                        .colors
+                        .insert(label, [color.r, color.g, color.b]);
+                }
                 let opacity = crate::style::fill_opacity(c, id);
                 if opacity != 0.0 {
                     presentation.opacity.insert(label, opacity);
