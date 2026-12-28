@@ -591,7 +591,7 @@ impl<'a> Writer<'a> {
             Some(style) => style.fixed,
             None => default_fixed(c, id).then_some(true),
         };
-        if let Some(fixed) = fixed {
+        if let Some(fixed) = fixed.filter(|&flag| flag || !c.is_drawn_number(id)) {
             self.xml.val("fixed", flag(fixed))?;
         }
         if let Some(fixed) = saved.and_then(|style| style.fixed_size) {

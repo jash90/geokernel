@@ -65,6 +65,7 @@ impl Workbench {
                 .filter(|a| (0.0..=1.0).contains(a));
             self.set_look(id, |look| {
                 look.off_drawing = true;
+                look.fixed = Some(false);
                 if alpha.is_some() {
                     look.fill_opacity = alpha;
                 }
@@ -107,6 +108,46 @@ impl Workbench {
         self.take_line_opacity_and_fill(id, kind, style, None, [true; 2]);
         self.mark_template_color(id);
         self.remove_number_drawing(id, style);
+    }
+
+    /// CopyPasteD reads a temporary GeoNumeric with no drawing. A
+    /// source with no drawing omitted the show, layer and line tags
+    /// too. The target supplies those settings, even for a hidden source.
+    pub(super) fn read_pasted_number(&mut self, id: Id, layer: i32) {
+        let locked = self.fixed(id);
+        if self.construction.number_off_drawing(id) {
+            self.log.hidden.remove(self.construction.label(id));
+            self.set_style(id, Field::Layer, &layer.to_string());
+            let opening = self.defaults.clone();
+            if self.construction.keeps_template_color(id) {
+                if let Some(style) = opening.style(defaults::NUMBER) {
+                    // The selectionAllowed tag survives even when
+                    // the default colour and line have no tags.
+                    let selectable = self.selection_allowed(id);
+                    self.reset_number_drawing(id, style);
+                    if !selectable {
+                        self.set_style(id, Field::Selectable, "false");
+                    }
+                }
+            } else {
+                let tags = NumberDrawingTags {
+                    colour: true,
+                    selectable: !self.selection_allowed(id),
+                    ..Default::default()
+                };
+                self.rebuild_number_drawing(id, &opening, tags);
+            }
+        }
+        let inherited = self.construction.keeps_template_color(id);
+        self.set_look(id, |look| {
+            look.off_drawing = true;
+            if locked {
+                look.fixed = Some(true);
+            }
+            if !inherited {
+                look.fill_opacity = look.fill_opacity.map(|a| f64::from(a as f32));
+            }
+        });
     }
 
     /// The reference rebuilds the algorithm on undo and redo. There
@@ -227,7 +268,14 @@ impl Workbench {
             style.get("lineStyle", "thickness").unwrap_or("4"),
         );
         // ConsElementXMLHandler begins every element with full opacity.
-        self.set_look(id, |look| look.line_opacity = Some(255));
+        let box_plot = matches!(self.construction.def(id), geo_kernel::Def::Chart(chart) if chart.is_box_plot())
+            && !self.construction.number_off_drawing(id);
+        self.set_look(id, |look| {
+            look.line_opacity = Some(255);
+            if box_plot {
+                look.fixed = Some(true);
+            }
+        });
     }
 
     /// Gives the objects the default styles of the document. The visibility

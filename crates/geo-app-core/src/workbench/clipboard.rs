@@ -335,9 +335,14 @@ impl Workbench {
             .filter(|id| id.index() < c.len())
             .collect();
         for id in selected.iter().filter_map(|label| c.id(label)) {
-            // A slider fixed in the view is not copied (`removeFixedSliders`).
-            let fixed_slider =
-                c.kind(id).is_number() && c.def(id).is_free() && c.slider_style(id).fixed;
+            // CopyPasteD.removeFixedSliders checks isLockedPosition.
+            // A dependent number uses the object lock, not the slider lock.
+            let fixed_slider = c.kind(id).is_number()
+                && if c.def(id).is_free() {
+                    c.slider_style(id).fixed
+                } else {
+                    self.fixed(id)
+                };
             if chosen.contains(&id) && (inserting || !fixed_slider) && graph.entry(id).is_some() {
                 objects.push(id);
             }
@@ -547,6 +552,9 @@ impl Workbench {
                 .filter(|(label, _)| copied.contains(label.as_ref()))
                 .map(|(label, style)| {
                     let mut style = style.clone();
+                    if c.id(label).is_some_and(|id| c.number_off_drawing(id)) {
+                        Arc::make_mut(&mut style).layer = None;
+                    }
                     if !inserting && style.dynamic_color.is_some() {
                         Arc::make_mut(&mut style).dynamic_color = None;
                     }
@@ -815,6 +823,7 @@ impl Workbench {
             };
             (kept(before), kept(after))
         };
+        let mut layer = self.layer_of_new_objects();
         let gesture = self.gesture.take();
         let restored = self.restore_accepted(log, false, Some(styles), &[], None, |_, c, _| {
             pictures.check(c, &names)
@@ -857,10 +866,13 @@ impl Workbench {
         }
         // A replay puts what has no written place after the object created
         // last, wherever that one was moved.
+        let mut new: Vec<_> = names
+            .values()
+            .filter_map(|label| self.construction.id(label))
+            .collect();
+        new.sort_unstable();
         if mid_step || self.log.protocol.keeps_order() {
             let c = &mut self.construction;
-            let mut new: Vec<Id> = names.values().filter_map(|label| c.id(label)).collect();
-            new.sort_unstable();
             let ids = |labels: &[String]| -> Vec<Id> {
                 labels.iter().filter_map(|label| c.id(label)).collect()
             };
@@ -892,6 +904,16 @@ impl Workbench {
                     .slider_animation
                     .insert(new.clone(), animation);
             }
+        }
+        // XML reads the new objects in construction order. Only
+        // earlier layers count towards the default of a pasted number.
+        for id in new {
+            if self.construction.is_drawn_number(id) {
+                self.read_pasted_number(id, layer);
+            }
+            layer = layer
+                .max(i32::from(self.construction.drawing_style(id).layer))
+                .min(8);
         }
         self.record_undo(before);
         if fast {

@@ -405,6 +405,20 @@ impl Log {
                     entry.line = line;
                 }
             }
+            // The XML holds only the current layer. In particular it
+            // omits the layer of a number after a reset. Replaying a
+            // previous layer would raise the target's maximum forever.
+            if let Op::SavedProperty(property) = &mut op {
+                if let Property::DrawingStyle { label, style } = property.as_mut() {
+                    if let Some(id) = c.id(label).filter(|&id| c.is_drawn_number(id)) {
+                        style.layer = if c.number_off_drawing(id) {
+                            0
+                        } else {
+                            c.drawing_style(id).layer
+                        };
+                    }
+                }
+            }
             if !scripts && !scripts::take_from(&mut op, c)? {
                 continue;
             }

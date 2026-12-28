@@ -175,6 +175,213 @@ fn the_numeric_fill_default_and_an_explicit_fill_have_different_precision() {
     check(&reopened(&wb), f64::from(0.333_f32));
 }
 
+/// CopyPasteD reads a temporary numeric element. It has no drawing
+/// until the construction is read again, even if the source had one.
+#[test]
+fn pasting_or_inserting_a_drawn_number_reads_only_its_written_style() {
+    for line in DRAWN {
+        let name = label(line);
+        for reset in [false, true] {
+            for hidden in [false, true] {
+                let mut from = Workbench::default();
+                run(&mut from, &["f(x)=x^2", "g(x)=2x", "l:y=2x", line]);
+                let id = from.construction().id(name).unwrap();
+                from.set_style(id, Layer, "4");
+                if hidden {
+                    from.toggle_visible(id);
+                }
+                let names = [name.to_owned()];
+                if reset {
+                    from.apply_defaults(&names).unwrap();
+                }
+                let locked = name == "box" && !reset;
+                assert_eq!(from.fixed(id), locked, "{name} reset={reset}");
+                let val = from.construction().value(id);
+                for mode in ["paste", "insert", "overwrite"] {
+                    let mut to = Workbench::default();
+                    run(&mut to, &["D=(8,0)", "SetLayer(D,2)"]);
+                    if mode == "paste" {
+                        let clip = from.copy_objects(&names).unwrap();
+                        if locked {
+                            assert!(clip.is_none());
+                            continue;
+                        }
+                        to.paste_objects(&mut clip.unwrap()).unwrap();
+                    } else {
+                        let mut clip = from.copy_for_insert().unwrap().unwrap();
+                        to.insert_objects(&mut clip, mode == "overwrite").unwrap();
+                    }
+                    let c = to.construction();
+                    let copy = c.id(name).unwrap();
+                    assert_eq!(c.value(copy), val);
+                    assert!(c.number_off_drawing(copy), "{line} {mode} reset={reset}");
+                    assert!(!to.is_euclidian_visible(copy));
+                    assert_eq!(to.show_flag(copy), reset || !hidden);
+                    assert_eq!(to.fixed(copy), locked);
+                    assert_eq!(value(&to, name, Layer), if reset { "2" } else { "4" });
+                    assert_eq!(
+                        value(&to, name, Color),
+                        if reset { "#1C1C1F" } else { "#993300" }
+                    );
+                    assert!(to.undo());
+                    assert!(to.construction().id(name).is_none());
+                    assert!(to.redo());
+                    let back = to.construction().id(name).unwrap();
+                    assert!(to.is_euclidian_visible(back));
+                    assert_eq!(to.fixed(back), name == "box");
+                    assert_eq!(value(&to, name, Color), "#993300");
+                    assert_eq!(value(&to, name, Layer), if reset { "2" } else { "4" });
+                    assert_eq!(from.show_flag(id), !hidden);
+                    assert_eq!(from.construction().number_off_drawing(id), reset);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_mixed_paste_reads_layers_in_construction_order_and_keeps_selection_allowed() {
+    for point_first in [true, false] {
+        for colour in [false, true] {
+            let mut from = Workbench::default();
+            let point = "P = (0,0)";
+            let chart = DRAWN[0];
+            let lines = if point_first {
+                [point, chart]
+            } else {
+                [chart, point]
+            };
+            run(&mut from, &lines);
+            run(&mut from, &["SetLayer(P,7)", "SetLayer(bars,4)"]);
+            from.apply_defaults(&["bars".into()]).unwrap();
+            let id = from.construction().id("bars").unwrap();
+            if colour {
+                from.set_style(id, Color, "#1B5FD2");
+            }
+            from.set_style(id, Selectable, "false");
+            from.set_style(id, LabelMode, "2");
+            from.set_style(id, Tooltip, "1");
+            for insert in [true, false] {
+                let mut to = Workbench::default();
+                run(&mut to, &["D=(8,0)", "SetLayer(D,2)"]);
+                if insert {
+                    let mut clip = from.copy_for_insert().unwrap().unwrap();
+                    to.insert_objects(&mut clip, false).unwrap();
+                } else {
+                    let mut clip = from
+                        .copy_objects(&["P".into(), "bars".into()])
+                        .unwrap()
+                        .unwrap();
+                    to.paste_objects(&mut clip).unwrap();
+                }
+                let check = |wb: &Workbench, layer: &str| {
+                    let at = format!("point_first={point_first} colour={colour} insert={insert}");
+                    assert_eq!(value(wb, "bars", Layer), layer, "{at}");
+                    assert_eq!(value(wb, "bars", Selectable), "false", "{at}");
+                    assert_eq!(value(wb, "bars", LabelMode), "1", "{at}");
+                    assert_eq!(value(wb, "bars", Tooltip), "0", "{at}");
+                };
+                check(&to, if point_first { "7" } else { "2" });
+                assert!(to.undo());
+                assert!(to.redo());
+                check(&to, "7");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_box_plot_lock_blocks_selection_but_not_a_copied_dependency() {
+    let mut from = Workbench::default();
+    run(&mut from, &[DRAWN[4], "d=2*box"]);
+    for labels in [vec!["d".into()], vec!["d".into(), "box".into()]] {
+        let mut to = Workbench::default();
+        let mut clip = from.copy_objects(&labels).unwrap().unwrap();
+        to.paste_objects(&mut clip).unwrap();
+        let c = to.construction();
+        let id = c.id("box").unwrap();
+        assert_eq!(c.value(c.id("d").unwrap()), geo_kernel::Value::Number(4.));
+        assert!(to.fixed(id));
+        assert!(!to.show_flag(id));
+        assert!(c.number_off_drawing(id));
+    }
+    let names = ["box".to_owned()];
+    from.edit_property(&names, Fixed, "false", None).unwrap();
+    let mut clip = from.copy_objects(&names).unwrap().unwrap();
+    let mut to = Workbench::default();
+    to.paste_objects(&mut clip).unwrap();
+    assert_eq!(value(&to, "box", Fixed), "false");
+    assert_eq!(value(&reopened(&to), "box", Fixed), "true");
+    assert!(to.undo());
+    assert!(to.redo());
+    assert_eq!(value(&to, "box", Fixed), "true");
+}
+
+#[test]
+fn a_second_copy_reads_the_numeric_element_left_by_the_first_paste() {
+    let mut from = Workbench::default();
+    run(&mut from, &[DRAWN[0], "SetLayer(bars,4)"]);
+    from.toggle_visible(from.construction().id("bars").unwrap());
+    let names = ["bars".to_owned()];
+    for layer in ["2", "3"] {
+        let mut clip = from.copy_objects(&names).unwrap().unwrap();
+        let mut to = Workbench::default();
+        run(&mut to, &["D=(8,0)", &format!("SetLayer(D,{layer})")]);
+        to.paste_objects(&mut clip).unwrap();
+        let id = to.construction().id("bars").unwrap();
+        assert!(to.construction().number_off_drawing(id));
+        assert_eq!(to.show_flag(id), layer == "3");
+        assert_eq!(
+            value(&to, "bars", Layer),
+            if layer == "2" { "4" } else { "3" }
+        );
+        assert_eq!(value(&to, "bars", Color), "#993300");
+        from = to;
+    }
+}
+
+#[test]
+fn an_explicit_colour_survives_a_paste_but_an_unwritten_line_does_not() {
+    for reset in [false, true] {
+        let mut wb = drawn();
+        let labels = ["bars".to_owned()];
+        let id = wb.construction().id("bars").unwrap();
+        wb.toggle_visible(id);
+        wb.set_style(id, Layer, "4");
+        if reset {
+            wb.apply_defaults(&labels).unwrap();
+        }
+        wb.set_style(id, Color, "#1B5FD2");
+        wb.set_style(id, ShowLabel, "false");
+        wb.set_style(id, Thickness, "9");
+        wb.set_look(id, |style| style.fill_opacity = Some(0.333));
+        let mut clip = wb.copy_objects(&labels).unwrap().unwrap();
+        let copied = wb.paste_objects(&mut clip).unwrap();
+        let name = &copied[0];
+        let copy = wb.construction().id(name).unwrap();
+        assert!(!wb.show_flag(wb.construction().id("bars").unwrap()));
+        assert_eq!(value(&wb, name, Color), "#1B5FD2");
+        assert_eq!(value(&wb, name, Layer), "4");
+        assert_eq!(value(&wb, name, Thickness), if reset { "4" } else { "9" });
+        assert_eq!(value(&wb, name, ShowLabel), reset.to_string());
+        assert_eq!(wb.show_flag(copy), reset);
+        assert!(wb.construction().number_off_drawing(copy));
+        let alpha = |book: &Workbench| {
+            let c = book.construction();
+            crate::fill::opacity(c, book.saved_style(name), c.id(name).unwrap())
+        };
+        assert_eq!(alpha(&wb), f64::from(0.333_f32));
+        assert!(wb.undo());
+        assert!(wb.redo());
+        let copy = wb.construction().id(name).unwrap();
+        assert!(wb.is_euclidian_visible(copy));
+        assert_eq!(value(&wb, name, Thickness), "4");
+        assert_eq!(value(&wb, name, ShowLabel), "true");
+        assert_eq!(value(&wb, name, Color), "#1B5FD2");
+        assert_eq!(alpha(&wb), f64::from(0.333_f32));
+    }
+}
+
 #[test]
 fn a_new_chart_or_area_is_brown() {
     let wb = drawn();
@@ -237,6 +444,7 @@ fn applied_default_styles_change_the_visibility_of_charts_and_areas() {
                 };
                 for (field, raw) in [
                     (Visible, "false"),
+                    (Fixed, "false"),
                     (ShowLabel, "false"),
                     (LabelMode, "2"),
                     (Color, colour),
