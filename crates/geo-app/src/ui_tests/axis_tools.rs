@@ -1,5 +1,7 @@
 //! Real clicks and taps of the tools on the coordinate axes. What each tool
-//! does there is recorded in `geo-app-core/src/toolpress/axis_recordings.txt`.
+//! does there is recorded in `geo-app-core/src/toolpress/axis_recordings.txt`
+//! and `axis_point_recordings.txt`; the clicks and drags of the move, create
+//! list and zoom tools below were recorded with the same view.
 
 use super::*;
 use geo_app_core::options::Plane;
@@ -122,6 +124,7 @@ fn every_tool_that_picks_an_axis_shows_it_picked() {
                 | Tool::Rotate
                 | Tool::Dilate
                 | Tool::Translate
+                | Tool::AttachDetach
         );
         assert_eq!(holds_axis(&h), takes, "{tool:?}");
         moved(&mut h, world(3.0, 1.0));
@@ -182,9 +185,218 @@ fn a_finger_hides_the_axis_and_not_the_line_beside_it() {
 #[test]
 fn a_drag_from_an_axis_encloses_nothing() {
     for (from, encloses) in [((6.0, 0.0), false), ((6.0, 0.5), true)] {
-        let mut h = harness("A = (7, 1)\nB = (7.5, 1.5)");
-        h.state_mut().select_tool(Tool::FitLine);
+        for (tool, made) in [(Tool::FitLine, "f"), (Tool::CreateList, "l1")] {
+            let mut h = harness("A = (7, 1)\nB = (7.5, 1.5)");
+            h.state_mut().select_tool(tool);
+            drag(&mut h, world(from.0, from.1), world(8.0, 2.0));
+            assert_eq!(
+                definition(&h, made).is_some(),
+                encloses,
+                "{tool:?} {from:?}"
+            );
+        }
+        let mut h = harness("");
+        h.state_mut().select_tool(Tool::ZoomIn);
+        let before = h.state().wb.camera();
         drag(&mut h, world(from.0, from.1), world(8.0, 2.0));
-        assert_eq!(definition(&h, "f").is_some(), encloses, "{from:?}");
+        assert_eq!(h.state().wb.camera() != before, encloses, "zoom {from:?}");
+    }
+}
+
+fn selected(h: &Harness<'_, App>) -> Option<String> {
+    let c = h.state().wb.construction();
+    h.state().wb.selected.map(|id| c.label(id).to_owned())
+}
+
+/// A click of the move tool on an axis selects it, when nothing else is hit
+/// there but a polygon does not count at the press (`handleSelectClick`).
+#[test]
+fn the_move_tool_selects_an_axis() {
+    let polygon = "P = (4, -1)\nQ = (8, -1)\nR = (6, 3)\nq = Polygon(P, Q, R)";
+    let around = "P = (-1, -1)\nQ = (1, -1)\nR = (0, 3)\nq = Polygon(P, Q, R)";
+    let (x, y, origin) = (world(6.0, 0.0), world(0.0, 5.0), world(0.0, 0.0));
+    for (script, at, touch, taken) in [
+        ("A = (2, 3)", x, false, Some("xAxis")),
+        ("A = (2, 3)", y, false, Some("yAxis")),
+        ("A = (2, 3)", origin, false, None),
+        ("A = (2, 3)", off(6.0, 0.0, 0.0, -20.0), true, Some("xAxis")),
+        ("g: y = 0.56", off(6.0, 0.0, 0.0, -8.0), true, Some("xAxis")),
+        ("g: y = 0.56", off(6.0, 0.0, 0.0, -20.0), true, Some("g")),
+        ("g: y = 0", x, false, Some("g")),
+        ("g: x = 6", x, false, Some("g")),
+        ("A = (6, 0)", x, false, Some("A")),
+        (polygon, x, false, Some("q")),
+        (around, origin, false, None),
+        ("l = {(6, 0), (1, 1)}", x, false, Some("xAxis")),
+    ] {
+        let mut h = harness(script);
+        if touch {
+            finger(&mut h, at);
+        } else {
+            click(&mut h, at);
+        }
+        assert_eq!(selected(&h).as_deref(), taken, "{script} {at:?} {touch}");
+        // the wobble of the finger moves the view a little
+        let steps = (usize::from(touch && taken != Some("g")), 0);
+        assert_eq!(h.state().wb.undo_depth(), steps, "{script} {at:?} {touch}");
+        h.run();
+    }
+    let mut h = harness("A = (2, 3)");
+    h.state_mut()
+        .wb
+        .set_option(geo_app_core::options::Opt::XShow, "false")
+        .unwrap();
+    click(&mut h, x);
+    assert_eq!(selected(&h), None, "a hidden axis is not hit");
+}
+
+/// The selected axis stands for nothing that the keys could move or delete;
+/// Delete ends its selection (`deleteSelectedObjects`).
+#[test]
+fn a_selected_axis_is_neither_moved_nor_deleted() {
+    let mut h = harness("A = (2, 3)");
+    click(&mut h, world(2.0, 3.0));
+    assert_eq!(selected(&h).as_deref(), Some("A"));
+    click(&mut h, world(6.0, 0.0));
+    let text = h.state().wb.snapshot_text();
+    let camera = h.state().wb.camera();
+    for key in [egui::Key::ArrowRight, egui::Key::ArrowUp] {
+        h.key_press(key);
+        h.run();
+    }
+    assert_eq!(selected(&h).as_deref(), Some("xAxis"));
+    h.key_press(egui::Key::Delete);
+    h.run();
+    assert_eq!(selected(&h), None);
+    assert_eq!(h.state().wb.snapshot_text(), text);
+    assert_eq!(h.state().wb.camera(), camera);
+    // the tools that act on the selection leave the axis alone too
+    for tool in Tool::all() {
+        h.state_mut().select_tool(Tool::Move);
+        click(&mut h, world(6.0, 0.0));
+        assert_eq!(selected(&h).as_deref(), Some("xAxis"));
+        h.state_mut().select_tool(tool);
+        h.run();
+        assert_eq!(h.state().wb.snapshot_text(), text, "{tool:?}");
+    }
+}
+
+/// A drag of the move tool from an axis moves the view, also when a finger
+/// could reach a line behind it; over a polygon it moves nothing.
+#[test]
+fn a_drag_of_the_move_tool_from_an_axis_moves_no_object() {
+    let polygon = "P = (4, -1)\nQ = (8, -1)\nR = (6, 3)\nq = Polygon(P, Q, R)";
+    for (script, from, pans, taken) in [
+        ("A = (2, 3)", (6.0, 0.0), true, None),
+        ("A = (2, 3)", (0.0, 0.0), true, None),
+        (polygon, (6.0, 0.0), false, Some("xAxis")),
+        (polygon, (6.0, 1.0), false, Some("q")),
+    ] {
+        let mut h = harness(script);
+        let text = h.state().wb.snapshot_text();
+        let camera = h.state().wb.camera();
+        drag(&mut h, world(from.0, from.1), world(from.0 + 1.0, 1.0));
+        assert_eq!(h.state().wb.camera() != camera, pans, "{script} {from:?}");
+        assert_eq!(selected(&h).as_deref(), taken, "{script} {from:?}");
+        let moved = h.state().wb.snapshot_text() != text;
+        assert_eq!(moved, taken == Some("q"), "{script} {from:?}");
+    }
+}
+
+/// A click of the create list tool takes the axes with what else it hits,
+/// last (`createList`); one axis alone makes no list.
+#[test]
+fn a_click_lists_the_axes_with_what_lies_on_them() {
+    let polygon = "P = (4, -1)\nQ = (8, -1)\nR = (6, 3)\nq = Polygon(P, Q, R)";
+    let (x, origin) = (world(6.0, 0.0), world(0.0, 0.0));
+    for (script, at, made) in [
+        ("", x, None),
+        ("", origin, Some("{xAxis, yAxis}")),
+        ("g: x = 6", x, Some("{g, xAxis}")),
+        ("A = (6, 0)", x, Some("{A, xAxis}")),
+        ("g: x = 6\nh: y = x - 6", x, Some("{g, h, xAxis}")),
+        ("g: y = x", origin, Some("{g, xAxis, yAxis}")),
+        ("f(x) = x - 6", x, Some("{f, xAxis}")),
+        (polygon, x, None),
+    ] {
+        let mut h = harness(script);
+        h.state_mut().select_tool(Tool::CreateList);
+        click(&mut h, at);
+        assert_eq!(definition(&h, "l1").as_deref(), made, "{script}");
+        assert_eq!(h.state().wb.undo_depth().0, usize::from(made.is_some()));
+        if made.is_none() {
+            continue;
+        }
+        let bytes = h.state_mut().wb.export_ggb(None).unwrap();
+        let text = h.state().wb.snapshot_text();
+        assert!(h.state_mut().undo());
+        assert_eq!(definition(&h, "l1"), None);
+        assert!(h.state_mut().redo());
+        assert_eq!(h.state().wb.snapshot_text(), text);
+        h.state_mut().wb.load_bytes(&bytes, "list.ggb").unwrap();
+        assert_eq!(definition(&h, "l1").as_deref(), made, "{script}: reopened");
+    }
+}
+
+/// A point placed on an axis is on it: the drag that places it and a later
+/// one move it along the axis, one at the origin stays (`updateNewPoint`).
+#[test]
+fn a_point_placed_on_an_axis_moves_along_it() {
+    let place = |h: &Harness<'_, App>, label: &str| {
+        let (x, y) = point(h, label);
+        ((x * 100.0).round() / 100.0, (y * 100.0).round() / 100.0)
+    };
+    let mut h = harness("");
+    h.state_mut().select_tool(Tool::Point);
+    drag(&mut h, world(2.0, 0.0), world(4.0, 2.0));
+    assert_eq!(definition(&h, "A").as_deref(), Some("Point(xAxis)"));
+    assert_eq!(place(&h, "A"), (4.0, 0.0));
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+    drag(&mut h, world(0.0, 0.0), world(2.0, 2.0));
+    assert_eq!(
+        definition(&h, "B").as_deref(),
+        Some("Intersect(xAxis, yAxis)")
+    );
+    assert_eq!(place(&h, "B"), (0.0, 0.0));
+    finger(&mut h, off(0.0, 3.0, 20.0, 0.0));
+    assert_eq!(definition(&h, "C").as_deref(), Some("Point(yAxis)"));
+    let (x, y) = place(&h, "C");
+    assert!(x == 0.0 && (y - 3.0).abs() < 0.1, "{x} {y}");
+    h.state_mut().select_tool(Tool::Move);
+    drag(&mut h, world(4.0, 0.0), world(6.0, 3.0));
+    assert_eq!(place(&h, "A"), (6.0, 0.0));
+    drag(&mut h, world(0.0, 0.0), world(2.0, 2.0));
+    assert_eq!(place(&h, "B"), (0.0, 0.0));
+    // the segment tool places both ends of a drag
+    h.state_mut().select_tool(Tool::Segment);
+    drag(&mut h, world(-3.0, 0.0), world(0.0, -2.0));
+    assert_eq!(definition(&h, "D").as_deref(), Some("Point(xAxis)"));
+    assert_eq!(definition(&h, "E").as_deref(), Some("Point(yAxis)"));
+    assert_eq!((place(&h, "D"), place(&h, "E")), ((-3.0, 0.0), (0.0, -2.0)));
+}
+
+/// A drag of the attach tool that ends on an axis puts the point on it, and
+/// one that leaves the axis frees it (`attachDetach`).
+#[test]
+fn a_drag_attaches_a_point_to_an_axis_and_frees_it() {
+    let on_x = "A = Point(xAxis)\nSetCoords(A, 3, 0)";
+    for (script, from, to, path) in [
+        ("A = (2, 3)", (2.0, 3.0), (4.0, 0.0), Some("xAxis")),
+        (on_x, (3.0, 0.0), (0.0, 2.0), Some("yAxis")),
+        (on_x, (3.0, 0.0), (5.0, 2.0), None),
+    ] {
+        let mut h = harness(script);
+        h.state_mut().select_tool(Tool::AttachDetach);
+        drag(&mut h, world(from.0, from.1), world(to.0, to.1));
+        let (x, y) = point(&h, "A");
+        assert!(
+            (x - to.0).abs() < 0.01 && (y - to.1).abs() < 0.02,
+            "{x} {y}"
+        );
+        let made = definition(&h, "A").unwrap();
+        match path {
+            Some(axis) => assert_eq!(made, format!("Point({axis})")),
+            None => assert!(!made.contains("Axis"), "{made}"),
+        }
     }
 }

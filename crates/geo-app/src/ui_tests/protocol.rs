@@ -166,7 +166,7 @@ fn an_object_after_the_step_is_neither_drawn_nor_picked() {
     click(&mut h, NEXT);
     assert!(shapes(&mut h) < whole);
     click_at(&mut h, at);
-    assert_eq!(h.app.wb.selected, None);
+    assert_eq!(h.app.wb.selected, Some(id(&h, "yAxis")));
     let hidden = shapes(&mut h);
     h.app.select_tool(crate::tools::Tool::ShowHide);
     h.app.hovered = None;

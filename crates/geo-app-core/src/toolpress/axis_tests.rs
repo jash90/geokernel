@@ -1,6 +1,8 @@
-//! The tools on the coordinate axes. `axis_recordings.txt` holds what
-//! GeoGebra 112919f's `EuclidianController` did with the same clicks in a
-//! view of 892 x 747 pixels, 50 pixels per unit, its origin at (446, 373.5).
+//! The tools on the coordinate axes. `axis_recordings.txt` (the tools that
+//! take an axis) and `axis_point_recordings.txt` (those that put a new point
+//! on one) hold what GeoGebra 112919f's `EuclidianController` did with the
+//! same clicks in a view of 892 x 747 pixels, 50 pixels per unit, its origin
+//! at (446, 373.5).
 //!
 //! A row is `name|mode|axes|script|clicks|picked|objects|undo`. `axes` hides
 //! an axis (`nox`, `noy`, `none`), puts the x-axis at y = 1 (`cross`), draws
@@ -11,9 +13,10 @@
 //! are the new ones with the numbers they store (`line a b c`), else with
 //! their text in the algebra view (`relation a b`: the relation dialog,
 //! `ask A`: the dialog for the angle or the factor about `A`), `undo` is the
-//! number of the undo steps.
-//!
-//! A row does not say whether a new point is bound to the axis under it.
+//! number of the undo steps (`*`: not compared, a dialog is open). A point
+//! says what holds it: `free`, `on` a path, `in` a region, `at` the crossing
+//! of two objects (which of several, if its command says so; not compared
+//! for the Intersect tool, whose rows name the two in alphabetical order).
 
 use super::*;
 use crate::describe::object_text;
@@ -23,6 +26,7 @@ use crate::view::Camera;
 use crate::workbench::Workbench;
 
 const RECORDINGS: &str = include_str!("axis_recordings.txt");
+const POINT_RECORDINGS: &str = include_str!("axis_point_recordings.txt");
 
 fn view() -> ViewTransform {
     Camera {
@@ -36,35 +40,58 @@ fn view() -> ViewTransform {
 
 fn tool_of(mode: &str) -> Tool {
     match mode {
+        "1" => Tool::Point,
+        "2" => Tool::Line,
         "3" => Tool::Parallel,
         "4" => Tool::Perpendicular,
         "5" => Tool::Intersect,
+        "7" => Tool::Vector,
         "8" => Tool::Bisector,
         "9" => Tool::AngleBisector,
+        "10" => Tool::Circle,
+        "11" => Tool::Circle3,
+        "12" => Tool::Conic5,
         "13" => Tool::Tangents,
         "14" => Tool::Relation,
+        "15" => Tool::Segment,
+        "16" => Tool::Polygon,
+        "18" => Tool::Ray,
         "19" => Tool::Midpoint,
+        "20" => Tool::CircularArc,
+        "21" => Tool::CircularSector,
+        "22" => Tool::CircumcircularArc,
+        "23" => Tool::CircumcircularSector,
+        "24" => Tool::Semicircle,
         "29" => Tool::ReflectPoint,
         "30" => Tool::ReflectLine,
         "31" => Tool::Translate,
         "32" => Tool::Rotate,
         "33" => Tool::Dilate,
+        "34" => Tool::CircleRadius,
         "36" => Tool::Angle,
         "37" => Tool::VectorFromPoint,
         "38" => Tool::Distance,
         "44" => Tool::Polar,
+        "45" => Tool::SegmentFixed,
         "46" => Tool::AngleFixed,
         "47" => Tool::Locus,
         "49" => Tool::Area,
         "50" => Tool::Slope,
+        "51" => Tool::RegularPolygon,
         "53" => Tool::Compasses,
         "54" => Tool::ReflectCircle,
+        "55" => Tool::Ellipse,
+        "56" => Tool::Hyperbola,
         "57" => Tool::Parabola,
         "58" => Tool::FitLine,
         "64" => Tool::RigidPolygon,
+        "65" => Tool::Polyline,
+        "67" => Tool::AttachDetach,
         "70" => Tool::VectorPolygon,
+        "72" => Tool::ComplexNumber,
         "75" => Tool::Extremum,
         "76" => Tool::Roots,
+        "501" => Tool::PointOnObject,
         _ => panic!("no tool for mode {mode}"),
     }
 }
@@ -76,11 +103,13 @@ fn app(script: &str, axes: &str, tool: Tool) -> App {
         wb.run_line(line).unwrap();
     }
     let mut app = App::new(wb, None);
-    // the window measures the texts: these start at (5.8, -0.2) or (1.8, -0.2)
+    // the window measures the texts: these start at y = -0.2
     let c = app.wb.construction();
     let texts = c.ids().filter(|&id| c.kind(id) == Kind::Text);
     let left = if script.contains("(1.8") {
         536.0
+    } else if script.contains("(-0.2") {
+        436.0
     } else {
         736.0
     };
@@ -137,6 +166,33 @@ fn click(app: &mut App, click: &str) {
     app.release_tool(press, &view(), pos, &reach);
 }
 
+/// What holds the point `id`, as a row writes it.
+fn binding(app: &App, id: Id) -> String {
+    use geo_kernel::{algo::path::PathDef, Def};
+    let c = app.wb.construction();
+    match c.def(id) {
+        def if def.is_free() => return " free".to_owned(),
+        Def::Path(PathDef::On { path }) => return format!(" on {}", c.label(path)),
+        Def::Path(PathDef::InRegion { region }) => return format!(" in {}", c.label(region)),
+        // GeoGebra's Roots tool names no crossing
+        _ if app.tool.tool() == Tool::Roots => return String::new(),
+        _ => {}
+    }
+    let call = app.wb.definition(c.label(id));
+    match call.and_then(geo_kernel::script::split_call) {
+        Some(("Intersect", mut args)) => {
+            if app.tool.tool() == Tool::Intersect {
+                args.truncate(2);
+                args.sort_unstable();
+            }
+            // the start of a search by numbers is not compared
+            args.retain(|arg| !arg.starts_with('('));
+            format!(" at {}", args.join(" "))
+        }
+        _ => String::new(),
+    }
+}
+
 /// The objects and their texts, in construction order.
 fn objects(app: &App) -> Vec<String> {
     let c = app.wb.construction();
@@ -152,7 +208,7 @@ fn objects(app: &App) -> Vec<String> {
             };
             let text = match c.value(id) {
                 Value::Undefined => "?".to_owned(),
-                Value::Point { x, y } => show("point", &[x, y]),
+                Value::Point { x, y } => show("point", &[x, y]) + &binding(app, id),
                 Value::Line { a, b, c } => show("line", &[a, b, c]),
                 Value::Number(value) => show("value", &[value]),
                 _ => object_text(c, id),
@@ -200,7 +256,9 @@ fn check(row: &str) -> Result<(), String> {
     } else {
         picked(&app)
     };
-    let got = format!("{holds}|{}|{steps}", new.join(" ; "));
+    let steps = if undo == "*" { 0 } else { steps };
+    let counted = if undo == "*" { "*" } else { &steps.to_string() };
+    let got = format!("{holds}|{}|{counted}", new.join(" ; "));
     let recorded = format!("{picks}|{made}|{undo}");
     if got != recorded {
         return Err(format!("{name}\n  recorded {recorded}\n  got      {got}"));
@@ -221,18 +279,21 @@ fn check(row: &str) -> Result<(), String> {
         let bytes = app.wb.export_ggb(None).unwrap();
         let mut again = App::new(Workbench::default(), None);
         again.wb.load_bytes(&bytes, "axis.ggb").unwrap();
-        if objects(&again) != after {
+        again.select_tool(app.tool.tool());
+        // an attached point is saved after its path
+        let sorted = |mut objects: Vec<String>| {
+            objects.sort_unstable();
+            objects
+        };
+        if sorted(objects(&again)) != sorted(after) {
             return Err(format!("{name}: reopened {:?}", objects(&again)));
         }
     }
     Ok(())
 }
 
-/// Every click gives the objects, the picks and the undo steps that the
-/// recording has; undo, redo and a saved file keep them.
-#[test]
-fn the_tools_take_the_axes_as_recorded() {
-    let rows = RECORDINGS.lines().filter(|row| !row.starts_with('#'));
+fn check_all(recordings: &str) {
+    let rows = recordings.lines().filter(|row| !row.starts_with('#'));
     let wrong: Vec<String> = rows
         .filter_map(|row| {
             std::panic::catch_unwind(|| check(row))
@@ -246,6 +307,20 @@ fn the_tools_take_the_axes_as_recorded() {
         wrong.len(),
         wrong.join("\n")
     );
+}
+
+/// Every click gives the objects, the picks and the undo steps that the
+/// recording has; undo, redo and a saved file keep them.
+#[test]
+fn the_tools_take_the_axes_as_recorded() {
+    check_all(RECORDINGS);
+}
+
+/// A new point on a shown axis is a point on it, at the origin and on
+/// another object their crossing (`updateNewPoint`).
+#[test]
+fn new_points_are_put_on_the_axes_as_recorded() {
+    check_all(POINT_RECORDINGS);
 }
 
 /// A tool of the document takes an axis where it wants a line
@@ -283,7 +358,7 @@ fn a_custom_tool_takes_an_axis_as_its_line() {
         format!("{}|{}", picked(&app), new.join(" ; "))
     };
     let parallel = ["A=(1,1)", "g:y=x+3", "h=Line(A,g)"];
-    let made = "|A := point 2.00 3.00 ; f := line 0.00 1.00 -3.00";
+    let made = "|A := point 2.00 3.00 free ; f := line 0.00 1.00 -3.00";
     let line_first = |script, clicks| own(&parallel, &["g", "A"], "h", script, clicks);
     assert_eq!(own(&parallel, &["A", "g"], "h", "", "2,3 6,0"), made);
     assert_eq!(line_first("", "6,0 2,3"), made);
@@ -301,4 +376,17 @@ fn a_custom_tool_takes_an_axis_as_its_line() {
     let crossing = |clicks| own(&lines, &["g", "h"], "A", "", clicks);
     assert_eq!(crossing("6,0 0,0"), "|A := point 0.00 0.00");
     assert_eq!(crossing("6,0 6,0 0,5"), "yAxis|", "a second click drops it");
+    let middle = ["A=(1,1)", "B=(3,1)", "C=Midpoint(A,B)"];
+    let of_points = |script, clicks| own(&middle, &["A", "B"], "C", script, clicks);
+    assert_eq!(
+        of_points("", "6,0@0,-20t 0,3"),
+        "|A := point 6.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis ; \
+         C := point 3.00 1.50",
+        "a new point goes on the axis"
+    );
+    assert_eq!(
+        of_points("g: y = x - 2", "2,0 0,0"),
+        "|A := point 2.00 0.00 at g xAxis ; B := point 0.00 0.00 at xAxis yAxis ; \
+         C := point 1.00 0.00"
+    );
 }

@@ -561,15 +561,10 @@ impl App {
         match action {
             Undo => self.can_undo(),
             Redo => self.wb.can_redo(),
-            Copy
-            | Cut
-            | Duplicate
-            | InvertSelection
-            | SelectAncestors
-            | SelectDescendants
-            | ToggleVisible
-            | ToggleLabels
-            | Action::Delete => layer != NothingSelected,
+            Copy | Cut | Duplicate | InvertSelection | SelectAncestors | SelectDescendants
+            | ToggleVisible | ToggleLabels => layer != NothingSelected,
+            // with an axis selected it ends the selection
+            Action::Delete => layer != NothingSelected || self.wb.selected.is_some(),
             SelectCurrentLayer => matches!(layer, Layer(_)),
             Paste => self.can_paste(),
             Properties | SelectAll => self.wb.object_ids().next().is_some(),

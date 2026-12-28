@@ -47,6 +47,7 @@ use geo_kernel::kernel::{Id, Kind, Value};
 
 #[path = "toolpress/axes.rs"]
 mod axes;
+pub use axes::AxisToMove;
 
 /// Polygon preparation and vertex reads allowed for one constraint pick.
 const CONSTRAINT_VERTEX_WORK: usize = hit::SHAPE_HIT_WORK;
@@ -412,7 +413,8 @@ impl App {
     /// pointer), else a point on the path under the pointer (`chooseGeo`
     /// among the path hits), else a free point; the position is captured to
     /// the grid (`transformCoords`). Only the tools that allow it put points
-    /// on objects (`new_points_on_objects`). A point under the pointer is
+    /// on objects (`new_points_on_objects`). Where the pointer is on an axis
+    /// too, [`Self::new_point_on_axis`] decides. A point under the pointer is
     /// not this function's business: the tool picks it.
     pub fn new_point_at(&mut self, t: &ViewTransform, pos: (f64, f64), reach: &Reach) -> NewPoint {
         let (x, y) = self
@@ -420,6 +422,9 @@ impl App {
             .apply(t.screen_to_world(pos.0, pos.1));
         if !new_points_on_objects(self.tool.tool(), self.tool.picks()) {
             return NewPoint::Free(x, y);
+        }
+        if let Some(point) = self.new_point_on_axis(t, pos, reach, (x, y)) {
+            return point;
         }
         let c = self.wb.construction();
         let paths = hit::hits(c, t, pos, reach, |id| {
@@ -436,11 +441,7 @@ impl App {
         }
         let c = self.wb.construction();
         if self.tool.tool() == Tool::PointOnObject {
-            let axis = || {
-                let axis = self.axis_hits(t, pos, reach).axes.first().copied();
-                axis.map(|axis| (axis, false))
-            };
-            if let Some((object, region)) = self.constraint_at(t, pos, reach).or_else(axis) {
+            if let Some((object, region)) = self.constraint_at(t, pos, reach) {
                 let label = c.label(object).to_owned();
                 return if region {
                     NewPoint::InRegion {
@@ -503,8 +504,28 @@ impl App {
             (a, b)
         };
         let single = cuts_single(c.kind(a), c.kind(b));
+        let rhs = self.crossing_definition(a, b, single, t, t.screen_to_world(pos.0, pos.1));
+        let c = self.wb.construction();
+        let is_taken = |label: &str| c.id(label).is_some();
+        let label = crate::labels::next_label(Kind::Point, is_taken);
+        let mut lines = vec![format!("{label} = {rhs}")];
+        label_each_output(c, &mut lines, Kind::Point, &is_taken);
+        self.tool.reset();
+        Some(Outcome::Run(lines))
+    }
+
+    /// The command for the crossings of `a` and `b`, or for a `single` one,
+    /// the nearest to `(x, y)`.
+    fn crossing_definition(
+        &mut self,
+        a: Id,
+        b: Id,
+        single: bool,
+        t: &ViewTransform,
+        (x, y): (f64, f64),
+    ) -> String {
+        let c = self.wb.construction();
         let (a, b) = (c.label(a).to_owned(), c.label(b).to_owned());
-        let (x, y) = t.screen_to_world(pos.0, pos.1);
         let all = format!("Intersect({a}, {b})");
         let mut rhs = all.clone();
         if single {
@@ -521,19 +542,13 @@ impl App {
                     }
                 }
             }
-            if let Some(seeded) = self.crossing_from_pointer(&all, t, pos) {
+            if let Some(seeded) = self.crossing_from_pointer(&all, t, (x, y)) {
                 rhs = seeded;
             } else if let Some((_, n)) = best {
                 rhs = format!("Intersect({a}, {b}, {n})");
             }
         }
-        let c = self.wb.construction();
-        let is_taken = |label: &str| c.id(label).is_some();
-        let label = crate::labels::next_label(Kind::Point, is_taken);
-        let mut lines = vec![format!("{label} = {rhs}")];
-        label_each_output(c, &mut lines, Kind::Point, &is_taken);
-        self.tool.reset();
-        Some(Outcome::Run(lines))
+        rhs
     }
 
     /// `rhs`, the intersection of a function that is no polynomial with a
@@ -544,7 +559,7 @@ impl App {
         &mut self,
         rhs: &str,
         t: &ViewTransform,
-        pos: (f64, f64),
+        (x, y): (f64, f64),
     ) -> Option<String> {
         let ("Intersect", args) = geo_kernel::script::split_call(rhs)? else {
             return None;
@@ -565,7 +580,6 @@ impl App {
         if !kinds.contains(&Kind::Function) || !kinds.into_iter().all(graph) || !single {
             return None;
         }
-        let (x, y) = t.screen_to_world(pos.0, pos.1);
         let seeded = format!("Intersect({a}, {b}, ({x}, {y}))");
         let from_pointer = self.wb.probe_point(&seeded)?;
         let first = self.wb.probe_point(rhs);
@@ -612,6 +626,8 @@ impl App {
         reach: &Reach,
     ) -> Option<(Id, bool)> {
         let c = self.wb.construction();
+        let seen = self.axis_hits(t, pos, reach);
+        let reach = &seen.reach;
         let polygon = || {
             hit::pick(c, t, pos, reach, None, |id| {
                 self.hittable(id) && c.kind(id) == Kind::Polygon
@@ -635,7 +651,11 @@ impl App {
         let object = match (carrier, polygon) {
             (Some(_), Some(polygon)) if polygon_boundary => polygon,
             (Some(carrier), _) => carrier,
-            (None, polygon) => polygon?,
+            (None, Some(polygon)) => polygon,
+            (None, None) => match seen.axes[..] {
+                [axis] => axis,
+                _ => return None,
+            },
         };
         // Alt makes Attach / Detach take the region, not the path
         // (`attachDetach`: "press alt to force region")
@@ -1169,6 +1189,9 @@ impl App {
         if let Outcome::VectorPolygon { copy_offset, .. } = &mut outcome {
             *copy_offset = t.view().xmax / 15.0;
         }
+        if let (NewPoint::Crossing(_), Outcome::Place { line, .. }) = (&new_point, &mut outcome) {
+            label_each_output(c, std::slice::from_mut(line), Kind::Point, &is_taken);
+        }
         if analysis {
             if label_probes.get() > ANALYSIS_LABEL_WORK {
                 return Outcome::Ignored;
@@ -1223,11 +1246,12 @@ impl App {
             label_each_output(c, lines, kind, &is_taken);
         }
         if let (Tool::Intersect, Outcome::Run(lines)) = (tool, &mut outcome) {
+            let at = t.screen_to_world(pos.0, pos.1);
             for line in lines {
                 let Some((label, rhs)) = line.split_once(" = ") else {
                     continue;
                 };
-                if let Some(seeded) = self.crossing_from_pointer(rhs, t, pos) {
+                if let Some(seeded) = self.crossing_from_pointer(rhs, t, at) {
                     *line = format!("{label} = {seeded}");
                 }
             }
@@ -1301,6 +1325,7 @@ impl App {
                 return press;
             }
             let c = self.wb.construction();
+            let reach = &self.axis_hits(t, pos, reach).reach;
             press.attachment = hit::pick(c, t, pos, reach, None, |id| {
                 self.hittable(id) && c.kind(id) == Kind::Point && interact::movable(c, id)
             });
@@ -1905,7 +1930,7 @@ mod tests {
         app.press_tool(&t(), on_f, &r);
         assert_eq!(app.tool.picks().len(), 1, "the line is picked");
         assert!(matches!(
-            app.new_point_at(&t(), at(0.0, 2.0), &r),
+            app.new_point_at(&t(), at(2f64.sqrt(), 2f64.sqrt()), &r),
             NewPoint::OnPath { path, .. } if path == "c"
         ));
     }

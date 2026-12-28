@@ -412,10 +412,10 @@ fn presses_between_the_old_and_the_new_reach_take_the_point() {
     assert_ne!(point(&h, "A"), (1.0, 1.0), "the mouse press missed A");
     assert_eq!(h.state().camera.unwrap(), cam, "the press panned");
     // A finger, 30 px right of A.
-    let mut h = touch_harness("A = (0, 0)\n", SIZE);
+    let mut h = touch_harness("A = (1, 1)\n", SIZE);
     let cam = h.state().camera.unwrap();
     let mut w = Winit::default();
-    let mut f = drawn_at(&h, 0.0, 0.0) + egui::vec2(30.0, 0.0);
+    let mut f = drawn_at(&h, 1.0, 1.0) + egui::vec2(30.0, 0.0);
     frame_at(&mut h, 10.0, w.touch(0, Start, f));
     for i in 1..=4 {
         f += egui::vec2(10.0, 0.0);
@@ -423,7 +423,7 @@ fn presses_between_the_old_and_the_new_reach_take_the_point() {
     }
     frame_at(&mut h, 10.5, w.touch(0, End, f));
     h.run();
-    assert_ne!(point(&h, "A"), (0.0, 0.0), "the finger missed A");
+    assert_ne!(point(&h, "A"), (1.0, 1.0), "the finger missed A");
     assert_eq!(h.state().camera.unwrap(), cam, "the finger panned");
 }
 

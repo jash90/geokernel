@@ -30,6 +30,7 @@ use geo_app_core::camera;
 use geo_app_core::options::Opt;
 use geo_app_core::rectangle::Rectangle;
 use geo_app_core::text::{self, Label};
+use geo_app_core::toolpress::AxisToMove;
 use geo_app_core::views::{view_window, ViewId};
 use geo_kernel::kernel::{Id, Kind, Value};
 
@@ -585,9 +586,19 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         hit::pick_with_text(c, &t, pos, &hover_reach, app.wb.selected, text, accept)
             .filter(|&id| tool != Tool::MoveRotate || app.accepts_tool_hit(id))
     };
+    // The axes under a press of the move tool; a label comes before them.
+    let axis_to_move = |app: &App, pt: &ViewTransform, pos: (f64, f64)| {
+        let free = move_tool && app.label_at(pos).is_none();
+        free.then(|| app.axis_to_move(pt, pos, &press_reach))
+            .flatten()
+    };
     // What a press of the move tool at `pos` (in the area as it was, with
     // the transform `pt`) takes hold of.
     let target = |app: &App, pt: &ViewTransform, pos: (f64, f64)| -> Target {
+        if let Some(AxisToMove::Alone(_)) = axis_to_move(app, pt, pos) {
+            // a finger reaches no farther than the axis
+            return Target::Nothing;
+        }
         let c = app.wb.construction();
         let accept = |id| shown(app, id) && c.appearance(id).selection_allowed.unwrap_or(true);
         let text = app.text_at(pos, app.wb.selected, accept);
@@ -880,6 +891,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             return Grab::Nothing;
         }
         if tool == Tool::CreateList {
+            if app.hits_axis(&pt, (sx, sy), &press_reach) {
+                return Grab::Nothing;
+            }
             rectangle = Some(Rectangle::selection((sx, sy)));
             return Grab::Rect;
         }
@@ -889,7 +903,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             // nothing, and the zoom out tool has no rectangle.
             let empty =
                 hit::pick(c, &pt, (sx, sy), &press_reach, None, |id| shown(app, id)).is_none();
-            if tool == Tool::ZoomIn && empty {
+            if tool == Tool::ZoomIn && empty && !app.hits_axis(&pt, (sx, sy), &press_reach) {
                 rectangle = Some(Rectangle::zoom((sx, sy)));
                 return Grab::Rect;
             }
@@ -955,6 +969,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 }
                 Target::Nothing => return Grab::Pan,
             };
+            if let Some(AxisToMove::OnPolygon(axis)) = axis_to_move(app, &pt, (sx, sy)) {
+                selects = Some(axis);
+                return Grab::Nothing;
+            }
             // The press position, captured to the grid with no offset
             // (`wrapMousePressed` calls `transformCoords`).
             let press = app
@@ -1341,6 +1359,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     );
                 }
             }
+            Tool::CreateList if app.hits_axis(&t, local, &press_reach) => {
+                let hits = app.hits_with_axis(&t, local, &press_reach);
+                create_list(app, hits, MAX_LIST_TOOL_WORK);
+            }
             Tool::CreateList => {
                 let c = app.wb.construction();
                 let mut list_items_left = geo_kernel::expr::MAX_FRAME_CANVAS_LIST_ITEMS;
@@ -1410,13 +1432,22 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     app.press_view
                 };
                 let (local, pt) = at_view(view, pos);
+                let mut axis = None;
                 let hit = if move_tool {
                     let slider = if tap_before_press {
                         earlier_slider
                     } else {
                         app.press_slider
                     };
-                    slider.map_or_else(|| target(app, &pt, local), |drag| Target::Object(drag.id()))
+                    match (slider, axis_to_move(app, &pt, local)) {
+                        (Some(drag), _) => Target::Object(drag.id()),
+                        (None, Some(AxisToMove::Alone(alone))) => {
+                            axis = alone;
+                            Target::Nothing
+                        }
+                        (None, Some(AxisToMove::OriginOnPolygon)) => Target::Nothing,
+                        _ => target(app, &pt, local),
+                    }
                 } else {
                     let c = app.wb.construction();
                     let accept = |id| {
@@ -1448,6 +1479,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                                 .is_some_and(|x| app.show_hide_axis(x)) => {}
                     Target::Nothing => {
                         click(app, &pt, local, None);
+                        if axis.is_some() {
+                            app.select_only(axis);
+                        }
                         input_box_click = Some(None);
                     }
                 }
@@ -3505,7 +3539,11 @@ fn create_list(app: &mut App, mut ids: Vec<Id>, mut work_left: usize) -> Option<
     if ids.len() < 2 || ids.iter().map(|&id| c.label(id).len()).sum::<usize>() > 16384 {
         return None;
     }
-    ids.sort_unstable_by_key(|&id| c.drawing_order(id));
+    // the axes are hit last (`HitDetector.setHits`)
+    ids.sort_by_key(|&id| {
+        let axis = id.index() >= c.len();
+        (axis, (!axis).then(|| c.drawing_order(id)), id)
+    });
     let label = geo_app_core::labels::next_label(Kind::List, |label| c.id(label).is_some());
     let members = ids
         .iter()

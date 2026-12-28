@@ -52,9 +52,9 @@ fn every_tool_works_with_real_clicks() {
     // The first output of each tool: label, kind and definition.
     let expected = |tool: Tool| -> (&str, Kind, &str) {
         match tool {
-            Tool::Point => ("F", Kind::Point, "(0, 2)"),
+            Tool::Point => ("F", Kind::Point, "Point(yAxis)"),
             Tool::PointOnObject => ("F", Kind::Point, "Point(yAxis)"),
-            Tool::ComplexNumber => ("z_{1}", Kind::Point, "$point(0, 2)"),
+            Tool::ComplexNumber => ("z_{1}", Kind::Point, "Point(yAxis)"),
             Tool::RigidPolygon => ("t1", Kind::Polygon, "RigidPolygon(A, B, C)"),
             Tool::SegmentFixed => ("g", Kind::Segment, "Segment(A, 2)"),
             Tool::AngleFixed => ("α", Kind::Angle, "Angle(A, C, 0.7853981633974483)"),
@@ -546,14 +546,14 @@ fn move_picks_nearby_outlines_and_the_filled_sector() {
             "A=(-2,0)\nB=(2,0)\nC=(0,3)\nc=Ellipse(A,B,C)",
             "c",
             (-13.0_f64.sqrt(), 0.0),
-            (0.0, 1.0),
+            (0.5, 1.0),
             false,
         ),
         (
             "A=(-3,0)\nB=(3,0)\nc=Semicircle(A,B)",
             "c",
             (0.0, 3.0),
-            (0.0, -3.0),
+            (0.5, -3.0),
             false,
         ),
         (
@@ -691,14 +691,14 @@ fn compasses_matches_the_reference_construction_lists() {
 
 #[test]
 fn polyline_deselects_non_closing_vertices() {
-    let a = (-2.0, 0.0);
-    let b = (0.0, 0.0);
-    let c = (0.0, -3.0);
+    let a = (-2.0, 1.0);
+    let b = (1.0, 1.0);
+    let c = (1.0, -3.0);
     for (clicks, selected) in [
         (vec![a, b, a], vec!["B"]),
         (vec![a, b, c, b], vec!["A", "C"]),
     ] {
-        let mut h = harness("A=(-2,0)\nB=(0,0)\nC=(0,-3)");
+        let mut h = harness("A=(-2,1)\nB=(1,1)\nC=(1,-3)");
         h.state_mut().select_tool(Tool::Polyline);
         for (x, y) in clicks {
             click(&mut h, world(x, y));

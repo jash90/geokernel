@@ -379,7 +379,9 @@ fn act(app: &mut App, dialog: &mut Dialog, action: Action, frame: Option<egui::V
         Action::ApplyStyles => {
             let c = app.wb.construction();
             let mut labels: Vec<String> = app.property_selection.iter().cloned().collect();
-            let selected = app.wb.selected.map(|id| c.label(id).to_owned());
+            // an axis has no style of an object
+            let selected = app.wb.selected.filter(|id| id.index() < c.len());
+            let selected = selected.map(|id| c.label(id).to_owned());
             labels.extend(selected.filter(|label| !app.property_selection.contains(label)));
             dialog.error = app.wb.apply_defaults(&labels).err();
         }

@@ -422,6 +422,8 @@ pub enum NewPoint {
         b: String,
         index: Option<u8>,
     },
+    /// The crossing that this command gives.
+    Crossing(String),
 }
 
 /// Whether a construction tool makes a new point on the objects under the
@@ -844,7 +846,7 @@ impl ToolState {
     }
 
     /// Whether picking `label` again completes the chain of vertices.
-    fn closes_on(&self, label: &str) -> bool {
+    pub(crate) fn closes_on(&self, label: &str) -> bool {
         matches!(
             self.tool,
             Tool::Polygon | Tool::Polyline | Tool::VectorPolygon | Tool::RigidPolygon
@@ -1038,7 +1040,10 @@ impl ToolState {
             {
                 // an intersection is no complex number (`createNewPointND`)
                 let complex = self.tool == Tool::ComplexNumber
-                    && !matches!(new_point, NewPoint::Intersection { .. });
+                    && !matches!(
+                        new_point,
+                        NewPoint::Intersection { .. } | NewPoint::Crossing(_)
+                    );
                 let taken = |l: &str| is_taken(l) || self.picked(l);
                 let label = if complex {
                     complex_label(taken)
@@ -1068,6 +1073,7 @@ impl ToolState {
                         b,
                         index: Some(n),
                     } => (format!("Intersect({a}, {b}, {n})"), None),
+                    NewPoint::Crossing(definition) => (definition.clone(), None),
                 };
                 (
                     Pick::Object {

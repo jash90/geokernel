@@ -747,6 +747,15 @@ fn replay(s: &Value, idle: bool, rules: &str) -> Result<Outcome, String> {
             .set_option(geo_app_core::options::Opt::PointCapturing, "0")
             .map_err(|error| format!("{error:?}"))?;
     }
+    // The probe hid the axes, which would take the clicks on them.
+    if s["reference_axes_visible"] == false {
+        use geo_app_core::options::Opt;
+        let wb = &mut w.server.session.headless_mut().app.wb;
+        for axis in [Opt::XShow, Opt::YShow] {
+            wb.set_option(axis, "false")
+                .map_err(|error| format!("{error:?}"))?;
+        }
+    }
     // A script command that is no definition runs from the input bar.
     for line in s["initial_script"]
         .as_array()
