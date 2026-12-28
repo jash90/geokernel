@@ -98,6 +98,9 @@ fn export(path: &str, out: &str) -> Result<(), String> {
         if !wb.cas_rows().is_empty() {
             eprintln!("note: a script has no rows of the CAS view");
         }
+        if wb.traces().next().is_some() {
+            eprintln!("note: a script has no traces to the spreadsheet");
+        }
         let script = wb.script_file();
         let script = script.map_err(|e| format!("the construction does not fit a script: {e}"))?;
         if !script.changed.is_empty() {

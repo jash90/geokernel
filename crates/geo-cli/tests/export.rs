@@ -192,3 +192,33 @@ fn a_construction_becomes_a_script_that_runs_and_exports_again() {
     assert_eq!(imported.object_styles["A"].point_size, Some(8));
     assert_eq!(imported.hidden, ["B"]);
 }
+
+#[test]
+fn a_script_names_the_traces_it_leaves_out() {
+    let dir = std::env::temp_dir().join(format!("geokernel-trace-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let trace = r#"<spreadsheetTrace val="true" traceColumn1="0" traceColumn2="1" traceRow1="0" traceRow2="9" tracingRow="1" numRows="10" headerOffset="1" doColumnReset="false" doRowLimit="false" showLabel="true" showTraceList="false" doTraceGeoCopy="false" pause="false"/>"#;
+    let mut notes = Vec::new();
+    for tag in ["", trace] {
+        let input = dir.join("in.xml");
+        let point = format!(
+            r#"<geogebra><construction><element type="point" label="A">
+                <coords x="1" y="2" z="1"/>{tag}</element></construction></geogebra>"#
+        );
+        fs::write(&input, point).unwrap();
+        let result = Command::new(env!("CARGO_BIN_EXE_geokernel"))
+            .arg("export")
+            .args([&input, &dir.join("out.geo")])
+            .output()
+            .unwrap();
+        let error = String::from_utf8(result.stderr).unwrap();
+        assert!(result.status.success(), "{error}");
+        notes.push(error);
+    }
+    fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(notes[0], "");
+    assert_eq!(
+        notes[1],
+        "note: a script has no traces to the spreadsheet\n"
+    );
+}
