@@ -402,6 +402,27 @@ pub(super) fn rename_assets(
     })
 }
 
+/// The names the `barImage` tags of `xml` give the pictures of chart parts,
+/// whether an archive entry comes with them or not.
+pub(super) fn chart_pictures(xml: &str) -> Result<BTreeSet<String>, ExportError> {
+    fn visit(node: &Node<'_>, names: &mut BTreeSet<String>) {
+        let key = node.attributes.get("key").filter(|_| node.name == "tag");
+        if key.is_some_and(|key| key == "barImage") {
+            names.extend(node.attributes.get("value").cloned());
+        }
+        for child in &node.children {
+            visit(child, names);
+        }
+    }
+    let mut names = BTreeSet::new();
+    // A document without such a tag is not read once more. A character
+    // reference could spell the key in a file we did not write.
+    if xml.contains("barImage") || xml.contains("&#") {
+        visit(&parse(xml)?, &mut names);
+    }
+    Ok(names)
+}
+
 /// New attribute values by their keys.
 type Replaced = Attributes;
 

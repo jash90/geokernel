@@ -4243,9 +4243,22 @@ fn chart_images_obey_the_raster_entry_limit_and_report_missing_assets() {
     }
     let wb = review_workbench(&damaged);
     let export = wb.export_ggb(wb.file_view()).unwrap();
-    assert!(!geo_import::archive::extract_xml(&export)
-        .unwrap()
-        .contains(r#"key="barImage""#));
+    // `ChartStyle.barXML` saves the name of a picture the archive lacks, as
+    // text alone. An entry over the limit is no missing picture: its name is
+    // not kept, and no picture stands in for either.
+    let written = geo_import::archive::extract_xml(&export).unwrap();
+    let pictures: Vec<&str> = written
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.contains(r#"key="barImage""#))
+        .collect();
+    let absent: Vec<&str> = xml
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.contains(r#"key="barImage""#) && !line.contains(r#"value="bar.png""#))
+        .collect();
+    assert_eq!(pictures, absent);
+    assert!(!written.contains(r#"value="bar.png""#));
     // the document, its library and its default styles, and no image
     assert_eq!(zip::ZipArchive::new(Cursor::new(export)).unwrap().len(), 3);
 }
@@ -4299,12 +4312,22 @@ fn geogebra_reloads_the_large_chart_texture() {
 }
 
 fn duplicate_chart_image_input() -> Vec<u8> {
+    chart_with_missing_texture("missing.png")
+}
+
+fn chart_with_missing_texture(name: &str) -> Vec<u8> {
+    chart_with_bar_pictures(&["bar.png", name])
+}
+
+/// The review file with the `barImage` tags of bar 2 naming `names`, in order.
+fn chart_with_bar_pictures(names: &[&str]) -> Vec<u8> {
     use std::io::{Cursor, Write};
 
     let input = saved_review_file("saved-export-limits-003.ggb");
     let xml = geo_import::archive::extract_xml(&input).unwrap();
     let first = r#"<tag key="barImage" barNumber="2" value="bar.png"/>"#;
-    let last = r#"<tag key="barImage" barNumber="2" value="missing.png"/>"#;
+    let tag = |name: &&str| format!(r#"<tag key="barImage" barNumber="2" value="{name}"/>"#);
+    let tags = names.iter().map(tag).collect::<Vec<_>>().join("\n");
     assert_eq!(xml.matches(first).count(), 1);
     let mut source = zip::ZipArchive::new(Cursor::new(&input)).unwrap();
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
@@ -4313,16 +4336,149 @@ fn duplicate_chart_image_input() -> Vec<u8> {
         if entry.name().unwrap() == "geogebra.xml" {
             zip.start_file("geogebra.xml", zip::write::SimpleFileOptions::default())
                 .unwrap();
-            zip.write_all(
-                xml.replacen(first, &format!("{first}\n{last}"), 1)
-                    .as_bytes(),
-            )
-            .unwrap();
+            zip.write_all(xml.replacen(first, &tags, 1).as_bytes())
+                .unwrap();
         } else {
             zip.raw_copy_file(entry).unwrap();
         }
     }
     zip.finish().unwrap().into_inner()
+}
+
+/// The `barImage` tags of bar 2 a file can have, with the name Desktop at pin
+/// 112919f was seen to save for them: `ConsElementXMLHandler.handleExtraTag`
+/// skips an empty value before `ChartStyle.setBarImage`, so the last nonempty
+/// name stays, with its raster when the archive holds one.
+const BAR_PICTURE_SEQUENCES: [(&[&str], Option<&str>); 7] = [
+    (&["missing.png", ""], Some("missing.png")),
+    (&["bar.png", ""], Some("bar.png")),
+    (&["", "missing.png"], Some("missing.png")),
+    (&["", "bar.png"], Some("bar.png")),
+    (&[""], None),
+    (&["missing.png"], Some("missing.png")),
+    (&["nonexistent", "missing.png"], Some("missing.png")),
+];
+
+#[test]
+fn an_empty_chart_image_tag_does_not_shadow_the_name_before_it() {
+    let missing = r#"<tag key="barImage" barNumber="2" value="missing.png"/>"#;
+    for (names, kept) in BAR_PICTURE_SEQUENCES {
+        let (absent, raster) = (kept == Some("missing.png"), kept == Some("bar.png"));
+        let input = chart_with_bar_pictures(names);
+        let reported = |file: &[u8]| -> Vec<String> {
+            let notes = geo_import::import_for_replay(file).unwrap().notes;
+            let notes = notes.into_iter().map(|note| note.to_string());
+            notes
+                .filter(|note| note.contains("chart image of `bars`"))
+                .collect()
+        };
+        // Only the missing picture is reported, once, and no shadowed name.
+        let notes = reported(&input);
+        assert_eq!(notes.len(), usize::from(absent), "{names:?} {notes:?}");
+        assert!(notes.iter().all(|note| note.contains("missing.png")));
+
+        let output = review_workbench(&input).export_ggb(None).unwrap();
+        let xml = geo_import::archive::extract_xml(&output).unwrap();
+        // The pie keeps its picture; bar 2 has the kept name or none.
+        let pictures = 1 + usize::from(kept.is_some());
+        assert_eq!(
+            xml.matches(r#"key="barImage""#).count(),
+            pictures,
+            "{names:?}"
+        );
+        assert_eq!(xml.matches(missing).count(), usize::from(absent), "{xml}");
+        assert!(!xml.contains(r#"barNumber="2" value="""#), "{names:?}");
+        assert!(!xml.contains("nonexistent"), "{names:?}");
+        // The document, its library, its default styles and the pie, with
+        // the original raster of the bar only where its name stays.
+        let zip = zip::ZipArchive::new(std::io::Cursor::new(&output)).unwrap();
+        let entries: Vec<String> = zip
+            .file_names()
+            .map(|name| name.unwrap().to_string())
+            .collect();
+        assert_eq!(entries.len(), 4 + usize::from(raster), "{names:?}");
+        let original = archive_entry(&input, "bar.png");
+        let held = entries
+            .iter()
+            .any(|name| archive_entry(&output, name) == original);
+        assert_eq!(held, raster, "{names:?}");
+        assert!(entries.iter().all(|name| name != "missing.png"));
+
+        // Read again, the bar says the same.
+        assert_eq!(reported(&output).len(), usize::from(absent), "{names:?}");
+        let again = exported_xml(&review_workbench(&output));
+        assert_eq!(
+            again.matches(r#"key="barImage""#).count(),
+            pictures,
+            "{names:?}"
+        );
+        assert_eq!(again.matches(missing).count(), usize::from(absent));
+    }
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_ignores_an_empty_chart_image_tag_like_the_import() {
+    let scratch = Scratch::new("empty-chart-image-tags");
+    for (i, (names, _)) in BAR_PICTURE_SEQUENCES.iter().enumerate() {
+        let input = chart_with_bar_pictures(names);
+        let output = review_workbench(&input).export_ggb(None).unwrap();
+        fs::write(scratch.0.join(format!("{i}-source.ggb")), input).unwrap();
+        fs::write(scratch.0.join(format!("{i}-saved.ggb")), output).unwrap();
+    }
+    let result = oracle_command(&["--lenient", "--element-tags"], &scratch.0)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    for (i, (names, kept)) in BAR_PICTURE_SEQUENCES.iter().enumerate() {
+        let read = |file: &str| -> Value {
+            let path = scratch.0.join(format!("{i}-{file}.ggb.snapshot"));
+            serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+        };
+        let (source, saved) = (read("source"), read("saved"));
+        // The names Desktop saves for bar 2 of a document.
+        let pictures = |document: &Value| -> Vec<Value> {
+            let tags = document["reloadedTags"]["bars"]["tags/tag"].as_array();
+            let tags = tags.into_iter().flatten();
+            let tags = tags.filter(|tag| tag["key"] == "barImage" && tag["barNumber"] == "2");
+            tags.map(|tag| tag["value"].clone()).collect()
+        };
+        let missing = |document: &Value| -> Vec<String> {
+            let notes = document["reported"].as_array().unwrap().iter();
+            let notes = notes.filter_map(|note| note.as_str());
+            let notes = notes.filter(|note| note.contains("missing raster"));
+            notes.map(str::to_owned).collect()
+        };
+        let expected: Vec<Value> = kept.iter().map(|name| json!(name)).collect();
+        assert_eq!(pictures(&source), expected, "{names:?}");
+        let texture = &source["chartRasterHashes"]["bars"]["2"];
+        if *kept == Some("bar.png") {
+            // The export names the entry anew and keeps its raster.
+            assert!(texture.is_string(), "{names:?}");
+            assert_eq!(pictures(&saved).len(), 1, "{names:?}");
+        } else {
+            assert!(texture.is_null(), "{names:?}");
+            assert_eq!(
+                saved["reloadedTags"]["bars"]["tags/tag"],
+                source["reloadedTags"]["bars"]["tags/tag"],
+                "{names:?}"
+            );
+        }
+        assert_eq!(
+            saved["chartRasterHashes"], source["chartRasterHashes"],
+            "{names:?}"
+        );
+        let absent = *kept == Some("missing.png");
+        assert_eq!(missing(&source).is_empty(), !absent, "{names:?}");
+        assert!(missing(&source)
+            .iter()
+            .all(|note| note.contains("missing raster missing.png")));
+        assert_eq!(missing(&saved), missing(&source), "{names:?}");
+    }
 }
 
 #[test]
@@ -4333,12 +4489,108 @@ fn an_unavailable_last_chart_image_does_not_restore_an_earlier_texture() {
         .notes
         .iter()
         .any(|note| { note.contains("chart image of `bars`") && note.contains("missing.png") }));
-    let xml = exported_xml(&review_workbench(&input));
+    // `ChartStyle.setBarImage` keeps the last name of the bar and `barXML`
+    // saves it: the name of the missing picture, once, and the texture of the
+    // pie. The texture the earlier tag named does not come back, and the
+    // archive gets no entry for the name.
+    let wb = review_workbench(&input);
+    let output = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&output).unwrap();
+    let last = r#"<tag key="barImage" barNumber="2" value="missing.png"/>"#;
+    assert_eq!(xml.matches(r#"key="barImage""#).count(), 2, "{xml}");
+    assert_eq!(xml.matches(last).count(), 1, "{xml}");
+    assert_eq!(xml.matches("missing.png").count(), 1, "{xml}");
+    assert!(!xml.contains(r#"value="bar.png""#), "{xml}");
+    // The absent bar texture allocates no image number. The pie can
+    // consequently get another archive name, but keeps its exact bytes.
+    let zip = zip::ZipArchive::new(std::io::Cursor::new(&output)).unwrap();
+    // The document, its library, its default styles and only the pie.
+    assert_eq!(zip.len(), 4);
+    let slice = zip
+        .file_names()
+        .map(|name| name.unwrap())
+        .find(|name| name.ends_with(".jpg"))
+        .unwrap();
+    assert!(zip.file_names().all(|name| name.unwrap() != "missing.png"));
+    assert!(xml.contains(&format!(r#"key="barImage" barNumber="2" value="{slice}""#)));
     assert_eq!(
-        xml.matches(r#"key="barImage""#).count(),
-        1,
-        "only the pie texture survives"
+        archive_entry(&input, "slice.jpg"),
+        archive_entry(&output, &slice)
     );
+
+    // Read again, the name is missing as before and still the only one.
+    let reloaded = geo_import::import_for_replay(&output).unwrap();
+    assert!(reloaded
+        .notes
+        .iter()
+        .any(|note| { note.contains("chart image of `bars`") && note.contains("missing.png") }));
+    let again = exported_xml(&review_workbench(&output));
+    assert_eq!(again.matches(last).count(), 1, "{again}");
+    assert_eq!(again.matches(r#"key="barImage""#).count(), 2, "{again}");
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_keeps_a_missing_chart_picture_name_without_resolving_it_to_another_entry() {
+    // Includes the path an unrelated real slice would normally receive.
+    // Send all pairs through one Java invocation.
+    let long = format!("test/{}.png", "a".repeat(252));
+    let names = [
+        "missing.png",
+        "images/image1.jpg",
+        "images/image2.jpg",
+        "images/missing.png",
+        "geokernel-assets/1/ghost.tiff",
+        "missing.wbmp",
+        "missing.tif",
+        "missing.TIFF",
+        "missing.webp",
+        "brak",
+        "abc/łatwy obraz 2.png",
+        &long,
+        "other.bmp",
+        "BAR.png",
+    ];
+    let scratch = Scratch::new("missing-chart-textures");
+    for (i, name) in names.iter().enumerate() {
+        let input = chart_with_missing_texture(name);
+        let output = review_workbench(&input).export_ggb(None).unwrap();
+        let zip = zip::ZipArchive::new(std::io::Cursor::new(&output)).unwrap();
+        assert_eq!(zip.len(), 4, "{name}");
+        assert!(zip.file_names().all(|n| n.unwrap() != *name), "{name}");
+        fs::write(scratch.0.join(format!("{i}-source.ggb")), input).unwrap();
+        fs::write(scratch.0.join(format!("{i}-saved.ggb")), output).unwrap();
+    }
+    let result = oracle_command(&["--lenient", "--element-tags"], &scratch.0)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    for (i, name) in names.iter().enumerate() {
+        let read = |file: &str| -> Value {
+            let path = scratch.0.join(format!("{i}-{file}.ggb.snapshot"));
+            serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+        };
+        let (source, saved) = (read("source"), read("saved"));
+        let tag = json!({"key": "barImage", "barNumber": "2", "value": name});
+        let bars = &source["reloadedTags"]["bars"]["tags/tag"];
+        assert!(bars.as_array().unwrap().contains(&tag), "{name}");
+        assert_eq!(saved["reloadedTags"]["bars"]["tags/tag"], *bars, "{name}");
+        assert!(source["chartRasterHashes"]["bars"]["2"].is_null(), "{name}");
+        assert!(
+            source["chartRasterHashes"]["pie"]["2"].is_string(),
+            "{name}"
+        );
+        assert_eq!(
+            source["chartRasterHashes"], saved["chartRasterHashes"],
+            "{name}"
+        );
+        assert!(!source["reported"].as_array().unwrap().is_empty(), "{name}");
+        assert_eq!(source["reported"], saved["reported"], "{name}");
+    }
 }
 
 #[test]
@@ -4358,7 +4610,42 @@ fn geogebra_reloads_only_the_effective_chart_texture() {
     assert!(source["chartRasterHashes"]["bars"]["2"].is_null());
     assert!(source["chartRasterHashes"]["pie"]["2"].is_string());
     assert_eq!(exported["chartRasterHashes"], source["chartRasterHashes"]);
-    assert_eq!(exported["reported"], json!([]));
+    // The export keeps the name `ChartStyle.barXML` saves, so Desktop reads
+    // the same tags from it and reports the same missing picture as for the
+    // source, and nothing else.
+    let missing = json!({"key": "barImage", "barNumber": "2", "value": "missing.png"});
+    for stage in ["elementTags", "reloadedTags"] {
+        let tags = exported[stage]["bars"]["tags/tag"].as_array().unwrap();
+        let pictures: Vec<&Value> = tags
+            .iter()
+            .filter(|tag| tag["key"] == "barImage" && tag["barNumber"] == "2")
+            .collect();
+        assert_eq!(pictures, [&missing], "{stage}");
+    }
+    assert_eq!(
+        exported["reloadedTags"]["bars"]["tags/tag"], source["reloadedTags"]["bars"]["tags/tag"],
+        "Desktop saves the bars of both files alike"
+    );
+    let reported = |document: &Value| -> Vec<String> {
+        let notes = document["reported"].as_array().unwrap().iter();
+        let notes = notes.filter_map(|note| note.as_str());
+        let notes = notes.filter(|note| note.contains("missing raster"));
+        notes.map(str::to_owned).collect()
+    };
+    assert_eq!(reported(&exported), reported(&source));
+    assert!(
+        reported(&exported)
+            .iter()
+            .all(|note| note.contains("missing raster missing.png")),
+        "{}",
+        exported["reported"]
+    );
+    assert!(!reported(&exported).is_empty(), "{}", exported["reported"]);
+    assert_eq!(
+        exported["reported"],
+        json!(reported(&exported)),
+        "Desktop reports the missing picture of the export and nothing else"
+    );
 }
 
 #[test]

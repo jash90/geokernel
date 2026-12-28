@@ -421,6 +421,422 @@ fn saving_over_a_partly_read_file_edits_the_right_bar() {
     assert!(xml.contains("point3d"), "{xml}");
 }
 
+const MISSING: &str = r#"<tag key="barImage" barNumber="2" value="missing.png"/>"#;
+
+/// Three bars in a file; the second one has an image fill and the `barImage`
+/// tags `pictures`, in their order.
+fn pictured(pictures: &[&str]) -> String {
+    let fill = r#"<tag key="barFillType" barNumber="2" value="9"/>"#;
+    let colors = color_tags([1, 3].into_iter());
+    bar_chart(3, &format!("{colors}{fill}\n{}\n", pictures.join("\n")))
+}
+
+/// The `barImage` tags a save of `wb` has, whole.
+fn saved_pictures(wb: &Workbench) -> Vec<String> {
+    let file = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&file).unwrap();
+    let tags = xml.lines().map(str::trim);
+    let tags = tags.filter(|line| line.contains(r#"key="barImage""#));
+    tags.map(str::to_owned).collect()
+}
+
+/// The picture the second bar names, and the name of the one it misses.
+fn named(wb: &Workbench, label: &str) -> (Option<String>, Option<String>) {
+    let c = wb.construction();
+    let parts = Parts::of(c, wb.saved_style(label), c.id(label).unwrap());
+    let style = parts.get(2).unwrap().style;
+    (style.image.clone(), style.missing_image.clone())
+}
+
+/// `ChartStyle.setBarImage` keeps the name of a picture the file lacks and
+/// `ChartStyle.barXML` saves it again. No bar shows a picture for it.
+#[test]
+fn the_name_of_a_missing_picture_survives_an_edit_an_undo_a_copy_and_a_reload() {
+    let mut wb = opened(pictured(&[MISSING]).as_bytes());
+    let check = |wb: &Workbench, label: &str, count: usize| {
+        assert_eq!(named(wb, label), (None, Some("missing.png".to_owned())));
+        assert!(pictures(wb, label).is_empty());
+        assert_eq!(saved_pictures(wb), vec![MISSING; count]);
+    };
+    check(&wb, "bars", 1);
+    check(&restored(&wb), "bars", 1);
+    // The saved archive has no entry of that name, so it is missing again.
+    let again = opened(&wb.export_ggb(None).unwrap());
+    check(&again, "bars", 1);
+    check(
+        &opened(&restored(&again).export_ggb(None).unwrap()),
+        "bars",
+        1,
+    );
+
+    edit(&mut wb, "bars", |style| {
+        let parts = style.parts.as_mut().unwrap();
+        parts.insert(3, colored([255, 0, 0]));
+    });
+    check(&wb, "bars", 1);
+    check(&restored(&wb), "bars", 1);
+    assert!(wb.undo());
+    check(&wb, "bars", 1);
+    assert!(wb.redo());
+    check(&opened(&wb.export_ggb(None).unwrap()), "bars", 1);
+
+    let mut copied = wb.copy_objects(&["bars".to_owned()]).unwrap().unwrap();
+    let pasted = wb.paste_objects(&mut copied).unwrap();
+    let copy = pasted.iter().find(|label| {
+        let c = wb.construction();
+        c.has_chart_parts(c.id(label).unwrap())
+    });
+    let copy = copy.unwrap().clone();
+    check(&wb, &copy, 2);
+    check(&restored(&wb), &copy, 2);
+    check(&opened(&wb.export_ggb(None).unwrap()), &copy, 2);
+}
+
+/// The `barImage` tag of the bar `part` as a file has it.
+fn picture_tag(part: usize, name: &str) -> String {
+    format!(r#"<tag key="barImage" barNumber="{part}" value="{name}"/>"#)
+}
+
+/// A bar chart in a file whose first bar has a colour, with the names
+/// `names` of pictures no archive holds for other bars.
+fn named_file(names: &[(usize, String)]) -> String {
+    let bars = names.iter().map(|(part, _)| *part).max().unwrap_or(1);
+    let pictures: String = names
+        .iter()
+        .map(|(part, name)| format!("{}\n", picture_tag(*part, name)))
+        .collect();
+    let colors = color_tags([1].into_iter());
+    bar_chart(bars.max(3), &format!("{colors}{pictures}"))
+}
+
+/// The names the bars of `label` keep for pictures their file lacked.
+fn missing_names(wb: &Workbench, label: &str) -> Vec<(usize, String)> {
+    let c = wb.construction();
+    let id = c.id(label).unwrap();
+    let parts = Parts::of(c, wb.saved_style(label), id);
+    (1..=c.chart(id).unwrap().parts())
+        .filter_map(|part| Some((part, parts.missing_image(part)?.to_owned())))
+        .collect()
+}
+
+fn bar_color(wb: &Workbench, label: &str, part: usize) -> Option<[u8; 3]> {
+    let c = wb.construction();
+    let parts = Parts::of(c, wb.saved_style(label), c.id(label).unwrap());
+    parts.get(part).and_then(|part| part.style.color)
+}
+
+/// `ChartStyle.setBarImage` keeps a name of any length and `barXML` writes
+/// it back, while the record of an object in the journal has 32 KiB: one
+/// name of 40,000 bytes, or 200 names of 260 bytes, have no room there. The
+/// record refers to the names the file holds, so the styles of the other
+/// bars stay in the journal and an edit of one of them is not refused.
+#[test]
+fn names_too_long_for_the_journal_survive_edits_an_undo_and_a_save_by_reference() {
+    use crate::properties::Field;
+    let one = vec![(2, format!("dir/{}.png", "a".repeat(40_000 - 8)))];
+    let many: Vec<_> = (2..=201)
+        .map(|part| (part, format!("{part:03}/{}.png", "b".repeat(252))))
+        .collect();
+    assert_eq!(one[0].1.len(), 40_000);
+    assert!(many.iter().all(|(_, name)| name.len() == 260));
+    let targets = ["bars".to_owned()];
+    for names in [one, many] {
+        let file = named_file(&names);
+        let mut wb = opened(file.as_bytes());
+        let tags: Vec<String> = names
+            .iter()
+            .map(|(part, name)| picture_tag(*part, name))
+            .collect();
+        let check = |wb: &Workbench, label: &str| {
+            assert_eq!(missing_names(wb, label), names);
+            assert!(pictures(wb, label).is_empty());
+        };
+        // The journal has the styles of the bars, each name as a reference.
+        let id = wb.construction.id("bars").unwrap();
+        let style = wb.construction.appearance(id).clone();
+        let record = style.parts.clone().expect("the parts are journaled");
+        assert_eq!(record[&1], colored([1, 0, 7]));
+        for (part, _) in &names {
+            let part = &record[&(*part as u32)];
+            assert!(part.file_image && part.missing_image.is_none());
+        }
+        let line = Property::Appearance {
+            label: "bars".to_owned(),
+            style: Box::new(style),
+        };
+        assert!(line.to_string().len() <= super::file::APPEARANCE_LIMIT);
+        check(&wb, "bars");
+        assert_eq!(saved_pictures(&wb), tags);
+        assert_eq!(saved(&wb), tags_of(file.as_bytes()));
+
+        // The colour of another bar is edited; the names stay as they were.
+        wb.edit_chart_part(&targets, Field::Color, "#FF0000", 1)
+            .unwrap();
+        assert_eq!(bar_color(&wb, "bars", 1), Some([255, 0, 0]));
+        check(&wb, "bars");
+        assert_eq!(saved_pictures(&wb), tags);
+        let again = opened(&wb.export_ggb(None).unwrap());
+        assert_eq!(bar_color(&again, "bars", 1), Some([255, 0, 0]));
+        check(&again, "bars");
+        assert_eq!(saved_pictures(&again), tags);
+
+        assert!(wb.undo());
+        assert_eq!(bar_color(&wb, "bars", 1), Some([1, 0, 7]));
+        check(&wb, "bars");
+        assert_eq!(saved(&wb), tags_of(file.as_bytes()));
+        assert!(wb.redo());
+        assert_eq!(bar_color(&wb, "bars", 1), Some([255, 0, 0]));
+        check(&wb, "bars");
+        assert_eq!(saved_pictures(&wb), tags);
+
+        // `FillingModel` gives a bar one name (`setBarImage`): a clear takes
+        // the place of the reference, and no name of the file comes back.
+        let bar = names[0].0;
+        wb.set_fill_preset(&targets, bar, None).unwrap();
+        assert_eq!(missing_names(&wb, "bars"), names[1..]);
+        assert_eq!(saved_pictures(&wb)[0], picture_tag(bar, ""));
+        assert!(wb.undo());
+        check(&wb, "bars");
+        assert_eq!(saved_pictures(&wb), tags);
+
+        // A copy takes the styles of the file with it.
+        let mut copied = wb.copy_objects(&targets).unwrap().unwrap();
+        let pasted = wb.paste_objects(&mut copied).unwrap();
+        let copy = pasted.iter().find(|label| {
+            let c = wb.construction();
+            c.has_chart_parts(c.id(label).unwrap())
+        });
+        check(&wb, copy.unwrap());
+        check(&wb, "bars");
+
+        // A snapshot has no file to refer to: it keeps the styles of the
+        // bars it has room for, shows no picture and can be saved.
+        let back = restored(&wb);
+        assert_eq!(bar_color(&back, "bars", 1), Some([255, 0, 0]));
+        assert!(pictures(&back, "bars").is_empty());
+        assert!(back.export_ggb(None).is_ok());
+    }
+}
+
+/// A name with room in the record stays there, as before: it needs no file.
+#[test]
+fn a_name_with_room_in_the_journal_is_not_referred_to() {
+    let wb = opened(pictured(&[MISSING]).as_bytes());
+    let id = wb.construction.id("bars").unwrap();
+    let record = wb.construction.appearance(id).parts.clone().unwrap();
+    assert!(record.values().all(|part| !part.file_image));
+    assert_eq!(record[&2].missing_image.as_deref(), Some("missing.png"));
+    let name = vec![(2, "missing.png".to_owned())];
+    assert_eq!(missing_names(&wb, "bars"), name);
+    assert_eq!(missing_names(&restored(&wb), "bars"), name);
+}
+
+/// `ChartStyle` has one name for the picture of a bar: `FillingModel` puts a
+/// hatch, a clear or a picture in its place (`setBarImage`) and leaves it
+/// alone otherwise. A reference to the name of the file is that name. It
+/// goes and stays with the same edits as a name with room in the record,
+/// through a rename, a copy, a save and every undo step.
+#[test]
+fn a_reference_goes_and_stays_exactly_as_the_name_it_stands_for() {
+    use crate::fill::PRESET_IMAGES;
+    use crate::properties::Field;
+    let bars = |name: fn(usize) -> String| -> Vec<(usize, String)> {
+        (2..=6).map(|part| (part, name(part))).collect()
+    };
+    let short = bars(|part| format!("p{part}.png"));
+    let long = bars(|part| format!("{part}/{}.png", "c".repeat(8_000)));
+    let targets = ["bars".to_owned()];
+    let preset = &PRESET_IMAGES[16];
+    for (names, referred) in [(short, false), (long, true)] {
+        let file = named_file(&names);
+        let mut wb = opened(file.as_bytes());
+        // The bars `lost` have no name. The others have theirs, by reference
+        // where the names have no room in the record.
+        let kept = |wb: &Workbench, label: &str, lost: &[usize]| {
+            let has = |(part, _): &&(usize, String)| !lost.contains(part);
+            let left: Vec<_> = names.iter().filter(has).cloned().collect();
+            assert_eq!(missing_names(wb, label), left, "{label} {lost:?}");
+            let id = wb.construction.id(label).unwrap();
+            let record = wb.construction.appearance(id).parts.as_ref();
+            let record = record.expect("the parts are journaled");
+            for (part, _) in &names {
+                let style = record.get(&(*part as u32));
+                let refers = style.is_some_and(|style| style.file_image);
+                assert_eq!(refers, referred && !lost.contains(part), "{label} {part}");
+            }
+        };
+        kept(&wb, "bars", &[]);
+
+        // A caption, a colour and an opacity leave every name alone.
+        wb.edit_property(&targets, Field::Caption, "Sales", None)
+            .unwrap();
+        wb.edit_chart_part(&targets, Field::Color, "#00FF00", 2)
+            .unwrap();
+        wb.edit_chart_part(&targets, Field::FillOpacity, "40", 2)
+            .unwrap();
+        let id = wb.construction.id("bars").unwrap();
+        assert_eq!(wb.property_value(id, Field::Caption), "Sales");
+        assert_eq!(bar_color(&wb, "bars", 2), Some([0, 255, 0]));
+        kept(&wb, "bars", &[]);
+
+        // A hatch, a clear and a picture each take the name of their bar.
+        wb.edit_chart_part(&targets, Field::FillType, "1", 3)
+            .unwrap();
+        kept(&wb, "bars", &[3]);
+        wb.set_fill_preset(&targets, 4, None).unwrap();
+        kept(&wb, "bars", &[3, 4]);
+        wb.set_fill_preset(&targets, 5, Some(preset)).unwrap();
+        let lost = [3, 4, 5];
+        kept(&wb, "bars", &lost);
+        // The colour of all bars takes the one of the second, not its name.
+        wb.edit_chart_part(&targets, Field::Color, "#112233", 0)
+            .unwrap();
+        assert_eq!(bar_color(&wb, "bars", 2), None);
+        kept(&wb, "bars", &lost);
+        let written = [
+            picture_tag(2, &names[0].1),
+            picture_tag(4, ""),
+            picture_tag(5, preset.path),
+            picture_tag(6, &names[4].1),
+        ];
+        assert_eq!(saved_pictures(&wb), written);
+
+        // The names of the file follow the label of the chart.
+        wb.rename_object("bars", "columns").unwrap();
+        kept(&wb, "columns", &lost);
+        wb.rename_object("columns", "bars").unwrap();
+
+        // A copy has the names its original has now, and a file those of both.
+        let mut copied = wb.copy_objects(&targets).unwrap().unwrap();
+        let pasted = wb.paste_objects(&mut copied).unwrap();
+        let copy = pasted.iter().find(|label| {
+            let c = wb.construction();
+            c.has_chart_parts(c.id(label).unwrap())
+        });
+        let copy = copy.unwrap().clone();
+        let again = opened(&wb.export_ggb(None).unwrap());
+        for doc in [&wb, &again] {
+            kept(doc, "bars", &lost);
+            kept(doc, &copy, &lost);
+        }
+        assert_eq!(saved_pictures(&wb).len(), 2 * written.len());
+
+        // Every step back and forth has the names of its time.
+        while wb.undo() {}
+        kept(&wb, "bars", &[]);
+        let tags: Vec<String> = names
+            .iter()
+            .map(|(part, name)| picture_tag(*part, name))
+            .collect();
+        assert_eq!(saved_pictures(&wb), tags);
+        while wb.redo() {}
+        kept(&wb, "bars", &lost);
+        kept(&wb, &copy, &lost);
+    }
+}
+
+/// A bar has one picture name (`ChartStyle.setBarImage`): the last tag of a
+/// file, a clear and a new picture each leave nothing of the name before.
+#[test]
+fn a_missing_picture_brings_no_other_picture_of_its_bar_back() {
+    use crate::fill::PRESET_IMAGES;
+    let (old, new) = (PRESET_IMAGES[0].path, PRESET_IMAGES[16].path);
+    let preset = |path: &str| format!(r#"<tag key="barImage" barNumber="2" value="{path}"/>"#);
+    let cleared = r#"<tag key="barImage" barNumber="2" value=""/>"#;
+    let missing = (None, Some("missing.png".to_owned()));
+    let targets = ["bars".to_owned()];
+
+    // A picture named after the missing one takes its place.
+    let later = opened(pictured(&[MISSING, &preset(old)]).as_bytes());
+    assert_eq!(named(&later, "bars"), (Some(old.to_owned()), None));
+    assert_eq!(saved_pictures(&later), [preset(old)]);
+    assert_eq!(saved_pictures(&restored(&later)), [preset(old)]);
+
+    // The picture named before the missing one is gone with its tag.
+    let mut wb = opened(pictured(&[&preset(old), MISSING]).as_bytes());
+    for doc in [&wb, &restored(&wb), &opened(&wb.export_ggb(None).unwrap())] {
+        assert_eq!(named(doc, "bars"), missing);
+        assert!(pictures(doc, "bars").is_empty());
+        assert_eq!(saved_pictures(doc), [MISSING]);
+    }
+
+    // `FillingModel` clears the picture of the bar with an empty name.
+    wb.set_fill_preset(&targets, 2, None).unwrap();
+    for doc in [&wb, &restored(&wb)] {
+        assert_eq!(named(doc, "bars"), (Some(String::new()), None));
+        assert!(pictures(doc, "bars").is_empty());
+        assert_eq!(saved_pictures(doc), [cleared]);
+    }
+    let reloaded = opened(&wb.export_ggb(None).unwrap());
+    assert!(pictures(&reloaded, "bars").is_empty());
+    assert!(saved_pictures(&reloaded).is_empty());
+    assert!(wb.undo());
+    assert_eq!(named(&wb, "bars"), missing);
+    assert_eq!(saved_pictures(&wb), [MISSING]);
+
+    // A picture the user sets replaces the name, and a clear after it too.
+    wb.set_fill_preset(&targets, 2, Some(&PRESET_IMAGES[16]))
+        .unwrap();
+    for doc in [&wb, &restored(&wb), &opened(&wb.export_ggb(None).unwrap())] {
+        assert_eq!(named(doc, "bars"), (Some(new.to_owned()), None));
+        assert_eq!(saved_pictures(doc), [preset(new)]);
+    }
+    wb.set_fill_preset(&targets, 2, None).unwrap();
+    assert_eq!(named(&wb, "bars"), (Some(String::new()), None));
+    assert_eq!(saved_pictures(&wb), [cleared]);
+    assert_eq!(saved_pictures(&restored(&wb)), [cleared]);
+}
+
+/// `ConsElementXMLHandler.handleExtraTag` (pin 112919f) skips a tag with an
+/// empty value before `setBarImage`, so an empty `barImage` tag of a file
+/// takes no name from its bar: the last nonempty one stays, as Desktop was
+/// seen to save it. Only `FillingModel` clears a bar with an empty name.
+#[test]
+fn an_empty_picture_tag_of_a_file_shadows_no_name_of_its_bar() {
+    let old = crate::fill::PRESET_IMAGES[0].path;
+    let preset = format!(r#"<tag key="barImage" barNumber="2" value="{old}"/>"#);
+    let preset = preset.as_str();
+    let cleared = r#"<tag key="barImage" barNumber="2" value=""/>"#;
+    let other = MISSING.replace("missing.png", "nonexistent");
+    let missing = (None, Some("missing.png".to_owned()));
+    let picture = (Some(old.to_owned()), None);
+    let check = |tags: &[&str], name: &(Option<String>, Option<String>), kept: &str| {
+        let wb = opened(pictured(tags).as_bytes());
+        for doc in [&wb, &restored(&wb), &opened(&wb.export_ggb(None).unwrap())] {
+            assert_eq!(&named(doc, "bars"), name, "{tags:?}");
+            assert_eq!(saved_pictures(doc), [kept], "{tags:?}");
+            assert!(name.0.is_some() || pictures(doc, "bars").is_empty());
+        }
+    };
+    check(&[MISSING, cleared], &missing, MISSING);
+    check(&[preset, cleared], &picture, preset);
+    check(&[cleared, MISSING], &missing, MISSING);
+    check(&[cleared, preset], &picture, preset);
+    check(&[MISSING], &missing, MISSING);
+    check(&[other.as_str(), MISSING], &missing, MISSING);
+    check(&[preset, cleared, cleared], &picture, preset);
+    check(&[preset, MISSING, cleared], &missing, MISSING);
+
+    // An empty tag alone names nothing, and nothing is saved for it.
+    let alone = opened(pictured(&[cleared]).as_bytes());
+    for doc in [&alone, &restored(&alone)] {
+        assert!(pictures(doc, "bars").is_empty());
+        assert!(saved_pictures(doc).is_empty());
+    }
+
+    // The clear of the dialog still replaces the name the file kept.
+    let mut wb = opened(pictured(&[MISSING, cleared]).as_bytes());
+    wb.set_fill_preset(&["bars".to_owned()], 2, None).unwrap();
+    for doc in [&wb, &restored(&wb)] {
+        assert_eq!(named(doc, "bars"), (Some(String::new()), None));
+        assert_eq!(saved_pictures(doc), [cleared]);
+    }
+    assert!(saved_pictures(&opened(&wb.export_ggb(None).unwrap())).is_empty());
+    assert!(wb.undo());
+    assert_eq!(named(&wb, "bars"), missing);
+    assert_eq!(saved_pictures(&wb), [MISSING]);
+}
+
 /// Bar numbers are any integers in a file.
 #[test]
 fn a_number_no_bar_can_have_styles_nothing() {

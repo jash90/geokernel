@@ -13,6 +13,7 @@ use std::{fmt, sync::Arc};
 
 mod chart_parts;
 
+pub(crate) use chart_parts::missing_image_name;
 pub use chart_parts::{SavedPart, SavedParts};
 
 /// Additional presentation attached to a saved object. Storing its original
@@ -38,6 +39,10 @@ enum TagExtra {
     PointInputs(Vec<(String, Kind)>),
     IncrementLists(Vec<String>),
     ChartImage(ChartImage),
+    /// The `value` of this `barImage` tag names a picture the archive of the
+    /// file did not hold. Only the import sets it, so a name from any other
+    /// place is not taken for one.
+    MissingChartImage,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -100,12 +105,20 @@ impl Properties {
 
     /// The reader assigns each bar's image name in file order, even when
     /// the final name has no matching asset. Skip shadowed tags before loading.
+    ///
+    /// `ConsElementXMLHandler.handleExtraTag` (pin 112919f) returns before
+    /// `setBarImage` when `value` is the empty string, so such a tag assigns
+    /// nothing and the last nonempty name of the bar stays. An empty tag is
+    /// therefore kept here without claiming its bar; the import drops it later
+    /// as before.
     pub(crate) fn retain_effective_chart_images(&mut self) {
         let mut bars = BTreeSet::new();
         for parent in self.tags.iter_mut().rev().filter(|tag| tag.name == "tags") {
             parent.children.reverse();
             parent.children.retain(|tag| {
-                !tag.is_chart_image() || tag.chart_bar().is_none_or(|bar| bars.insert(bar))
+                !tag.is_chart_image()
+                    || tag.attr("value") == Some("")
+                    || tag.chart_bar().is_none_or(|bar| bars.insert(bar))
             });
             parent.children.reverse();
         }
@@ -738,6 +751,19 @@ impl Tag {
         self.extra = Some(Box::new(TagExtra::ChartImage(ChartImage(asset))));
     }
 
+    /// Marks the name of this tag as the one of a picture its file lacks.
+    pub(crate) fn set_missing_chart_image(&mut self) {
+        self.extra = Some(Box::new(TagExtra::MissingChartImage));
+    }
+
+    /// The name of the picture the file of this tag lacks. It is text for
+    /// `ChartStyle.barXML` to write back, and nothing to load.
+    pub(crate) fn missing_chart_image(&self) -> Option<&str> {
+        matches!(self.extra.as_deref(), Some(TagExtra::MissingChartImage))
+            .then(|| self.chart_image_name())
+            .flatten()
+    }
+
     pub(crate) fn chart_image(&self) -> Option<&RasterAsset> {
         match self.extra.as_deref() {
             Some(TagExtra::ChartImage(image)) => Some(&image.0),
@@ -863,6 +889,7 @@ impl Tag {
         }
         if self.is_chart_image() {
             return self.chart_image().is_some()
+                || self.missing_chart_image().is_some_and(missing_image_name)
                 || self.attr("value").is_some_and(|name| {
                     name.is_empty() || crate::widget_icons::find(name).is_some()
                 });

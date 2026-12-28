@@ -50,6 +50,13 @@ pub type Origins = BTreeMap<String, Origin>;
 /// Refuses an original document that the import reads, but that takes no
 /// change from [`preserve_native_file`].
 pub fn check_native_file(original: &[u8]) -> Result<(), ExportError> {
+    checked_native_entries(original).map(drop)
+}
+
+/// Validate the document and return the exact archive names that a save
+/// would retain. A plain XML document has no archive entries.
+pub fn checked_native_entries(original: &[u8]) -> Result<BTreeSet<String>, ExportError> {
+    let mut names = BTreeSet::new();
     if archive::is_zip(original) {
         let mut source = ZipArchive::new(Cursor::new(original)).map_err(error)?;
         for (name, entry) in entries(&mut source)? {
@@ -58,9 +65,11 @@ pub fn check_native_file(original: &[u8]) -> Result<(), ExportError> {
                     .and_then(|xml| xml::check_root(&xml, empty_metadata(&name)))
                     .map_err(|e| failure(format!("{name}: {e}")))?;
             }
+            names.insert(name);
         }
     }
-    xml::check(&archive::extract_xml(original).map_err(error)?)
+    xml::check(&archive::extract_xml(original).map_err(error)?)?;
+    Ok(names)
 }
 
 /// Applies the changes between two exports to the original native document.
@@ -88,7 +97,40 @@ pub fn preserve_native_file(
         .transpose()?
         .unwrap_or_default();
 
-    let (names, remapped) = archive_names(&source_entries, &base_entries, &edit_entries);
+    // `ChartStyle.barXML` writes the name of a bar picture the file lacks,
+    // and the export gives that name no entry: on reading, `setBarImage`
+    // keeps the name and no picture. An entry of the original with exactly
+    // that name (the reader matches names byte for byte) would be read as
+    // that picture after the save. The entry is retained data and the name
+    // is the one the reference keeps, so neither is changed: the save is
+    // refused, as any other edit the original cannot take.
+    let named = xml::chart_pictures(&edited_xml)?;
+    let absent = named
+        .iter()
+        .map(String::as_str)
+        .filter(|name| {
+            !name.is_empty()
+                && !edit_entries.contains_key(*name)
+                && crate::widget_icons::find(name).is_none()
+        })
+        .collect::<BTreeSet<_>>();
+    if let Some(name) = absent
+        .iter()
+        .find(|name| source_entries.contains_key(**name))
+    {
+        return Err(failure(format!(
+            "cannot retain archive entry `{name}`: a chart names a missing picture `{name}`, \
+             which the saved file would show as that entry"
+        )));
+    }
+    // A moved entry takes no name a chart gives a picture without an entry,
+    // in the edited document or in a tag the original retains.
+    let reserved = || -> Result<BTreeSet<String>, ExportError> {
+        let mut reserved = xml::chart_pictures(&source_xml)?;
+        reserved.extend(absent.iter().map(|name| (*name).to_owned()));
+        Ok(reserved)
+    };
+    let (names, remapped) = archive_names(&source_entries, &base_entries, &edit_entries, reserved)?;
     if names.len() + remapped.len() > MAX_ZIP_ENTRIES {
         return Err(failure("construction exceeds the import archive limit"));
     }
@@ -179,14 +221,15 @@ fn archive_names<'a>(
     source: &'a BTreeMap<String, Entry>,
     baseline: &BTreeMap<String, Entry>,
     edited: &'a BTreeMap<String, Entry>,
-) -> (BTreeSet<&'a str>, BTreeMap<&'a str, String>) {
+    reserved: impl FnOnce() -> Result<BTreeSet<String>, ExportError>,
+) -> Result<(BTreeSet<&'a str>, BTreeMap<&'a str, String>), ExportError> {
     let names = source
         .keys()
         .chain(edited.keys())
         .map(String::as_str)
         .collect::<BTreeSet<_>>();
     let mut renamed = BTreeMap::new();
-    let mut sequence = 1;
+    let mut moved = Vec::new();
     for (name, &entry) in edited {
         if matches!(
             name.as_str(),
@@ -197,17 +240,34 @@ fn archive_names<'a>(
         {
             continue;
         }
+        moved.push(name.as_str());
+    }
+    if moved.is_empty() {
+        return Ok((names, renamed));
+    }
+    // The names are read only when an entry moves: a save that moves none
+    // reads the original no more than it did.
+    // Folded once: a candidate path is looked up, not compared with each name.
+    let reserved: BTreeSet<String> = reserved()?
+        .into_iter()
+        .map(|name| name.to_ascii_lowercase())
+        .collect();
+    let mut sequence = 1;
+    for name in moved {
         let leaf = name.rsplit('/').next().unwrap_or(name);
         let path = loop {
             let path = format!("geokernel-assets/{sequence}/{leaf}");
             sequence += 1;
-            if !names.contains(path.as_str()) {
+            // A name a chart gives a picture that has no entry stays free, or
+            // the moved entry would become that picture.
+            let named = reserved.contains(&path.to_ascii_lowercase());
+            if !names.contains(path.as_str()) && !named {
                 break path;
             }
         };
-        renamed.insert(name.as_str(), path);
+        renamed.insert(name, path);
     }
-    (names, renamed)
+    Ok((names, renamed))
 }
 
 fn entries(source: &mut Archive<'_>) -> Result<BTreeMap<String, Entry>, ExportError> {
@@ -998,5 +1058,152 @@ mod tests {
         let xml = archive::extract_xml(&merged).unwrap();
         assert_eq!(xml.matches(updated).count(), 3, "{xml}");
         assert_eq!(xml.matches(name).count(), 1, "{xml}");
+    }
+
+    /// The text of the entry `name` of an archive, if it has one.
+    fn entry_text(archive: &[u8], name: &str) -> Option<String> {
+        let mut zip = ZipArchive::new(Cursor::new(archive)).unwrap();
+        let mut text = String::new();
+        zip.by_name(name).ok()?.read_to_string(&mut text).unwrap();
+        Some(text)
+    }
+
+    /// `ChartStyle.barXML` writes the name of a picture the file lacks and
+    /// `setBarImage` keeps it without a picture. An entry the original holds
+    /// under that name would be that picture after the save.
+    #[test]
+    fn a_missing_chart_picture_does_not_take_an_entry_the_original_retains() {
+        let name = "missing.png";
+        let pasted = chart(&[("barImage", 2, name)]);
+        let tag = |value: &str| format!(r#"<tag key="barImage" barNumber="2" value="{value}"/>"#);
+        let origins = Origins::from([("chart".to_owned(), kept("chart"))]);
+        let save = |source: &[u8], edited: &[u8]| {
+            preserve_native_file(source, &file(&chart(&[]), None), edited, &origins)
+        };
+
+        let source = file(&chart(&[]), Some((name, "opaque contents")));
+        let error = save(&source, &file(&pasted, None)).unwrap_err().to_string();
+        assert_eq!(
+            error,
+            "cannot retain archive entry `missing.png`: a chart names a missing picture \
+             `missing.png`, which the saved file would show as that entry"
+        );
+
+        // An entry of another name, or of another spelling, is not the one
+        // a reader finds: both stay as they are.
+        for other in ["other.png", "Missing.png", "images/missing.png"] {
+            let source = file(&chart(&[]), Some((other, "opaque contents")));
+            let saved = save(&source, &file(&pasted, None)).unwrap();
+            let xml = archive::extract_xml(&saved).unwrap();
+            assert_eq!(xml.matches(&tag(name)).count(), 1, "{other}: {xml}");
+            assert_eq!(
+                entry_text(&saved, other).as_deref(),
+                Some("opaque contents")
+            );
+            assert_eq!(entry_text(&saved, name), None, "{other}");
+        }
+        // So does a document that is no archive.
+        let saved = save(chart(&[]).as_bytes(), &file(&pasted, None)).unwrap();
+        let xml = archive::extract_xml(&saved).unwrap();
+        assert_eq!(xml.matches(&tag(name)).count(), 1, "{xml}");
+        assert_eq!(entry_text(&saved, name), None);
+
+        // A picture the edited document brings under the name is moved, as
+        // any other one, and the chart names it where it is.
+        let saved = save(&source, &file(&pasted, Some((name, "edited")))).unwrap();
+        let moved = "geokernel-assets/1/missing.png";
+        assert_eq!(entry_text(&saved, name).as_deref(), Some("opaque contents"));
+        assert_eq!(entry_text(&saved, moved).as_deref(), Some("edited"));
+        let xml = archive::extract_xml(&saved).unwrap();
+        assert_eq!(xml.matches(&tag(moved)).count(), 1, "{xml}");
+        assert!(!xml.contains(&tag(name)), "{xml}");
+    }
+
+    #[test]
+    fn an_unchanged_document_keeps_a_chart_picture_the_import_did_not_read() {
+        // The import drops the tag of an entry it cannot decode: the tag and
+        // the entry are the original's, and nothing of the save names them.
+        let name = "held.png";
+        let unread = chart(&[("barImage", 1, name)]);
+        let source = file(&unread, Some((name, "no picture")));
+        let read = file(&chart(&[]), None);
+        let origins = Origins::from([("chart".to_owned(), kept("chart"))]);
+        let saved = preserve_native_file(&source, &read, &read, &origins).unwrap();
+        assert_eq!(archive::extract_xml(&saved).unwrap(), unread);
+        assert_eq!(entry_text(&saved, name).as_deref(), Some("no picture"));
+        // An edit of another bar leaves both alone as well.
+        let edit = chart(&[("barColor", 2, "rgba(255,0,0,1.0)")]);
+        let saved = preserve_native_file(&source, &read, &file(&edit, None), &origins).unwrap();
+        let xml = archive::extract_xml(&saved).unwrap();
+        assert!(xml.contains(r#"barNumber="1" value="held.png""#), "{xml}");
+        assert!(xml.contains(r#"barNumber="2" value="rgba"#), "{xml}");
+        assert_eq!(entry_text(&saved, name).as_deref(), Some("no picture"));
+    }
+
+    #[test]
+    fn a_moved_entry_passes_a_reserved_name_in_any_ascii_case() {
+        let entry = |crc| Entry {
+            index: 0,
+            size: 1,
+            crc,
+        };
+        let name = "images/collision.png".to_owned();
+        let source = BTreeMap::from([(name.clone(), entry(1))]);
+        let edited = BTreeMap::from([(name.clone(), entry(2))]);
+        let reserved = || {
+            Ok(BTreeSet::from([
+                "GeoKernel-Assets/1/Collision.PNG".to_owned(),
+                "geokernel-assets/2/COLLISION.png".to_owned(),
+                // Only ASCII letters are folded, as before.
+                "geokernel-assets/3/collısion.png".to_owned(),
+            ]))
+        };
+        let (names, moved) = archive_names(&source, &BTreeMap::new(), &edited, reserved).unwrap();
+        assert_eq!(names, BTreeSet::from([name.as_str()]));
+        assert_eq!(moved.len(), 1);
+        assert_eq!(moved[name.as_str()], "geokernel-assets/3/collision.png");
+        // Nothing moves: the names are not read at all.
+        let unread = || -> Result<BTreeSet<String>, ExportError> { panic!("read") };
+        let (_, moved) = archive_names(&source, &BTreeMap::new(), &source, unread).unwrap();
+        assert!(moved.is_empty());
+    }
+
+    #[test]
+    fn the_entry_names_of_an_original_are_listed_as_they_are_spelled() {
+        let xml = chart(&[]);
+        assert!(checked_native_entries(xml.as_bytes()).unwrap().is_empty());
+        let names =
+            checked_native_entries(&file(&xml, Some(("Dir/Missing.png", "opaque")))).unwrap();
+        let expected = [archive::XML_FILE, "Dir/Missing.png"].map(str::to_owned);
+        assert_eq!(names, BTreeSet::from(expected));
+        assert!(!names.contains("dir/missing.png"));
+    }
+
+    #[test]
+    fn a_moved_entry_does_not_take_the_name_of_a_missing_chart_picture() {
+        // A tag the original retains names a picture no entry has, with the
+        // name the first moved entry would get.
+        let unread = "geokernel-assets/1/collision.png";
+        let name = "images/collision.png";
+        let picture = format!(
+            r#"<element label="new" type="image"><file name="{name}"/></element></construction>"#
+        );
+        let source = chart(&[("barImage", 1, unread)]);
+        let edit = chart(&[]).replace("</construction>", &picture);
+        let origins = Origins::from([("chart".to_owned(), kept("chart"))]);
+        let saved = preserve_native_file(
+            &file(&source, Some((name, "original"))),
+            &file(&chart(&[]), None),
+            &file(&edit, Some((name, "edited"))),
+            &origins,
+        )
+        .unwrap();
+        let moved = "geokernel-assets/2/collision.png";
+        assert_eq!(entry_text(&saved, name).as_deref(), Some("original"));
+        assert_eq!(entry_text(&saved, unread), None);
+        assert_eq!(entry_text(&saved, moved).as_deref(), Some("edited"));
+        let xml = archive::extract_xml(&saved).unwrap();
+        assert_eq!(xml.matches(unread).count(), 1, "{xml}");
+        assert!(xml.contains(&format!(r#"<file name="{moved}"/>"#)), "{xml}");
     }
 }

@@ -35,6 +35,69 @@ pub struct PartStyle {
     /// empty name clears the picture while keeping the image fill.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
+    /// The name a file gave the picture of this part while its archive held
+    /// no such entry. `ChartStyle.setBarImage` keeps any name it reads and
+    /// `ChartStyle.barXML` writes it back, so the reference saves the name of
+    /// a picture it could not load. The name is inert here: it is never
+    /// resolved against an asset, a resource, a file or a URL, shows nothing,
+    /// and is not among `Appearance::image_names`. A picture or an explicit
+    /// clear in `image` replaces it ([`is_inert_image_name`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub missing_image: Option<String>,
+    /// The name of the missing picture of this part is the one the file of
+    /// the document holds for the part of this number, too long to repeat in
+    /// the record of a journal. `ChartStyle` has one name for a bar, of any
+    /// length, and `FillingModel` leaves it alone while a colour or an
+    /// opacity is set, so the reference stands for exactly that name until a
+    /// picture, a clear or a name of its own in this part replaces it.
+    /// Without the file (a restored snapshot, whose lines have no room for
+    /// the name either) it stands for nothing.
+    #[serde(skip_serializing_if = "is_false")]
+    pub file_image: bool,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+/// A ZIP entry name has a 16-bit byte length.
+pub const MAX_MISSING_IMAGE_NAME: usize = u16::MAX as usize;
+
+/// Fixed paths that a save may populate even if no image was imported.
+/// The import tests check the names against the actual archive entries.
+const RESERVED_ARCHIVE_ENTRIES: [&str; 7] = [
+    "geogebra.xml",
+    "geogebra_javascript.js",
+    "geogebra_thumbnail.png",
+    "geogebra_defaults2d.xml",
+    "geogebra_defaults3d.xml",
+    "geogebra_macro.xml",
+    "geokernel_spreadsheet.xml",
+];
+
+/// `ChartStyle.barXML` preserves the name independently of its suffix.
+/// Keep a relative archive name as text only. It never initiates a load.
+///
+/// Validate file, clipboard and journal records alike so that an absent
+/// image cannot become a real archive entry on save.
+pub fn is_inert_image_name(name: &str) -> bool {
+    let plain = |ch: char| {
+        !ch.is_control()
+            && !matches!(
+                ch,
+                ':' | '\\' | '?' | '#' | '%' | '*' | '"' | '<' | '>' | '|'
+            )
+    };
+    !name.is_empty()
+        && name.len() <= MAX_MISSING_IMAGE_NAME
+        && !name.ends_with('.')
+        && !RESERVED_ARCHIVE_ENTRIES
+            .iter()
+            .any(|entry| name.eq_ignore_ascii_case(entry))
+        && name.chars().all(plain)
+        && name
+            .split('/')
+            .all(|part| !part.is_empty() && !part.starts_with('.') && part.trim() == part)
 }
 
 /// An opacity as its shortest decimal text. The JSON reader of the kernel can
@@ -78,6 +141,18 @@ impl Construction {
         };
         if !self.has_chart_parts(id) {
             return Err("only a chart has parts to style".into());
+        }
+        for style in parts.values_mut() {
+            // `ChartStyle` has one name for a bar: a picture or a clear set
+            // later (`FillingModel` calls `setBarImage`) leaves no older
+            // missing name behind. A journal is read like a file, so a name
+            // that is not inert is not kept either.
+            let replaced = style.image.is_some();
+            style
+                .missing_image
+                .take_if(|name| replaced || !is_inert_image_name(name));
+            // The reference to the name of the file is that one name too.
+            style.file_image &= !replaced && style.missing_image.is_none();
         }
         parts.retain(|part, style| (1..=MAX_PART).contains(part) && *style != PartStyle::default());
         Ok(Some(parts))
@@ -309,6 +384,371 @@ mod tests {
             };
             assert_eq!((kept.parts, kept.trace), (None, Some(true)));
             assert_eq!(c.appearance(id).parts, None);
+        }
+    }
+
+    #[test]
+    fn only_a_plain_relative_picture_name_is_inert() {
+        for name in ["missing.png", "dir/sub/tile.JPG", "a b.gif", "ż.svg"] {
+            assert!(is_inert_image_name(name), "{name}");
+        }
+        // `ChartStyle.barXML` writes a name back whatever its ending.
+        for name in ["missing", "missing.txt", "dir/sub/missing", "a.b/c"] {
+            assert!(is_inert_image_name(name), "{name}");
+        }
+        let long = format!("{}.png", "a".repeat(MAX_MISSING_IMAGE_NAME));
+        for name in [
+            "",
+            "missing.",
+            "dir/missing.",
+            ".png",
+            "dir/.png",
+            "/missing.png",
+            "//host/missing.png",
+            "../missing.png",
+            "dir/../missing.png",
+            "./missing.png",
+            "dir//missing.png",
+            "dir/",
+            "dir\\missing.png",
+            "C:missing.png",
+            "http://host/missing.png",
+            "file:///missing.png",
+            "data:image/png;base64,AAAA.png",
+            "%2e%2e/missing.png",
+            "missing.png?x.png",
+            "missing.png#x.png",
+            " missing.png",
+            "dir /missing.png",
+            "missing\n.png",
+            "missing\0.png",
+            long.as_str(),
+        ] {
+            assert!(!is_inert_image_name(name), "{name:?}");
+        }
+    }
+
+    /// `ChartStyle.setBarImage` takes a name whatever its directory or
+    /// format, and `barXML` writes it back: the directories a writer uses
+    /// for its own entries and the TIFF and WBMP textures are kept too.
+    #[test]
+    fn a_name_in_a_writer_directory_or_of_a_legacy_format_is_inert() {
+        for name in [
+            "images/image1.png",
+            "Images/Image1.PNG",
+            "images/geokernel-0123456789abcdef.jpg",
+            "geokernel-assets/1/missing.png",
+            "geokernel-assets/12/dir/tile.svg",
+            "scan.tif",
+            "scan.TIF",
+            "dir/scan.tiff",
+            "images/scan.Tiff",
+            "icon.wbmp",
+            "geokernel-assets/2/icon.WBMP",
+            // No list of formats stands between a name and the file.
+            "scan.tifff",
+            "scan.wbm",
+            "tiff",
+        ] {
+            assert!(is_inert_image_name(name), "{name}");
+        }
+        // The limit counts the whole name, in bytes, and is the one of the
+        // name of an archive entry.
+        assert_eq!(MAX_MISSING_IMAGE_NAME, 65_535);
+        let longest = format!("{}.tif", "a".repeat(MAX_MISSING_IMAGE_NAME - 4));
+        assert_eq!(longest.len(), MAX_MISSING_IMAGE_NAME);
+        assert!(is_inert_image_name(&longest));
+        assert!(!is_inert_image_name(&format!("a{longest}")));
+        let wide = format!("{}.wbmp", "ż".repeat((MAX_MISSING_IMAGE_NAME - 5) / 2));
+        assert_eq!(wide.len(), MAX_MISSING_IMAGE_NAME);
+        assert!(is_inert_image_name(&wide));
+        assert!(!is_inert_image_name(&format!("ż{wide}")));
+        // A directory or a format gives no pass to what is not inert.
+        for name in [
+            "images/../image1.png",
+            "images//image1.png",
+            "images/.tiff",
+            "geokernel-assets/1/",
+            "geokernel-assets\\1\\missing.png",
+            "/images/image1.png",
+            "http://host/images/scan.tiff",
+            "scan.tiff?x.tiff",
+            "scan.tiff.",
+            ".wbmp",
+        ] {
+            assert!(!is_inert_image_name(name), "{name:?}");
+        }
+    }
+
+    /// The names the reference at pin 112919f was seen to write back as it
+    /// read them (`ChartStyle.barXML`), none with a picture: among them one
+    /// without an extension, a WEBP one and one of more than 255 bytes.
+    fn reference_names() -> Vec<String> {
+        let long = format!("test/{}.png", "a".repeat(260));
+        assert!(long.len() > 255);
+        let mut names: Vec<String> = [
+            "missing.png",
+            "images/image1.jpg",
+            "images/image2.jpg",
+            "images/missing.png",
+            "geokernel-assets/1/ghost.tiff",
+            "missing.wbmp",
+            "missing.tif",
+            "missing.TIFF",
+            "missing.webp",
+            "brak",
+            "abc/łatwy obraz 2.png",
+            "other.bmp",
+            "BAR.png",
+        ]
+        .map(str::to_owned)
+        .into();
+        names.push(long);
+        names
+    }
+
+    #[test]
+    fn every_name_the_reference_writes_back_survives_a_snapshot_as_text() {
+        let names = reference_names();
+        assert_eq!(names.len(), 14);
+        let parts: ChartParts = (1_u32..)
+            .zip(&names)
+            .map(|(part, name)| {
+                assert!(is_inert_image_name(name), "{name}");
+                let style = PartStyle {
+                    missing_image: Some(name.clone()),
+                    ..Default::default()
+                };
+                (part, style)
+            })
+            .collect();
+        let style = Appearance {
+            parts: Some(parts.clone()),
+            ..Default::default()
+        };
+        // Text alone: no name is one of a picture to load or to keep.
+        assert_eq!(style.image_names().count(), 0);
+        let mut c = load("bars = BarChart({2, 3, 4, 5}, {2, 3, 4, 5})");
+        let read = replayed(&mut c, "bars", &style).parts.unwrap();
+        assert_eq!(read, parts);
+        for name in &names {
+            assert!(!c.has_image_asset(name), "{name}");
+        }
+    }
+
+    /// A journal or clipboard record is read like a file: a reserved name is
+    /// dropped when the record is taken, not silently on a later save, and
+    /// the same name in a directory stays text.
+    #[test]
+    fn a_record_drops_a_reserved_name_as_the_import_does() {
+        let missing = |name: &str| PartStyle {
+            missing_image: Some(name.to_owned()),
+            alpha: Some(0.5),
+            ..Default::default()
+        };
+        let style = Appearance {
+            parts: Some(
+                [
+                    (1, missing("geogebra.xml")),
+                    (2, missing("GeoGebra_Thumbnail.PNG")),
+                    (3, missing("dir/geogebra.xml")),
+                    (4, missing("images/image1.jpg")),
+                ]
+                .into(),
+            ),
+            ..Default::default()
+        };
+        assert_eq!(style.image_names().count(), 0);
+        let mut c = load("bars = BarChart({2, 3, 4, 5}, {2, 3, 4, 5})");
+        let read = replayed(&mut c, "bars", &style).parts.unwrap();
+        let name = |part: u32| read[&part].missing_image.as_deref();
+        assert_eq!(name(1), None);
+        assert_eq!(name(2), None);
+        assert_eq!(name(3), Some("dir/geogebra.xml"));
+        assert_eq!(name(4), Some("images/image1.jpg"));
+        // The rest of the style of the part is kept.
+        for part in 1..=4 {
+            assert_eq!(read[&part].alpha, Some(0.5), "{part}");
+        }
+        // The direct setter takes the same names.
+        let bars = c.id("bars").unwrap();
+        c.set_appearance(bars, style).unwrap();
+        assert_eq!(c.appearance(bars).parts.as_ref(), Some(&read));
+    }
+
+    /// The record of an object in a journal has room for 32 KiB of encoded
+    /// style, and a name counts in it: the longest inert name is refused
+    /// there as any style of that size is.
+    #[test]
+    fn a_missing_name_counts_in_the_room_of_a_journal_record() {
+        let record = |length: usize| {
+            let style = PartStyle {
+                missing_image: Some("a".repeat(length)),
+                ..Default::default()
+            };
+            let line = Property::Appearance {
+                label: "bars".to_owned(),
+                style: Box::new(Appearance {
+                    parts: Some([(1, style)].into()),
+                    ..Default::default()
+                }),
+            };
+            crate::script::saved::parse(&line.to_string()).unwrap()
+        };
+        assert!(record(8_000).is_ok());
+        let refused = record(MAX_MISSING_IMAGE_NAME).err();
+        assert_eq!(refused.as_deref(), Some("object appearance is too large"));
+    }
+
+    /// Such a name stays text through a journal: it names no asset of the
+    /// document, whatever directory it has.
+    #[test]
+    fn a_missing_name_in_a_writer_directory_survives_a_snapshot_as_text() {
+        let names = [
+            "images/image1.png",
+            "geokernel-assets/1/tile.png",
+            "scan.TIFF",
+            "icon.wbmp",
+        ];
+        let parts: ChartParts = (1_u32..)
+            .zip(names)
+            .map(|(part, name)| {
+                let style = PartStyle {
+                    missing_image: Some(name.to_owned()),
+                    ..Default::default()
+                };
+                (part, style)
+            })
+            .collect();
+        let style = Appearance {
+            parts: Some(parts.clone()),
+            ..Default::default()
+        };
+        assert_eq!(style.image_names().count(), 0);
+        let mut c = load("bars = BarChart({2, 3, 4, 5}, {2, 3, 4, 5})");
+        let read = replayed(&mut c, "bars", &style).parts.unwrap();
+        assert_eq!(read, parts);
+        for name in names {
+            assert!(!c.has_image_asset(name), "{name}");
+        }
+    }
+
+    /// `ChartStyle.setBarImage` keeps the last name alone, and the name of a
+    /// picture that is missing never names an asset of the document.
+    #[test]
+    fn a_missing_picture_name_is_kept_inert_until_a_picture_or_a_clear_replaces_it() {
+        let missing = |name: &str, image: Option<&str>| PartStyle {
+            missing_image: Some(name.to_owned()),
+            image: image.map(str::to_owned),
+            ..Default::default()
+        };
+        let mut c = load("bars = BarChart({2, 3, 4, 5}, {2, 3, 4, 5})");
+        let picture = |shade: u8| {
+            let bytes = crate::kernel::image::encode_png(1, 1, &[shade; 3]).unwrap();
+            std::sync::Arc::new(crate::kernel::image::RasterAsset::decode(bytes).unwrap())
+        };
+        // A picture that happens to have the missing name is no picture of the bar.
+        c.register_image_asset("missing.png".into(), picture(8))
+            .unwrap();
+        c.register_image_asset("used".into(), picture(9)).unwrap();
+        let style = Appearance {
+            parts: Some(
+                [
+                    (1, missing("missing.png", None)),
+                    (2, missing("../missing.png", None)),
+                    (3, missing("missing.png", Some(""))),
+                    (4, missing("missing.png", Some("used"))),
+                ]
+                .into(),
+            ),
+            ..Default::default()
+        };
+        assert_eq!(style.image_names().collect::<Vec<_>>(), ["", "used"]);
+        let read = replayed(&mut c, "bars", &style).parts.unwrap();
+        assert_eq!(read[&1], missing("missing.png", None));
+        assert!(!read.contains_key(&2));
+        let image = |part: u32| (read[&part].image.as_deref(), &read[&part].missing_image);
+        assert_eq!(image(3), (Some(""), &None));
+        assert_eq!(image(4), (Some("used"), &None));
+        c.prune_image_assets();
+        assert!(!c.has_image_asset("missing.png"));
+        assert!(c.has_image_asset("used"));
+        let json = serde_json::to_string(&read[&1]).unwrap();
+        assert_eq!(json, r#"{"missing_image":"missing.png"}"#);
+    }
+
+    /// A part can refer to the name its file holds (`ChartStyle.setBarImage`
+    /// keeps one name for a bar, of any length): the reference is a few bytes
+    /// in the record, survives a snapshot, names no asset and gives way to a
+    /// picture, a clear or a name of the part's own.
+    #[test]
+    fn a_reference_to_the_name_of_the_file_is_short_and_one_name_like_any_other() {
+        let referring = |image: Option<&str>, missing: Option<&str>| PartStyle {
+            file_image: true,
+            image: image.map(str::to_owned),
+            missing_image: missing.map(str::to_owned),
+            ..Default::default()
+        };
+        let json = serde_json::to_string(&referring(None, None)).unwrap();
+        assert_eq!(json, r#"{"file_image":true}"#);
+        let read: PartStyle = serde_json::from_str(&json).unwrap();
+        assert_eq!(read, referring(None, None));
+        // A record without a reference keeps its text.
+        let plain = serde_json::to_string(&PartStyle::default()).unwrap();
+        assert_eq!(plain, "{}");
+        assert!(!serde_json::from_str::<PartStyle>("{}").unwrap().file_image);
+
+        let mut c = load("bars = BarChart({2, 3, 4, 5}, {2, 3, 4, 5})");
+        let style = Appearance {
+            parts: Some(
+                [
+                    (1, referring(None, None)),
+                    (2, referring(Some(""), None)),
+                    (3, referring(None, Some("missing.png"))),
+                    (4, referring(None, Some("../missing.png"))),
+                ]
+                .into(),
+            ),
+            ..Default::default()
+        };
+        assert_eq!(style.image_names().collect::<Vec<_>>(), [""]);
+        let read = replayed(&mut c, "bars", &style).parts.unwrap();
+        assert_eq!(read[&1], referring(None, None));
+        assert_eq!(read[&2], referring(Some(""), None).without_reference());
+        assert_eq!(
+            read[&3],
+            referring(None, Some("missing.png")).without_reference()
+        );
+        // A name that is not inert is dropped; the reference is no such name.
+        assert_eq!(read[&4], referring(None, None));
+
+        // 200 references have room where 200 names of 260 bytes have none.
+        let record = |style: &PartStyle| {
+            let parts: ChartParts = (1..=200).map(|part| (part, style.clone())).collect();
+            let line = Property::Appearance {
+                label: "bars".to_owned(),
+                style: Box::new(Appearance {
+                    parts: Some(parts),
+                    ..Default::default()
+                }),
+            };
+            crate::script::saved::parse(&line.to_string()).unwrap()
+        };
+        let named = PartStyle {
+            missing_image: Some("a".repeat(260)),
+            ..Default::default()
+        };
+        let refused = record(&named).err();
+        assert_eq!(refused.as_deref(), Some("object appearance is too large"));
+        assert!(record(&referring(None, None)).is_ok());
+    }
+
+    impl PartStyle {
+        fn without_reference(self) -> Self {
+            Self {
+                file_image: false,
+                ..self
+            }
         }
     }
 
