@@ -412,6 +412,11 @@ pub(crate) fn convert_tool(
         // Labels and thickness can be edited on the canvas. The other
         // saved properties still retain their original export representation.
         let mut saved_style = el.object_style.clone();
+        if c.kernel.is_drawn_number(id) {
+            // ConsElementXMLHandler restores objColor alpha through
+            // Float.parseFloat, including on an already visible chart.
+            saved_style.alpha = saved_style.alpha.map(|a| f64::from(a as f32));
+        }
         if el.kind == "list"
             && c.kernel
                 .list_type(id)
@@ -3433,9 +3438,14 @@ impl Converter {
             // A number or an angle starts hidden (`GeoNumeric` hides itself
             // in its constructor), and the writer leaves `<show>` out of an
             // object that cannot be drawn, so a number, an angle or a list
-            // saved without one loads hidden whatever made it. The outputs
-            // of a custom tool take their visibility from `AlgoMacro`.
+            // saved without one normally loads hidden. A chart, area or
+            // slope turns visibility back on when its algorithm calls
+            // setDrawable(true). A tool takes visibility from AlgoMacro.
             let untagged_free = el.shown.is_none()
+                && !self
+                    .kernel
+                    .id(&el.label)
+                    .is_some_and(|id| self.kernel.is_drawn_number(id))
                 && (self.element_made.contains(&el.label)
                     || (!self.in_tool && matches!(el.kind.as_str(), "numeric" | "angle" | "list")));
             if el.shown == Some(false) || untagged_free {

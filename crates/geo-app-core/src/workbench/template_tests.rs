@@ -50,9 +50,6 @@ const LEFT: &[(&str, &str, Field, &str, &str)] = &[
     // GeoGebra makes an input box auxiliary when it opens the file before
     // the template.
     ("08", "field", Field::Auxiliary, "false", "true"),
-    // A slope and a chart leave the drawing in GeoGebra.
-    ("18", "m", Field::Visible, "true", "false"),
-    ("16", "u1", Field::Visible, "true", "false"),
     // The same step, which GeoGebra writes as a number.
     ("16", "angle1", Field::AnimationStep, "2°", "0.03490658503988659"),
     // A list that is no drop-down list any more is not drawn, and GeoGebra
@@ -66,6 +63,15 @@ const LEFT: &[(&str, &str, Field, &str, &str)] = &[
 /// angle that is not drawn.
 #[rustfmt::skip]
 const NOT_SAVED: &[(&str, &str, Field, &str, &str)] = &[
+    // The construction algorithm recreates these drawings on read.
+    ("18", "m", Field::Visible, "false", "true"),
+    ("16", "u1", Field::Visible, "false", "true"),
+    ("18", "m", Field::Color, "#0A6E3C", "#993300"),
+    ("18", "m", Field::Thickness, "12", "4"),
+    ("18", "m", Field::LineOpacity, "80", "100"),
+    ("16", "u1", Field::Color, "#0A6E3C", "#993300"),
+    ("16", "u1", Field::Thickness, "12", "4"),
+    ("16", "u1", Field::LineOpacity, "80", "100"),
     ("04", "a a2 n", Field::Color, "#0A6E3C", "#1C1C1F"),
     ("04", "w w2 t", Field::Color, "#6E0A3C", "#006400"),
     ("08", "a", Field::Color, "#0A6E3C", "#1C1C1F"),
@@ -386,6 +392,75 @@ fn one_undo_takes_a_template_with_its_pictures_back() {
         assert!(wb.export_ggb(None).unwrap() == untouched, "{before} undone");
         assert!(!wb.can_undo(), "{before}");
         assert!(wb.redo(), "{before}");
+        // Redo loads the construction again. A chart or slope which
+        // had no show flag now has its initial drawing again. Check the
+        // drawing before comparing the rest of the archive byte for byte.
+        let restored = match before.as_str() {
+            "saved-template-017" => Some("m"),
+            "saved-template-019" => Some("u1"),
+            _ => None,
+        };
+        if let Some(label) = restored {
+            let id = wb.construction.id(label).unwrap();
+            assert!(wb.is_euclidian_visible(id), "{label}");
+            let opened = reopened(&wb);
+            assert!(
+                opened.is_euclidian_visible(opened.construction.id(label).unwrap()),
+                "{label}"
+            );
+            // The opening construction uses the template's polygon
+            // colour and numeric line width. Its opacity is 255.
+            // Measured in Desktop for a BarChart, an area and a slope.
+            let fields = [
+                Field::Color,
+                Field::Thickness,
+                Field::LineOpacity,
+                Field::ShowLabel,
+                Field::LabelMode,
+                Field::Layer,
+                Field::Tooltip,
+                Field::FillOpacity,
+                Field::Selectable,
+            ];
+            assert_eq!(
+                fields.map(|f| wb.property_value(id, f)),
+                ["#007878", "12", "100", "true", "1", "0", "0", "10", "true"]
+            );
+            let c = wb.construction();
+            assert_eq!(
+                crate::fill::opacity(c, wb.saved_style(label), id),
+                f64::from(0.1_f32)
+            );
+            let after = wb.export_ggb(None).unwrap();
+            let xml = geo_import::archive::extract_xml(&after).unwrap();
+            let body = xml
+                .split_once(&format!("label=\"{label}\">"))
+                .unwrap()
+                .1
+                .split_once("</element>")
+                .unwrap()
+                .0;
+            assert!(
+                body.contains(r#"<show object="true" label="true"/>"#),
+                "{body}"
+            );
+            assert!(
+                body.contains(r#"<objColor r="0" g="120" b="120" alpha="0.10000000149011612"/>"#),
+                "{body}"
+            );
+            assert!(
+                body.contains(
+                    r#"<lineStyle type="0" thickness="12" typeHidden="1" opacity="255"/>"#
+                ),
+                "{body}"
+            );
+            assert_eq!(wb.line_opacity(id), 255);
+            assert!(!wb.construction.keeps_template_color(id));
+            // Normalise only the drawing tags verified above, to
+            // compare the rest of the entire archive including images.
+            wb.set_look(id, |look| look.off_drawing = true);
+            wb.mark_template_color(id);
+        }
         assert!(wb.export_ggb(None).unwrap() == applied, "{before} redone");
     }
 }
