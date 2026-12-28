@@ -1463,9 +1463,6 @@ impl Workbench {
                     (Property::SliderStyle { .. }, _) if !appearance.edited_slider => {
                         Some(SliderWidth)
                     }
-                    (Property::CheckboxStyle { .. }, _) if !appearance.edited_checkbox => {
-                        Some(CheckboxFixed)
-                    }
                     _ => None,
                 };
                 if keep_speed {
@@ -1487,7 +1484,7 @@ impl Workbench {
                                 inputs.bounds[usize::from(mark == SliderMax)] = None;
                             }
                         }
-                        _ => style.edited_checkbox = true,
+                        _ => unreachable!("only fields with a file override set a mark"),
                     }
                     self.construction
                         .set_appearance(id, style.clone())

@@ -106,7 +106,6 @@ pub struct Appearance {
     pub edited_layer: bool,
     pub edited_thickness: bool,
     pub edited_slider: bool,
-    pub edited_checkbox: bool,
     pub dynamic: DynamicColor,
 }
 
@@ -468,7 +467,6 @@ static DEFAULT: Appearance = Appearance {
     edited_layer: false,
     edited_thickness: false,
     edited_slider: false,
-    edited_checkbox: false,
     dynamic: DynamicColor {
         edited: false,
         space: 0,

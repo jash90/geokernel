@@ -842,19 +842,31 @@ pub(crate) fn convert_tool(
             // GeoBoolean, including a comparison with an algorithm.
             _ if c.kernel.kind(id) == Kind::Boolean => {
                 style.show_label = el.label_shown.unwrap_or(style.show_label);
-                Some(Property::CheckboxStyle {
-                    label: el.label.clone(),
-                    style: geo_kernel::kernel::control::CheckboxStyle {
-                        position: el.label_offset,
-                        // `GeoBoolean` starts with `checkboxFixed = true`
-                        // and `getStyleXML` writes `<checkbox fixed="true"/>`
-                        // for a locked box only, so an element without the
-                        // tag is a locked box. Only a tag that says `false`
-                        // frees it.
-                        // The independent object's <fixed> protects the
-                        // value and has no bearing on the screen position.
-                        fixed: saved_style.checkbox_fixed.unwrap_or(true),
-                    },
+                let checkbox = geo_kernel::kernel::control::CheckboxStyle {
+                    position: el.label_offset,
+                    // `GeoBoolean` starts with `checkboxFixed = true`
+                    // and `getStyleXML` writes `<checkbox fixed="true"/>`
+                    // for a locked box only, so an element without the
+                    // tag is a locked box. A tag without fixed="true"
+                    // frees it.
+                    // The independent object's <fixed> protects the
+                    // value and has no bearing on the screen position.
+                    fixed: saved_style.checkbox_fixed.unwrap_or(true),
+                };
+                // A free check box is a canvas control and always carries
+                // its style line. A Boolean value with a definition is no
+                // control (`GeoBoolean.showInEuclidianView` needs
+                // `isIndependent()`): its constructor state, locked and
+                // without a place, is what the kernel holds already, so
+                // only a file that changes it (`<checkbox fixed="false"/>`
+                // or a `<labelOffset>`) adds a line. Otherwise the script
+                // of a plain comparison stays definitions only.
+                let control = matches!(c.kernel.def(id), Def::Boolean(_));
+                (control || checkbox != c.kernel.checkbox_style(id)).then(|| {
+                    Property::CheckboxStyle {
+                        label: el.label.clone(),
+                        style: checkbox,
+                    }
                 })
             }
             _ => None,

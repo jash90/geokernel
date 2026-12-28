@@ -229,18 +229,21 @@ fn a_check_box_freed_in_the_menu_is_locked_after_undo_and_after_redo() {
 }
 
 /// Recorded: `p`, `q` and `r` freed together are all locked after undo and
-/// after redo. A Boolean value with a definition has no lock row here.
+/// after redo. The comparison r has the same position lock as p and q.
 #[test]
 fn check_boxes_freed_together_are_locked_after_undo_and_after_redo() {
     let mut wb = opened(BOXES, &[]);
     let ids = ["p", "q", "r"].map(|label| find(&wb, label));
     wb.lock(&ids).unwrap();
-    assert!(!box_locked(&wb, "p") && !box_locked(&wb, "q"));
+    assert_eq!(
+        ["p", "q", "r"].map(|name| box_locked(&wb, name)),
+        [false; 3]
+    );
     assert_eq!(wb.undo_depth(), (1, 0));
     assert!(wb.undo());
-    assert!(box_locked(&wb, "p") && box_locked(&wb, "q"));
+    assert_eq!(["p", "q", "r"].map(|name| box_locked(&wb, name)), [true; 3]);
     assert!(wb.redo());
-    assert!(box_locked(&wb, "p") && box_locked(&wb, "q"));
+    assert_eq!(["p", "q", "r"].map(|name| box_locked(&wb, name)), [true; 3]);
 }
 
 /// The box stays free while the document is not read again: after a typed
