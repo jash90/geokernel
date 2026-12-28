@@ -153,3 +153,42 @@ fn svg_reads_a_saved_vector_start_before_fitting_the_view() {
     );
     assert!(!svg.contains("<polygon "));
 }
+
+#[test]
+fn a_construction_becomes_a_script_that_runs_and_exports_again() {
+    let dir = std::env::temp_dir().join(format!("geokernel-script-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let file = |name: &str| dir.join(name);
+    fs::write(
+        file("in.xml"),
+        r#"<geogebra><construction>
+            <element type="point" label="A"><show object="true" label="true"/>
+                <pointSize val="8"/><coords x="1" y="2" z="1"/></element>
+            <element type="point" label="B"><show object="false" label="false"/>
+                <coords x="3" y="2" z="1"/></element>
+        </construction></geogebra>"#,
+    )
+    .unwrap();
+    let geokernel = |arguments: &[&std::path::Path]| {
+        let result = Command::new(env!("CARGO_BIN_EXE_geokernel"))
+            .args(arguments)
+            .output()
+            .unwrap();
+        let error = String::from_utf8_lossy(&result.stderr);
+        assert!(result.status.success(), "{error}");
+        String::from_utf8(result.stdout).unwrap()
+    };
+    let [export, run] = ["export", "run"].map(std::path::Path::new);
+    geokernel(&[export, &file("in.xml"), &file("a.geo")]);
+    let text = fs::read_to_string(file("a.geo")).unwrap();
+    assert!(text.contains("A = (1, 2)\nB = (3, 2)\n"), "{text}");
+    let printed = geokernel(&[run, &file("a.geo"), &file("a.svg")]);
+    assert!(printed.contains('A') && printed.contains('B'), "{printed}");
+    let svg = fs::read_to_string(file("a.svg")).unwrap();
+    assert!(svg.contains(">A<") && !svg.contains(">B<"), "{svg}");
+    geokernel(&[export, &file("a.geo"), &file("a.ggb")]);
+    let imported = geo_import::import(&fs::read(file("a.ggb")).unwrap()).unwrap();
+    fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(imported.object_styles["A"].point_size, Some(8));
+    assert_eq!(imported.hidden, ["B"]);
+}

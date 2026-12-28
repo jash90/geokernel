@@ -2131,8 +2131,8 @@ fn paint_layer<'c>(
                         continue;
                     }
                     let anchor = top + vec2(size + 9.0, size * 0.5);
+                    // `DrawBoolean.update` takes the caption in every label mode.
                     let caption = c.checkbox_caption(id);
-                    let caption = object_label(c, id, caption, None, None);
                     let (ox, oy) = (scene.label_offset)(id).unwrap_or_default();
                     let anchor = anchor + vec2(ox as f32, oy as f32);
                     let width = if let Some(source) =

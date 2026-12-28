@@ -1541,16 +1541,25 @@ impl Workbench {
                 && c.animation(id).is_none()
                 && !animations.contains_key(label)
             {
+                // A script keeps what the file said of a slider at rest.
+                let saved = edited.saved_animation.as_ref();
                 animations.insert(
                     label,
                     export::SliderAnimation {
                         step: if c.slider_step_source(id).is_none() {
-                            c.fixed_slider_step(id).map(|s| s.to_string())
+                            // as the file wrote it (`5°`) while it is that step
+                            let step = c.fixed_slider_step(id);
+                            let written = saved.and_then(|saved| saved.step.clone());
+                            written
+                                .filter(|text| step.is_some() && c.numeric_value(text) == step)
+                                .or_else(|| step.map(|s| s.to_string()))
                         } else {
                             None
                         },
-                        speed: Some("1".to_owned()),
-                        mode: 0,
+                        speed: saved
+                            .and_then(|saved| saved.speed.clone())
+                            .or_else(|| Some("1".to_owned())),
+                        mode: saved.map_or(0, |saved| saved.mode),
                         playing: false,
                     },
                 );
@@ -1629,9 +1638,9 @@ impl Workbench {
     /// reads back to the same construction, moves and hidden objects. The
     /// selection, the undo steps and the input history are not part of it.
     ///
-    /// A hook for a future autosave (for example when Android pauses the
-    /// app). It walks the whole journal, so it is meant for such moments and
-    /// never for every change; the desktop window calls neither function.
+    /// `script_file` saves this text. It walks the whole journal, so it is
+    /// meant for a save (or an autosave, for example when Android pauses the
+    /// app) and never for every change.
     pub fn snapshot_text(&self) -> String {
         let c = self.construction();
         let mut log = self
@@ -1670,20 +1679,26 @@ impl Workbench {
     /// first bad line is an error naming it, as desktop users know it.
     pub fn restore_text(&mut self, text: &str) -> Result<Vec<Rejected>, String> {
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-        let first = text.lines().map(str::trim).find(|l| !l.is_empty());
-        let header = first.and_then(|l| l.strip_prefix(SNAPSHOT_HEADER.trim_end()));
-        if let Some(v) = header {
-            if v.trim() != SNAPSHOT_VERSION.to_string() {
-                return Err(format!("Nieznana wersja zapisu: {}", v.trim()));
-            }
-        }
-        let (mut c, mut log, rejected) = Log::load_tolerant(text, header.is_some())?;
+        let snapshot = is_readable_snapshot(text)?;
+        let (mut c, mut log, rejected) = Log::load_tolerant(text, snapshot)?;
         log.reset_distribution_caches(&mut c);
         log.reset_text_boxes(&mut c);
         self.replace(c, log);
         self.settle_kept_views();
         self.notice = rejected_notice(&rejected);
         Ok(rejected)
+    }
+}
+
+/// Whether the text is a snapshot (`SNAPSHOT_HEADER`). One of another version
+/// is an error: its lines may mean something else.
+pub(super) fn is_readable_snapshot(text: &str) -> Result<bool, String> {
+    let first = text.lines().map(str::trim).find(|l| !l.is_empty());
+    match first.and_then(|l| l.strip_prefix(SNAPSHOT_HEADER.trim_end())) {
+        Some(v) if v.trim() != SNAPSHOT_VERSION.to_string() => {
+            Err(format!("Nieznana wersja zapisu: {}", v.trim()))
+        }
+        header => Ok(header.is_some()),
     }
 }
 

@@ -219,6 +219,8 @@ pub struct App {
     pub save_error: Option<String>,
     /// Path being edited in the Save As dialog.
     pub save_path: Option<String>,
+    /// The objects the script written last does not hold as they are.
+    pub script_changes: Vec<String>,
     /// Path of the document opened into this window.
     pub source_path: Option<std::path::PathBuf>,
     /// The File menu and what it waits for.
@@ -529,6 +531,7 @@ impl App {
             load_error,
             save_error: None,
             save_path: None,
+            script_changes: Vec::new(),
             source_path: None,
             files: Default::default(),
             decor,

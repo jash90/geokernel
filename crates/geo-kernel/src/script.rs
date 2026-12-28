@@ -5323,6 +5323,12 @@ fn check_label(name: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether an object can have this name only because a file gave it: `z` and
+/// the names of functions (`Construction.isFreeLabel` with `isFileLoading`).
+pub fn is_file_label(name: &str) -> bool {
+    name == "z" || crate::expr::is_function_name(name) && !is_command_name(name)
+}
+
 /// Commands among the built-in names: a command of two numbers in any
 /// case (`Mod`, `max`, `NCR`), but not `nCr` and `nPr`, which
 /// `ParserFunctionsFactory` reserves as the names of `Operation.NCR` and

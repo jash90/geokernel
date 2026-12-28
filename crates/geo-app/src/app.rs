@@ -398,7 +398,7 @@ fn save_dialog(app: &mut App, ctx: &egui::Context) {
         .as_deref()
         .filter(|_| app.files.overwrite.is_none())
     {
-        let path = geo_app_core::files::save_path(Path::new(path.trim()));
+        let path = app.destination(Path::new(path.trim()));
         match crate::chooser::choose(crate::chooser::Chooser::Save(&path)) {
             crate::chooser::Chosen::NotAsked => {}
             crate::chooser::Chosen::Cancelled => app.cancel_save(),
@@ -407,12 +407,23 @@ fn save_dialog(app: &mut App, ctx: &egui::Context) {
             }
         }
     }
+    let script = app.save_path.as_deref().is_some_and(|path| {
+        geo_app_core::files::is_script(&app.destination(Path::new(path.trim())))
+    });
     let Some(path) = &mut app.save_path else {
         return;
     };
+    let (heading, limits) = if script {
+        (Label::SaveAsScript, crate::files::SCRIPT_LIMITS)
+    } else {
+        (
+            Label::SaveAsGgb,
+            "Biblioteka JavaScript nie zostanie zapisana. Skrypty obiektów będą wyłączone.",
+        )
+    };
     let response = egui::Modal::new(egui::Id::unique("save-ggb")).show(ctx, |ui| {
-        ui.heading(text::label(Label::SaveAsGgb));
-        ui.label("Biblioteka JavaScript nie zostanie zapisana. Skrypty obiektów będą wyłączone.");
+        ui.heading(text::label(heading));
+        ui.label(limits);
         let caption = ui.label(text::label(Label::SavePath));
         ui.add(egui::TextEdit::singleline(path).desired_width(320.0))
             .labelled_by(caption.id);
@@ -430,7 +441,7 @@ fn save_dialog(app: &mut App, ctx: &egui::Context) {
     });
     let (save, cancel) = response.inner;
     if save {
-        let path = geo_app_core::files::save_path(Path::new(path.trim()));
+        let path = app.destination(Path::new(app.save_path.as_deref().unwrap_or("").trim()));
         crate::files::save_as(app, path);
     } else if app.files.overwrite.is_none() && (cancel || response.should_close()) {
         app.cancel_save();
@@ -744,6 +755,30 @@ pub(crate) fn default_save_path(source: Option<&Path>) -> String {
     path.to_string_lossy().into_owned()
 }
 
+/// The path offered for a script: the name of the document with `.geo`, or a
+/// copy next to a script that is open.
+pub(crate) fn default_script_path(source: Option<&Path>) -> String {
+    let path = source.map_or_else(
+        || "construction.geo".into(),
+        |path| {
+            let mut name = if ["geo", "ggb", "xml"]
+                .iter()
+                .any(|e| geo_app_core::files::has_extension(path, e))
+            {
+                path.file_stem().unwrap_or_default().to_os_string()
+            } else {
+                path.file_name().unwrap_or_default().to_os_string()
+            };
+            name.push(match geo_app_core::files::is_script(path) {
+                true => "-copy.geo",
+                false => ".geo",
+            });
+            path.with_file_name(name)
+        },
+    );
+    path.to_string_lossy().into_owned()
+}
+
 /// The document as a file, without a thumbnail (`GgbAPI.getBase64()`).
 pub(crate) fn file_bytes(app: &App) -> Result<Vec<u8>, String> {
     file_bytes_with(app, None)
@@ -752,6 +787,14 @@ pub(crate) fn file_bytes(app: &App) -> Result<Vec<u8>, String> {
 /// The document as the window saves it, with the thumbnail of the view
 /// (`MyXMLioJre.writeGeoGebraFile(file)`).
 pub(crate) fn saved_file_bytes(app: &mut App, path: &Path) -> Result<Vec<u8>, String> {
+    if geo_app_core::files::is_script(path) {
+        let script = app
+            .wb
+            .script_file()
+            .map_err(|error| format!("Tej konstrukcji nie można zapisać jako skryptu: {error}"))?;
+        app.script_changes = script.changed;
+        return Ok(script.text.into_bytes());
+    }
     let source = app.source_path.as_deref();
     let over_source = || source.is_some_and(|source| geo_app_core::files::same_file(source, path));
     let refusal = app.wb.native_save_refusal();
@@ -1406,6 +1449,17 @@ mod export_path_tests {
             default_save_path(Some(&Path::new("worksheets").join("my.v2"))),
             Path::new("worksheets").join("my.v2.ggb").to_string_lossy()
         );
+        for (source, script) in [
+            ("my.v2.ggb", "my.v2.geo"),
+            ("my.v2", "my.v2.geo"),
+            ("my.geo", "my-copy.geo"),
+        ] {
+            assert_eq!(
+                default_script_path(Some(&Path::new("worksheets").join(source))),
+                Path::new("worksheets").join(script).to_string_lossy()
+            );
+        }
+        assert_eq!(default_script_path(None), "construction.geo");
     }
 }
 

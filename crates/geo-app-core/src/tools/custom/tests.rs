@@ -654,3 +654,30 @@ fn an_undo_after_chained_renames_keeps_each_call_on_its_tool() {
     assert_eq!(c.value(p), Value::Point { x: 2.0, y: 1.0 });
     assert_eq!(c.value(q), Value::Point { x: 8.0, y: 4.0 });
 }
+
+/// The look a tool gives its outputs is in no line of the journal.
+#[test]
+fn a_script_keeps_the_look_a_tool_gave() {
+    use crate::properties::Field;
+    let app = app(
+        &[
+            "A = (1, 1)",
+            "B = (3, 2)",
+            "C = Midpoint(A, B)",
+            "SetColor(C, \"Red\")",
+            "SetPointSize(C, 8)",
+        ],
+        &["A", "B"],
+        &["C"],
+        &["P = (0, 0)", "Q = (2, 0)", "M = Own(P, Q)"],
+    );
+    let script = app.wb.script_file().unwrap();
+    assert!(script.changed.is_empty(), "{:?}", script.changed);
+    let again = Workbench::from_script(&script.text).unwrap();
+    let look = |wb: &Workbench| {
+        let id = wb.construction().id("M").unwrap();
+        [Field::Color, Field::PointSize, Field::Fixed].map(|field| wb.property_value(id, field))
+    };
+    assert_eq!(look(&app.wb)[..2], ["#FF0000", "8"]);
+    assert_eq!(look(&again), look(&app.wb));
+}

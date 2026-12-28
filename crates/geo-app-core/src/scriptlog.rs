@@ -585,6 +585,37 @@ pub fn check_names(line: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether the text is a script this application saved and nobody added
+/// comments or a layout to, which another save would drop.
+pub(crate) fn is_untouched_script(src: &str) -> bool {
+    let mut lines = src.lines();
+    lines.next().is_some_and(|l| l.starts_with(SNAPSHOT_HEADER))
+        && lines.all(|line| {
+            let (body, comment) = split_comment(line);
+            !body.trim().is_empty()
+                && comment.is_none_or(|comment| {
+                    snapshot_labels(comment).is_some()
+                        || comment.starts_with(EQUATION_VALUE)
+                        || saved::inline_argument_positions(comment).is_some()
+                })
+        })
+}
+
+/// Whether a saved script has an object whose name only a file can give, so
+/// that its document was opened from one: its lines are read as they were.
+fn has_file_labels(src: &str) -> bool {
+    src.trim_start().starts_with(SNAPSHOT_HEADER)
+        && src.lines().any(|line| {
+            let (body, comment) = split_comment(line);
+            match comment.and_then(snapshot_labels) {
+                Some(labels) => labels
+                    .split(',')
+                    .any(|label| geo_kernel::script::is_file_label(label.trim())),
+                None => defined_labels(body).any(geo_kernel::script::is_file_label),
+            }
+        })
+}
+
 /// The identifiers of a script line.
 pub(crate) fn tokens(line: &str) -> impl Iterator<Item = &str> {
     split_comment(line)
@@ -4302,6 +4333,10 @@ impl Log {
         let mut c = Construction::new();
         c.hold_outputs();
         let mut log = Log::default();
+        if has_file_labels(src) {
+            log.file_labels.file = true;
+            log.file_labels.apply(&mut c);
+        }
         let mut groups = BoundaryOutputs::for_script(src);
         let mut reset_budget = ResetBudget::new();
         let grow = !checked;
@@ -4562,6 +4597,10 @@ impl Log {
             file_labels: FileLabels { file, slots: false },
             ..Log::default()
         };
+        if !file && has_file_labels(src) {
+            log.file_labels.file = true;
+            log.file_labels.apply(&mut c);
+        }
         for asset in assets {
             asset.apply(&mut c)?;
             if !matches!(asset, Property::Tool(_)) {

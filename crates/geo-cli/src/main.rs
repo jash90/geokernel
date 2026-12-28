@@ -13,6 +13,7 @@ USAGE:
     geokernel run <script.geo> [out.svg]   build a construction from a script
     geokernel run <file.ggb> [out.svg]     open a construction file saved by GeoGebra (any name)
     geokernel export <in> <out.ggb>      save a script or construction as .ggb
+    geokernel export <in> <out.geo>      save it as a script instead
     geokernel demo [out-dir]               triangle demo: draw, drag A, draw again
     geokernel bench [steps]                time dragging a point in a large construction
 ";
@@ -93,8 +94,21 @@ fn export(path: &str, out: &str) -> Result<(), String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
     let mut wb = geo_app_core::workbench::Workbench::default();
     wb.load_for_export(&bytes, path)?;
-    let archive = wb.export_ggb(None).map_err(|e| e.to_string())?;
-    write_archive(Path::new(out), &archive).map_err(|e| format!("{out}: {e}"))
+    let saved = if geo_app_core::files::is_script(Path::new(out)) {
+        if !wb.cas_rows().is_empty() {
+            eprintln!("note: a script has no rows of the CAS view");
+        }
+        let script = wb.script_file();
+        let script = script.map_err(|e| format!("the construction does not fit a script: {e}"))?;
+        if !script.changed.is_empty() {
+            let objects = script.changed.join(", ");
+            eprintln!("note: these objects differ when the script is opened: {objects}");
+        }
+        script.text.into_bytes()
+    } else {
+        wb.export_ggb(None).map_err(|e| e.to_string())?
+    };
+    write_archive(Path::new(out), &saved).map_err(|e| format!("{out}: {e}"))
 }
 
 fn write_archive(path: &Path, bytes: &[u8]) -> io::Result<()> {
@@ -114,6 +128,9 @@ fn run(path: &str, out: Option<&str>) -> Result<(), String> {
     // A construction file is told from a script by its content, not its name.
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
     let is_construction = geo_import::looks_like_construction(&bytes);
+    if geo_app_core::files::is_saved_script(&bytes) {
+        return run_saved(path, &bytes, out);
+    }
     let (src, hidden, conditions, assets, label_offsets, styles) = if is_construction {
         let imported = import_file(path, &bytes)?;
         let assets = imported.assets();
@@ -178,6 +195,29 @@ fn run(path: &str, out: Option<&str>) -> Result<(), String> {
             600,
             visible,
             |id| label_offsets.get(c.label(id)).copied(),
+        );
+        std::fs::write(out, rendered).map_err(|e| format!("{out}: {e}"))?;
+        println!("wrote {out}");
+    }
+    Ok(())
+}
+
+/// A script the application saved has lines that only the document reads:
+/// where points were moved to, what is hidden and how the objects look.
+fn run_saved(path: &str, bytes: &[u8], out: Option<&str>) -> Result<(), String> {
+    let mut wb = geo_app_core::workbench::Workbench::default();
+    wb.load_bytes(bytes, path)?;
+    let c = wb.construction();
+    print_objects(c);
+    if let Some(out) = out {
+        let visible = |id| wb.is_visible(id);
+        let rendered = svg::render_visible_with_label_offsets(
+            c,
+            View::fit_visible(c, visible),
+            800,
+            600,
+            visible,
+            |id| wb.label_offset(id),
         );
         std::fs::write(out, rendered).map_err(|e| format!("{out}: {e}"))?;
         println!("wrote {out}");
