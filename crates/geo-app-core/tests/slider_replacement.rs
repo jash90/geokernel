@@ -699,3 +699,101 @@ fn a_distance_endpoint_writes_the_xml_definition_of_its_point_inputs() {
         }
     }
 }
+
+#[test]
+fn undo_revisits_the_formula_after_a_slider_end_is_deleted() {
+    for (end, source, slider, unit) in [
+        ("k=2", "a=2b", "a=Slider(0,k,0.1)", 2.),
+        ("k=2", "a=2b", "a=Slider(0,k+1,0.1)", 2.),
+        ("k=2", "a=2b", "a=Slider(k,10,0.1)", 2.),
+        ("k=2", "a=2b", "a=Slider(0,k,0.1,2)", 2.),
+        ("k=90°", "a=30° b", "a=Slider(0°,k,1°)", 30f64.to_radians()),
+    ] {
+        for edit in ["b=1", "SetValue(b,1)"] {
+            let mut w = document(&[end, "b=4", source, slider, "Delete(k)", edit, "u=1"]);
+            let check = |w: &Workbench, b: f64, shown: bool| {
+                let c = w.construction();
+                let id = c.id("a").unwrap();
+                assert!(
+                    (c.numeric_value("a").unwrap() - b * unit).abs() < 1e-12,
+                    "{slider} {edit}"
+                );
+                assert_eq!(c.slider_bounds(id), [None, None]);
+                assert!(c.appearance(id).detached_slider.is_none());
+                assert_eq!(w.show_flag(id), shown);
+                assert!(!w.is_euclidian_visible(id));
+            };
+            assert!(w.undo());
+            check(&w, 1., true);
+            for _ in 0..2 {
+                assert!(w.undo());
+                check(&w, 4., true);
+                assert!(w.redo());
+                check(&w, 1., true);
+            }
+            assert!(w.redo());
+            check(&w, 1., true);
+            check(&reopened(&w), 1., false);
+            // Branching writes a fresh file for the new step only.
+            assert!(w.undo());
+            w.run_line("v=2").unwrap();
+            assert!(w.undo());
+            check(&w, 1., true);
+            assert!(w.redo());
+            check(&w, 1., false);
+        }
+    }
+}
+
+#[test]
+fn view_and_cas_history_read_the_formula_show_flag_from_their_own_checkpoint() {
+    for cas in [false, true] {
+        let other_step = |w: &mut Workbench| {
+            if cas {
+                assert!(w.submit_cas(0, "1+1"));
+            } else {
+                w.run_line("SetAxesRatio(1,2)").unwrap();
+            }
+        };
+        let check = |w: &Workbench, show: bool| {
+            let c = w.construction();
+            let id = c.id("a").unwrap();
+            assert_eq!(w.show_flag(id), show);
+            assert!(!w.is_euclidian_visible(id));
+            assert_eq!(c.slider_bounds(id), [None, None]);
+            assert_eq!(c.fixed_slider_step(id), None);
+            assert_eq!(c.slider_speed_value(id), 1.);
+            assert_eq!(c.value(id), Value::Number(8.));
+        };
+        for slider in [
+            "a=Slider(m,k,0.1)",
+            "a=Slider(0,10,k/10)",
+            "a=Slider(m,10,0.1,k)",
+        ] {
+            let mut w = document(&["m=1", "k=2", "b=4", "a=2b", slider, "Delete(k)"]);
+            other_step(&mut w);
+            w.run_line("u=1").unwrap();
+            for _ in 0..3 {
+                assert!(w.undo());
+                check(&w, true);
+            }
+            assert!(w.construction().id("k").is_some());
+            for _ in 0..3 {
+                assert!(w.redo());
+                check(&w, true);
+            }
+            // A new view or CAS edit saves the already reread formula
+            // without a show tag. Going back still visits the old file.
+            assert!(w.undo() && w.undo());
+            check(&w, true);
+            other_step(&mut w);
+            assert!(w.undo());
+            check(&w, true);
+            assert!(w.redo());
+            check(&w, false);
+            assert!(w.undo());
+            check(&w, true);
+            check(&reopened(&w), false);
+        }
+    }
+}

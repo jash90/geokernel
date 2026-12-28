@@ -411,7 +411,14 @@ impl Workbench {
         label: String,
     ) -> Result<(), String> {
         let mut style = c.appearance(id).clone();
-        let inputs = style.detached_slider.take().expect("detached slider");
+        let mut inputs = style.detached_slider.take().expect("detached slider");
+        // A slider on a formula has no slider or animation tags. Its
+        // detached inputs survive only until this first file read.
+        // Reinstalling an endpoint here would reject the entire undo:
+        // SliderBounds can only be applied to a free number.
+        if !c.is_free_scalar(id) {
+            *inputs = Default::default();
+        }
         let mut edits = Vec::new();
         // Old journals may still name an input that is no longer a
         // scalar. Keep its recorded value while reading the other

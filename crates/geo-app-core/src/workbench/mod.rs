@@ -94,6 +94,9 @@ struct UndoState {
     conic_order: ConicOrders,
     /// Free points whose saved coordinates are read against a moving circle.
     locus_points: Vec<geo_kernel::kernel::LocusReader>,
+    /// Dependent numbers for which this undo file had a show tag,
+    /// even though saving the resulting formula again would omit it.
+    shown_formulas: Vec<String>,
     /// Where the animations stopped, which the journal does not have.
     stopped: geo_kernel::kernel::animation::StoppedValues,
     file_object_styles: FileObjectStyles,
@@ -198,6 +201,7 @@ pub struct Workbench {
     /// A step reached again by undo or redo reads the same coordinates
     /// each time, even if the file read itself moved a point.
     restored_locus_points: Option<(u64, Vec<geo_kernel::kernel::LocusReader>)>,
+    restored_formula_shows: Option<(u64, Vec<String>)>,
     gesture: Option<Gesture>,
     style_before: Option<UndoState>,
     show_hide: Option<show_hide::ShowHideUse>,
@@ -423,6 +427,11 @@ impl Workbench {
                     || self.construction.locus_reader_positions(|_| None),
                     |(_, points)| points.clone(),
                 ),
+            shown_formulas: self
+                .restored_formula_shows
+                .as_ref()
+                .filter(|(position, _)| *position == self.undo.position())
+                .map_or_else(Vec::new, |(_, names)| names.clone()),
             stopped: self
                 .frame_origin
                 .as_ref()
@@ -2105,7 +2114,14 @@ impl Workbench {
             && next.stopped.is_empty()
             && !self.construction.has_animations()
             && self.construction.animation_undo_values().is_empty()
-            && !self.construction.ids().any(|id| Self::has_unread_slider_inputs(&self.construction,id))
+            // The very first read of a formula slider can leave its
+            // show flag set. A view or CAS step recorded after that read
+            // omits the tag, but the earlier checkpoint still has it.
+            && next.shown_formulas.is_empty()
+            && !self.construction.ids().any(|id| {
+                Self::has_unread_slider_inputs(&self.construction, id)
+                    || self.construction.is_undrawn_scalar_formula(id) && self.show_flag(id)
+            })
             && self.log.unseen_labels(&self.construction).is_empty();
         if same_objects {
             self.notice = None;
@@ -2167,6 +2183,26 @@ impl Workbench {
             self.construction
                 .read_locus_reader_positions(&next.locus_points);
             self.restored_locus_points = Some((self.undo.position(), next.locus_points));
+            // Undo and redo revisit the same stored XML. Going through
+            // another checkpoint is not a second save of this one.
+            for label in next.shown_formulas {
+                if self
+                    .construction
+                    .id(&label)
+                    .is_some_and(|id| self.construction.is_undrawn_scalar_formula(id))
+                {
+                    self.log.hidden.remove(&label);
+                }
+            }
+            let c = &self.construction;
+            let shown = c
+                .ids()
+                .filter(|&id| c.is_undrawn_scalar_formula(id))
+                .map(|id| c.label(id))
+                .filter(|label| !label.starts_with('\0') && !self.log.hidden.contains(label))
+                .map(str::to_owned)
+                .collect();
+            self.restored_formula_shows = Some((self.undo.position(), shown));
         }
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.restore_number_drawings();
