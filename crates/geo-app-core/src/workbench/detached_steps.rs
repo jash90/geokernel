@@ -4,8 +4,112 @@
 
 use super::{BTreeMap, Construction, Kind, Log, Property, Workbench};
 use geo_kernel::expr::{self, point_increment_value};
+use geo_kernel::kernel::appearance::DetachedSlider;
+use geo_kernel::Id;
+
+/// References from a previously deleted algorithm follow the old
+/// object. Replacing a label can detach another one of its inputs.
+pub(super) struct ReplacedInputs {
+    target: Id,
+    kind: Kind,
+    free: bool,
+    sliders: Vec<(Id, DetachedSlider)>,
+}
+
+fn reads_name(c: &Construction, text: &str, name: &str) -> bool {
+    geo_kernel::bound::Bound::of_saved_text(text, false)
+        .free_tokens()
+        .any(|token| token == name || c.resolve_label(token).is_some_and(|id| c.label(id) == name))
+}
 
 impl Workbench {
+    /// Capture the previous values and definitions while the name
+    /// still resolves to its old object. Do not publish any edit until
+    /// the redefinition succeeds.
+    pub(super) fn slider_inputs_before_replacement(&self, target: Id) -> Option<ReplacedInputs> {
+        let c = self.construction();
+        let name = c.label(target);
+        let mut sliders: Vec<_> = c
+            .appearances()
+            .filter_map(|(id, style)| {
+                let inputs = style.detached_slider.as_deref()?;
+                if id == target || !c.has_slider_track(id) {
+                    return None;
+                }
+                let reads = inputs
+                    .bounds
+                    .iter()
+                    .chain([&inputs.step, &inputs.speed])
+                    .flatten()
+                    .any(|text| reads_name(c, text, name));
+                reads.then(|| (id, inputs.clone()))
+            })
+            .collect();
+        if sliders.is_empty() {
+            return None;
+        }
+        sliders.sort_unstable_by_key(|(id, _)| id.index());
+        let definition = self.log.rhs_of(name).unwrap_or_default();
+        let removed = BTreeMap::from([(name, (definition, None))]);
+        expr::with_evaluation_budget(expr::MAX_EVALUATION_WORK, || {
+            for (_, inputs) in &mut sliders {
+                for input in inputs
+                    .bounds
+                    .iter_mut()
+                    .chain([&mut inputs.step, &mut inputs.speed])
+                {
+                    if let Some(text) = input.as_deref().filter(|s| reads_name(c, s, name)) {
+                        *input = expr::detached_slider_input(c, c, text, &removed)
+                            .filter(|s| !reads_name(c, s, name) && c.numeric_value(s).is_some());
+                    }
+                }
+                if inputs.step.is_none() {
+                    inputs.step_label = None;
+                } else if let Some(text) = inputs
+                    .step_label
+                    .as_deref()
+                    .filter(|s| reads_name(c, s, name))
+                {
+                    inputs.step_label = expr::detached_slider_label(c, c, text, &removed);
+                }
+            }
+        });
+        Some(ReplacedInputs {
+            target,
+            kind: c.kind(target),
+            free: c.def(target).is_free(),
+            sliders,
+        })
+    }
+
+    pub(super) fn replace_slider_inputs(&mut self, previous: ReplacedInputs) {
+        let c = self.construction();
+        let kind = c.kind(previous.target);
+        // AlgebraProcessor sets compatible independent values in place.
+        if previous.free
+            && c.def(previous.target).is_free()
+            && (previous.kind == kind || previous.kind.is_number() && kind.is_number())
+        {
+            return;
+        }
+        for (id, inputs) in previous.sliders {
+            let mut style = self.construction.appearance(id).clone();
+            let label = self.construction.label(id).to_owned();
+            style.detached_slider = (inputs != DetachedSlider::default()).then(|| Box::new(inputs));
+            if !self.fit_appearance(&label, &mut style) {
+                style = self.construction.appearance(id).clone();
+                style.detached_slider = None;
+            }
+            let edit = Property::Appearance {
+                label,
+                style: Box::new(style),
+            };
+            if let (Some(kept), _) = edit.restore(&mut self.construction) {
+                self.log.record_saved_property(kept);
+            }
+        }
+    }
+
     pub(super) fn restore_after_removal(&mut self, log: Log) -> Result<(), String> {
         self.restore_accepted(log, false, None, &[], None, |w, c, kept| {
             c.keep_function_calls_on_delete(&w.construction);
@@ -278,10 +382,14 @@ impl Workbench {
         let mut style = c.appearance(id).clone();
         let inputs = style.detached_slider.take().expect("detached slider");
         let mut edits = Vec::new();
-        if inputs.bounds.iter().any(Option::is_some) {
+        // Old journals may still name an input that is no longer a
+        // scalar. Keep its recorded value while reading the other
+        // expressions, just as on paste.
+        let readable = |s: &String| c.numeric_value(s).is_some();
+        if inputs.bounds.iter().flatten().any(readable) {
             let mut bounds = c.slider_bound_sources(id);
             for (end, source) in bounds.iter_mut().zip(inputs.bounds) {
-                if source.is_some() {
+                if source.as_ref().is_some_and(readable) {
                     *end = source;
                 }
             }
@@ -290,7 +398,7 @@ impl Workbench {
                 bounds,
             });
         }
-        if let Some(step) = inputs.step {
+        if let Some(step) = inputs.step.filter(readable) {
             // read_undo_increments will decide whether this expression
             // was absent or present and undefined. Do not select the
             // default angle step a second time here.
@@ -299,7 +407,7 @@ impl Workbench {
                 step,
             });
         }
-        if let Some(speed) = inputs.speed {
+        if let Some(speed) = inputs.speed.filter(readable) {
             let playback = super::properties::playback(c, id, None);
             let saved = style.saved_animation.get_or_insert(
                 geo_kernel::kernel::appearance::SavedAnimation {

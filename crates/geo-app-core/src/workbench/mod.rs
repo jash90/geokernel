@@ -1172,6 +1172,7 @@ impl Workbench {
             let fills_cells = geo_kernel::spreadsheet::is_fill_line(&line);
             let step_before = self.construction.step();
             let target = geo_kernel::script::assignment_target(&self.construction, &line);
+            let previous_inputs = target.and_then(|id| self.slider_inputs_before_replacement(id));
             let target_was_point =
                 target.is_some_and(|id| self.construction.kind(id) == Kind::Point);
             let slider = geo_kernel::script::slider_assignment_target(&self.construction, &line);
@@ -1272,6 +1273,9 @@ impl Workbench {
                                 first,
                                 self.construction.len() - before,
                             );
+                        }
+                        if let Some(inputs) = previous_inputs.filter(|_| replaced) {
+                            self.replace_slider_inputs(inputs);
                         }
                         if let Some(before) = redefinition.filter(|_| replaced) {
                             self.order_redefinition(&before);
