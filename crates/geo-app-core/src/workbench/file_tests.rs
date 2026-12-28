@@ -1424,7 +1424,10 @@ fn a_typed_free_number_is_hidden_until_it_is_shown_as_a_slider() {
     let id = |w: &Workbench, label: &str| w.construction().id(label).unwrap();
     assert!(!w.is_drawn(id(&w, "a")));
     assert!(w.is_drawn(id(&w, "b")));
-    assert!(w.is_drawn(id(&w, "c")));
+    // A numeric expression with no drawing algorithm also starts
+    // hidden (GeoNumeric, including c = a + 1 in the input bar).
+    assert!(!w.is_drawn(id(&w, "c")));
+    assert!(!w.show_flag(id(&w, "c")));
     let saved = w.export_ggb(None).unwrap();
     let text = geo_import::archive::extract_xml(&saved)
         .unwrap()

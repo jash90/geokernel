@@ -1358,6 +1358,10 @@ struct Converter {
     /// Sliders whose expression endpoints were restored right after their
     /// element, before the objects that read them.
     early_bounds: BTreeSet<String>,
+    /// An independent expression, read before its slider tag, can
+    /// change the number/angle class of its own numeric readers.
+    changed_scalar_classes: BTreeMap<Id, Kind>,
+    undefined_slider_inputs: BTreeSet<String>,
     self_circle_first: BTreeMap<String, String>,
     self_circle_swaps: BTreeMap<Id, bool>,
     /// A renamed coefficient invalidated a previously restored NaN integral.
@@ -1503,6 +1507,31 @@ impl Converter {
                 "`{}` is not a label the script can use",
                 quote(bad)
             )),
+            None if name == "Locus"
+                && outputs.len() == 1
+                && inputs.len() == 2
+                && elements
+                    .get(outputs[0].as_str())
+                    .is_some_and(|el| el.kind == "locus")
+                && elements
+                    .get(inputs[1].as_str())
+                    .is_some_and(|el| el.slider.is_some())
+                && self
+                    .kernel
+                    .id(&inputs[0])
+                    .zip(self.kernel.id(&inputs[1]))
+                    .is_some_and(|(point, driver)| {
+                        self.kernel.inactive_locus_driver(point, driver)
+                    }) =>
+            {
+                let label = &outputs[0];
+                return self.accept_expression(
+                    label,
+                    name,
+                    Ok((format!("{label} = $frozenLocus(0)"), Some(Kind::Locus))),
+                    None,
+                );
+            }
             None if name == "If" && outputs.len() == 1 => {
                 let label = &outputs[0];
                 let element = elements.get(label.as_str());
@@ -3198,6 +3227,43 @@ impl Converter {
         let typed_undefined = expression.is_some_and(|exp| exp.trim() == "(?, ?)")
             && matches!(el.kind.as_str(), "point" | "vector")
             && el.coords.as_ref().is_none_or(|c| has_nan(c));
+        if el.slider.is_some()
+            && matches!(el.kind.as_str(), "numeric" | "angle")
+            && expression.is_some_and(|s| {
+                matches!(s.trim(), "NaN" | "?")
+                    || self.kernel.input_box_number(s).is_some_and(f64::is_nan)
+            })
+            && is_label(&el.label)
+        {
+            // NaN on input makes a free GeoNumeric. A live endpoint
+            // will resolve it after the element has supplied its bounds.
+            self.undefined_slider_inputs.insert(el.label.clone());
+            let line = format!("{} = $slider(NaN, -inf, inf)", el.label);
+            return self.accept_expression(
+                &el.label,
+                &el.kind,
+                Ok((line, expression_kind(&el.kind).ok())),
+                expression.map(|s| (el, s)),
+            );
+        }
+        if let Some(infinite) = expression
+            .filter(|_| {
+                el.slider.is_some()
+                    && el.kind == "numeric"
+                    && is_label(&el.label)
+                    && el.value.as_deref().and_then(saved_infinity).is_some()
+            })
+            .and_then(|exp| self.kernel.input_box_number(exp))
+            .filter(|n| n.is_infinite())
+        {
+            let line = format!("{} = $slider({infinite}, -inf, inf)", el.label);
+            return self.accept_expression(
+                &el.label,
+                &el.kind,
+                Ok((line, Some(Kind::Number))),
+                expression.map(|s| (el, s)),
+            );
+        }
         if let Some(exp) = expression.filter(|exp| !typed_undefined && !has_saved_literal(el, exp))
         {
             // A direct copy has the source's type, even for a conic part
@@ -3463,7 +3529,10 @@ impl Converter {
                     .is_some_and(|id| self.kernel.is_drawn_number(id))
                 && (self.element_made.contains(&el.label)
                     || (!self.in_tool && matches!(el.kind.as_str(), "numeric" | "angle" | "list")));
-            if el.shown == Some(false) || untagged_free {
+            if el.shown == Some(false)
+                || untagged_free
+                || self.undefined_slider_inputs.contains(&el.label)
+            {
                 self.out.hidden.push(el.label.clone());
             }
         }
@@ -3521,7 +3590,25 @@ impl Converter {
         if restored_self_intersection || self.slot_reinitialized(el, id) {
             return;
         }
-        if let Some((saved, computed)) = cross_check(el, &self.kernel, id, expression, polygon) {
+        // The expression has already selected the numeric class at this
+        // point. Compare against that class, still checking the saved
+        // value and coordinates as for any other imported object.
+        let mut corrected;
+        let expected = if self.changed_scalar_classes.contains_key(&id) {
+            corrected = el.clone();
+            corrected.kind = if self.kernel.kind(id) == Kind::Angle {
+                "angle"
+            } else {
+                "numeric"
+            }
+            .into();
+            &corrected
+        } else {
+            el
+        };
+        if let Some((saved, computed)) =
+            cross_check(expected, &self.kernel, id, expression, polygon)
+        {
             // The first save after a rename can still contain the former
             // NaN. Only a symbolic definite integral with a recognized
             // stale key can transition from that literal to a number.
@@ -3618,7 +3705,12 @@ impl Converter {
         // The bounds of an angle are no part of its line, also when they are
         // numbers.
         match el.kind.as_str() {
-            "numeric" if literal_slider_bounds(el).is_none() => {}
+            "numeric"
+                if literal_slider_bounds(el).is_none()
+                    || self
+                        .kernel
+                        .id(&el.label)
+                        .is_some_and(|id| !self.kernel.has_slider_bounds(id)) => {}
             "angle" => {}
             _ => return,
         }
@@ -3736,6 +3828,20 @@ impl Converter {
     }
 
     fn read_slider_value(&mut self, el: &Element, shown: Option<[f64; 2]>) {
+        if self.undefined_slider_inputs.contains(&el.label)
+            && self.kernel.id(&el.label).is_some_and(|id| {
+                !self.kernel.reads(id).is_empty()
+                    && matches!(self.kernel.slider_bounds(id),[Some(lo),Some(hi)] if lo<=hi)
+            })
+        {
+            let edit = Property::RetainedSliderValue {
+                label: el.label.clone(),
+                value: 1.0,
+            };
+            if let (Some(kept), _) = edit.restore(&mut self.kernel) {
+                self.out.script.push(kept.to_string());
+            }
+        }
         if let Some(edit) = self
             .kernel
             .id(&el.label)
@@ -3852,13 +3958,19 @@ impl Converter {
         }
         let id = self.kernel.id(&el.label)?;
         match self.kernel.def(id) {
-            Def::Number(_) if el.kind == "numeric" => el
-                .value
-                .as_deref()
-                .and_then(|value| num(value).or_else(|| saved_infinity(value)))
-                .map(|value| shown_slider_interval(value, false)),
+            Def::Number(_)
+                if el.kind == "numeric" || self.changed_scalar_classes.contains_key(&id) =>
+            {
+                el.value
+                    .as_deref()
+                    .and_then(|value| num(value).or_else(|| saved_infinity(value)))
+                    .map(|value| shown_slider_interval(value, false))
+            }
             // the value the angle style of the file left
-            def if el.kind == "angle" && def.is_free() && self.kernel.kind(id) == Kind::Angle => {
+            def if (el.kind == "angle" || self.changed_scalar_classes.contains_key(&id))
+                && def.is_free()
+                && self.kernel.kind(id) == Kind::Angle =>
+            {
                 match self.kernel.value(id) {
                     Value::Number(value) => Some(shown_slider_interval(value, true)),
                     _ => None,
@@ -4090,6 +4202,30 @@ impl Converter {
                 }
             }
             let actual = self.kernel.kind(id);
+            // processReplace can leave the element's old class on a
+            // slider after a constant of the other class was entered.
+            if let Some(saved) = kind.filter(|k| k.is_number() && actual.is_number()) {
+                let independent_input = self.kernel.is_free_scalar(id)
+                    && expression.is_some_and(|(el, source)| {
+                        el.slider.is_some()
+                            || saved != actual && self.kernel.input_box_number(source).is_some()
+                    });
+                // A reference alone is insufficient. The saved class of
+                // the input must cause the saved class of the result.
+                let follows_input = saved != actual
+                    && !self.changed_scalar_classes.is_empty()
+                    && geo_kernel::expr::scalar_class_with_inputs(
+                        &self.kernel,
+                        id,
+                        &self.changed_scalar_classes,
+                    ) == Some(saved);
+                if independent_input || follows_input {
+                    if saved != actual {
+                        self.changed_scalar_classes.insert(id, saved);
+                    }
+                    return Ok(line);
+                }
+            }
             // An input box can put an independent numeric expression
             // on an angle. The expression creates a number before the
             // angle element is read. Keep its exact value and formula.
@@ -4502,6 +4638,15 @@ fn expression_kind(saved_type: &str) -> Result<Kind, String> {
 
 /// Literal objects use the full precision of the saved value.
 fn has_saved_literal(el: &Element, exp: &str) -> bool {
+    if el.kind == "numeric"
+        && el.slider.is_some()
+        && el.value.is_some()
+        && matches!(exp.trim(), "Infinity" | "-Infinity" | "∞" | "-∞")
+    {
+        // An infinite literal still supplies a free slider. A changeable
+        // endpoint can become inactive after this assignment.
+        return true;
+    }
     if el.kind == "penstroke" {
         // `AlgoLocusStroke` saves `PenStroke[]`; the points are in the
         // element
@@ -4509,6 +4654,21 @@ fn has_saved_literal(el: &Element, exp: &str) -> bool {
     }
     if el.kind == "boolean" && el.value.is_some() {
         return matches!(exp.trim(), "true" | "false" | "True" | "False");
+    }
+    if el.kind == "numeric"
+        && el.slider.is_some()
+        && exp
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .zip(el.value.as_deref().and_then(|v| v.parse::<f64>().ok()))
+            .is_some_and(|(definition, value)| {
+                definition.is_finite() && value.is_finite() && definition != value
+            })
+    {
+        // The cached double may have been clamped before a live end
+        // grew again. The reader starts with the typed definition.
+        return false;
     }
     let has_value = match el.kind.as_str() {
         "point" | "vector" => el.coords.is_some(),

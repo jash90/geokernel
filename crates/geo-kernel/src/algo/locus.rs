@@ -54,7 +54,7 @@ use crate::algo::calculus::{CalculusDef, Sum};
 use crate::algo::conic_nd::ConicType;
 use crate::algo::path::{self, inf_function, inverse_inf_function, Geom, PathDef, PathState};
 use crate::algo::point::PointDef;
-use crate::algo::{Group, Parents, NUMBER, POINT};
+use crate::algo::{Group, Parents, NUMBER_OR_ANGLE, POINT};
 use crate::expr::fraction::FunctionFraction;
 use crate::kernel::{Construction, Def, Error, Id, Kind, Value};
 use std::collections::BTreeMap;
@@ -191,13 +191,24 @@ impl Construction {
                 point,
                 mover: driver,
             },
-            Kind::Number => LocusDef::Slider {
+            Kind::Number | Kind::Angle => LocusDef::Slider {
                 point,
                 slider: driver,
             },
             _ => return false,
         };
         def.check(self).is_ok()
+    }
+
+    /// CmdLocus declines a nonfinite driver. On XML read the following
+    /// locus element then creates a free, undefined object. Require the
+    /// original parent relation even when the algorithm cannot be built.
+    pub fn inactive_locus_driver(&self, point: Id, driver: Id) -> bool {
+        self.kind(point) == Kind::Point
+            && !on_path(self, point)
+            && self.kind(driver).is_number()
+            && !matches!(self.value(driver), Value::Number(v) if v.is_finite())
+            && is_ancestor(self, driver, point)
     }
 
     /// The points of the locus `id`; `None` for any other object.
@@ -2598,13 +2609,14 @@ impl Group for LocusDef {
                 }
             }
             LocusDef::Slider { .. } => {
-                c.expect(mover, NUMBER)?;
-                if !c
-                    .slider_interval(mover)
-                    .is_some_and(|(min, max)| min <= max)
-                    || !c.value(mover).is_defined()
+                c.expect(mover, NUMBER_OR_ANGLE)?;
+                if !c.is_free_scalar(mover)
+                    || !c
+                        .slider_interval(mover)
+                        .is_some_and(|(min, max)| min <= max)
+                    || !matches!(c.value(mover),Value::Number(n) if n.is_finite())
                 {
-                    return Err(wrong(NUMBER));
+                    return Err(wrong(NUMBER_OR_ANGLE));
                 }
             }
             LocusDef::Frozen
@@ -2676,7 +2688,7 @@ fn parse_locus(c: &Construction, args: &[&str]) -> Result<LocusDef, String> {
             point: second,
             mover: first,
         },
-        (Kind::Point, Kind::Number) => LocusDef::Slider {
+        (Kind::Point, Kind::Number | Kind::Angle) => LocusDef::Slider {
             point: first,
             slider: second,
         },

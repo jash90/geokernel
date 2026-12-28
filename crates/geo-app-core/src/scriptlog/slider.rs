@@ -190,6 +190,39 @@ pub(super) fn polygon_count<'a>(
 }
 
 impl Log {
+    /// A slider on a dependent number has no slider tag on file. Undo
+    /// reads the formula without the interval or the animation options.
+    /// Only remove edits since this definition of the label.
+    pub(crate) fn without_formula_sliders(&self, c: &Construction) -> Option<Log> {
+        let mut names: BTreeSet<_> = c
+            .ids()
+            .filter(|&id| !c.is_free_scalar(id) && c.has_slider_bounds(id))
+            .map(|id| c.label(id))
+            .collect();
+        if names.is_empty() {
+            return None;
+        }
+        let mut log = self.clone();
+        let mut changed = false;
+        log.ops.update_tail(|op| {
+            if let Op::Define(entry) = op {
+                if entry.labels.is_empty()
+                    && arguments(entry).is_some()
+                    && geo_kernel::script::assignment_label(&entry.line)
+                        .is_some_and(|label| names.contains(label))
+                {
+                    changed = true;
+                    return (false, true);
+                }
+                for name in &entry.labels {
+                    names.remove(name.as_str());
+                }
+            }
+            (true, !names.is_empty())
+        });
+        changed.then_some(log)
+    }
+
     /// Only actual bound readers lose an endpoint. A later label
     /// s12 must not shadow the product s1 * 2 in an older slider.
     pub(crate) fn slider_lost_input(
@@ -276,6 +309,28 @@ impl Log {
                     property.apply(c)?;
                     self.ops.push(Op::SavedProperty(Box::new(property)));
                 }
+            }
+        }
+        // The value restoration above can have cleared the definition
+        // the next file read uses to select the class of this slider.
+        for old in sliders {
+            let Some(source) = before.typed_slider_source(old) else {
+                continue;
+            };
+            let label = before.label(old);
+            let Some(id) = c
+                .id(label)
+                .filter(|&id| c.is_free_scalar(id) && c.has_slider_track(id))
+            else {
+                continue;
+            };
+            if c.typed_slider_source(id) != Some(source) {
+                let edit = Property::RetainedSliderDefinition {
+                    label: label.to_owned(),
+                    source: source.to_owned(),
+                };
+                edit.apply(c)?;
+                self.record_saved_property(edit);
             }
         }
         Ok(())

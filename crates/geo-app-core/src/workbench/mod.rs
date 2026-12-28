@@ -94,6 +94,9 @@ struct UndoState {
     conic_order: ConicOrders,
     /// Free points whose saved coordinates are read against a moving circle.
     locus_points: Vec<geo_kernel::kernel::LocusReader>,
+    /// Dependent numbers for which this undo file had a show tag,
+    /// even though saving the resulting formula again would omit it.
+    shown_formulas: Vec<String>,
     /// Where the animations stopped, which the journal does not have.
     stopped: geo_kernel::kernel::animation::StoppedValues,
     file_object_styles: FileObjectStyles,
@@ -198,6 +201,7 @@ pub struct Workbench {
     /// A step reached again by undo or redo reads the same coordinates
     /// each time, even if the file read itself moved a point.
     restored_locus_points: Option<(u64, Vec<geo_kernel::kernel::LocusReader>)>,
+    restored_formula_shows: Option<(u64, Vec<String>)>,
     gesture: Option<Gesture>,
     style_before: Option<UndoState>,
     show_hide: Option<show_hide::ShowHideUse>,
@@ -423,6 +427,11 @@ impl Workbench {
                     || self.construction.locus_reader_positions(|_| None),
                     |(_, points)| points.clone(),
                 ),
+            shown_formulas: self
+                .restored_formula_shows
+                .as_ref()
+                .filter(|(position, _)| *position == self.undo.position())
+                .map_or_else(Vec::new, |(_, names)| names.clone()),
             stopped: self
                 .frame_origin
                 .as_ref()
@@ -833,6 +842,12 @@ impl Workbench {
         let in_place = was_free.is_some_and(|kind| c.def(id).is_free() && c.kind(id) == kind);
         let rebuilt = !in_place && self.definition(&label) != Some(definition.as_str());
         if rebuilt {
+            // Construction.replace reads the new algorithm's XML
+            // immediately for a value with dependents. Unlike a
+            // number, an angle has no drawable bit to pass along.
+            if was_free == Some(Kind::Angle) && self.construction.is_undrawn_scalar_formula(id) {
+                self.log.hidden.insert(label);
+            }
             self.construction.clear_unlabelled_animations();
         }
         rebuilt
@@ -1172,10 +1187,37 @@ impl Workbench {
             let fills_cells = geo_kernel::spreadsheet::is_fill_line(&line);
             let step_before = self.construction.step();
             let target = geo_kernel::script::assignment_target(&self.construction, &line);
+            let formula = target.filter(|&id| {
+                self.construction.kind(id).is_number() && !self.construction.is_free_scalar(id)
+            });
+            // The input box replaces its linked object without the
+            // algebra view's request to make the new slider visible.
+            let shown_formula = formula.filter(|&id| {
+                let c = &self.construction;
+                input_box.is_none()
+                    && self.is_visible(id)
+                    && (c.has_slider_bounds(id)
+                        || c.kind(id) == Kind::Number
+                            && c.inherited_scalar_drawing(id) == Some(true)
+                        || c.is_undrawn_scalar_formula(id)
+                            && c.direct_dependents(id).next().is_some())
+            });
+            let numeric_step = shown_formula
+                .is_some_and(|id| self.construction.inherited_scalar_drawing(id) == Some(true));
+            let formula_step = shown_formula
+                .filter(|&id| self.construction.direct_dependents(id).next().is_none())
+                .and_then(|id| self.construction.fixed_slider_step(id))
+                .filter(|step| step.is_finite());
             let previous_inputs = target.and_then(|id| self.slider_inputs_before_replacement(id));
             let target_was_point =
                 target.is_some_and(|id| self.construction.kind(id) == Kind::Point);
             let slider = geo_kernel::script::slider_assignment_target(&self.construction, &line);
+            let restores_slider = slider.filter(|&id| {
+                self.construction.is_free_scalar(id)
+                    && self.construction.has_slider_track(id)
+                    && !self.construction.value(id).is_defined()
+                    && self.is_visible(id)
+            });
             let assigns_slider = slider.is_some();
             let redefinition = self.redefinition(target);
             let rebuilds = self.replaced_with_dependents(&line);
@@ -1255,6 +1297,56 @@ impl Workbench {
                             first,
                             &line,
                         );
+                        if let Some(id) = target.filter(|&id| {
+                            self.construction.has_slider_bounds(id)
+                                && (replaced && formula.is_none()
+                                    || !self.construction.is_free_scalar(id))
+                                && line
+                                    .split_once('=')
+                                    .and_then(|(_, rhs)| geo_kernel::script::split_call(rhs.trim()))
+                                    .is_some_and(|(cmd, _)| cmd == "Slider")
+                        }) {
+                            self.log.hidden.remove(self.construction.label(id));
+                        }
+                        // A former formula had no show tag. When it
+                        // becomes independent the new numeric object
+                        // keeps an explicit hidden flag, including in
+                        // a file and after applying a template.
+                        if let Some(id) = formula.filter(|&id| {
+                            replaced
+                                && self.construction.is_free_scalar(id)
+                                && !self.construction.has_slider_track(id)
+                        }) {
+                            let name = self.construction.label(id);
+                            if let Some(style) =
+                                Arc::make_mut(&mut self.file_object_styles).get_mut(name)
+                            {
+                                Arc::make_mut(style).untagged = false;
+                            }
+                        }
+                        if let Some(id) = restores_slider {
+                            self.show_restored_slider(id);
+                        }
+                        // A shown dependent number that is replaced by a
+                        // constant acquires the default independent interval.
+                        if let Some(id) = shown_formula.filter(|&id| {
+                            replaced
+                                && self.construction.is_free_scalar(id)
+                                && !self.construction.has_slider_bounds(id)
+                        }) {
+                            let label = self.construction.label(id).to_owned();
+                            self.show_slider(&label);
+                            let step = formula_step.map(|s| s.to_string()).or_else(|| {
+                                (numeric_step && self.construction.kind(id) == Kind::Angle)
+                                    .then(|| "?".to_owned())
+                            });
+                            if let Some(step) = step {
+                                let edit = Property::SliderStepText { label, step };
+                                if edit.apply(&mut self.construction).is_ok() {
+                                    self.log.record_saved_property(edit);
+                                }
+                            }
+                        }
                         self.log.state_last_line(&self.construction);
                         self.log.apply_hidden_requests(&mut self.construction);
                         // The slider dialog writes the saved form of its
@@ -1452,6 +1544,17 @@ impl Workbench {
         };
         let mut published = Vec::new();
         if snapshot {
+            // The first read retains the shown flag of a dependent
+            // slider but drops its interval. The next one has no show tag.
+            for id in c.ids().filter(|&id| c.is_undrawn_scalar_formula(id)) {
+                let label = c.label(id);
+                if !label.starts_with('\0') && !kept.hidden.contains(label) {
+                    kept.hidden.insert(label.to_owned());
+                }
+            }
+            if let Some(unbounded) = kept.without_formula_sliders(&c) {
+                (c, kept) = self.replay(&unbounded)?;
+            }
             if let Some((replayed, journal)) = kept.reread_fold_types(&c) {
                 c = replayed;
                 kept = journal;
@@ -2011,7 +2114,14 @@ impl Workbench {
             && next.stopped.is_empty()
             && !self.construction.has_animations()
             && self.construction.animation_undo_values().is_empty()
-            && !self.construction.ids().any(|id| Self::has_unread_slider_inputs(&self.construction,id))
+            // The very first read of a formula slider can leave its
+            // show flag set. A view or CAS step recorded after that read
+            // omits the tag, but the earlier checkpoint still has it.
+            && next.shown_formulas.is_empty()
+            && !self.construction.ids().any(|id| {
+                Self::has_unread_slider_inputs(&self.construction, id)
+                    || self.construction.is_undrawn_scalar_formula(id) && self.show_flag(id)
+            })
             && self.log.unseen_labels(&self.construction).is_empty();
         if same_objects {
             self.notice = None;
@@ -2073,6 +2183,26 @@ impl Workbench {
             self.construction
                 .read_locus_reader_positions(&next.locus_points);
             self.restored_locus_points = Some((self.undo.position(), next.locus_points));
+            // Undo and redo revisit the same stored XML. Going through
+            // another checkpoint is not a second save of this one.
+            for label in next.shown_formulas {
+                if self
+                    .construction
+                    .id(&label)
+                    .is_some_and(|id| self.construction.is_undrawn_scalar_formula(id))
+                {
+                    self.log.hidden.remove(&label);
+                }
+            }
+            let c = &self.construction;
+            let shown = c
+                .ids()
+                .filter(|&id| c.is_undrawn_scalar_formula(id))
+                .map(|id| c.label(id))
+                .filter(|label| !label.starts_with('\0') && !self.log.hidden.contains(label))
+                .map(str::to_owned)
+                .collect();
+            self.restored_formula_shows = Some((self.undo.position(), shown));
         }
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.restore_number_drawings();
@@ -2441,6 +2571,12 @@ impl Workbench {
 
     fn is_euclidian_showable(&self, id: Id) -> bool {
         let c = &self.construction;
+        if let Some(drawable) = c
+            .inherited_scalar_drawing(id)
+            .filter(|_| !c.has_slider_track(id))
+        {
+            return drawable && matches!(c.value(id), Value::Number(v) if v.is_finite());
+        }
         match (c.kind(id), c.value(id)) {
             (Kind::ImplicitCurve, _) => true,
             (Kind::List, value) => {
@@ -2448,6 +2584,9 @@ impl Workbench {
                     && (crate::widget::is_drop_down(c, id)
                         || c.elements(id)
                             .is_some_and(|list| self.list_has_drawable_members(list)))
+            }
+            (Kind::Angle, Value::Number(n)) if matches!(c.def(id), Def::Expr(_)) => {
+                n.is_finite() && c.has_slider_bounds(id)
             }
             (Kind::Number, Value::Number(n)) => {
                 n.is_finite()
@@ -2530,8 +2669,8 @@ impl Workbench {
             .skip(from)
             .filter(|&id| {
                 !c.label(id).starts_with('\0')
-                    && c.def(id).free_scalar().is_some()
-                    && c.slider_interval(id).is_none()
+                    && (c.def(id).free_scalar().is_some() || c.is_undrawn_scalar_formula(id))
+                    && !c.has_slider_track(id)
             })
             .map(|id| c.label(id).to_owned())
             .collect();
@@ -2597,6 +2736,42 @@ impl Workbench {
         };
         if property.apply(&mut self.construction).is_ok() {
             self.log.record_saved_property(property);
+        }
+    }
+
+    // When a formerly undefined slider is shown again, an inactive
+    // MyDouble gets a default endpoint. A live, undefined GeoNumeric
+    // stays in place. GeoNumeric.setEuclidianVisible rounds outwards.
+    fn show_restored_slider(&mut self, id: Id) {
+        let c = &self.construction;
+        let Value::Number(value) = c.value(id) else {
+            return;
+        };
+        // The file reader can install an unnamed expression for
+        // infinity. A named endpoint still needs its live reference.
+        let constants = c.slider_constant_bounds(id);
+        let literals = c.slider_literal_bounds(id);
+        let missing: [bool; 2] = std::array::from_fn(|i| {
+            constants[i].is_some_and(f64::is_infinite)
+                || literals[i].is_some_and(f64::is_nan) && c.copied_slider_bounds(id)
+        });
+        if !value.is_finite() || !missing.contains(&true) {
+            return;
+        }
+        let [lo, hi] = self.default_slider_bounds(c.kind(id) == Kind::Angle);
+        let mut bounds = c.slider_bound_sources(id);
+        if missing[0] {
+            bounds[0] = Some(lo.min(value.floor()).to_string());
+        }
+        if missing[1] {
+            bounds[1] = Some(hi.max(value.ceil()).to_string());
+        }
+        let edit = Property::SliderBounds {
+            label: c.label(id).to_owned(),
+            bounds,
+        };
+        if edit.apply(&mut self.construction).is_ok() {
+            self.log.record_saved_property(edit);
         }
     }
 
@@ -3305,6 +3480,13 @@ impl Workbench {
         }
         // A slider that stays at the end of its interval does not change,
         // and a replay of the journal records nothing for it either.
+        // An explicitly widened MyDouble stays infinite in memory
+        // until XML omits that end. Only a value set after that read
+        // completes the track immediately.
+        let restore = matches!(self.construction.value(id),Value::Number(n) if n.is_infinite())
+            && self.construction.typed_slider_source(id).is_none()
+            && self.construction.has_slider_track(id)
+            && self.show_flag(id);
         let order = self.before_geometry_change();
         let Ok(Some(recomputed)) = self.construction.set_number_if_changed(id, v) else {
             return false;
@@ -3315,6 +3497,9 @@ impl Workbench {
         self.log.before_new_draws(at, |log| {
             log.record_update(&self.construction, &label, Setting::Number(v))
         });
+        if restore {
+            self.show_restored_slider(id);
+        }
         if recomputed > 0 {
             self.grow_boundary_outputs(std::iter::once(id));
         }

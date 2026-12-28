@@ -215,38 +215,32 @@ fn slider(w: &mut Workbench, label: Option<&str>, args: &[&str]) -> Result<(), S
             .ok_or_else(|| argument_error(text))?;
     }
     let [angle, horizontal, animating, random] = flags;
-    let angle = angle
-        || args[..2]
-            .iter()
-            .any(|arg| geo_kernel::expr::is_angle_expression(&w.construction, arg));
-    let kind = if angle { Kind::Angle } else { Kind::Number };
-    let label = label_or_next(w, label, kind);
-    if angle {
-        let [min, max, ..] = numbers;
-        let existing = w.construction.id(&label).filter(|&id| {
-            w.construction.kind(id) == Kind::Angle && w.construction.def(id).is_free()
-        });
-        if existing.is_none() {
-            let start = if min <= max {
-                0.0_f64.clamp(min, max)
-            } else {
-                0.0
-            };
-            w.define(&format!(
-                "{label} = $saved({start} rad, {}°)",
-                start.to_degrees()
-            ))?;
-        }
-        w.save_property(Property::SliderBounds {
-            label: label.clone(),
-            bounds: [Some(args[0].to_owned()), Some(args[1].to_owned())],
-        })?;
-        w.save_property(Property::SliderOptions {
-            label: label.clone(),
-            options: [args[2].to_owned(), args[3].to_owned()],
-        })?;
+    let angle_end = args[..2].iter().any(|arg| {
+        w.construction.resolve_label(arg).map_or_else(
+            || geo_kernel::expr::is_angle_expression(&w.construction, arg),
+            |id| w.construction.kind(id) == Kind::Angle,
+        )
+    });
+    let kind = if angle || angle_end {
+        Kind::Angle
     } else {
-        w.define(&format!("{label} = Slider({})", args[..4].join(", ")))?;
+        Kind::Number
+    };
+    let label = label_or_next(w, label, kind);
+    let temporary = w
+        .construction
+        .id(&label)
+        .is_some_and(|id| w.construction.is_free_scalar(id) && w.construction.kind(id) != kind);
+    // Let CmdSlider reuse the very same object as for a short form.
+    // The explicit angle flag also works with numeric endpoints.
+    let mut call = args[..4].join(", ");
+    if angle && !angle_end {
+        call.push_str(&format!(", {}, true", numbers[4]));
+    }
+    w.run_definition(format!("{label} = Slider({call})"))?;
+    if temporary {
+        // processReplace copied only the value of the unnamed slider.
+        return Ok(());
     }
     let id = w.object(&label)?;
     if w.construction.def(id).free_scalar().is_some() {
@@ -264,11 +258,13 @@ fn slider(w: &mut Workbench, label: Option<&str>, args: &[&str]) -> Result<(), S
     w.edit_appearance(id, |style| style.label_mode = Some(LABEL_NAME_VALUE))?;
     slider_track(w, id)?;
     w.show_label_of(&label)?;
-    if args.len() > 7 {
-        w.set_animating_flag(&label, animating)?;
-    }
-    if args.len() > 8 {
-        w.save_property(Property::SliderRandom { label, random })?;
+    if w.construction.is_free_scalar(id) {
+        if args.len() > 7 {
+            w.set_animating_flag(&label, animating)?;
+        }
+        if args.len() > 8 {
+            w.save_property(Property::SliderRandom { label, random })?;
+        }
     }
     Ok(())
 }

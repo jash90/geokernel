@@ -243,6 +243,8 @@ fn move_property(
     match property {
         Property::ReadFrequencyTable { label }
         | Property::UndefinedValue { label }
+        | Property::ReadSliderDefinition { label }
+        | Property::RetainedSliderDefinition { label, .. }
         | Property::RetainedSliderValue { label, .. } => move_label(label, to),
         Property::CellInput { label, input } => {
             move_label(label, to);

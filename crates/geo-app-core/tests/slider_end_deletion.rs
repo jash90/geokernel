@@ -390,7 +390,14 @@ fn a_slider_goes_with_the_numbers_typed_over_it() {
             assert_eq!(slider(&w), gone, "{zero} {typed:?}");
             assert!(w.construction().id("k").is_some(), "{zero} {typed:?}");
             assert!(w.undo());
-            assert_eq!(slider(&w), before, "{zero} {typed:?}: undone");
+            // Desktop 112919f. With a defined live end, the reader
+            // sets the undefined slider to one when it restores it.
+            let restored = if typed == ["w = ?"] {
+                (Some(1.0), [Some(0.0), Some(2.0)], Some(2.0))
+            } else {
+                before
+            };
+            assert_eq!(slider(&w), restored, "{zero} {typed:?}: undone");
             assert!(w.redo());
             assert_eq!(slider(&w), gone, "{zero} {typed:?}: redone");
             run(&mut w, &["w = 7"]);
@@ -473,7 +480,9 @@ fn the_only_active_end_does_not_cut_a_slider_on_deletion() {
 fn undoing_an_unrelated_change_rereads_reversed_ends() {
     let mut w = document(&["k=2", "w=Slider(5,k,0.1)", "w=9", "d=2w"]);
     let ends = [Some(5.0), Some(2.0)];
-    assert_eq!(slider(&w), (Some(2.0), ends, Some(4.0)));
+    // GeoNumeric.set copies the typed decimal after clamping the double.
+    // The expression reads that decimal until the next XML read.
+    assert_eq!(slider(&w), (Some(2.0), ends, Some(18.0)));
     run(&mut w, &["u=1"]);
     assert!(w.undo());
     assert_eq!(slider(&w), (None, ends, None));
