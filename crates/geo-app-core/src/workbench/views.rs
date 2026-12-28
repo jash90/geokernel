@@ -590,9 +590,26 @@ impl Workbench {
 
     /// Sets the panels of the window. The active view is one that is shown.
     pub fn set_layout(&mut self, layout: Option<Layout>) {
+        let previous = ViewId::ALL.map(|view| self.shows_view(view));
         self.views.arranged = layout.is_some();
         self.views.layout = layout.map(Arc::new);
         self.views.layout_changes += 1;
+        // EuclidianViewCompanion.attachView adds the existing objects
+        // to the newly opened view. A panel resize adds no objects.
+        for (view, was_open) in ViewId::ALL.into_iter().zip(previous) {
+            if was_open || !self.shows_view(view) || self.file_object_styles.is_empty() {
+                continue;
+            }
+            let sliders: Vec<_> = self
+                .file_object_styles
+                .keys()
+                .filter_map(|label| self.construction.id(label))
+                .filter(|&id| self.in_view(id, view) && self.has_uncoloured_slider(id))
+                .collect();
+            for id in sliders {
+                self.initialise_slider_drawing(id);
+            }
+        }
         if !self.shows_view(self.views.active) {
             let other = self.views.active.other();
             if !self.set_active_view(other) {
