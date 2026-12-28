@@ -374,6 +374,55 @@ mod picks {
         ids.iter().map(|&id| c.label(id).to_owned()).collect()
     }
 
+    /// Everything a frame draws highlighted.
+    fn all_lit(app: &App) -> Vec<String> {
+        let mut labels = lit(app);
+        let c = app.wb.construction();
+        labels.extend(app.wb.selected.map(|id| c.label(id).to_owned()));
+        labels.sort();
+        labels
+    }
+
+    /// The object of the use before is lit until the next pick, and no longer
+    /// (`memorizeJustCreatedGeosAfterProcessMode`).
+    #[test]
+    fn a_pick_ends_the_light_of_the_result_before_it() {
+        let made_g = || {
+            let mut app = with_tool(Tool::Parallel);
+            tap(&mut app, 4.0, 2.0);
+            tap(&mut app, 0.0, 1.0);
+            assert_eq!(all_lit(&app), ["g"]);
+            app
+        };
+        let mut app = made_g();
+        tap(&mut app, -4.0, 2.0);
+        assert_eq!(app.tool.picks().len(), 1);
+        assert_eq!(all_lit(&app), ["B"]);
+        assert!(!app.is_highlighted(id(&app, "g")));
+        // no command finds the line that is lit no more
+        assert!(!app.delete_selection());
+        assert!(app.wb.construction().id("g").is_some());
+        tap(&mut app, 0.0, 1.0);
+        assert_eq!(all_lit(&app), ["h"]);
+        // the result itself as the next pick
+        let mut app = made_g();
+        tap(&mut app, 1.0, 2.0);
+        assert_eq!(app.tool.picks()[0].label(), "g");
+        assert_eq!(all_lit(&app), ["g"]);
+        // a tap that picks nothing changes nothing
+        let mut app = with_tool(Tool::Intersect);
+        app.select_only(Some(id(&app, "C")));
+        tap(&mut app, 7.0, -5.0);
+        assert!(app.tool.picks().is_empty());
+        assert_eq!(all_lit(&app), ["C"]);
+        // a pick that opens the dialog for the number
+        let mut app = with_tool(Tool::CircleRadius);
+        app.select_only(Some(id(&app, "C")));
+        tap(&mut app, 4.0, 2.0);
+        assert!(app.tool.asking().is_some());
+        assert!(all_lit(&app).is_empty());
+    }
+
     #[test]
     fn a_pick_is_lit_until_the_tool_made_its_object() {
         let (point, line) = ((4.0, 2.0), (0.0, 1.0));
@@ -489,14 +538,15 @@ mod picks {
         assert!(!app.delete_selection());
         assert!(app.wb.construction().id("f").is_some());
         assert!(!app.copy_selection(), "nothing is selected");
-        // an object selected before stays the selection
+        // an object selected before the tool is selected until the first pick
         let mut app = with_tool(Tool::Move);
         let c = id(&app, "C");
         app.select_only(Some(c));
         app.select_tool(Tool::Parallel);
-        tap(&mut app, 0.0, 1.0);
         assert_eq!(app.selected_labels(), ["C"]);
-        assert_eq!(lit(&app), ["f"]);
+        tap(&mut app, 0.0, 1.0);
+        assert!(!app.has_selection());
+        assert_eq!(all_lit(&app), ["f"]);
     }
 
     /// The dialog for the number has taken the picks (`getSelectedPoints`).
@@ -515,14 +565,44 @@ mod picks {
     #[test]
     fn the_objects_of_a_rectangle_are_lit_together() {
         let mut app = with_tool(Tool::ReflectLine);
+        rectangle_around_a_and_b(&mut app);
+        assert_eq!(all_lit(&app), ["A", "B"]);
+        tap(&mut app, 0.0, 1.0);
+        assert!(app.wb.construction().id("A'").is_some());
+        assert!(lit(&app).is_empty());
+    }
+
+    fn rectangle_around_a_and_b(app: &mut App) {
         let corner = |x, y| t().world_to_screen(x, y);
         let mut selection = crate::rectangle::Selection::start(corner(-4.5, 3.0));
         selection.drag_to(corner(4.5, 1.5));
         app.transform_rectangle(&t(), &selection);
         app.select_only(None);
-        assert_eq!(lit(&app), ["A", "B"]);
+        assert_eq!(lit(app), ["A", "B"]);
+    }
+
+    /// A tap that gives the first object of the rectangle back leaves the
+    /// others picked (`addToSelectionList` takes that one alone out).
+    #[test]
+    fn the_others_of_a_rectangle_stay_picked_without_the_first() {
+        let given_back = || {
+            let mut app = with_tool(Tool::Move);
+            app.wb.run_line("n = 5").unwrap();
+            app.select_tool(Tool::ReflectLine);
+            rectangle_around_a_and_b(&mut app);
+            tap(&mut app, 4.0, 2.0);
+            assert_eq!(all_lit(&app), ["B"]);
+            assert_eq!(app.tool.picks()[0].label(), "B");
+            app
+        };
+        let mut app = given_back();
         tap(&mut app, 0.0, 1.0);
-        assert!(app.wb.construction().id("A'").is_some());
-        assert!(lit(&app).is_empty());
+        let made = |app: &App, label| app.wb.construction().id(label).is_some();
+        assert!(made(&app, "B'") && !made(&app, "A'") && !made(&app, "f'"));
+        // undo takes the use back, and nothing more
+        let mut app = given_back();
+        assert!(app.undo());
+        assert!(all_lit(&app).is_empty());
+        assert!(made(&app, "n"));
     }
 }

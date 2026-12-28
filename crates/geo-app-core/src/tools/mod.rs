@@ -1009,6 +1009,10 @@ impl ToolState {
             if !self.closes_on(label) && !compass_center {
                 if let Some(i) = self.picks.iter().position(|pick| pick.label() == label) {
                     self.picks.remove(i);
+                    // the others of a selection rectangle stay picked
+                    if i == 0 && !self.group.is_empty() {
+                        self.picks.insert(0, self.group.remove(0));
+                    }
                     return Outcome::SelectionChanged;
                 }
             }

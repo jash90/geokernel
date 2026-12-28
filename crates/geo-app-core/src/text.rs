@@ -167,7 +167,9 @@ pub const fn label(key: Label) -> &'static str {
         Label::PointDependsOnOthers => {
             "Tego punktu nie można przesunąć: zależy od innych obiektów."
         }
-        Label::ToolResultUndefined => "Wynik jest na razie niezdefiniowany, dlatego go nie widać.",
+        Label::ToolResultUndefined => {
+            "Wynik jest na razie niezdefiniowany, dlatego nie widać go na rysunku."
+        }
         Label::ScriptsConsent => {
             "Ten plik zawiera skrypty. Uruchamiać je po kliknięciach i zmianach?"
         }

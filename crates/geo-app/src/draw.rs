@@ -714,6 +714,23 @@ fn paint_layer<'c>(
             }
             continue;
         }
+        if let Value::Image = c.value(id) {
+            image::paint_frame(painter, rect, c, t, id);
+            continue;
+        }
+        // A list highlights the members it draws itself (`DrawList.draw`:
+        // `setHighlighted`).
+        if let Some(list) = c.elements(id).filter(|_| !dropdown::is_drop_down(c, id)) {
+            let look = (scene.palette.color(id).egui(), strong);
+            let mut left = *list_items_left;
+            list.canvas_members(c, &mut left, |member| {
+                if member.object.is_none() {
+                    paint_member_highlight(painter, rect, c, t, &member, look);
+                }
+                std::ops::ControlFlow::Continue(())
+            });
+            continue;
+        }
         let value = match c.value(id) {
             Value::Vector { x, y } => match vector_start(c, id) {
                 Some((x0, y0)) => Value::Segment {
@@ -1838,6 +1855,8 @@ fn paint_layer<'c>(
                     geo_app_core::properties::file_tags(c, scene.palette.imported_style(id), id)
                         .list_angle_style();
                 let mut text_look = None;
+                let strong = scene.is_selected(id);
+                let marked = strong || scene.hovered == Some(id);
                 list.canvas_members(c, list_items_left, |member| {
                     if member.object.is_some() {
                         return ControlFlow::Continue(());
@@ -1877,6 +1896,9 @@ fn paint_layer<'c>(
                                     .push((id, bounds.translate(-origin.to_vec2()).core()));
                             }
                             painter.galley(at, layout.galley, color(id));
+                            if marked {
+                                text::paint_highlight(painter, bounds, color(id), strong);
+                            }
                         }
                         return ControlFlow::Continue(());
                     }
@@ -2572,6 +2594,82 @@ fn paint_highlight(painter: &Painter, rect: Rect, hl: Highlight, color: Color32,
         Highlight::Stroke { x1, y1, x2, y2 } => {
             painter.line_segment([p(x1, y1), p(x2, y2)], glow);
         }
+    }
+}
+
+/// The highlight of a member that a list draws itself. Texts and angles draw
+/// theirs with them.
+fn paint_member_highlight(
+    painter: &Painter,
+    rect: Rect,
+    c: &Construction,
+    t: &ViewTransform,
+    member: &geo_kernel::expr::CanvasMember<'_>,
+    (color, strong): (Color32, bool),
+) {
+    let (w, h) = (f64::from(rect.width()), f64::from(rect.height()));
+    let p = |(x, y): (f64, f64)| {
+        let (x, y) = t.world_to_screen(x, y);
+        rect.min + vec2(x as f32, y as f32)
+    };
+    let glow = Stroke::new(8.0, color.gamma_multiply(if strong { 0.35 } else { 0.2 }));
+    let frame = geo_kernel::plot::Frame::fit(t.view(), w, h);
+    let in_frame = |(x, y): (f64, f64)| p(frame.screen_to_world(x, y));
+    let paths: Vec<Vec<Pos2>> = match member.value {
+        Value::Point { .. } => {
+            if let Some(hl) = highlight::of_value(&member.value, t, w, h) {
+                paint_highlight(painter, rect, hl, color, strong);
+            }
+            return;
+        }
+        Value::Circle { cx, cy, r } => {
+            let style = (glow, 0);
+            let fill = Color32::TRANSPARENT;
+            paint_circle(painter, rect, t, (cx, cy, r), style, fill, &mut |_| {});
+            return;
+        }
+        Value::Conic { .. } => {
+            let Some(conic) = member.conic(c) else {
+                return;
+            };
+            let plot = geo_kernel::plot::conic::plot(&conic, &frame);
+            let path = |path: Vec<(f64, f64)>| path.into_iter().map(in_frame).collect();
+            plot.paths.into_iter().map(path).collect()
+        }
+        Value::Arc { .. } | Value::Sector { .. } => {
+            let Some(part) = member.part() else {
+                return;
+            };
+            let place = |q: Pos2| in_frame((f64::from(q.x), f64::from(q.y)));
+            crate::curves::parts::plot(&part, &frame, 0.0)
+                .into_iter()
+                .map(|path| path.into_iter().map(place).collect())
+                .collect()
+        }
+        Value::Curve { .. } | Value::Function => member
+            .curve_paths(c, &frame)
+            .into_iter()
+            .map(|path| path.into_iter().map(in_frame).collect())
+            .collect(),
+        Value::Polygon { .. } | Value::PolyLine { .. } => {
+            let vertices = member.vertices().unwrap_or_default();
+            let mut paths: Vec<Vec<Pos2>> = vertices
+                .split(Option::is_none)
+                .map(|run| run.iter().flatten().copied().map(p).collect())
+                .collect();
+            // with every vertex defined a polygon is closed
+            if let (Value::Polygon { .. }, [path]) = (&member.value, &mut paths[..]) {
+                path.extend(path.first().copied());
+            }
+            paths
+        }
+        _ => {
+            let ends = member.straight_endpoints(t.view());
+            ends.map(|ends| ends.map(p).to_vec()).into_iter().collect()
+        }
+    };
+    for path in paths.into_iter().filter(|path| path.len() > 1) {
+        painter.add(Shape::line(path, glow));
     }
 }
 

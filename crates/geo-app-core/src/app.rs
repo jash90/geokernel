@@ -252,6 +252,9 @@ pub struct App {
     /// Where the preferences are kept, if the window was given a place.
     pub preferences: Option<crate::preferences::Store>,
     pub property_selection: crate::selection::Labels,
+    /// What the notice of an undefined result speaks of: the objects, and the
+    /// `Workbench::rebuilds` in which their ids are good.
+    undefined_result: Option<(u64, Vec<Id>)>,
     /// The copied objects; a document that is loaded leaves them.
     pub clipboard: Option<crate::workbench::clipboard::Clipboard>,
     /// The last press was in the spreadsheet: the clipboard and the keys of
@@ -554,6 +557,7 @@ impl App {
             copy_view: false,
             preferences: None,
             property_selection: Default::default(),
+            undefined_result: None,
             clipboard: None,
             spreadsheet_focus: false,
             trace_erasures: 0,
@@ -1251,11 +1255,13 @@ impl App {
     /// (`EuclidianController.processMode` stores the undo info when the
     /// kernel changed). A failed step ends the use unfinished.
     pub fn apply_outcome(&mut self, outcome: Outcome) {
-        if !matches!(outcome, Outcome::Ignored) {
-            self.drop_undefined_result_notice();
-        }
         let keeps_tool_open = matches!(outcome, Outcome::SelectionChanged | Outcome::Ignored);
+        // A point that the tool places is selected in its own way.
+        let picked_an_object = matches!(outcome, Outcome::Pending | Outcome::AskNumber(_));
         self.apply_pick(outcome);
+        if picked_an_object {
+            self.deselect_all_but_picks();
+        }
         if !keeps_tool_open && !self.tool_in_use() {
             self.wb.end_tool_use();
         }
@@ -1270,19 +1276,36 @@ impl App {
             return;
         }
         let c = self.wb.construction();
-        let mut made = c
+        let made: Vec<Id> = c
             .ids_from(before)
             .filter(|&id| !crate::scriptlog::is_internal(c, id))
-            .peekable();
-        if made.peek().is_some() && made.all(|id| !c.value(id).is_defined()) {
-            self.wb
-                .notice
-                .get_or_insert_with(|| text::label(Label::ToolResultUndefined).to_owned());
+            .collect();
+        if made.is_empty() || made.iter().any(|&id| c.value(id).is_defined()) {
+            return;
+        }
+        let text = text::label(Label::ToolResultUndefined);
+        if *self.wb.notice.get_or_insert_with(|| text.to_owned()) == *text {
+            self.undefined_result = Some((self.wb.rebuilds(), made));
+        }
+    }
+
+    /// Takes the notice of an undefined result away once it is no longer
+    /// true: a new value defined one of the objects it speaks of, or a
+    /// rebuild replaced them all. The window asks before it draws the notice.
+    pub fn settle_undefined_result_notice(&mut self) {
+        let Some((rebuilds, made)) = &self.undefined_result else {
+            return;
+        };
+        let c = self.wb.construction();
+        let shows = |&id: &Id| !c.exists(id) || c.value(id).is_defined();
+        if *rebuilds != self.wb.rebuilds() || made.iter().any(shows) {
+            self.drop_undefined_result_notice();
         }
     }
 
     /// Takes the notice of an undefined result away, and no other.
-    fn drop_undefined_result_notice(&mut self) {
+    pub(crate) fn drop_undefined_result_notice(&mut self) {
+        self.undefined_result = None;
         if self.wb.notice.as_deref() == Some(text::label(Label::ToolResultUndefined)) {
             self.wb.notice = None;
         }

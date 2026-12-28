@@ -305,21 +305,22 @@ pub(super) fn paint(
             } else if let Some(galley) = plain {
                 painter.galley(at, galley.clone(), color);
             }
-            let highlight = if scene.is_selected(id) {
-                0.75
-            } else if scene.hovered == Some(id) {
-                0.35
-            } else {
-                continue;
-            };
-            painter.rect_stroke(
-                bounds.expand(2.0),
-                3.0,
-                Stroke::new(1.5, color.gamma_multiply(highlight)),
-                StrokeKind::Outside,
-            );
+            let strong = scene.is_selected(id);
+            if strong || scene.hovered == Some(id) {
+                paint_highlight(painter, bounds, color, strong);
+            }
         }
     }
+}
+
+/// The frame of a selected text (`strong`), or of one under the pointer.
+pub(super) fn paint_highlight(painter: &Painter, bounds: Rect, color: Color32, strong: bool) {
+    painter.rect_stroke(
+        bounds.expand(2.0),
+        3.0,
+        Stroke::new(1.5, color.gamma_multiply(if strong { 0.75 } else { 0.35 })),
+        StrokeKind::Outside,
+    );
 }
 
 #[cfg(test)]

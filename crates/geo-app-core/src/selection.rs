@@ -90,6 +90,19 @@ impl App {
             .filter(|id| id.index() < c.len())
     }
 
+    /// Leaves nothing but picks of the active tool selected, once it picked an
+    /// object: what is lit is then what the tool holds. In the reference this
+    /// pick ends the light of the objects just created (`processMode`:
+    /// `clearJustCreatedGeos`), and what was selected before went when the
+    /// tool was chosen (`setMode`: `clearSelectedGeos`).
+    pub(crate) fn deselect_all_but_picks(&mut self) {
+        let picked: BTreeSet<Id> = self.picked_ids().collect();
+        let c = self.wb.construction();
+        self.property_selection
+            .retain(|label| c.id(label).is_some_and(|id| picked.contains(&id)));
+        self.wb.selected = self.wb.selected.filter(|id| picked.contains(id));
+    }
+
     /// Whether the row of `id` in the Algebra view is drawn as a selected one
     /// (`AlgebraTreeCellRenderer`: `doHighlighting`).
     pub fn is_highlighted(&self, id: Id) -> bool {

@@ -3,7 +3,8 @@
 
 use super::gestures::{drawn_at, touch_harness};
 use super::*;
-use eframe::egui::Shape;
+use eframe::egui::{accesskit::Live, Shape};
+use egui_kittest::kittest::NodeT as _;
 use geo_app_core::text::{label, Label};
 
 const NOTICE: &str = label(Label::ToolResultUndefined);
@@ -33,24 +34,86 @@ fn select_tool(h: &mut Harness<'_, App>, tool: Tool) {
 }
 
 /// How many shapes the last frame painted as the glow of a selected
-/// object: the disc of a point, or the broad strokes under any other object
-/// (one for each piece of a curve).
+/// object: the disc of a point, the frame of an image or a text, or the broad strokes
+/// under any other object (one for each piece of a curve).
 fn glows(h: &Harness<'_, App>) -> usize {
     fn count(shape: &Shape) -> usize {
         let broad = |width: f32| usize::from(width == 8.0);
         match shape {
             Shape::Vec(shapes) => shapes.iter().map(count).sum(),
+            // the frame of a selected text
+            Shape::Rect(r) => usize::from(r.stroke.width == 1.5),
             Shape::Circle(c) => usize::from(
                 c.radius == crate::draw::FREE_POINT_RADIUS + 5.0 && c.stroke.width == 1.0
                     || c.stroke.width == 8.0,
             ),
             Shape::Ellipse(e) => broad(e.stroke.width),
             Shape::LineSegment { stroke, .. } => broad(stroke.width),
+            Shape::Path(path) if path.closed && path.stroke.width == 3.0 => 1,
             Shape::Path(path) => broad(path.stroke.width),
             _ => 0,
         }
     }
     h.output().shapes.iter().map(|s| count(&s.shape)).sum()
+}
+
+/// An image from (1, 2) to (4, 4).
+const IMAGE: &str =
+    "$imageAsset(_66697273742e706e67, _89504e470d0a1a0a0000000d494844520000000c00000008\
+     0802000000428689a60000001149444154789c63102c9f4910318c2a0200794a6c61e52114330000000049454e\
+     44ae426082)\npic = $image(_66697273742e706e67, 1, false, true, _, \
+     world(false, false, xy(1, 2), xy(4, 2), _))\n";
+
+/// The two lines of the frame of an image run around it, 3 and 1.5 px outside
+/// (`DrawImage.drawRealWorldCoordHighlightRectangle`).
+#[test]
+fn the_frame_of_an_image_runs_around_it() {
+    let mut h = harness(IMAGE);
+    let id = h.state().wb.construction().id("pic");
+    h.state_mut().select_only(id);
+    h.run();
+    let image = egui::Rect::from_two_pos(drawn_at(&h, 1.0, 4.0), drawn_at(&h, 4.0, 2.0));
+    for (width, offset) in [(3.0, 3.0), (2.0, 1.5)] {
+        let around = |shape: &Shape| match shape {
+            Shape::Path(path) => {
+                let bounds = egui::Rect::from_points(&path.points);
+                let off = |a: Pos2, b: Pos2| (a - b).length() < 0.01;
+                let want = image.expand(offset);
+                path.closed
+                    && path.stroke.width == width
+                    && off(bounds.min, want.min)
+                    && off(bounds.max, want.max)
+            }
+            _ => false,
+        };
+        let count = h.output().shapes.iter().filter(|s| around(&s.shape));
+        assert_eq!(count.count(), 1, "{width} px");
+    }
+}
+
+/// Every member that a list draws itself glows with it (`DrawList.draw`);
+/// one with a name of its own does not.
+#[test]
+fn a_selected_list_glows_in_all_its_members() {
+    for (list, glowing) in [
+        ("{(3, 2), (1, 1), (4, 4)}", 3),
+        ("{Vector((3, 2)), A}", 1),
+        ("{\"one\", \"two\"}", 2),
+        ("Sequence(Circle((i, 2), 1), i, 1, 3)", 3),
+        ("Sequence(Segment((0, i), (4, i)), i, 1, 3)", 3),
+        ("Sequence(Line((0, i), (4, i)), i, 1, 3)", 3),
+        ("Sequence(Ellipse((i, 0), (i, 2), (i + 2, 1)), i, 1, 2)", 2),
+        ("Sequence(Semicircle((i, 0), (i, 2)), i, 1, 2)", 2),
+        ("Sequence(Polygon((i, 0), (i + 1, 0), (i, 2)), i, 1, 2)", 2),
+        ("Sequence(i x + 1, i, 1, 2)", 2),
+    ] {
+        let mut h = harness(&format!("A = (-2, -2)\nL = {list}\n"));
+        assert_eq!(glows(&h), 0, "{list}");
+        let id = h.state().wb.construction().id("L");
+        h.state_mut().select_only(id);
+        h.run();
+        assert_eq!(glows(&h), glowing, "{list}");
+    }
 }
 
 /// Every kind of object a tool can pick shows its pick with both profiles,
@@ -72,6 +135,8 @@ fn a_pick_of_any_kind_glows_without_the_pointer() {
             "p = PolyLine((1, 2), (5, 2), (5, 4))",
             (3.0, 2.0),
         ),
+        ("an image", IMAGE, (3.0, 3.0)),
+        ("a list", "L = {(3, 2), (1, 1)}", (3.0, 2.0)),
     ];
     for touch in [false, true] {
         for (what, script, at) in scenes {
@@ -103,6 +168,13 @@ fn the_glow_follows_the_picks_of_the_tool() {
             tap(&mut h, second);
             assert_eq!(labels(&h), ["A", "B", "C", "f", "g"]);
             assert_eq!(h.state().selected_labels(), ["g"]);
+            assert_eq!(glows(&h), 1);
+            // the next use lights its pick alone
+            tap(&mut h, b);
+            assert_eq!(h.state().tool.picks().len(), 1);
+            assert_eq!(glows(&h), 1, "B alone");
+            tap(&mut h, line);
+            assert_eq!(h.state().selected_labels(), ["h"]);
             assert_eq!(glows(&h), 1);
         }
         // three picks, one of them placed by the tap
@@ -235,8 +307,13 @@ fn the_notice_goes_and_takes_no_tap() {
     assert!(c.value(c.ids().last().unwrap()).is_defined());
     assert_eq!(h.state().wb.notice, None);
 
-    let ends: [fn(&mut Harness<'_, App>); 4] = [
+    let ends: [fn(&mut Harness<'_, App>); 5] = [
         |h| select_tool(h, Tool::Point),
+        |h| {
+            h.state_mut().set_input_draft("n = 2".into());
+            h.state_mut().submit_input();
+            h.run();
+        },
         |h| undo(h),
         |h| {
             h.key_press(egui::Key::Escape);
@@ -252,6 +329,58 @@ fn the_notice_goes_and_takes_no_tap() {
         end(&mut h);
         assert_eq!(h.state().wb.notice, None, "end {i}");
         assert!(h.query_by_label(NOTICE).is_none(), "end {i}");
+    }
+}
+
+/// The notice lasts as long as it is true: a slider that brings the result
+/// into the drawing ends it, and one that does not leaves it.
+#[test]
+fn the_notice_goes_when_the_result_is_defined() {
+    let apart = || {
+        let script = "k = 1\nc = Circle((-4, 0), k)\nd = Circle((4, 0), 2)\n";
+        let mut h = window(script, true);
+        select_tool(&mut h, Tool::Intersect);
+        tap(&mut h, (-4.0, 1.0));
+        tap(&mut h, (4.0, 2.0));
+        h
+    };
+    let shown = |h: &Harness<'_, App>| h.query_by_label(NOTICE).is_some();
+    // a tap that this tool can use for nothing ends it too
+    let mut other = apart();
+    assert!(shown(&other));
+    let before = labels(&other);
+    tap(&mut other, (0.0, 4.0));
+    assert!(other.state().tool.picks().is_empty());
+    assert_eq!(labels(&other), before);
+    assert!(!shown(&other));
+
+    let mut h = apart();
+    let k = h.state().wb.construction().id("k").unwrap();
+    h.state_mut().wb.set_number(k, 2.0);
+    h.run();
+    assert!(shown(&h));
+    h.state_mut().wb.set_number(k, 7.0);
+    h.run();
+    assert_eq!(h.state().wb.notice, None);
+    assert!(!shown(&h));
+}
+
+/// The card leaves the round buttons free however narrow the drawing is, and
+/// a screen reader says what it holds.
+#[test]
+fn the_notice_covers_no_button_and_is_announced() {
+    for width in [360.0, 480.0, 700.0] {
+        let mut h = touch_harness("f(x) = 0x\nA = (1, 3)\n", (width, 900.0));
+        select_tool(&mut h, Tool::Parallel);
+        h.state_mut().wb.notice = Some(NOTICE.into());
+        h.run();
+        let card = h.get_by_label(NOTICE);
+        assert_eq!(card.accesskit_node().live(), Live::Polite);
+        let card = card.rect();
+        for button in [Label::ShowAllObjects, Label::ZoomIn, Label::ZoomOut] {
+            let button = h.get_by_label(label(button)).rect();
+            assert!(card.right() < button.left(), "{width}: {card:?} {button:?}");
+        }
     }
 }
 
