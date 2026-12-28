@@ -5131,7 +5131,11 @@ fn validated_step(
     };
     let non_numeric = point_increment::non_numeric_result(&parsed);
     if parsed.uses_y
-        || (!non_numeric && !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool))
+        || (!non_numeric
+            && !matches!(
+                point_increment::step_operand(c, &parsed, parsed.root),
+                Ty::Num(_) | Ty::Bool
+            ))
     {
         return Ok(None);
     }
@@ -5217,7 +5221,10 @@ fn parsed_step_value(
             _ => f64::NAN,
         });
     }
-    if !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool) {
+    if !matches!(
+        point_increment::step_operand(c, &parsed, parsed.root),
+        Ty::Num(_) | Ty::Bool
+    ) {
         return None;
     }
     if point_increment::reads_step_list(c, &parsed) {

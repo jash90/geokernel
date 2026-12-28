@@ -61,7 +61,7 @@ impl Workbench {
             else {
                 continue;
             };
-            if !value.is_finite() || point_increment_value(c, &source).is_none() {
+            if point_increment_value(c, &source).is_none() {
                 continue;
             }
             let mut style = c.appearance(id).clone();

@@ -470,11 +470,16 @@ pub(super) fn class_at_read(
     }
 }
 
+pub(super) fn step_operand(c: &Construction, parsed: &parse::Parsed, arg: u32) -> Ty {
+    let i = arg as usize;
+    super::types::operand_type(c, &parsed.nodes, i, parsed.tys[i])
+}
+
 pub(super) fn point_list_increment(
     c: &Construction,
     parsed: &parse::Parsed,
 ) -> Option<PointIncrement> {
-    let numeric = |arg: u32| matches!(parsed.tys[arg as usize], Ty::Num(_));
+    let numeric = |arg: u32| matches!(step_operand(c, parsed, arg), Ty::Num(_));
     // NumberValue includes booleans. A mixed list can also be the
     // result of a slice, a matrix row or a branch. The statistic checks
     // the actual slots. Sum and Product choose their fold at creation.
@@ -608,6 +613,8 @@ pub(super) fn point_list_increment(
                     && branch(yes)
                     && (no == NONE || branch(no)) => {}
             Node::Cmd(crate::Def::Measure(crate::algo::measure::MeasureDef::Slope(_)), _) => {}
+            Node::Cmd(crate::Def::Measure(crate::algo::measure::MeasureDef::Length(id)), _)
+                if c.kind(id) == Kind::Segment => {}
             Node::Bool(_)
             | Node::Text
             | Node::Tuple(..)

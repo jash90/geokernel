@@ -2750,6 +2750,73 @@ fn geogebra_reloads_point_list_increments_after_deletion() {
     }
 }
 
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_the_steps_of_deleted_functions_and_constructions() {
+    use geo_app_core::properties::Field;
+    let mut wb = Workbench::from_script(
+        "D = (5,1)\nE = (2,5)\nF = (1,1)\ns = Segment(D,E)\ng(x) = x^2\n\
+         f = Derivative(g)\nh(x) = x+x(D)\np = Polygon(D,E,F)\nm = 2\nn = 3m\n\
+         P = (0,0)\nQ = (1,1)\nR = (2,2)\nS = (3,3)\nT = (4,4)\nV = (5,5)",
+    )
+    .unwrap();
+    for (point, step) in [
+        ("P", "h(3)"),
+        ("Q", "s/2"),
+        ("R", "f(3)"),
+        ("S", "p/2"),
+        ("T", "2n*3"),
+        ("V", "Sum[Zip[s*i,i,{1,2,3}]]"),
+    ] {
+        wb.edit_property(&[point.to_owned()], Field::VerticalIncrement, step, None)
+            .unwrap();
+    }
+    let initial = wb.export_ggb(None).unwrap();
+    for line in [
+        "Delete(h)",
+        "Delete(s)",
+        "Delete(f)",
+        "Delete(p)",
+        "Delete(n)",
+        "SetValue(D,(2,1))",
+        "SetValue(m,3)",
+        "h(x) = 900+x",
+        "s = 0.1",
+        "f(x) = 90+x",
+        "p = 4",
+        "n = 8",
+    ] {
+        wb.run_line(line).unwrap();
+    }
+    let file = wb.export_ggb(None).unwrap();
+    // Desktop itself saves the now anonymous f(3) as Derivative[g],
+    // without the argument. Its XML reader reports this one expression.
+    let (before, after) = review_oracle_with(&initial, &file, &["--lenient", "--element-tags"]);
+    assert_eq!(before["reported"], json!([]));
+    let reports = after["reported"].as_array().unwrap();
+    assert_eq!(reports.len(), 1);
+    assert!(reports[0].as_str().unwrap().contains("Derivative[g]"));
+    assert_eq!(
+        before["pointIncrements"],
+        json!({"P":8.,"Q":2.5,"R":6.,"S":4.,"T":36.,"V":30.})
+    );
+    assert_eq!(
+        after["pointIncrements"],
+        json!({"P":5.,"Q":2.,"R":"NaN","S":1.,"T":54.,"V":24.})
+    );
+
+    // Check both files with the strict reader as well, after replacing
+    // the one step whose value is no longer numeric.
+    wb.edit_property(&["R".to_owned()], Field::VerticalIncrement, "1", None)
+        .unwrap();
+    let (original, corrected) = review_oracle(&initial, &wb.export_ggb(None).unwrap());
+    assert_eq!(original["pointIncrements"], before["pointIncrements"]);
+    assert_eq!(
+        corrected["pointIncrements"],
+        json!({"P":5.,"Q":2.,"R":1.,"S":1.,"T":54.,"V":24.})
+    );
+}
+
 const STEP_CACHED_DERIVATIVES: &str = r#"<geogebra format="5.0"><construction>
 <expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
 <expression label="q" exp="q(x) = 1/(x-n)" type="function"/><element type="function" label="q"/>

@@ -454,10 +454,14 @@ fn measurement(
             } else {
                 let xyz = match value.cartesian() {
                     Value::Line { a, b, c } => [a, b, c],
+                    Value::Segment { .. } | Value::Ray { .. } => {
+                        let (a, b, c) = anchor.local.raw_carrier(id)?;
+                        [a, b, c]
+                    }
                     Value::Point { x, y } | Value::Vector { x, y } => [x, y, 0.],
                     _ if matches!(
                         anchor.local.kind(id),
-                        Kind::Line | Kind::Point | Kind::Vector
+                        Kind::Line | Kind::Segment | Kind::Ray | Kind::Point | Kind::Vector
                     ) =>
                     {
                         [f64::NAN; 3]
@@ -473,8 +477,22 @@ fn measurement(
                 )
             }
         }
-        ("Length", [arg]) if matches!(split_call(arg), Some(("Segment" | "Vector", _))) => {
-            let id = anchor.command(arg, 0)?;
+        ("Polygon", _) => {
+            let id = anchor.command(text, 0)?;
+            match anchor.local.stored_value(id) {
+                Value::Polygon { area } => Node::Num(area.abs()),
+                _ if anchor.local.kind(id) == Kind::Polygon => Node::Num(f64::NAN),
+                _ => return None,
+            }
+        }
+        ("Segment", _) | ("Length", [_])
+            if name == "Segment"
+                || matches!(split_call(args[0]), Some(("Segment" | "Vector", _))) =>
+        {
+            // A segment can be the numeric operand itself. For instance
+            // s/2 becomes Segment[D,E]/2 when the label s is deleted.
+            let operand = if name == "Segment" { text } else { args[0] };
+            let id = anchor.command(operand, 0)?;
             match anchor.local.stored_value(id).cartesian() {
                 Value::Vector { x, y } => Node::Num(x.hypot(y)),
                 Value::Segment { x1, y1, x2, y2 } => {

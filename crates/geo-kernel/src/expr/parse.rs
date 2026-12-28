@@ -1897,12 +1897,18 @@ impl Parser<'_> {
             }
         }
         if self.point_increment && call {
-            if self.locals.is_empty()
-                && matches!(
-                    text,
-                    "x" | "y" | "z" | "IsDefined" | "Defined" | "Slope" | "Distance" | "Length"
-                )
-            {
+            if matches!(
+                text,
+                "x" | "y"
+                    | "z"
+                    | "IsDefined"
+                    | "Defined"
+                    | "Slope"
+                    | "Distance"
+                    | "Length"
+                    | "Segment"
+                    | "Polygon"
+            ) {
                 if let Some(value) = self.step_geometry(text) {
                     return Ok(value);
                 }
@@ -3348,6 +3354,8 @@ impl Parser<'_> {
                     | "Point"
                     | "PointIn"
                     | "Segment"
+                    | "Ray"
+                    | "Vector"
                     | "Line"
                     | "FitLine"
                     | "FitLineX"
@@ -3358,9 +3366,14 @@ impl Parser<'_> {
                     | "Circle"
             )
         };
-        if !arguments.iter().any(geometry) {
+        if !matches!(name, "Segment" | "Polygon") && !arguments.iter().any(geometry) {
             return None;
         }
+        // An inline calculation inside a Sequence or Zip can only be
+        // evaluated once when it is independent of every local.
+        if !self.locals.is_empty() && arguments.iter().any(|token| {
+            matches!(&token.tok,Tok::Name{text,..} if self.locals.iter().any(|(local,_)| local==text))
+        }) {return None;}
         let source = &self.src[self.toks[self.pos - 1].start..self.toks[end].end];
         let (inputs, value) = self.step_paths.measurement(self.c, source)?;
         for id in inputs {

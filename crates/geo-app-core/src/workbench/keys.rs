@@ -913,6 +913,229 @@ mod tests {
     }
 
     #[test]
+    fn deleted_point_step_inputs_follow_the_desktop_printer_on_reload() {
+        // Desktop 112919f. Until the XML reader runs the increment keeps
+        // its old value. A deleted algorithm prints its command: in
+        // particular a derivative loses its argument (getVerticalIncrement
+        // is NaN after reading Derivative[g], rather than f(3)).
+        for (remove, source, reuse, old, after, again) in [
+            ("h", "h(3)", "h(x) = 900+x", 8., Some(5.), Some(4.)),
+            ("h", "h(n)+1", "h(x) = 900+x", 8., Some(5.), Some(4.)),
+            (
+                "h",
+                "Sum[h({2,3})]",
+                "h(x) = 900+x",
+                15.,
+                Some(9.),
+                Some(7.),
+            ),
+            (
+                "s",
+                "s/2",
+                "s = Segment(D,E)",
+                2.5,
+                Some(2.),
+                Some(17_f64.sqrt() / 2.),
+            ),
+            (
+                "s",
+                "s*n",
+                "s = Segment(D,E)",
+                10.,
+                Some(8.),
+                Some(2. * 17_f64.sqrt()),
+            ),
+            (
+                "s",
+                "Length[s]",
+                "s = Segment(D,E)",
+                5.,
+                Some(4.),
+                Some(17_f64.sqrt()),
+            ),
+            ("f", "f(3)", "f(x) = 90+x", 6., None, None),
+            ("f", "f(n)+1", "f(x) = 90+x", 5., None, None),
+            ("s", "x(s)", "s = Segment(E,D)", -4., Some(-4.), Some(-4.)),
+            ("s", "y(s)", "s = Segment(E,D)", -3., Some(0.), Some(1.)),
+            ("s", "z(s)", "s = Segment(E,D)", 23., Some(8.), Some(3.)),
+            ("s", "s^2", "s = Segment(D,E)", 25., Some(16.), Some(17.)),
+            (
+                "s",
+                "If[IsDefined[s],s/2,n]",
+                "s = Segment(D,E)",
+                2.5,
+                Some(2.),
+                Some(17_f64.sqrt() / 2.),
+            ),
+            ("l", "x(l)", "l = Line(E,D)", -4., Some(-4.), Some(-4.)),
+            ("l", "y(l)", "l = Line(E,D)", -3., Some(0.), Some(1.)),
+            ("l", "z(l)", "l = Line(E,D)", 23., Some(8.), Some(3.)),
+            ("U", "x(U)", "U = Vector(E,D)", -3., Some(0.), Some(1.)),
+            (
+                "U",
+                "Length[U]",
+                "U = Vector(E,D)",
+                5.,
+                Some(4.),
+                Some(17_f64.sqrt()),
+            ),
+            ("m", "m/1°", "m = 50°", 30., Some(30.), Some(30.)),
+            ("p", "p(3)", "p(x) = 900+x", 10., Some(7.), Some(6.)),
+            ("k", "k(3)", "k(x) = 900+x", 12., Some(12.), Some(12.)),
+            ("u", "u(3)", "u(x) = 90+x", 9., None, None),
+            ("j", "j(3)", "j(x) = 90+x", 2., None, None),
+        ] {
+            let mut w=document("n = 2\nA = (0,0)\nD = (5,1)\nE = (2,5)\ns = Segment(D,E)\ng(x) = x^2\nf = Derivative(g)\nh(x) = x+x(D)\nl = Line(D,E)\nU = Vector(D,E)\nm = 30°\np(x) = x+x(D+E)\nk(x) = x(x+1)\nu = Integral(g)\nj = Derivative(g,2)");
+            w.edit_property(&["A".to_owned()], Field::VerticalIncrement, source, None)
+                .unwrap();
+            w.finish_style_edits();
+            let check = |w: &mut Workbench, want: Option<f64>, phase: &str| {
+                let a = w.construction().id("A").unwrap();
+                let got = w.arrow_increment(a).map(|p| p.1);
+                let tag = w.file_tag(a, "incrementY", "val").unwrap();
+                assert!(
+                    match (got, want) {
+                        (Some(g), Some(v)) => (g - v).abs() <= 1e-9,
+                        (None, None) => true,
+                        _ => false,
+                    },
+                    "{source} {phase} with {tag}: {got:?}, expected {want:?}"
+                );
+            };
+            check(&mut w, Some(old), "initial");
+            w.run_line(&format!("Delete({remove})")).unwrap();
+            check(&mut w, Some(old), "deleted");
+            w.run_line("SetValue(D,(2,1))").unwrap();
+            w.run_line(reuse).unwrap();
+            check(&mut w, Some(old), "new owner");
+            let file = w.export_ggb(None).unwrap();
+            let xml = geo_import::archive::extract_xml(&file).unwrap();
+            let tag = xml
+                .split_once("<incrementY ")
+                .unwrap()
+                .1
+                .split_once("/>")
+                .unwrap()
+                .0;
+            assert!(
+                tag.contains(match remove {
+                    "s" => "Segment[",
+                    "l" => "Line[",
+                    "f" | "j" => "Derivative[",
+                    "U" => "Vector[",
+                    "u" => "Integral[",
+                    "m" => "30°",
+                    "p" => "x(D",
+                    "k" => "3",
+                    _ => "x(D)",
+                }),
+                "{source}: {tag}"
+            );
+            w.load_bytes(&file, "after-delete.ggb").unwrap();
+            check(&mut w, after, "reloaded");
+            w.run_line("SetValue(D,(1,1))").unwrap();
+            check(&mut w, again, "moved");
+        }
+    }
+
+    #[test]
+    fn deleted_step_sources_do_not_join_coefficients_or_rebind_to_new_owners() {
+        // Desktop 112919f. The first reading still sees the deleted
+        // object's value. The next one uses its printed definition.
+        for (remove, source, reuse, old, after) in [
+            ("n", "h(3)", "n = 8", Some(36.), Some(54.)),
+            ("n", "2n*3", "n = 8", Some(36.), Some(54.)),
+            ("n", "2n^2", "n = 8", Some(72.), Some(162.)),
+            ("n", "n^2", "n = 8", Some(36.), Some(81.)),
+            ("r", "r^2", "r = 8", Some(4.), Some(9.)),
+            ("k", "k(3)", "k(x) = 9", None, None),
+            ("w", "w(3)", "w(x) = 3", None, None),
+            ("p", "p/2", "p = 4", Some(4.), Some(1.)),
+            ("q", "q/2", "q = 20", Some(2.5), Some(2.)),
+            (
+                "s",
+                "Sum[Sequence[s*i,i,1,3]]",
+                "s = 0.1",
+                Some(30.),
+                Some(24.),
+            ),
+            (
+                "s",
+                "Sum[Zip[s*i,i,{1,2,3}]]",
+                "s = 0.1",
+                Some(30.),
+                Some(24.),
+            ),
+        ] {
+            let mut w=document("A = (0,0)\nD = (5,1)\nE = (2,5)\nF = (1,1)\np = Polygon(D,E,F)\nq = Distance(D,E)\ns = Segment(D,E)\nm = 2\nn = 3m\nr = -m\nh(x) = 2n*x\nk(x) = 1/(x-3)\nw(x) = 0/(x-3)");
+            if old.is_none() {
+                // A saved file can start at a pole. The property panel
+                // only accepts a finite increment when it is entered.
+                let file = w.export_ggb(None).unwrap();
+                let mut xml = geo_import::archive::extract_xml(&file).unwrap();
+                let start = xml.find(r#"label="A">"#).unwrap();
+                let end = start + xml[start..].find("</element>").unwrap();
+                xml.to_mut()
+                    .insert_str(end, &format!(r#"<incrementY val="{source}"/>"#));
+                w.load_bytes(xml.as_bytes(), "pole.ggb").unwrap();
+            } else {
+                w.edit_property(&["A".to_owned()], Field::VerticalIncrement, source, None)
+                    .unwrap_or_else(|e| panic!("{source} {e:?}"));
+                w.finish_style_edits();
+            }
+            let check = |w: &mut Workbench, want: Option<f64>, phase: &str| {
+                let a = w.construction().id("A").unwrap();
+                let got = w.arrow_increment(a).map(|p| p.1);
+                let tag = w.file_tag(a, "incrementY", "val").unwrap();
+                assert_eq!(got, want, "{source} {phase} with {tag}");
+            };
+            check(&mut w, old, "initial");
+            w.run_line(&format!("Delete({remove})")).unwrap();
+            check(&mut w, old, "deleted");
+            w.run_line("SetValue(D,(2,1))").unwrap();
+            w.run_line("SetValue(m,3)").unwrap();
+            w.run_line(reuse).unwrap();
+            check(&mut w, old, "new owner");
+            let file = w.export_ggb(None).unwrap();
+            w.load_bytes(&file, "after-delete.ggb").unwrap();
+            check(&mut w, after, "reloaded");
+        }
+    }
+
+    #[test]
+    fn a_moved_point_and_angle_in_a_deleted_step_print_their_last_values() {
+        for (remove, source, reuse, expected) in [
+            ("D", "x(D)+y(D)", "D = (2,1)", 10.),
+            ("D", "x(l)", "D = (2,1)", 1.),
+            ("D", "y(s)", "D = (2,1)", -2.),
+            ("D", "h(3)", "D = (2,1)", 7.),
+            ("m", "m/1°", "m = 10°", 50.),
+        ] {
+            let mut w=document("A = (0,0)\nD = (5,1)\nE = (2,5)\ns = Segment(D,E)\nl = Line(D,E)\nm = 30°\nh(x) = x+x(D)");
+            w.edit_property(&["A".to_owned()], Field::VerticalIncrement, source, None)
+                .unwrap();
+            w.finish_style_edits();
+            w.run_line("SetValue(D,(4,6))").unwrap();
+            w.run_line("SetValue(m,50°)").unwrap();
+            w.run_line(&format!("Delete({remove})")).unwrap();
+            w.run_line(reuse).unwrap();
+            for reload in [false, true] {
+                if reload {
+                    let file = w.export_ggb(None).unwrap();
+                    w.load_bytes(&file, "moved.ggb").unwrap();
+                }
+                let a = w.construction().id("A").unwrap();
+                let read = w.arrow_increment(a).unwrap().1;
+                let tag = w.file_tag(a, "incrementY", "val").unwrap();
+                assert!(
+                    (read - expected).abs() <= 1e-9,
+                    "{source} {tag} {read} expected {expected}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn a_deleted_step_input_is_printed_in_the_original_expression() {
         // Measured via getVerticalIncrement(), before and after the Desktop
         // XML reader sees the printed definition in place of its label.
