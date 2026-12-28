@@ -2001,3 +2001,26 @@ fn saved_random_numbers_are_read_before_their_dependents_and_checked() {
         }
     }
 }
+
+#[test]
+fn an_angle_reassigned_to_a_number_only_changes_expressions_that_follow_its_class() {
+    // The element records the old angle. On read the expression makes
+    // a number first, so twice that object is a number too. Its use
+    // in the condition of an If cannot change the branches' class.
+    let r = ok(r#"
+        <expression label="a" exp="2"/>
+        <element type="angle" label="a">
+          <value val="2"/><slider min="0" max="5"/>
+        </element>
+        <expression label="b" exp="2a"/>
+        <element type="angle" label="b"><value val="4"/></element>
+        <expression label="c" exp="If(a &gt; 1, 3, 4)"/>
+        <element type="angle" label="c"><value val="3"/></element>
+        <expression label="p" exp="3b"/>
+        <element type="angle" label="p"><value val="13"/></element>
+    "#);
+    assert_eq!(r.skipped.len(), 1, "{:?}", r.skipped);
+    assert_eq!(r.skipped[0].label, "c");
+    assert_eq!(r.mismatched.len(), 1, "{:?}", r.mismatched);
+    assert_eq!(r.mismatched[0].label, "p");
+}

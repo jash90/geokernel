@@ -213,11 +213,24 @@ impl<'a> Writer<'a> {
         for end in 0..2 {
             // An assignment widened a literal endpoint (`GeoNumeric.
             // extendMinMax`): the file keeps the live one.
+            if bounds[end]
+                .as_deref()
+                .is_some_and(|s| matches!(s, "Infinity" | "-Infinity" | "inf" | "-inf"))
+                && c.slider_bound_values(id)[end]
+                    .is_some_and(|v| v.is_infinite() && c.value(id) == Value::Number(v))
+            {
+                bounds[end] = None;
+                continue;
+            }
             if let (Some(text), Some(live)) = (bounds[end].as_deref(), literals[end]) {
                 let same = c.numeric_value(text) == Some(live);
                 // GeoNumeric writes inactive bounds supplied as objects.
                 // An infinite bound set by extendMinMax is a plain double.
-                if live.is_infinite() && !(explicit && same) {
+                if (!live.is_finite() && c.copied_slider_bounds(id))
+                    || (live.is_infinite()
+                        && (!(explicit && same)
+                            || matches!(c.value(id), Value::Number(v) if v==live)))
+                {
                     bounds[end] = None;
                 } else if text != "NaN" && !same {
                     bounds[end].clone_from(&numeric[end]);
@@ -258,13 +271,16 @@ impl<'a> Writer<'a> {
         }
         // A free number without bounds is no slider: `XMLBuilder` writes no
         // `<show>` for an object that is not drawable, and the reader hides it.
-        let free_number = !bounded
+        let inherited = c.inherited_scalar_drawing(id).is_some();
+        let free_number = !inherited
+            && !bounded
             && (matches!(c.def(id), Def::Number(_))
                 || (bare && saved.is_some_and(|style| style.bare_undefined_number)));
         // A free angle is drawable, so its `<show>` is written; shown, it
         // would have an interval (`setEuclidianVisible`), so one without
         // bounds is saved hidden.
-        let free_angle = !bounded
+        let free_angle = !inherited
+            && !bounded
             && layout.is_none()
             && object_kind == Kind::Angle
             && c.def(id).free_scalar().is_some();
@@ -327,9 +343,17 @@ impl<'a> Writer<'a> {
             };
         }
         let views = (views != 0).then(|| views.to_string());
-        if !off_drawing && (!reader_decides || views.is_some() || drawable_copy) {
+        if !off_drawing
+            && (drawable_copy || views.is_some() || !c.is_undrawn_scalar_formula(id))
+            && (!reader_decides || views.is_some() || drawable_copy)
+        {
             // a free number without bounds stays no slider
             let shown = shown
+                && c.typed_slider_source(id) != Some("NaN")
+                && !(is_number
+                    && bounded
+                    && !c.value(id).is_defined()
+                    && c.construction_source(id).is_none())
                 && !free_angle
                 && !drawable_copy
                 && !free_number
@@ -571,7 +595,7 @@ impl<'a> Writer<'a> {
         if !is_number {
             self.angle(id, saved)?;
         }
-        if object_kind == Kind::Angle {
+        if object_kind == Kind::Angle && self.changed_sliders.get(&id) != Some(&Kind::Number) {
             let usual = geo_kernel::kernel::angle::DEFAULT_ARC_SIZE as i32;
             let size = saved.map_or_else(
                 || (drawable || c.angle_geometry(id).is_some()).then_some(usual),
@@ -711,7 +735,15 @@ impl<'a> Writer<'a> {
             .or(saved.and_then(|style| style.animation.as_deref()));
         // a speed that is a number object or an expression is saved as that
         let speed_object = c.animation_speed_source(id);
-        if bounded {
+        let copied_angle = object_kind == Kind::Angle
+            && c.is_free_scalar(id)
+            && c.copied_slider_bounds(id)
+            && c.construction_source(id).is_none();
+        if c.omit_slider_animation(id)
+            || (is_number && !c.is_free_scalar(id) && c.has_slider_bounds(id))
+        {
+            // GeoNumeric.needsAnimationAttributes skips this definition.
+        } else if bounded || copied_angle {
             let step = c.slider_step_source(id);
             let speed = c.slider_animation_options(id)[1];
             // A slider whose file had no such tag saves these texts as they are.
@@ -768,6 +800,7 @@ impl<'a> Writer<'a> {
                 )?,
                 // The file of the slider had no such tag.
                 None if saved.is_some()
+                    && !copied_angle
                     && step.is_none()
                     && speed.is_none()
                     && !c.automatic_option(id) => {}
@@ -1106,6 +1139,11 @@ impl<'a> Writer<'a> {
             }
             return Ok(());
         }
+        if self.changed_sliders.get(&id) == Some(&Kind::Number) {
+            // The reader has already evaluated the numeric expression.
+            // ConsElementXMLHandler rejects angle tags on this object.
+            return Ok(());
+        }
         // Legacy flags and angleStyle are applied in the order they appear.
         // Write any subsequent live edit after those saved tags.
         let mut wrote_style = false;
@@ -1311,7 +1349,10 @@ impl<'a> Writer<'a> {
         // only the endpoints the number has (`GeoNumeric.getXMLsliderTag`)
         let detached = self.c.appearance(id).detached_slider.as_deref();
         for (i, (key, bound)) in ["min", "max"].into_iter().zip(bounds).enumerate() {
-            if let Some(xml) = detached.and_then(|d| d.bounds[i].as_deref()) {
+            if let Some(xml) = detached
+                .and_then(|d| d.bounds[i].as_deref())
+                .filter(|_| bound.is_some())
+            {
                 self.refuse_lost(id, xml);
                 if self.expressions.number(self.c, xml).is_ok() {
                     attrs.push((key, xml.to_owned()));

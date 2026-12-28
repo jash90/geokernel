@@ -4,7 +4,7 @@
 //! saving it.
 
 use super::Workbench;
-use crate::scriptlog::{Entry, Log, Rejected};
+use crate::scriptlog::{Entry, Log, Rejected, SNAPSHOT_HEADER};
 use crate::views::ViewId;
 use geo_import::export::{self, Definition, Presentation, View};
 use geo_kernel::script::{boundary_slot_owner, first_slot_owner, growth_owner};
@@ -18,7 +18,6 @@ use std::sync::Arc;
 pub const SNAPSHOT_VERSION: u32 = 1;
 /// How many left-out lines the notice after a restore quotes.
 const QUOTED: usize = 3;
-const SNAPSHOT_HEADER: &str = "# geokernel snapshot ";
 
 /// `$objectAppearance` accepts 32 KiB of encoded style; the whole line is
 /// longer than that.

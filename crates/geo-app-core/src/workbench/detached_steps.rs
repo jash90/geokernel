@@ -208,7 +208,15 @@ impl Workbench {
     }
 
     pub(super) fn has_unread_slider_inputs(c: &Construction, id: geo_kernel::Id) -> bool {
-        c.appearance(id).detached_slider.is_some()
+        c.typed_slider_source(id).is_some()
+            || c.inherited_scalar_drawing(id).is_some()
+            || c.copied_slider_bounds(id)
+                && c.slider_literal_bounds(id)
+                    .into_iter()
+                    .flatten()
+                    .any(f64::is_infinite)
+            || !c.is_free_scalar(id) && c.has_slider_bounds(id)
+            || c.appearance(id).detached_slider.is_some()
             || c.slider_default_slot(id).is_some() && !c.has_slider_bounds(id)
             || c.is_free_scalar(id)
                 && matches!(
@@ -232,6 +240,19 @@ impl Workbench {
             .collect();
         for id in ids {
             let label = c.label(id).to_owned();
+            let inherited = c.inherited_scalar_drawing(id).is_some();
+            if inherited || c.typed_slider_source(id).is_some() {
+                if c.typed_slider_source(id).is_some_and(|source| {
+                    source == "NaN" || c.input_box_number(source).is_some_and(f64::is_nan)
+                }) {
+                    kept.hidden.insert(label.clone());
+                }
+                let edit = Property::ReadSliderDefinition {
+                    label: label.clone(),
+                };
+                edit.apply(c)?;
+                kept.record_saved_property(edit);
+            }
             let shown = if kept.hidden.contains(&label) {
                 None
             } else {
@@ -246,10 +267,20 @@ impl Workbench {
             };
             // The <show> tag supplies missing endpoints on the next
             // read, even when the pasted slider had neither min nor max.
-            if let Some(defaults) = shown.filter(|_| !c.has_slider_bounds(id)) {
+            let omitted = c.slider_literal_bounds(id).map(|bound| {
+                c.copied_slider_bounds(id)
+                    && bound.is_some_and(f64::is_infinite)
+                    && matches!(c.value(id),geo_kernel::Value::Number(v) if v.is_finite())
+            });
+            if let Some(defaults) = shown.filter(|_| {
+                (inherited || c.has_slider_track(id))
+                    && (!c.has_slider_bounds(id) || omitted.contains(&true))
+            }) {
                 let mut bounds = c.slider_bound_sources(id);
-                for (end, default) in bounds.iter_mut().zip(defaults) {
-                    end.get_or_insert_with(|| default.to_string());
+                for ((end, default), omitted) in bounds.iter_mut().zip(defaults).zip(omitted) {
+                    if omitted || end.is_none() {
+                        *end = Some(default.to_string());
+                    }
                 }
                 let edit = Property::SliderBounds {
                     label: label.clone(),

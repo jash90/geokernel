@@ -775,6 +775,13 @@ impl Construction {
     /// The fixed increment used by the slider tab and pointer. An omitted
     /// numeric step and an explicitly automatic step have no fixed value.
     pub fn fixed_slider_step(&self, id: Id) -> Option<f64> {
+        if let Some(style) = self
+            .slider_animation_options
+            .get(&id)
+            .and_then(|o| o.inherited)
+        {
+            return style.step;
+        }
         if self.automatic_option(id) {
             return None;
         }
@@ -1476,7 +1483,7 @@ impl Construction {
     }
 
     fn automatic_slider_step(&self, id: Id, speed: f64, angle: bool, playing: bool) -> f64 {
-        let [min, max] = self.slider_bounds(id);
+        let [min, max] = self.slider_bound_values(id);
         let drag_increment = if angle {
             PI / 180.0
         } else {

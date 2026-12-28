@@ -16,28 +16,52 @@ pub(super) struct SliderOptions {
     /// An automatic angle still has an anonymous dependent step
     /// after the input of that step has been removed.
     pub(super) detached_expression: bool,
-    copied: bool,
+    pub(super) copied: bool,
+    /// processReplace supplied a definition after setting the double.
+    /// The next file read evaluates it before applying the endpoints.
+    pub(super) typed: bool,
+    /// GeoNumeric.setVisualStyle copies the drawing flag and step of
+    /// the previous object even when no slider interval is copied.
+    /// The new algorithm has neither in its own XML.
+    pub(super) inherited: Option<ScalarStyle>,
     /// The private expression of a redefined slider, also while a
     /// constant or named speed has taken its place.
     pub(super) speed_slot: Option<Id>,
+    /// Last private input displaced at either end. Alternating the
+    /// same two expressions must not grow their dependency subgraphs.
+    pub(super) previous_bounds: [Option<Id>; 2],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct ScalarStyle {
+    pub(super) drawable: bool,
+    pub(super) step: Option<f64>,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Bound {
     Literal(f64),
     Object(Id),
-    /// An endpoint that reads the slider: no edge in the dependency order,
-    /// its update resolves the slider afterwards.
+    /// An endpoint that reads the slider or is computed after its formula.
+    /// No edge in the dependency order. Its update resolves the slider
+    /// afterwards, in the order that GeoNumeric notifies listeners.
     Passive(Id),
 }
 
 impl Bound {
-    fn read(self, c: &Construction) -> Option<f64> {
+    fn input(self) -> Option<Id> {
         match self {
-            Self::Literal(v) => v.is_finite().then_some(v),
+            Self::Object(id) | Self::Passive(id) => Some(id),
+            Self::Literal(_) => None,
+        }
+    }
+
+    fn value(self, c: &Construction) -> f64 {
+        match self {
+            Self::Literal(v) => v,
             Self::Object(id) | Self::Passive(id) => match c.value(id) {
-                Value::Number(v) if v.is_finite() => Some(v),
-                _ => None,
+                Value::Number(v) => v,
+                _ => f64::NAN,
             },
         }
     }
@@ -62,8 +86,15 @@ impl Bound {
 impl Construction {
     /// Active lower and upper bounds. An omitted or undefined endpoint is unbounded.
     pub fn slider_bounds(&self, id: Id) -> [Option<f64>; 2] {
+        self.slider_bound_values(id)
+            .map(|bound| bound.filter(|v| v.is_finite()))
+    }
+
+    /// The endpoint values before isIntervalMinActive/isIntervalMaxActive.
+    /// Automatic stepping also reads the infinite and undefined ones.
+    pub fn slider_bound_values(&self, id: Id) -> [Option<f64>; 2] {
         if let Some(bounds) = self.saved_slider_bounds.get(&id) {
-            return bounds.map(|bound| bound.and_then(|bound| bound.read(self)));
+            return bounds.map(|bound| bound.map(|bound| bound.value(self)));
         }
         self.sliders
             .binary_search_by_key(&id.index(), |&(owner, _, _)| owner)
@@ -82,6 +113,188 @@ impl Construction {
             .is_some_and(|o| o.copied)
     }
 
+    pub(crate) fn note_slider_copy(&mut self, id: Id) {
+        self.slider_animation_options.entry(id).or_default().copied = true;
+    }
+
+    /// The definition given to an existing slider by a numeric assignment.
+    pub fn typed_slider_source(&self, id: Id) -> Option<&str> {
+        self.slider_animation_options
+            .get(&id)
+            .filter(|options| options.typed)?;
+        self.construction_source(id)
+    }
+
+    pub(crate) fn retain_slider_definition(&mut self, id: Id, source: &str) -> Result<(), String> {
+        if !self.is_free_scalar(id)
+            || !self.has_slider_track(id)
+            || !(source == "NaN"
+                || crate::expr::plain_number(source).is_some()
+                || crate::expr::independent_number(self, source).is_some())
+        {
+            return Err("a retained slider definition needs a free slider and a constant".into());
+        }
+        self.remember_construction_source(id, source);
+        self.slider_animation_options.entry(id).or_default().typed = true;
+        if self.kind(id) == Kind::Number {
+            crate::expr::record_slider_literal(self, id, source);
+            self.propagate(id);
+        }
+        Ok(())
+    }
+
+    /// GeoNumeric.needsAnimationAttributes for an independent number
+    /// with a definition. A named or explicit speed is an object too.
+    pub fn omit_slider_animation(&self, id: Id) -> bool {
+        self.typed_slider_source(id).is_some()
+            && !matches!(self.slider_bounds(id), [Some(min),Some(max)] if min<max)
+            && self.slider_speed_source(id).is_none()
+            && self.animation(id).is_none()
+    }
+
+    /// Drawing inherited from the scalar preceding an algorithm
+    /// replacement, before a fresh XML read makes a new object.
+    pub fn inherited_scalar_drawing(&self, id: Id) -> Option<bool> {
+        self.slider_animation_options
+            .get(&id)?
+            .inherited
+            .map(|style| style.drawable)
+    }
+
+    pub(super) fn scalar_style_before_replacement(&self, id: Id, def: Def) -> Option<ScalarStyle> {
+        let old = self.def(id);
+        if !matches!(
+            old,
+            Def::Number(_) | Def::Angle(_) | Def::Expr(_) | Def::Distance(..)
+        ) || !matches!(
+            def,
+            Def::Number(_) | Def::Angle(_) | Def::Expr(_) | Def::Distance(..)
+        ) || !old.kind().is_number()
+            || !def.kind().is_number()
+        {
+            return None;
+        }
+        let inherited = self
+            .slider_animation_options
+            .get(&id)
+            .and_then(|o| o.inherited);
+        let track = self.has_slider_bounds(id);
+        if inherited.is_none() && !track {
+            // Independent values use GeoNumeric.set. A dependent
+            // angle, on the other hand, can inherit a numeric
+            // algorithm's automatic flag even with no track.
+            if old.is_free() && def.is_free()
+                || old.kind() == Kind::Number && def.kind() == Kind::Number && !def.is_free()
+            {
+                return None;
+            }
+        }
+        let step = inherited.map_or_else(
+            || {
+                self.fixed_slider_step(id).or_else(|| {
+                    (old.kind() == Kind::Angle && !self.automatic_option(id))
+                        .then_some(std::f64::consts::PI / 180.0)
+                })
+            },
+            |style| style.step,
+        );
+        Some(ScalarStyle {
+            drawable: old.kind() == Kind::Number
+                && (track || inherited.is_some_and(|s| s.drawable)),
+            step,
+        })
+    }
+
+    /// An undo step reads the expression first. It determines the numeric
+    /// class even if the old element tag names the other class. A live
+    /// endpoint then gets its turn when its parent is updated.
+    pub(crate) fn read_slider_definition(&mut self, id: Id) {
+        if let Some(options) = self.slider_animation_options.get_mut(&id) {
+            options.inherited = None;
+        }
+        let Some(source) = self.typed_slider_source(id) else {
+            return;
+        };
+        let Some(old) = self.def(id).free_scalar() else {
+            return;
+        };
+        let undefined = source == "NaN" || self.input_box_number(source).is_some_and(f64::is_nan);
+        let angle = crate::expr::is_angle_expression(self, source);
+        let raw = crate::expr::plain_number(source)
+            .or_else(|| crate::expr::independent_number(self, source))
+            .unwrap_or(old);
+        let bounds = self.slider_bounds(id);
+        let active = matches!(bounds,[Some(lo),Some(hi)] if lo<=hi);
+        let live = self.slider_bound_parents(id).next().is_some();
+        let omitted = self.omit_slider_animation(id);
+        let kind_changed = angle != (self.kind(id) == Kind::Angle);
+        // An angle writes its implicit increment to the animation
+        // tag in radians. A numeric object resulting from the read
+        // keeps this increment even though its default is automatic.
+        let angle_step = (kind_changed && !angle && !omitted && self.has_slider_track(id))
+            .then(|| self.default_slider_step(id))
+            .flatten();
+        let pending = self.slider_animation_options.entry(id).or_default();
+        pending.typed = false;
+        if let Some(step) = angle_step.filter(|_| pending.args[0].is_none() && !pending.automatic) {
+            pending.args[0] = Some(step.to_string());
+        }
+        if omitted {
+            pending.args[0] = None;
+            pending.automatic = !angle;
+        }
+        // An inactive MyDouble is omitted from <slider>. The caller
+        // supplies the endpoint implied by <show> on this XML read.
+        if pending.copied {
+            if let Some(ends) = self.saved_slider_bounds.get_mut(&id) {
+                for end in ends {
+                    if matches!(end, Some(Bound::Literal(value)) if !value.is_finite()) {
+                        *end = None;
+                    }
+                }
+            }
+        }
+        if kind_changed {
+            pending.copied = true;
+            self.defs[id.0] = if angle {
+                Def::Angle(old)
+            } else {
+                Def::Number(old)
+            };
+            self.retype_readers(id, true);
+        }
+        let value = if undefined && live && active {
+            clamp(1.0, bounds)
+        } else if active {
+            clamp(raw, bounds)
+        } else if bounds.iter().any(Option::is_none) {
+            // With a lost active endpoint the new expression is
+            // evaluated again, without the previous clipping.
+            raw
+        } else {
+            old
+        };
+        // The lower bound is installed first. It can already have
+        // clipped the constant before a reversed upper bound is read.
+        let clipped_first = matches!(bounds,[Some(lo), Some(hi)] if lo>hi && raw<lo && old==lo);
+        if clipped_first || active && (undefined || raw.to_bits() != value.to_bits()) {
+            self.remove_construction_source(id);
+            crate::expr::forget_decimal(self, id);
+        }
+        if value.to_bits() != old.to_bits() {
+            self.defs[id.0] = free_scalar(self.def(id), value);
+            self.values[id.0] = if value.is_nan() {
+                Value::Undefined
+            } else {
+                Value::Number(value)
+            };
+            if value.is_finite() {
+                self.set_animation_position(id, value);
+            }
+        }
+        self.propagate(id);
+    }
+
     /// Committing a new increment drops only its detached label.
     pub(crate) fn forget_detached_step(&mut self, id: Id) {
         if let Some(inputs) = self
@@ -97,7 +310,10 @@ impl Construction {
     /// The saved endpoint values or expressions used when writing a slider.
     pub fn slider_bound_sources(&self, id: Id) -> [Option<String>; 2] {
         self.saved_slider_bounds.get(&id).map_or_else(
-            || self.slider_bounds(id).map(|bound| bound.map(bound_source)),
+            || {
+                self.slider_bound_values(id)
+                    .map(|bound| bound.map(bound_source))
+            },
             |bounds| {
                 bounds.map(|bound| {
                     bound.map(|bound| match bound {
@@ -119,7 +335,7 @@ impl Construction {
     pub(super) fn slider_upper_bound(&self, id: Id) -> Option<Bound> {
         match self.saved_slider_bounds.get(&id) {
             Some(bounds) => bounds[1],
-            None => self.slider_bounds(id)[1].map(Bound::Literal),
+            None => self.slider_bound_values(id)[1].map(Bound::Literal),
         }
     }
 
@@ -200,9 +416,9 @@ impl Construction {
         };
         let checkpoint = self.checkpoint();
         let mut restored = [None; 2];
-        for (slot, source) in restored.iter_mut().zip(bounds) {
+        for (index, (slot, source)) in restored.iter_mut().zip(bounds).enumerate() {
             if let Some(source) = source {
-                let mut bound = self.slider_bound(Some(id), source);
+                let mut bound = self.edited_slider_bound(Some(id), index, source);
                 if bound.is_err() {
                     // `a12` was `a1 * 2` when the slider `a` was typed
                     let own = self.labels[id.0].clone();
@@ -252,6 +468,9 @@ impl Construction {
                     return Err(error.into());
                 }
             }
+        }
+        if let Some(options) = self.slider_animation_options.get_mut(&id) {
+            options.inherited = None;
         }
         if let Some(previous) = detached {
             if let Some(inputs) = self
@@ -350,6 +569,20 @@ impl Construction {
                 .or(bound),
             _ => bound,
         });
+        if let Some(old) = self.saved_slider_bounds.get(&id).copied() {
+            for (index, end) in old.into_iter().enumerate() {
+                if let Some(input) = end.and_then(Bound::input) {
+                    if self.label(input).starts_with('\0')
+                        && bounds[index].and_then(Bound::input) != Some(input)
+                    {
+                        self.slider_animation_options
+                            .entry(id)
+                            .or_default()
+                            .previous_bounds[index] = Some(input);
+                    }
+                }
+            }
+        }
         let mut requires_replay = false;
         // CmdSlider sets the lower endpoint first. That can make the
         // slider undefined before the upper endpoint brings it back.
@@ -654,24 +887,163 @@ impl Construction {
         Ok(Bound::Object(id))
     }
 
+    /// Resolve names afresh before reusing a private endpoint. Text
+    /// alone would miss a newly created label, e.g. s12 that used to
+    /// denote a product. Never reuse a new random draw.
+    fn edited_slider_bound(
+        &mut self,
+        owner: Option<Id>,
+        index: usize,
+        text: &str,
+    ) -> Result<Bound, String> {
+        let current = owner
+            .and_then(|id| self.saved_slider_bounds.get(&id))
+            .and_then(|bounds| bounds[index])
+            .and_then(Bound::input);
+        let previous = owner
+            .and_then(|id| self.slider_animation_options.get(&id))
+            .and_then(|o| o.previous_bounds[index]);
+        let Some(prev) = [current, previous].into_iter().flatten().find(|&prev| {
+            prev.index() < self.len()
+                && self.label(prev).starts_with('\0')
+                && self.construction_source(prev) == Some(text)
+        }) else {
+            return self.slider_bound(owner, text);
+        };
+        let mark = self.checkpoint();
+        let before = self.len();
+        let bound = self.slider_bound(owner, text)?;
+        if let Bound::Object(next) | Bound::Passive(next) = bound {
+            if self.same_private_bound(prev, next, before) {
+                self.discard_since(mark);
+                return Ok(if matches!(bound, Bound::Passive(_)) {
+                    Bound::Passive(prev)
+                } else {
+                    Bound::Object(prev)
+                });
+            }
+        }
+        Ok(bound)
+    }
+
+    fn same_private_bound(&self, prev: Id, next: Id, before: usize) -> bool {
+        if next.index() < before
+            || self.len().checked_sub(1) != Some(next.index())
+            || self.has_own_random_draws(next)
+            || self.has_own_random_draws(prev)
+        {
+            return false;
+        }
+        if next.index() == before {
+            return crate::expr::same_definition(self, self.def(prev), self.def(next));
+        }
+        // Distance(A,(0,0)) makes a private point too. Its fresh
+        // slot differs but the definition, including each named
+        // input and the coordinates of the point, must still match.
+        let same_point = |left: Id, right: Id| {
+            left == right
+                || (left.index() < before
+                    && right.index() >= before
+                    && right.index() < next.index()
+                    && self.label(left).starts_with('\0')
+                    && self.label(right).starts_with('\0')
+                    && matches!(self.def(left), Def::FreePoint { .. })
+                    && self.def(left) == self.def(right)
+                    && !self.has_own_random_draws(left)
+                    && !self.has_own_random_draws(right))
+        };
+        matches!((self.def(prev),self.def(next)),(Def::Distance(a,b),Def::Distance(x,y)) if same_point(a,x)&&same_point(b,y))
+    }
+
+    /// Replacing the bounds of an existing numeric object turns an
+    /// independent expression into a MyDouble. The original class of
+    /// that expression still determines the class of the slider.
+    fn command_bound(
+        &mut self,
+        owner: Option<Id>,
+        index: usize,
+        source: &str,
+        replace: bool,
+    ) -> Result<(Bound, bool), String> {
+        let checkpoint = self.checkpoint();
+        let before = self.len();
+        let bound = self.edited_slider_bound(owner, index, source)?;
+        let angle = match bound {
+            Bound::Object(id) | Bound::Passive(id) => self.kind(id) == Kind::Angle,
+            Bound::Literal(_) => false,
+        };
+        if replace {
+            if let Bound::Object(id) = bound {
+                if id.index() == before && self.len() == before + 1 {
+                    if let Some(value) = crate::expr::independent_number(self, source) {
+                        self.discard_since(checkpoint);
+                        return Ok((Bound::Literal(value), angle));
+                    }
+                }
+            }
+        }
+        Ok((bound, angle))
+    }
+
+    /// CmdSlider can put a live interval on an existing algorithm. An
+    /// endpoint is a listener, separate from the inputs of the formula.
+    /// XML writes only the algorithm for this dependent number.
+    pub(crate) fn attach_formula_slider(&mut self, id: Id, ends: [&str; 2]) -> Result<(), String> {
+        let start = self.checkpoint();
+        let mut bounds = [None; 2];
+        for (index, (slot, text)) in bounds.iter_mut().zip(ends).enumerate() {
+            let bound = self
+                .command_bound(Some(id), index, text, true)
+                .map(|(bound, _)| bound);
+            match bound {
+                // A late listener must not reorder the algorithm of an
+                // existing formula. With a=2k followed by m=k+1, the
+                // formula first uses the old upper bound, then m updates.
+                Ok(Bound::Object(input)) if self.dependency_needs_reorder(input, id) => {
+                    *slot = Some(Bound::Passive(input))
+                }
+                Ok(bound) => *slot = Some(bound),
+                Err(error) => {
+                    self.discard_since(start);
+                    return Err(error);
+                }
+            }
+        }
+        let mut parents = self.read_ids(&self.def(id));
+        parents.extend(self.parsed_inputs.get(&id).into_iter().flatten().copied());
+        let old = self.slider_bound_parents(id).collect::<Vec<_>>();
+        let inputs = parents.len();
+        parents.extend(bound_parents(bounds));
+        // A late endpoint is passive, so the remaining parents
+        // precede the algorithm in both evaluation orders.
+        for parent in old {
+            if !parents.contains(&parent) {
+                self.children[parent.0].remove(id);
+            }
+        }
+        for &parent in &parents[inputs..] {
+            self.children[parent.0].insert(id);
+        }
+        let old_max = self.slider_upper_bound(id);
+        self.install_redefined_slider_bounds(id, bounds, old_max);
+        self.propagate(id);
+        Ok(())
+    }
+
     /// Adds a numeric slider with live endpoint expressions (`CmdSlider`).
     /// The command transaction rolls back hidden endpoint objects on error.
     pub(crate) fn add_expression_slider(
         &mut self,
         label: &str,
         [min, max]: [&str; 2],
+        as_angle: bool,
     ) -> Result<Id, String> {
         let owner = self.replacement_target;
-        let bounds = [
-            self.slider_bound(owner, min)?,
-            self.slider_bound(owner, max)?,
-        ];
-        // `Slider(0°, 360°)` makes an angle (`CmdSlider`: an endpoint that is a
-        // `GeoAngle`), with the unbounded style a free angle has.
-        let angle = bounds.iter().any(|&bound| match bound {
-            Bound::Object(id) | Bound::Passive(id) => self.kind(id) == Kind::Angle,
-            Bound::Literal(_) => false,
-        });
+        let replace = owner.is_some_and(|id| self.is_free_scalar(id));
+        let (min, min_angle) = self.command_bound(owner, 0, min, replace)?;
+        let (max, max_angle) = self.command_bound(owner, 1, max, replace)?;
+        let bounds = [min, max];
+        let angle = as_angle || min_angle || max_angle;
         let def = if angle { Def::Angle } else { Def::Number };
         let id = self.add(label, def(0.0)).map_err(|e| e.to_string())?;
         self.saved_slider_bounds.insert(id, bounds.map(Some));
@@ -739,6 +1111,9 @@ impl Construction {
             return false;
         }
         crate::expr::forget_decimal(self, id);
+        if let Def::Expr(d) = self.def(id) {
+            crate::expr::set_slider_result(self, d, value, false);
+        }
         self.values[id.0] = value;
         true
     }
@@ -789,15 +1164,39 @@ impl Construction {
     /// would cross it). An endpoint that names an object or an expression is
     /// not changeable and stays.
     pub(super) fn extend_slider_bounds(&mut self, id: Id, value: f64) {
-        if let Some(bounds) = self.saved_slider_bounds.get_mut(&id) {
-            for (end, bound) in bounds.iter_mut().enumerate() {
-                if let Some(Bound::Literal(v)) = *bound {
-                    *bound = Some(Bound::Literal(if end == 0 {
-                        extended_min(v, value)
-                    } else {
-                        extended_max(v, value)
-                    }));
+        let angle = self.kind(id) == Kind::Angle;
+        let constants = self.slider_constant_bounds(id);
+        if let Some(inputs) = self
+            .appearances
+            .get_mut(&id)
+            .and_then(|a| a.detached_slider.as_mut())
+        {
+            for (end, constant) in inputs.bounds.iter_mut().zip(constants) {
+                if constant.is_some()
+                    && end.as_deref().is_some_and(|s| {
+                        matches!(s, "NaN" | "Infinity" | "-Infinity")
+                            || crate::expr::plain_number(s).is_some()
+                    })
+                {
+                    *end = None;
                 }
+            }
+        }
+        if let Some(bounds) = self.saved_slider_bounds.get_mut(&id) {
+            // setMaxFrom and setMinFrom replace every changeable
+            // endpoint with a MyDouble, even when its value stays.
+            for (end, constant) in constants.into_iter().enumerate() {
+                let Some(v) = constant else {
+                    continue;
+                };
+                if let Some(Bound::Object(input)) = bounds[end] {
+                    self.children[input.0].remove(id);
+                }
+                bounds[end] = Some(Bound::Literal(if end == 0 {
+                    extended_min(v, value, angle)
+                } else {
+                    extended_max(v, value, angle)
+                }));
             }
             return;
         }
@@ -806,7 +1205,11 @@ impl Construction {
             .binary_search_by_key(&id.0, |&(owner, ..)| owner)
         {
             let (owner, min, max) = self.sliders[slot];
-            self.sliders[slot] = (owner, extended_min(min, value), extended_max(max, value));
+            self.sliders[slot] = (
+                owner,
+                extended_min(min, value, angle),
+                extended_max(max, value, angle),
+            );
         }
     }
 
@@ -913,7 +1316,8 @@ fn free_scalar(def: Def, value: f64) -> Def {
             source: super::angle::AngleSource::Free(value),
             ..d
         }),
-        _ => Def::Number(value),
+        Def::Number(_) => Def::Number(value),
+        _ => def,
     }
 }
 
@@ -933,12 +1337,12 @@ fn bound_source(value: f64) -> String {
 /// `GeoNumeric.setMinFrom`: a value below the minimum moves the minimum to
 /// zero when the value's floor is positive, otherwise to minus the next
 /// pretty number of its absolute value.
-fn extended_min(min: f64, value: f64) -> f64 {
+fn extended_min(min: f64, value: f64, angle: bool) -> f64 {
     if value < min {
         if value.floor() > 0.0 {
             0.0
         } else {
-            -next_pretty_number(value.abs())
+            -next_end(value.abs(), angle)
         }
     } else {
         min
@@ -948,15 +1352,25 @@ fn extended_min(min: f64, value: f64) -> f64 {
 /// `GeoNumeric.setMaxFrom`: a value above the maximum moves the maximum to
 /// zero when the value's ceiling is negative, otherwise to the next pretty
 /// number.
-fn extended_max(max: f64, value: f64) -> f64 {
+fn extended_max(max: f64, value: f64, angle: bool) -> f64 {
     if value > max {
         if value.ceil() < 0.0 {
             0.0
         } else {
-            next_pretty_number(value)
+            next_end(value, angle)
         }
     } else {
         max
+    }
+}
+
+/// MyMath.nextMultiple(t, PI) for angles, nextPrettyNumber for numbers.
+fn next_end(value: f64, angle: bool) -> f64 {
+    if angle {
+        use std::f64::consts::PI;
+        (value / PI).ceil() * PI
+    } else {
+        next_pretty_number(value)
     }
 }
 

@@ -57,11 +57,25 @@ fn an_angle_becomes_a_slider_between_newer_ends() {
 }
 
 #[test]
-fn a_refused_angle_slider_leaves_no_dependent_at_its_ends() {
+fn assigning_an_angle_slider_to_a_number_leaves_no_dependent_at_its_ends() {
     let mut c = load("m = 2\nα = 2\nβ = 2 α").unwrap();
-    exec(&mut c, "α = Slider(0°, m, 15°)").unwrap_err();
+    // Desktop 112919f: processReplace copies the starting value, even
+    // with an existing reader. The temporary angle never owns the label.
+    let count = c.len();
+    assert_eq!(exec(&mut c, "α = Slider(0°, m, 15°)").unwrap(), None);
+    assert_eq!(c.len(), count);
+    assert_eq!(c.kind(id(&c, "α")), crate::Kind::Number);
+    assert!(!c.has_slider_bounds(id(&c, "α")));
+    assert_number(&c, "α", 0.);
+    assert_number(&c, "β", 0.);
     assert_dependents(&c, "m", &[]);
     set(&mut c, "m", 1.0);
+    assert_number(&c, "β", 0.);
+    // The failed form must also roll back its anonymous endpoints.
+    exec(&mut c, "α = Slider(0°, bogus, 15°)").unwrap_err();
+    assert_eq!(c.len(), count);
+    assert_dependents(&c, "m", &[]);
+    assert_number(&c, "α", 0.);
 }
 
 #[test]

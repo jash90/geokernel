@@ -2348,23 +2348,37 @@ impl Construction {
             return Ok(0);
         }
         if was_complex != (mode == CoordMode::Complex) {
-            let mut seen = vec![false; self.len()];
-            seen[id.0] = true;
-            let mut readers = vec![id];
-            let mut next = 0;
-            while let Some(&reader) = readers.get(next) {
-                next += 1;
-                for child in self.children[reader.0].iter() {
-                    if !std::mem::replace(&mut seen[child.0], true) {
-                        readers.push(child);
-                    }
-                }
-            }
-            readers.sort_unstable_by_key(|&reader| self.evaluation_rank(reader));
-            readers.retain(|&reader| reader != id);
-            expr::retype(self, &readers);
+            self.retype_readers(id, false);
         }
         Ok(self.propagate(id))
+    }
+
+    fn retype_readers(&mut self, id: Id, read_scalars: bool) {
+        if self.children[id.0].is_empty() {
+            return;
+        }
+        let mut seen = vec![false; self.len()];
+        seen[id.0] = true;
+        let mut readers = vec![id];
+        let mut next = 0;
+        while let Some(&reader) = readers.get(next) {
+            next += 1;
+            for child in self.children[reader.0].iter() {
+                if !std::mem::replace(&mut seen[child.0], true) {
+                    readers.push(child);
+                }
+            }
+        }
+        readers.sort_unstable_by_key(|&reader| self.evaluation_rank(reader));
+        readers.retain(|&reader| reader != id);
+        for reader in readers {
+            expr::retype(self, std::slice::from_ref(&reader));
+            if read_scalars {
+                if let Def::Expr(d) = self.def(reader) {
+                    self.defs[reader.0] = Def::Expr(expr::scalar_after_read(self, d));
+                }
+            }
+        }
     }
 
     /// Gives the point `id` the style `COORD_COMPLEX`, as a definition
@@ -2623,7 +2637,7 @@ impl Construction {
         match self.defs.get(id.0) {
             Some(def) => {
                 let mut parents = self.read_ids(def);
-                if def.free_scalar().is_some() {
+                if def.kind().is_number() {
                     parents.extend(self.slider_bound_parents(id));
                 }
                 parents.extend(self.saved_text_anchor(id));
@@ -3299,6 +3313,9 @@ impl Construction {
         }
         self.slider_animation_options.retain(|id, options| {
             options.speed_slot = options.speed_slot.filter(|slot| slot.0 < at.len);
+            for input in &mut options.previous_bounds {
+                *input = input.filter(|slot| slot.0 < at.len);
+            }
             id.0 < at.len
         });
         self.transient_slider_inputs.retain(|id| id.0 < at.len);
@@ -3732,7 +3749,15 @@ impl Construction {
             };
             let parametric = (self.is_parametric_line(new) && can_switch(old))
                 || (self.is_parametric_line(id) && can_switch(def));
-            let compatible = parametric
+            // Construction.replace can substitute a new independent
+            // slider for a dependent number, including a measurement.
+            // Its numeric readers can follow either scalar class.
+            let scalar_slider = old.kind().is_number()
+                && !old.is_free()
+                && def.free_scalar().is_some()
+                && (new_bounds.is_some() || self.has_slider_bounds(id));
+            let compatible = scalar_slider
+                || parametric
                 || same_algorithm
                 || typed_conic
                 || free_equation
@@ -3758,6 +3783,7 @@ impl Construction {
             // The input box itself accepts either numeric class. Keep
             // checking any other reader, even during journal replay.
             if def.kind() != old.kind()
+                && !scalar_slider
                 && self.children(id).any(|child| {
                     let numeric_box = input_kind(old.kind()) == Kind::Number
                         && input_kind(def.kind()) == Kind::Number
@@ -3839,9 +3865,16 @@ impl Construction {
                 return Err(error);
             }
         };
+        let from_formula = !old.is_free() && old.kind().is_number() && def.free_scalar().is_some();
+        let formula_step = from_formula.then(|| self.fixed_slider_step(id)).flatten();
+        let inherited = if bounds.is_none() {
+            self.scalar_style_before_replacement(id, def)
+        } else {
+            None
+        };
         // `Construction.replace` installs the new object in the old label's
         // place: a slider that is redefined without bounds loses them.
-        if bounds.is_none()
+        if (bounds.is_none() || from_formula)
             && (self.saved_slider_bounds.contains_key(&id)
                 || self
                     .sliders
@@ -3849,6 +3882,8 @@ impl Construction {
                     .is_ok())
         {
             self.forget_slider(id);
+        } else if let Some(options) = self.slider_animation_options.get_mut(&id) {
+            options.inherited = None;
         }
 
         if matches!((old, def), (Def::Turtle, Def::Turtle)) {
@@ -4070,8 +4105,15 @@ impl Construction {
         }
         expr::refresh_armed(self, id);
         let requires_replay = if let Some(bounds) = bounds {
-            let old_max = self.slider_upper_bound(id);
-            self.install_redefined_slider_bounds(id, bounds, old_max)
+            if from_formula {
+                // A fresh object keeps the newly entered endpoints,
+                // including the definitions of anonymous angles.
+                self.saved_slider_bounds.insert(id, bounds);
+                false
+            } else {
+                let old_max = self.slider_upper_bound(id);
+                self.install_redefined_slider_bounds(id, bounds, old_max)
+            }
         } else {
             false
         };
@@ -4104,6 +4146,9 @@ impl Construction {
             if self.install_replacement_order(order) {
                 self.refresh_circle_hints(&mut dirty);
             }
+        }
+        if from_formula && old.kind() != def.kind() {
+            self.retype_readers(id, true);
         }
         if let Some(d) = retained_transform {
             self.update_expr(id.0, d);
@@ -4213,8 +4258,28 @@ impl Construction {
         }
         if bounds.is_some() {
             self.remember_slider_slot(id);
-            self.copy_redefined_slider_animation(id, slider_options.unwrap_or_default());
+            let mut options = slider_options.unwrap_or_default();
+            if from_formula {
+                // setVisualStyle takes the original object's increment.
+                // A new angle keeps the numeric automatic flag until the
+                // next XML read, which reinstates its one-degree default.
+                let angle = def.kind() == Kind::Angle;
+                let step = formula_step.or_else(|| {
+                    (!angle || rebuilds_construction).then_some(std::f64::consts::PI / 180.0)
+                });
+                options.args[0] = step.map(|step| step.to_string());
+                options.automatic = step.is_none();
+                self.slider_animation_options.insert(id, options);
+            } else {
+                self.copy_redefined_slider_animation(id, options);
+            }
+        } else if let Some(style) = inherited.filter(|_| !rebuilds_construction) {
+            self.slider_animation_options
+                .entry(id)
+                .or_default()
+                .inherited = Some(style);
         }
+        self.notify_formula_sliders(id);
         self.last_update_requires_replay |= requires_replay || clamped_slider;
         // A checkpoint cannot restore a changed definition.
         self.invalidate_checkpoints();
@@ -5547,6 +5612,38 @@ impl Construction {
         Ok(self.update_number(id, v, false)?.unwrap_or(0))
     }
 
+    /// processReplace copies the exact decimal of the input after
+    /// GeoNumeric.setValue has limited the displayed double. Expressions
+    /// may therefore read a different decimal until the next movement.
+    pub(crate) fn type_slider_number(
+        &mut self,
+        id: Id,
+        value: f64,
+        rhs: &str,
+        saved: bool,
+    ) -> Result<(), Error> {
+        self.reset_replay_flags();
+        self.update_number_value(id, value, false)?;
+        if self.kind(id) == Kind::Number {
+            expr::record_slider_literal(self, id, rhs);
+        }
+        if saved {
+            expr::record_saved_definition(self, id, rhs);
+        }
+        let source = match rhs {
+            "?" => "NaN",
+            "infinity" | "∞" => "Infinity",
+            "-infinity" | "-∞" => "-Infinity",
+            _ => rhs,
+        };
+        self.remember_construction_source(id, source);
+        let options = self.slider_animation_options.entry(id).or_default();
+        options.typed = true;
+        options.copied = true;
+        self.propagate(id);
+        Ok(())
+    }
+
     /// Sets the value, returning the number of recomputed objects when the
     /// value or its definition changed. A drag (`clamp_slider`) stays in the
     /// slider's interval and needs a finite value; an assignment may leave
@@ -5583,11 +5680,11 @@ impl Construction {
         if v.is_nan() && clamp_slider || v.is_infinite() && !matches!(new_def, Def::Number(_)) {
             return Err(Error::NotFinite);
         }
+        if !clamp_slider {
+            self.extend_slider_bounds(id, v);
+        }
         // A slider keeps its value in its active interval.
         let (new_def, v) = if matches!(new_def, Def::Number(_)) {
-            if !clamp_slider {
-                self.extend_slider_bounds(id, v);
-            }
             let v = self.clamp_slider(id, v);
             (Def::Number(v), v)
         } else if let Def::Angle(_) = new_def {
@@ -5776,8 +5873,12 @@ impl Construction {
         }
         // The sweep starts a fresh replay flag. Keep clamps by the initial
         // endpoint listeners alongside changes made during the sweep.
+        let listeners: usize = starts
+            .iter()
+            .map(|&id| self.notify_formula_sliders(id))
+            .sum();
         self.last_update_requires_replay |= clamped_slider;
-        recomputed + transient_count
+        recomputed + transient_count + listeners
     }
 
     /// The objects with an armed distribution command: its last build
@@ -6013,8 +6114,10 @@ impl Construction {
             {
                 continue;
             }
-            if self.defs[child.0].free_scalar().is_some()
-                && self.saved_slider_bounds.contains_key(&child)
+            if self.saved_slider_bounds.contains_key(&child)
+                && (self.is_free_scalar(child)
+                    || self.slider_bound_parents(child).any(|end| end == parent)
+                        && !self.read_ids(&self.def(child)).contains(&parent))
             {
                 sliders.push(child);
             } else {
@@ -6026,7 +6129,9 @@ impl Construction {
             let changed = self.update_slider_bounds(child);
             if changed {
                 clamped_slider = true;
-                self.remove_construction_source(child);
+                if self.is_free_scalar(child) && self.values[child.0].is_defined() {
+                    self.remove_construction_source(child);
+                }
                 let notify = !self.values[child.0].is_defined()
                     || !refresh_definitions && self.samples_bounded_slider();
                 if let Some(transient) = transient.as_deref_mut().filter(|_| notify) {
@@ -6045,7 +6150,16 @@ impl Construction {
                     }
                 }
             }
-            if changed || refresh_definitions {
+            if !self.is_free_scalar(child) {
+                // A new endpoint limits the current value without
+                // rerunning this number's parent algorithm. Only its
+                // readers see the new value.
+                if changed {
+                    for reader in self.children[child.0].iter() {
+                        dirty.insert(self.evaluation_rank(reader));
+                    }
+                }
+            } else if changed || refresh_definitions {
                 dirty.insert(self.evaluation_rank(child));
             }
         }
@@ -6501,6 +6615,16 @@ impl Construction {
                         ) => self.update_bisector(i, def),
                         _ => self.compute(def, i),
                     };
+                    // A parent algorithm sets the result again, subject to
+                    // the interval CmdSlider put on the dependent numeric.
+                    let new = match new {
+                        Value::Number(v)
+                            if !def.is_free() && self.saved_slider_bounds.contains_key(&Id(i)) =>
+                        {
+                            Value::Number(self.clamp_slider(Id(i), v))
+                        }
+                        _ => new,
+                    };
                     // A through-point circle can become undefined during
                     // redefinition and retain the type it had at the start
                     // of that update. An already undefined circle starts the
@@ -6588,7 +6712,7 @@ impl Construction {
             {
                 self.publish_output_label(Id(i));
             }
-            if def.kind() == Kind::Number
+            if def.kind().is_number()
                 && !self.saved_slider_bounds.is_empty()
                 && matches!(
                     mode,
@@ -6640,6 +6764,24 @@ impl Construction {
     /// the endpoint again. An endpoint that reads its slider has no edge in
     /// the dependency order (`Bound::Passive`), so that cascade is a nested
     /// pass over the slider's dependents.
+    // A changed free input or a redefinition is the start of its
+    // update, outside the sweep that notifies computed endpoints.
+    fn notify_formula_sliders(&mut self, endpoint: Id) -> usize {
+        if !self.kind(endpoint).is_number()
+            || !self.saved_slider_bounds.iter().any(|(&owner, ends)| {
+                !self.is_free_scalar(owner)
+                    && ends
+                        .iter()
+                        .flatten()
+                        .any(|b| matches!(*b,slider::Bound::Passive(id) if id==endpoint))
+            })
+        {
+            return 0;
+        }
+        self.resolve_passive_sliders(endpoint, &mut || true)
+            .unwrap_or_default()
+    }
+
     fn resolve_passive_sliders(
         &mut self,
         endpoint: Id,
@@ -6667,7 +6809,9 @@ impl Construction {
             if !self.update_slider_bounds(slider) {
                 continue;
             }
-            self.remove_construction_source(slider);
+            if self.is_free_scalar(slider) && self.values[slider.0].is_defined() {
+                self.remove_construction_source(slider);
+            }
             self.last_update_requires_replay = true;
             let mut dirty = DirtySet::default();
             dirty.fit(self.len());
@@ -6865,7 +7009,17 @@ impl Construction {
     #[inline(never)]
     fn update_expr(&mut self, i: usize, d: ExprDef) -> bool {
         let revision = expr::list_record_revision(self, d);
-        let (value, mut changed) = expr::update(self, Id(i), d);
+        let (mut value, mut changed) = expr::update(self, Id(i), d);
+        if d.kind().is_number() && self.saved_slider_bounds.contains_key(&Id(i)) {
+            if let Value::Number(v) = value {
+                let limited = self.clamp_slider(Id(i), v);
+                if limited.to_bits() != v.to_bits() {
+                    value = Value::Number(limited);
+                    expr::set_slider_result(self, d, value, true);
+                    changed |= !self.values[i].identical(&value);
+                }
+            }
+        }
         self.values[i] = if d.kind() == Kind::Text {
             let shown = if self.text_anchor_defined(Id(i)) {
                 value

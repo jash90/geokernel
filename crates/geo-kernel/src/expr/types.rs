@@ -267,6 +267,42 @@ fn check_in(
     variable: Ty,
     context: Context,
 ) -> Result<Checked, String> {
+    check_with_scalar_classes(c, nodes, root, expand_line_calls, variable, context, None)
+}
+
+/// Predict the class of a dependent expression when a slider's saved
+/// definition will be read as a different numeric class.
+pub(super) fn scalar_class(
+    c: &Construction,
+    e: &super::Entry,
+    changed: &std::collections::BTreeMap<Id, Kind>,
+) -> Option<Kind> {
+    let (types, ..) = check_with_scalar_classes(
+        c,
+        &e.nodes,
+        e.root,
+        e.function,
+        Ty::Num(0),
+        Context::Expression,
+        Some(changed),
+    )
+    .ok()?;
+    match types[e.root as usize] {
+        Ty::Num(1) => Some(Kind::Angle),
+        Ty::Num(_) => Some(Kind::Number),
+        _ => None,
+    }
+}
+
+fn check_with_scalar_classes(
+    c: &Construction,
+    nodes: &[Node],
+    root: u32,
+    expand_line_calls: bool,
+    variable: Ty,
+    context: Context,
+    changed: Option<&std::collections::BTreeMap<Id, Kind>>,
+) -> Result<Checked, String> {
     let n = nodes.len();
     #[cfg(test)]
     CHECKED_SLOTS.set(CHECKED_SLOTS.get() + n);
@@ -357,6 +393,11 @@ fn check_in(
             continue;
         }
         type_node(c, nodes, &mut state, i as u32)?;
+        if let (Some(classes), Node::Obj(id)) = (changed, nodes[i]) {
+            if let Some(&kind) = classes.get(&id) {
+                state.tys[i] = result_type(kind)?;
+            }
+        }
         if forced[i] && real_to_complex(nodes[i], &state.tys) {
             // `Operation.isRealToComplex` of a number: `wrapComplex`
             state.tys[i] = Ty::Complex;

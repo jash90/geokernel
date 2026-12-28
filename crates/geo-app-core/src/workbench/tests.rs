@@ -3040,12 +3040,27 @@ fn an_assignment_past_a_slider_interval_survives_undo_and_reopen() {
         let mut w = Workbench::from_script(&format!("m = 10\n{slider}")).unwrap();
         w.run_line(line).unwrap();
         let after = state(&w);
-        assert_eq!(after.1, [Some(0.0), Some(max)], "{line}");
+        let active = max.is_finite().then_some(max);
+        assert_eq!(after.1, [Some(0.0), active], "{line}");
+        let c = w.construction();
+        assert_eq!(
+            c.slider_bound_values(c.id("a").unwrap()),
+            [Some(0.), Some(max)],
+            "{line}"
+        );
         let bytes = w.export_ggb(None).unwrap();
         let mut reopened = Workbench::default();
         reopened.load_bytes(&bytes, "Assigned slider").unwrap();
         let (value, bounds) = state(&reopened);
-        assert_eq!(value, after.0, "{line}");
+        // GeoNumeric.resolveMinMax runs again when a live endpoint
+        // updates. With two literals the same NaN stays undefined.
+        let expected = if slider == "a = Slider(0, m)" {
+            assert_eq!(after.0, Value::Undefined);
+            Value::Number(1.)
+        } else {
+            after.0
+        };
+        assert_eq!(value, expected, "{line} over {slider}");
         if max.is_infinite() {
             assert_eq!(bounds, [Some(0.0), None], "{line}");
         } else {
