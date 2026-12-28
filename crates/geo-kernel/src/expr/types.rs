@@ -650,7 +650,19 @@ fn type_node(
                 }
                 t => operand_type(c, nodes, a, t),
             };
-            let ty = match unary_type(op, ta)? {
+            // Some function-valued step operands only become apparent
+            // after binding the selected list rows and If branches.
+            // bind_formals checks every such coordinate before use.
+            let unary = if state.point_increment
+                && matches!(op, Un::X | Un::Y)
+                && super::point_increment::possible_function(nodes[a])
+                && matches!(ta, Ty::Num(_) | Ty::Object | Ty::Function)
+            {
+                Ty::Num(0)
+            } else {
+                unary_type(op, ta)?
+            };
+            let ty = match unary {
                 Ty::List(Elem::Bool) if !is_independent(nodes, a as u32) => Ty::List(Elem::Num),
                 ty => ty,
             };

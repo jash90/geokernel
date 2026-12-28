@@ -360,7 +360,7 @@ fn product(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
     if let Some(node) = p.fold(text)? {
         return Ok(Some(node));
     }
-    if let Some(node) = p.folded_arguments(Bin::Mul, 1.0)? {
+    if let Some(node) = p.folded_arguments(Bin::Mul)? {
         return Ok(Some(node));
     }
     let saved = p.saved();

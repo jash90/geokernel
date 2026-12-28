@@ -533,12 +533,7 @@ fn parse_once(
         uses_y: p.uses_y,
     };
     if point_increment {
-        super::point_increment::bind_formals(
-            c,
-            &mut result,
-            p.step_paths.element_classes,
-            &p.coordinate_products,
-        )?;
+        super::point_increment::bind_formals(c, &mut result, p.step_paths.element_classes)?;
     }
     Ok(result)
 }
@@ -1990,13 +1985,24 @@ impl Parser<'_> {
             "Undefined" | "NaN" => Some(Node::Num(f64::NAN)),
             "x" if !call && !self.only_parameter => {
                 self.uses_var = true;
+                if self.point_increment {
+                    let id = self.push(Node::Var);
+                    self.lits[id as usize] = Lit::FoldParameter("x");
+                    return Ok(id);
+                }
                 Some(Node::Var)
             }
             "y" | "z" | "t" if self.point_increment && !call && free(text) => {
-                // In a list-valued argument of Length, an unbound
-                // coordinate is a formal variable, not a document input.
+                // Keep the heading until the step's binding pass. An
+                // unbound y can make y(...) a product, but cannot bind x.
                 self.uses_var = true;
-                Some(Node::Var)
+                let id = self.push(Node::Var);
+                self.lits[id as usize] = Lit::FoldParameter(match text {
+                    "y" => "y",
+                    "z" => "z",
+                    _ => "t",
+                });
+                return Ok(id);
             }
             "y" if self.equation && !call && free("y") => {
                 self.uses_y = true;
@@ -2193,7 +2199,9 @@ impl Parser<'_> {
                 // in a function of `x`
                 let multiplies = if self.point_increment {
                     let formal = match text {
-                        "x" => self.step_formals[0],
+                        // A named function used alongside another
+                        // free coordinate can supply the x heading.
+                        "x" => self.step_formals.iter().any(|&v| v),
                         "y" => self.step_formals[1],
                         "z" => self.step_formals[2],
                         _ => false,
@@ -2217,6 +2225,9 @@ impl Parser<'_> {
                         }
                     };
                     let product = self.push(Node::Bin(Bin::Mul, var, a));
+                    if self.point_increment {
+                        self.lits[product as usize] = Lit::StepProduct(op, var);
+                    }
                     self.coordinate_products.push(product);
                     Ok(product)
                 } else {
@@ -3206,7 +3217,7 @@ impl Parser<'_> {
     /// folded with `bin`: `Sum` and `Product` read their arguments this way
     /// when they are expressions (`CmdSum` wraps them in a list and folds
     /// it). `None`, and nothing read, for any other shape.
-    pub(super) fn folded_arguments(&mut self, bin: Bin, empty: f64) -> Result<Option<u32>, String> {
+    pub(super) fn folded_arguments(&mut self, bin: Bin) -> Result<Option<u32>, String> {
         let saved = self.saved();
         if !self.eat(&Tok::LParen) {
             return Ok(None);
@@ -3233,12 +3244,15 @@ impl Parser<'_> {
             self.reset(saved);
             return Ok(None);
         }
-        let mut folded = match items.first() {
-            Some(&first) => first,
-            None => self.push(Node::Num(empty)),
-        };
-        for item in items.into_iter().skip(1) {
+        let mut folded = items[0];
+        for &item in items.iter().skip(1) {
             folded = self.push(Node::Bin(bin, folded, item));
+            if self.point_increment {
+                self.lits[folded as usize] = Lit::StepFoldPart;
+            }
+        }
+        if self.point_increment {
+            self.lits[folded as usize] = Lit::StepFold(items.into());
         }
         Ok(Some(folded))
     }

@@ -1056,6 +1056,22 @@ pub(crate) enum Lit {
     FunctionOperand,
     /// A free variable inside a sum, resolved after the call is typed.
     FoldParameter(&'static str),
+    /// A coordinate which the step parser tentatively reads as
+    /// multiplication. Its own variable cannot bind the expression.
+    StepProduct(Un, u32),
+    /// Original operands before a literal Sum or Product of anonymous
+    /// functions was lowered into scalar additions or multiplications.
+    StepFold(std::sync::Arc<[u32]>),
+    /// An inner binary operation introduced when lowering a longer
+    /// literal fold. Only the complete fold resolves its variables.
+    StepFoldPart,
+    /// Length of the initial run of function operands in a point
+    /// step's list literal. A scalar ends a multivariable fold.
+    StepFunctionPrefix(u32),
+    /// The reference chose FunctionNvarFold at the first read.
+    StepNVarFold,
+    /// Initial class of a fold represented by a scalar expression.
+    StepFoldClass(Kind),
     /// A FunctionVariable retained by the XML reader after a command
     /// provided a different parameter. The old symbol has value zero.
     DetachedParameter(std::sync::Arc<str>),

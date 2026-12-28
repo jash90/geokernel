@@ -3,10 +3,12 @@
 //! Evaluation shares the presentation work allowance in the caller.
 
 mod calculus;
+mod formals;
 pub(super) use calculus::step_call_type;
+pub(super) use formals::bind_formals;
 
 use super::{
-    parse, Bin, CallOp, Construction, Elem, Kind, ListOp, Node, PointIncrement, Ty, Un, NONE,
+    parse, Bin, CallOp, Construction, Elem, Kind, ListOp, Lit, Node, PointIncrement, Ty, Un, NONE,
 };
 
 impl parse::Parser<'_> {
@@ -60,7 +62,12 @@ impl parse::Parser<'_> {
         // The XML reader treats x(function) as a product by the
         // formal variable. y(function) remains an invalid coordinate.
         if let Node::Un(Un::X, arg) = node {
-            if function(arg) {
+            if function(arg)
+                && !matches!(
+                    self.node(arg),
+                    Node::ListOp(ListOp::Sum | ListOp::Product, ..)
+                )
+            {
                 let x = self.push(Node::Var);
                 return Node::Call(CallOp::FunctionShape, self.call_run(&[arg, x]), 2);
             }
@@ -121,9 +128,37 @@ impl<const M: bool> super::eval::Ctx<'_, M> {
         }
     }
 
+    // FunctionNvarFold accepts a prefix of functions only. The list
+    // selected by If can change, while the fold's class stays fixed.
+    fn nvar_prefix(&self, mut list: u32, used: u32) -> Option<bool> {
+        while let Node::If(..) = self.node(list) {
+            if self.stop(1) {
+                return None;
+            }
+            list = self.if_alternative(list)?;
+        }
+        if let Lit::StepFunctionPrefix(n) = self.e.lits[list as usize] {
+            return Some(used <= n);
+        }
+        let (start, len) = self.list(list)?;
+        let rows = self.lists?;
+        Some(
+            used <= len
+                && (0..used).all(|j| {
+                    matches!(
+                        rows.read(self.c, start + j).kind,
+                        Kind::Function | Kind::FunctionNVar
+                    )
+                }),
+        )
+    }
+
     pub(in crate::expr) fn function_shape_defined(&self, i: u32) -> Option<bool> {
         if let Node::ListOp(ListOp::Sum | ListOp::Product, list, limit) = self.node(i) {
-            if self.e.tys[list as usize] == Ty::List(Elem::Function) {
+            if self.e.tys[list as usize] == Ty::List(Elem::Function)
+                && matches!(self.node(list), Node::Obj(_))
+                && !matches!(self.e.lits[i as usize], Lit::StepNVarFold)
+            {
                 return Some(
                     self.function_fold_terms(list, limit)
                         .is_some_and(|terms| terms.iter().all(|term| term.value.is_defined())),
@@ -136,7 +171,13 @@ impl<const M: bool> super::eval::Ctx<'_, M> {
                 } else {
                     self.full_number(limit) as u32
                 };
-                return Some(used > 0 && used <= len && !self.stop(u64::from(used)));
+                if used == 0 || used > len || self.stop(u64::from(used)) {
+                    return Some(false);
+                }
+                if matches!(self.e.lits[i as usize], Lit::StepNVarFold) {
+                    return self.nvar_prefix(list, used);
+                }
+                return Some(true);
             }
         }
         if let Node::Call(CallOp::StepIntegral { numeric }, first, len @ 3..=5) = self.node(i) {
@@ -212,7 +253,7 @@ impl<const M: bool> super::eval::Ctx<'_, M> {
 /// to survive parsing before it can be bound to a constant NaN.
 pub(super) fn accepts_statistic(op: ListOp, elem: Elem, count: u32) -> bool {
     if matches!(op, ListOp::Sum | ListOp::Product) {
-        return elem == Elem::Text && count != NONE;
+        return elem == Elem::Function || (elem == Elem::Text && count != NONE);
     }
     count == NONE
         && matches!(
@@ -236,150 +277,14 @@ pub(super) fn accepts_statistic(op: ListOp, elem: Elem, count: u32) -> bool {
         )
 }
 
-/// An XML step has no value for a formal x. A function-valued
-/// expression becomes a literal NaN, but Length and the statistics
-/// consuming a list of functions can still return live numbers.
-/// Sum and Product instead choose their fold from the initial rows.
-pub(super) fn bind_formals(
-    c: &Construction,
-    parsed: &mut parse::Parsed,
-    saved: &[(u32, Kind)],
-    products: &[u32],
-) -> Result<(), String> {
-    use super::eval::{Ctx, Env, Lists};
-    if !parsed.uses_var
-        && !parsed.nodes.iter().any(|node| {
-            matches!(
-                node,
-                Node::Var
-                    | Node::ListOp(ListOp::Sum | ListOp::Product, ..)
-                    | Node::Call(CallOp::StepDifferentiate { .. }, ..)
-            )
-        })
-    {
-        return Ok(());
-    }
-    let mut formal = vec![false; parsed.nodes.len()];
-    // A coordinate interpreted as multiplication cannot supply
-    // its own formal. The variable must occur in another operand
-    // and survive any command that consumes a function.
-    let mut inserted = vec![false; parsed.nodes.len()];
-    for &product in products {
-        if let Node::Bin(Bin::Mul, left, _) = parsed.nodes[product as usize] {
-            inserted[left as usize] = true;
-        }
-    }
-    let mut entry = None;
-    let lists = Lists::new(Vec::new());
-    for i in 0..parsed.nodes.len() {
-        let node = parsed.nodes[i];
-        let depends = |arg: u32| arg != NONE && formal[arg as usize];
-        let function = match node {
-            Node::Var => !inserted[i],
-            Node::Call(CallOp::StepDerivative(order), first, 2) if depends(first + 1) => {
-                if matches!(parsed.tys[i], Ty::Num(_)) {
-                    parsed.nodes[i] = Node::Call(CallOp::StepFormalDerivative(order), first, 2);
-                }
-                true
-            }
-            Node::Call(CallOp::FunctionShape, ..) => true,
-            Node::Call(CallOp::StepIntegral { numeric }, first, len) => {
-                if len >= 3 {
-                    let n = calculus::integrand_count(
-                        numeric,
-                        len,
-                        parsed.tys[(first + len - 1) as usize],
-                    );
-                    if (first + n..first + len).any(depends) {
-                        return Err("an integral bound must be a number".into());
-                    }
-                }
-                false
-            }
-            Node::Call(CallOp::StepDifferentiate { .. }, first, len) => {
-                if parsed.tys[first as usize] != Ty::Function && !depends(first) {
-                    return Err("a derivative needs a function".into());
-                }
-                if len == 3 && depends(first + 2) {
-                    return Err("the order of a derivative must be a number".into());
-                }
-                false
-            }
-            Node::Iteration { initial, count, .. } => depends(initial) || depends(count),
-            Node::Range(a, b, d) | Node::Seq(_, a, b, d, _)
-                if depends(a) || depends(b) || depends(d) =>
-            {
-                return Err("the bounds of Sequence must be numbers".into());
-            }
-            Node::ListOp(_, _, index)
-                if depends(index) && !matches!(parsed.tys[index as usize], Ty::List(_)) =>
-            {
-                return Err("the index must be a number".into());
-            }
-            Node::ListOp(ListOp::Length, ..) => false,
-            Node::ListOp(ListOp::Sum | ListOp::Product, list, _) => {
-                depends(list) || parsed.tys[list as usize] == Ty::List(Elem::Function)
-            }
-            Node::ListOp(
-                ListOp::Mean
-                | ListOp::Median
-                | ListOp::Min
-                | ListOp::Max
-                | ListOp::Sd
-                | ListOp::SampleSd
-                | ListOp::Variance
-                | ListOp::SampleVariance
-                | ListOp::SigmaXX { .. }
-                | ListOp::Q1
-                | ListOp::Q3
-                | ListOp::Mad,
-                ..,
-            ) => false,
-            Node::If(_, _, yes, no)
-                if matches!(parsed.tys[i], Ty::List(_)) && depends(yes) != depends(no) =>
-            {
-                // A list-valued If copies only the chosen rows. Its
-                // condition must share the enclosing evaluation budget.
-                let e = entry.get_or_insert_with(|| super::Entry::new(c, parsed.clone(), false));
-                let ctx = Ctx::<true> {
-                    lists: Some(&lists),
-                    meter: Some(&lists),
-                    ..Ctx::new(c, e, &Env::None)
-                };
-                let chosen = ctx.if_alternative(i as u32);
-                if lists.over() {
-                    return Err("the point increment exceeds the style evaluation budget".into());
-                }
-                chosen.is_some_and(depends)
-            }
-            Node::Defined(arg, _) => {
-                let bound = saved
-                    .binary_search_by_key(&(i as u32), |&(j, _)| j)
-                    .map_or_else(|_| depends(arg), |k| saved[k].1 == Kind::Function);
-                let a = arg as usize;
-                match parsed.nodes[a] {
-                    Node::Call(CallOp::FunctionShape, ..) => {}
-                    Node::ListOp(ListOp::Sum | ListOp::Product, list, _)
-                        if bound && parsed.tys[list as usize] != Ty::List(Elem::Function) =>
-                    {
-                        // This anonymous fold has no named Function
-                        // slots. Defined checks how many rows it uses.
-                        parsed.tys[a] = Ty::Function;
-                        parsed.nodes[i] = Node::Defined(arg, false);
-                    }
-                    _ => parsed.nodes[i] = Node::Defined(arg, bound),
-                }
-                false
-            }
-            _ => super::children(&node).any(depends),
-        };
-        formal[i] = function;
-    }
-    if !formal[parsed.root as usize] && products.iter().any(|&i| !formal[i as usize]) {
-        return Err("a coordinate needs a point, vector or line".into());
-    }
-    parsed.uses_var = formal[parsed.root as usize];
-    Ok(())
+pub(super) fn possible_function(node: Node) -> bool {
+    matches!(
+        node,
+        Node::If(..)
+            | Node::Call(CallOp::FunctionShape, ..)
+            | Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div | Bin::Pow, ..)
+            | Node::ListOp(ListOp::Sum | ListOp::Product, ..)
+    )
 }
 
 pub(super) fn reads_step_list(c: &Construction, parsed: &parse::Parsed) -> bool {
@@ -392,7 +297,13 @@ pub(super) fn reads_step_list(c: &Construction, parsed: &parse::Parsed) -> bool 
 /// the enclosing operations, even for an unselected If branch.
 pub(super) fn element_classes(parsed: &parse::Parsed) -> impl Iterator<Item = (u32, Kind)> + '_ {
     parsed.nodes.iter().enumerate().filter_map(|(i, node)| {
+        if let Lit::StepFoldClass(kind) = parsed.lits[i] {
+            return Some((i as u32, kind));
+        }
         if let Node::Defined(arg, function) = *node {
+            if matches!(parsed.lits[arg as usize], Lit::StepNVarFold) {
+                return Some((i as u32, Kind::FunctionNVar));
+            }
             // A typed function (for example If(b,Derivative(h)))
             // can be checked as an object. Preserve the formal flag
             // chosen on read. Only an anonymous fold has its type
@@ -714,7 +625,8 @@ pub(super) fn point_list_increment(
             | Node::Seq(..)
             | Node::Range(..)
             | Node::Local(..) => {}
-            Node::FunctionObject(id) if c.kind(id) == Kind::Function => {}
+            Node::FunctionObject(id)
+                if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) => {}
             Node::Apply(id, arg)
                 if c.kind(id) == Kind::Function
                     && matches!(
@@ -722,6 +634,9 @@ pub(super) fn point_list_increment(
                         Ty::Num(_) | Ty::Vec | Ty::Bool | Ty::List(_)
                     )
                     && scalar_or_list(i as u32) => {}
+            Node::Un(Un::X | Un::Y, arg)
+                if matches!(parsed.tys[arg as usize], Ty::Object | Ty::Function)
+                    && possible_function(parsed.nodes[arg as usize]) => {}
             Node::Un(Un::Not, arg) if parsed.tys[arg as usize] == Ty::Bool => {}
             Node::Un(Un::X | Un::Y | Un::Z, arg) if parsed.tys[arg as usize] == Ty::Vec => {}
             Node::Un(_, arg) if scalar_or_list(arg) => {}

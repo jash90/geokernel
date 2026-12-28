@@ -1574,3 +1574,628 @@ fn weighted_steps_keep_incompatible_operands_and_charge_their_reads() {
         );
     }
 }
+
+#[test]
+fn coordinate_calls_in_steps_distinguish_functions_from_numeric_and_point_folds() {
+    // Desktop 112919f. A function of x makes x(...) multiplication.
+    // The XML reader stores a literal NaN in this case. A point with
+    // undefined coordinates retains the expression and its parents.
+    const NA: f64 = f64::NAN;
+    let init = || {
+        geo_kernel::script::load("n = 2\nA = (0,0)\nL = {n,\"a\",3}\nR = {1,(n,2),3}\nF = {n,x^2,3}\nK = {n,1,3}\nU = {x,x^2,n x}\nf(x) = n x\ng(x) = x^3\nb = n>1\nh(x,y) = x+y\nO = {h,1}\nP = {f,h}\nQ = {1,h}").unwrap()
+    };
+    let base = init();
+    let mut reader = geo_import::convert::StyleExpressions::default();
+    for src in [
+        "x(If(n>1,f,f))",
+        "x(If(n>1,3,f))",
+        "x(If(n>1,f,3))",
+        "x(If(n>1,f))",
+        "x(Sum(F))",
+        "x(Sum(U))",
+        "x(Product(F))",
+        "x(Product(U))",
+        "x(f+1)",
+        "x(f+g)",
+        "x(f*f)",
+        "x(If(n>1,f,g)+1)",
+        "x(If(b,x,x^2))",
+        "x(Element(F,n))",
+        "x(Element(U,n))",
+        "x(If(b,Element(F,n),f))",
+        "x(If(b,Element(F,n),n))",
+        "x(Sum(If(b,U,F)))",
+        "x(Sum(Sequence(x^k,k,1,3)))",
+        "x(Derivative(f))",
+        "x(Integral(f))",
+        "x(NDerivative(f))",
+        "x(f')",
+        "x(f(x))",
+        "x(x)",
+        "y(y)",
+        "x(x+y)",
+        "y(x+y)",
+        "x(Sum(F,n))",
+        "x(Sum(U,n))",
+        "x(Product(U,n))",
+        "x(Product(F,n))",
+        "x(If(b,f,g))",
+        "x(If(b,n,g))",
+        "x(If(b,If(n>2,f(g(x)),Element(R,n)),n))",
+        "x(Sum(F,1))",
+        "x(Sum(F,2))",
+        "x(Product(F,1))",
+        "x(Product(F,2))",
+        "x(Sum(If(b,F,K)))",
+        "x(Product(If(b,F,U)))",
+        "x(Sum(Join(F,K)))",
+        "x(Sum(Reverse(F)))",
+        "x(If(b,Element(F,1),f))",
+        "x(If(b,Element(F,2),n))",
+        "x(If(b,Element(U,n),n))",
+        "x(If(b,Element(F,n),Element(R,n)))",
+        "x(If(b,f,Element(R,n)))",
+        // The surviving heading, including the selected branch of If.
+        "y(y+1)",
+        "y(If(b,y,f))",
+        "x(If(b,3,f)+y)",
+        "x(If(b,y,f))+x",
+        "x(If(b,x,y))",
+        "x(If(n>2,y,x))",
+        "x(If(b,If(n>2,y,f(x)),y))",
+        "x(If(b,y+f,1))",
+        "x(If(b,y,y+x))",
+        "x(Sum({n,z,3}))",
+        "x(Sum({1,n,t}))",
+        "x(Sum({x,n,y}))",
+        "y(Sum({y,n,x}))",
+        "y(Sum({f,y,n}))",
+        "y(Sum({y,f,n}))",
+        "x(n)+f+y",
+        "y(n)+f+y",
+        "x(n)+If(b,f,n)+y",
+        "x(n)+Sum({1,n,z})+y",
+        // The selected list supplies the formal even when both branches have one.
+        "Sum({x, 2x}, 0)",
+        "y(Sum({y})+1)",
+        "Sum({y})",
+        "Sum({f})",
+        "y(Sum(If(false,{x,1},{y,1})))",
+        "y(Sum(If(true,{y,1},{y,1})))",
+        "x(Sum(If(true,{x,1},{y,1})))",
+        "x(Sum(If(false,{y,1},{x,1})))",
+        "y(Sum(If(b,{y,n,x},{x,n,y})))",
+        "x(Sum(If(n>2,{y,n,x},{x,n,y})))",
+        "x(Sum(If(b,{x,1},{n,1})))",
+        "If(IsDefined(Sum(If(b,{x,2},K))),1,0)+y(If(IsDefined(Sum({n,y,3})),x,y))",
+        "If(IsDefined(Sum(If(b,{x,2},K))),1,0)+x(If(IsDefined(Sum({n,y,3})),y,x))",
+        "If(IsDefined(Sum(If(b,{x,2},K))),1,0)+y(If(IsDefined(Sum({y,n,x})),x,y))",
+        "x(Sum({f}))",
+        "x(Sum({f,g}))",
+        "x(Product({f,g}))",
+        "Sum({f,n})",
+        "x(Product({f,n}))",
+        "Product({x,f})",
+        "y(Sum(If(b,{y},{f})))",
+        "x(Sum(If(b,{z,2},{t,n})))",
+        "Product(If(b,{z,2},{t,n}))",
+        "y(Sum(If(b,{y,n,x},{f})))",
+        // The variables in a conditional and a two-variable function affect the fold.
+        "x(If(x<1,1,2))",
+        "x(If(true,x,Sum({y,1})))",
+        "x(If(x<1,x,y))",
+        "y(If(x<1,x,y))",
+        "x(If(x<1,y,1))",
+        "y(If(x<1,y,1))",
+        "x(If(y<1,x,y))",
+        "y(If(y<1,x,y))",
+        "Sum(O)",
+        "x(Sum(O))",
+        "y(Sum(O))",
+        "x(Sum(P))",
+        "y(Sum(P))",
+        "x(Sum({h,n}))",
+        "y(Sum({h,n}))",
+        "x(Sum({h,f}))",
+        "y(Sum({h,f}))",
+        "Sum({h,x})",
+        "x(Sum({h,x}))",
+        "y(Sum({h,x}))",
+        // An undefined nested fold can have variables or no heading yet.
+        "x(n)+y+Sum({x,x})",
+        "x(n)+x+Sum({x,x})",
+        "x(n)+If(b,x,y)+y",
+        "Sum({5,y})",
+        "Sum({Sum({5,y})})",
+        "Sum({Sum({5,y}),1})",
+        "Sum({Sum({5,y}),x})",
+        "Sum({Sum({5,y}),x})+1",
+        "x(Sum({Sum({5,y}),x}))",
+        "If(b,Sum({5,y}),3)",
+        "x(Sum({x,Sum({5,y}),1}))",
+    ] {
+        let (saved, parents) = reader
+            .point_increment(&base, src)
+            .unwrap_or_else(|e| panic!("{src} {e}"));
+        assert_eq!(saved, "NaN", "{src}");
+        assert!(parents.is_empty(), "{src}");
+    }
+    for src in [
+        "y(If(n>1,f,f))",
+        "y(If(n>1,3,f))",
+        "y(If(n>1,f,3))",
+        "y(If(n>1,f))",
+        "x(If(n>1,3))",
+        "y(If(n>1,3))",
+        "x(If(n>1,3,7))",
+        "y(If(n>1,3,7))",
+        "y(Sum(F))",
+        "y(Sum(U))",
+        "y(Product(F))",
+        "y(Product(U))",
+        "y(f+1)",
+        "y(f+g)",
+        "y(f*f)",
+        "y(If(n>1,f,g)+1)",
+        "y(If(b,x,x^2))",
+        "y(Element(F,n))",
+        "y(Element(U,n))",
+        "y(If(b,Element(F,n),f))",
+        "y(If(b,Element(F,n),n))",
+        "y(Sum(If(b,U,F)))",
+        "x(Sum(K))",
+        "y(Sum(K))",
+        "y(Sum(Sequence(x^k,k,1,3)))",
+        "y(Derivative(f))",
+        "y(Integral(f))",
+        "y(NDerivative(f))",
+        "y(f')",
+        "x(f(n))",
+        "y(f(n))",
+        "y(f(x))",
+        "y(x)",
+        "x(y)",
+        "x(Sum(K,n))",
+        "y(Sum(L,n))",
+        "y(Sum(F,1))",
+        "y(Sum(F,2))",
+        "y(Product(F,1))",
+        "y(Product(F,2))",
+        "x(Sum(If(b,K,F)))",
+        "y(Sum(If(b,K,F)))",
+        "x(Sum(If(b,K,U)))",
+        "y(Sum(If(b,K,U)))",
+        "y(Sum(If(b,F,K)))",
+        "y(Product(If(b,F,U)))",
+        "x(Sum(L))",
+        "y(Sum(L))",
+        "y(Sum(Join(F,K)))",
+        "y(Sum(Reverse(F)))",
+        "x(Sum(First(F,1)))",
+        "y(Sum(First(F,1)))",
+        "y(If(b,Element(F,1),f))",
+        "y(If(b,Element(F,2),n))",
+        "y(If(b,Element(U,n),n))",
+        "y(If(b,Element(F,n),Element(R,n)))",
+        "y(If(b,f,Element(R,n)))",
+        // A variable local to a command cannot bind a sibling call.
+        "x(y+1)",
+        "x(n+y)",
+        "x(z+1)",
+        "x(t+1)",
+        "x(If(b,y,f))",
+        "x(If(b,y,f)+y)",
+        "y(If(b,f,y))",
+        "y(If(b,x,y))",
+        "y(If(n>2,y,x))",
+        "y(If(b,If(n>2,y,f(x)),y))",
+        "y(If(b,y+f,1))",
+        "x(Sum({n,y,3}))",
+        "y(Sum({n,y,3}))",
+        "x(Sum({1,x^2,(n,3)}))",
+        "Sum({(n,2),x,n})",
+        "Product({(n,2),x,n})",
+        "y(Sum({x,n,y}))",
+        "x(Sum({y,n,x}))",
+        "x(Sum({n,f,y}))",
+        "x(n)+f",
+        "x(n)+If(b,x,y)",
+        "y(n)+If(b,y,f)",
+        "y(n)+Sum({y,1,2})",
+        "x(n)+Sum({n,y,3})+x",
+        "y(n)+Sum({n,y,3})+y",
+        "Sum({n,y,3})+x",
+        "Product({n,y,3})+x",
+        // The other branch's heading cannot bind the coordinate.
+        "x(Sum({y}) + 1)",
+        "x(y + 1)",
+        "x(Sum(If(false,{x,1},{y,1})))",
+        "x(Sum(If(true,{y,1},{y,1})))",
+        "y(Sum(If(true,{x,1},{y,1})))",
+        "y(Sum(If(false,{y,1},{x,1})))",
+        "x(Sum(If(b,{y,n,x},{x,n,y})))",
+        "y(Sum(If(n>2,{y,n,x},{x,n,y})))",
+        "y(Sum(If(b,{x,1},{n,1})))",
+        "x(Sum(If(b,{n,y},{x,1})))",
+        "y(Sum(If(b,{n,y},{x,1})))",
+        "x(Sum(If(n>2,{x,1},{n,y})))",
+        "y(Sum(If(n>2,{x,1},{n,y})))",
+        "If(IsDefined(Sum(If(b,{x,2},K))),1,0)+x(If(IsDefined(Sum({n,y,3})),x,y))",
+        "If(IsDefined(Sum(If(b,{x,2},K))),1,0)+x(If(IsDefined(Sum({y,n,x})),x,y))",
+        "y(Sum(If(b,{f},{y})))",
+        "x(Sum(If(b,{y},{f})))",
+        "x(Product(If(b,{y},{x})))",
+        "x(Sum(If(b,{y,n,x},{f})))",
+        // The variables in a conditional and a two-variable function affect the fold.
+        "Sum(y)",
+        "Product(y)",
+        "y(If(x<1,1,2))",
+        "y(If(true,x,Sum({y,1})))",
+        "x(Sum(Q))",
+        "y(Sum(Q))",
+        "x(Sum({n,h}))",
+        "y(Sum({n,h}))",
+        // An undefined nested fold can have variables or no heading yet.
+        "x(n)+Sum({x,x})",
+        "x(n)+If(b,y,f)+y",
+        "Sum(If(x>2,{x},{1}))",
+        "Length(If(x>2,{x},{1}))",
+        "If(IsDefined(Sum(If(x>2,{x},{1}))),1,0)",
+        "Sum(If(x>2,{1},{x}))",
+        "Length(If(y>2,{1},{x}))",
+        "x(Sum(If(y>2,{1},{x})))",
+        "Sum({5,y})+1",
+        "Sum({Sum({5,y})})+1",
+        "x(Sum({Sum({5,y})}))",
+        "Sum({Sum({5,y}),1})+1",
+        "If(b,Sum({5,y}),3)+1",
+        "If(b,Sum({5,y}),3)+1+x(A)",
+    ] {
+        assert!(reader.point_increment(&base, src).is_err(), "{src}");
+    }
+    for (src, want) in [
+        ("x(If(b,(n,2),(4,7)))", [2.0, 4.0, 3.0, 3.0]),
+        ("y(If(b,(n,2),(4,7)))", [2.0, 7.0, 2.0, 2.0]),
+        ("x(Sum(R))", [NA, NA, NA, NA]),
+        ("y(Sum(R))", [NA, NA, NA, NA]),
+        ("x((Sum(K,n),0))", [3.0, 1.0, 7.0, 7.0]),
+        ("y((0,Product(K,n)))", [2.0, 1.0, 9.0, 9.0]),
+        ("y(If(b,(1,n),(n,4)))", [2.0, 4.0, 3.0, 3.0]),
+        ("y(Sum(R,n))", [NA, NA, NA, NA]),
+        ("x(Element(R,n))", [2.0, 1.0, 3.0, 3.0]),
+        ("y(Element(R,n))", [2.0, 0.0, 0.0, 0.0]),
+        ("x(Element(R,2))", [2.0, 1.0, 3.0, 3.0]),
+        ("y(Element(R,2))", [2.0, 2.0, 2.0, 2.0]),
+        ("x((Element(K,n),0))", [1.0, 1.0, 3.0, 3.0]),
+        ("y((0,f(g(n))))", [16.0, 1.0, 81.0, 81.0]),
+        ("x((g(f(n)),0))", [64.0, 1.0, 729.0, 729.0]),
+        ("x(If(b,If(n>2,(n,1),(4,n)),(5,n)))", [4.0, 5.0, 3.0, 3.0]),
+        ("y(If(b,If(n>2,(n,1),(4,n)),(5,n)))", [2.0, 1.0, 1.0, 1.0]),
+        ("y(If(b,Element(R,2),n))", [2.0, 0.0, 2.0, 2.0]),
+        ("x(If(b,Element(R,n),f))", [2.0, NA, 3.0, 3.0]),
+        ("y(If(b,Element(R,n),f))", [2.0, NA, 0.0, 0.0]),
+        // An incomplete multivariable fold still exists as a list item.
+        ("If(IsDefined(Sum({n,y,3})),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({x,y})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({x,n,y})),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Product({y,n,x})),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({1,z^2,n})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("Length({Sum({n,y,3})})", [1.0, 1.0, 1.0, 1.0]),
+        // A multivariable fold needs a prefix of functions on each edit.
+        ("Sum({})", [0.0, 0.0, 0.0, 0.0]),
+        ("Product({})", [NA, NA, NA, NA]),
+        ("If(IsDefined(Sum({f})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({y})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Product({})),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Product({f})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({f,n})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Product({x,f})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        (
+            "If(IsDefined(Sum(If(b,{y},{x}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Product(If(b,{z,2},{t,n}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Product(If(b,{n,y},{x,1}))),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,n,x},{f}))),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Product(If(b,{y,n,x},{f}))),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,1},{x,f}))),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{x,2},{y,1}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,1},{x,2}))),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,y},{y,1}))),1,0)",
+            [1.0, 0.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{x,n,f},{y,1}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y, x^2},{y,1}))),1,0)",
+            [1.0, 0.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y},{y,1}))),1,0)",
+            [1.0, 0.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,1},{1}))),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,K,{y,1}))),1,0)",
+            [1.0, 0.0, 1.0, 1.0],
+        ),
+        ("If(IsDefined(Sum(U)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        (
+            "If(IsDefined(Sum(If(b,U,{y,1}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,1},U))),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,F,{y,1}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        ("If(IsDefined(Sum({y,2},1)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({y,2},0)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({y,2},n)),1,0)", [0.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({y,n,x},1)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({y,n,x},n)),1,0)", [0.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({n,y},1)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({n,y},3)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({y,f},1)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({y,f},n)),1,0)", [1.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({x,f},3)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({x,0/0})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({x,1/n},n)),1,0)", [1.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({y,f,0/0},2)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum({y,f,0/0},n)),1,0)", [1.0, 1.0, 0.0, 0.0]),
+        (
+            "If(IsDefined(Sum(If(b,{y,n},{x,y}),3)),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,n},{x,y}),n)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{x,1},{y,n}),2)),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,1},{f}))),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum(If(b,{y,1},{f}),n)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        // The variables in a conditional and a two-variable function affect the fold.
+        (
+            "If(IsDefined(Sum({If(true,x,y),1})),1,2)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(true,x,Sum({y,1})),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(true,x,Sum({y,y})),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(b,x,Sum({n,y})),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(n>2,x,Sum({y,n,x})),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(b,Sum({y,1}),x),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(n>2,Sum({y,1}),x),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(b,x,y),1})),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(b,y,x),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(b,2,x),1})),1,0)+x(A)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum({If(n>2,y,y+x),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        ("If(IsDefined(Sum(F)+1),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        (
+            "If(IsDefined(Sum(If(b,F,K))+1),1,0)+x(A)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        ("If(IsDefined(Sum(If(b,U,F))),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        (
+            "If(IsDefined(Sum(If(b,{x,1},{y,1}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Product(If(b,F,K))+n),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        ("If(IsDefined(Sum(O)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(O,1)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum(O,n)),1,0)", [0.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(P)),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum(P,n)),1,0)", [1.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(Q)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(Q,1)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({h,n},n)),1,0)", [0.0, 1.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({h,x})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum(If(b,O,K))),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(If(b,O,K),n)),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(If(b,P,F))),1,0)", [1.0, 0.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum(If(b,P,F),n)),1,0)", [1.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum(If(b,P,O))),1,0)", [1.0, 0.0, 1.0, 1.0]),
+        ("If(IsDefined(Sum(If(b,P,O),n)),1,0)", [1.0, 1.0, 0.0, 0.0]),
+        // An undefined nested fold can have variables or no heading yet.
+        ("Sum({1,2})+Length({3,4})", [5.0, 5.0, 5.0, 5.0]),
+        ("If(IsDefined(Sum({5,y})),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        ("If(IsDefined(Sum({Sum({5,y})})),1,0)", [0.0, 0.0, 0.0, 0.0]),
+        (
+            "If(IsDefined(Sum({Sum({5,y}),1})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({Sum({5,y}),x})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({5,y}),3)),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,3,Sum({5,y}))),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({5,y}),x)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,x,Sum({5,y}))),1,0)",
+            [1.0, 0.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({5,y}),y)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({Sum({5,y}),x,y})),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum({1,Sum({5,y}),x})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({y,5}),3)),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({y,5}),x)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,x,Sum({y,5}))),1,0)",
+            [1.0, 0.0, 1.0, 1.0],
+        ),
+        ("If(IsDefined(Sum({Sum({y,5})})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        (
+            "If(IsDefined(Sum({x,Sum({y,5})})),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum({Sum({y,5}),x,y})),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(Sum({1,Sum({y,5}),x})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({y,y}),3)),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        (
+            "If(IsDefined(If(b,x,Sum({y,y}))),1,0)",
+            [1.0, 1.0, 1.0, 1.0],
+        ),
+        ("If(IsDefined(Sum({Sum({y,y})})),1,0)", [1.0, 1.0, 1.0, 1.0]),
+        (
+            "If(IsDefined(Sum({Sum({y,y}),1,x})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({5,y,x}),3)),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({5,y,x}),x)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(If(b,Sum({5,y,x}),y)),1,0)",
+            [0.0, 1.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({Sum({5,y,x})})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+        (
+            "If(IsDefined(Sum({x,Sum({5,y,x})})),1,0)",
+            [0.0, 0.0, 0.0, 0.0],
+        ),
+    ] {
+        let mut c = init();
+        let a = c.id("A").unwrap();
+        let n = c.id("n").unwrap();
+        let (saved, _) = reader
+            .point_increment(&c, src)
+            .unwrap_or_else(|e| panic!("{src} {e}"));
+        assert_ne!(saved, "NaN", "{src}");
+        let mut look = c.appearance(a).clone();
+        look.file_tags
+            .insert("incrementY".into(), vec![("val".into(), saved.clone())]);
+        c.set_appearance(a, look).unwrap();
+        for (stage, expected) in want.into_iter().enumerate() {
+            match stage {
+                1 => {
+                    c.set_number(n, 1.).unwrap();
+                }
+                2 => {
+                    c.set_number(n, 3.).unwrap();
+                }
+                3 => c.reload_anonymous_placements(),
+                _ => {}
+            }
+            let actual = c.vertical_increment(a, &saved);
+            assert!(
+                actual.is_some_and(
+                    |v| (v - expected).abs() <= 1e-9 || v.is_nan() && expected.is_nan()
+                ),
+                "{src}, stage {stage}: expected {expected}, got {actual:?}"
+            );
+        }
+    }
+}

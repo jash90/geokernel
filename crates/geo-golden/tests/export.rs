@@ -1760,7 +1760,7 @@ fn kind_properties(kind: &str) -> Vec<&'static str> {
 const PROPERTY_LIMITS: &[(&str, &str)] = &[
     (
         "Point",
-        "vertical increments support bounded arithmetic with conditions and weighted numeric list statistics but exclude functions taking lists as arguments",
+        "vertical increments accept bounded list operations and function applications including selected derivatives and integrals. Unsupported expressions or ones that exceed the shared work limit are omitted with an import notice",
     ),
 ];
 
