@@ -179,12 +179,13 @@ fn frame_counts_are_unchanged() {
         (
             // Two more shapes than before the tool hint got its close
             // button: the two strokes of its cross, whatever the size of
-            // the construction.
+            // the construction. Two more show the picked point: its disc in
+            // the drawing and the ground of its row.
             "segment preview",
             Counts {
-                shapes: 537,
-                vertices: 12644,
-                indices: 51612,
+                shapes: 539,
+                vertices: 12784,
+                indices: 52329,
                 immediate_repaints: 1,
             },
         ),

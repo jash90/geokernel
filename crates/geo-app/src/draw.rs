@@ -703,7 +703,30 @@ fn paint_layer<'c>(
             );
             continue;
         }
-        if let Some(hl) = highlight::of_value(&c.value(id), t, w, h) {
+        if let Value::PolyLine { .. } = c.value(id) {
+            let alpha = if strong { 0.35 } else { 0.2 };
+            let glow = Stroke::new(8.0, scene.palette.color(id).egui().gamma_multiply(alpha));
+            // an undefined vertex leaves a gap
+            let vertices: Vec<_> = c.vertices(id).collect();
+            for run in vertices.split(Option::is_none).filter(|run| run.len() > 1) {
+                let points = run.iter().flatten().map(|&(x, y)| p(x, y)).collect();
+                painter.add(Shape::line(points, glow));
+            }
+            continue;
+        }
+        let value = match c.value(id) {
+            Value::Vector { x, y } => match vector_start(c, id) {
+                Some((x0, y0)) => Value::Segment {
+                    x1: x0,
+                    y1: y0,
+                    x2: x0 + x,
+                    y2: y0 + y,
+                },
+                None => continue,
+            },
+            value => value,
+        };
+        if let Some(hl) = highlight::of_value(&value, t, w, h) {
             let col = scene.palette.color(id).egui();
             paint_highlight(painter, rect, hl, col, strong);
         }

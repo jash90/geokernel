@@ -511,7 +511,7 @@ fn paint_row(
     let id = row_id(&row.label);
     let [(_, body), (_, cell), (_, kebab_rect)] = row_parts(row, rect, scale(ui.ctx()));
     let mut keep = false;
-    let selected = app.wb.selected == Some(row.id) || app.property_selection.contains(&row.label);
+    let selected = app.is_highlighted(row.id);
     let hovered = app.hovered == Some(row.id);
     let painter = ui.painter_at(rect);
     if selected {

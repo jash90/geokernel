@@ -75,6 +75,8 @@ pub enum Label {
     CloseNotice,
     /// The notice of a refused drag of a dependent point.
     PointDependsOnOthers,
+    /// The notice of a finished tool that made only undefined objects.
+    ToolResultUndefined,
     /// The question whether the scripts of a file may run.
     ScriptsConsent,
     ScriptsRun,
@@ -165,6 +167,7 @@ pub const fn label(key: Label) -> &'static str {
         Label::PointDependsOnOthers => {
             "Tego punktu nie można przesunąć: zależy od innych obiektów."
         }
+        Label::ToolResultUndefined => "Wynik jest na razie niezdefiniowany, dlatego go nie widać.",
         Label::ScriptsConsent => {
             "Ten plik zawiera skrypty. Uruchamiać je po kliknięciach i zmianach?"
         }

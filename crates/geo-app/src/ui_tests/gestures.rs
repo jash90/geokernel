@@ -327,7 +327,7 @@ fn a_flick_in_the_next_frame_moves_and_is_still_a_click() {
 }
 
 /// A window with the touch profile, `size` points large.
-fn touch_harness(script: &str, size: (f32, f32)) -> Harness<'static, App> {
+pub(super) fn touch_harness(script: &str, size: (f32, f32)) -> Harness<'static, App> {
     let mut app = without_sidebar(App::new(Workbench::from_script(script).unwrap(), None));
     app.set_metrics(Metrics::touch());
     let mut h = Harness::builder()
@@ -565,7 +565,7 @@ fn frame(h: &mut Harness<'_, App>, events: Vec<Event>) {
 type Winit = crate::headless::TouchEmulation;
 
 /// Where the world point `(x, y)` is drawn now.
-fn drawn_at(h: &Harness<'_, App>, x: f64, y: f64) -> Pos2 {
+pub(super) fn drawn_at(h: &Harness<'_, App>, x: f64, y: f64) -> Pos2 {
     let (rect, t) = h.state().view.unwrap();
     let (sx, sy) = t.world_to_screen(x, y);
     rect.min.egui() + egui::vec2(sx as f32, sy as f32)

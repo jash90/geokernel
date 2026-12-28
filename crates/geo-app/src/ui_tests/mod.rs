@@ -41,6 +41,7 @@ mod recorded_steps;
 mod save_refusal;
 mod spreadsheet;
 mod tangents;
+mod tool_feedback;
 mod tools;
 mod undo_after_drag;
 mod unseen_tangents;
