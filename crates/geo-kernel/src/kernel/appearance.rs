@@ -81,6 +81,10 @@ pub struct Appearance {
     /// The `<animation>` a file saved for an object that is no slider.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saved_animation: Option<SavedAnimation>,
+    /// Definition labels of detached slider inputs, read again by
+    /// processMinMaxList and processAnimationSpeedList on XML load.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detached_slider: Option<Box<DetachedSlider>>,
     /// Whether an intersection point draws only the parts of its lines
     /// near it (`<showTrimmed>`).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -314,6 +318,27 @@ pub struct SavedTag {
     pub children: Vec<SavedTag>,
 }
 
+/// Removing an input leaves the last value on the slider. Its
+/// unnamed GeoNumeric still prints a definition until the next XML
+/// read. A snapshot of the journal retains the distinction.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DetachedSlider {
+    pub bounds: [Option<String>; 2],
+    pub step: Option<String>,
+    pub speed: Option<String>,
+    pub step_label: Option<String>,
+}
+
+impl DetachedSlider {
+    pub fn sources_mut(&mut self) -> impl Iterator<Item = &mut String> {
+        self.bounds
+            .iter_mut()
+            .chain([&mut self.step, &mut self.speed, &mut self.step_label])
+            .flatten()
+    }
+}
+
 /// The attributes of `<animation step= speed= type= playing=>` as written.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -435,6 +460,7 @@ static DEFAULT: Appearance = Appearance {
     slider_show_algebra: None,
     fixed_size: None,
     saved_animation: None,
+    detached_slider: None,
     show_trimmed: None,
     draw_arrows: None,
     file_tags: BTreeMap::new(),
@@ -751,7 +777,9 @@ impl Construction {
                 if style.playback.is_some() {
                     self.set_playback_speed(id, source)?;
                 } else if !saved.playing
-                    && self.is_animatable(id)
+                    // A missing numeric value at one end prevents
+                    // playback, but the XML reader still links the speed.
+                    && (self.is_animatable(id) || self.has_slider_track(id))
                     && self.set_playback_speed(id, source).is_ok()
                 {
                     self.set_animation_mode(id, saved.mode);

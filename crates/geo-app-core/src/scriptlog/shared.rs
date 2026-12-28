@@ -52,7 +52,6 @@ impl<T> Drop for Chain<T> {
 }
 
 impl<T: Clone> Chain<T> {
-    #[cfg(test)]
     pub fn len(&self) -> usize {
         self.len
     }

@@ -697,6 +697,11 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
                         *value = rename_words(value, new);
                     }
                 }
+                if let Some(detached) = style.detached_slider.as_mut() {
+                    for source in detached.sources_mut() {
+                        *source = rename_words(source, new);
+                    }
+                }
                 if let Some(saved) = style.saved_animation.as_mut() {
                     for source in [&mut saved.step, &mut saved.speed].into_iter().flatten() {
                         *source = rename_words(source, new);
@@ -741,6 +746,10 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
         Property::ReadFrequencyTable { label } => {
             Property::ReadFrequencyTable { label: name(label) }
         }
+        Property::RetainedSliderValue { label, value } => Property::RetainedSliderValue {
+            label: name(label),
+            value: *value,
+        },
         Property::UndefinedValue { label } => Property::UndefinedValue { label: name(label) },
         Property::OutlyingIntersections { label, allowed } => Property::OutlyingIntersections {
             label: name(label),
@@ -782,6 +791,10 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
         Property::SliderIncrement { label, step } => Property::SliderIncrement {
             label: name(label),
             step: *step,
+        },
+        Property::RetainedSliderStep { label, step } => Property::RetainedSliderStep {
+            label: name(label),
+            step: rename_words(step, new),
         },
         Property::SliderStepText { label, step } => Property::SliderStepText {
             label: name(label),
@@ -1753,6 +1766,23 @@ impl Log {
     /// Records a style that no later set of the object replaces.
     pub fn record_style(&mut self, label: &str, to: Setting) {
         self.push_set(label, to, true);
+    }
+
+    /// Recording the undo point logs the new draws before the caller
+    /// logs the move. Replay must move the input first: e.g. a draw
+    /// between 4000 and 4999 cannot yet be restored in 5000..5999.
+    pub(crate) fn before_new_draws(&mut self, start: usize, record: impl FnOnce(&mut Self)) {
+        let mut draws = Vec::new();
+        while self.ops.len() > start
+            && matches!(self.ops.last(),
+            Some(Op::SavedProperty(p)) if matches!(p.as_ref(),Property::RandomValues{..}))
+        {
+            draws.push(self.ops.pop().expect("a saved draw"));
+        }
+        record(self);
+        for draw in draws.into_iter().rev() {
+            self.ops.push(draw);
+        }
     }
 
     pub(crate) fn record_update(&mut self, c: &Construction, label: &str, to: Setting) {
@@ -3119,6 +3149,7 @@ impl Log {
                         | Property::CellInput { label: owner, .. }
                         | Property::ReadFrequencyTable { label: owner }
                         | Property::EquationType { label: owner, .. }
+                        | Property::RetainedSliderValue { label: owner, .. }
                         | Property::UndefinedValue { label: owner }
                         if owner == label) => {}
                 Op::MovePoints(points) => {
@@ -3310,6 +3341,17 @@ impl Log {
                         for label in &e.labels {
                             free_label_for(&mut c, label);
                         }
+                    }
+                    if let Some((label, value)) = previous
+                        .filter(|_| deleting)
+                        .and_then(|before| slider::polygon_count(e, &c, before, &gone))
+                    {
+                        let id = c.id(label).expect("a replayed slider");
+                        c.set_number(id, value)
+                            .map_err(|e| format!("`{label}`: {e}"))?;
+                        groups.release_after(&mut c, std::iter::once(id));
+                        diverge(&mut kept, &mut same);
+                        kept.record_style(label, Setting::Number(value));
                     }
                     let rebound = folds.and_then(|read| read.reader(&c, e));
                     if rebound.is_some() {
@@ -3643,6 +3685,13 @@ impl Log {
                             free_label_for(&mut c, label);
                         }
                     }
+                    if let Some((label, value)) = slider::polygon_count(e, &c, previous, &gone) {
+                        let id = c.id(label).expect("a replayed slider");
+                        c.set_number(id, value)
+                            .map_err(|e| format!("`{label}`: {e}"))?;
+                        groups.release_after(&mut c, std::iter::once(id));
+                        kept.record_style(label, Setting::Number(value));
+                    }
                     let before = c.len();
                     let checkpoint = c.checkpoint();
                     let mut replayed = e.replay(&mut c);
@@ -3801,7 +3850,6 @@ impl Log {
     }
 
     /// The number of entries (definitions and moves).
-    #[cfg(test)]
     pub(crate) fn len(&self) -> usize {
         self.ops.len()
     }

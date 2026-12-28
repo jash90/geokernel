@@ -1076,6 +1076,9 @@ pub(crate) enum Lit {
     /// A FunctionVariable retained by the XML reader after a command
     /// provided a different parameter. The old symbol has value zero.
     DetachedParameter(std::sync::Arc<str>),
+    /// Unbracketed product with pi to the left of a division.
+    /// StringTemplate.divideString distinguishes -π/2 from (-π)/2.
+    PiNumerator,
     /// The left factor of the linear expression built by GeoLine.
     LineSlope {
         keep_zero: bool,
@@ -5077,7 +5080,7 @@ pub(crate) fn independent_number(c: &Construction, text: &str) -> Option<f64> {
 const MAX_INDEPENDENT_WORK: u64 = 2048;
 
 mod detached_step;
-pub use detached_step::detached_point_step;
+pub use detached_step::{detached_point_step, detached_slider_input, detached_slider_label};
 mod point_increment;
 use point_increment::point_list_increment;
 

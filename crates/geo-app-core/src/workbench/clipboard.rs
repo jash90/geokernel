@@ -56,6 +56,9 @@ pub struct Clipboard {
     /// leaves the input in the source document.
     steps: Vec<(String, String)>,
     speeds: Vec<(String, String)>,
+    /// Endpoints written as expressions by the source after deletion.
+    /// Paste reads them just once, like the step and the speed.
+    detached_bounds: Vec<(String, [Option<String>; 2])>,
     /// The order of the pairs of tangents, among those of conics.
     tangents: Vec<(String, ConicIntersectionOrder)>,
     /// The graphics views of the objects that are not in the first one only.
@@ -88,6 +91,23 @@ impl Clipboard {
         // The temporary construction used to build the clipboard
         // freezes references to unselected objects. The XML reader
         // resolves them only after all destination labels are known.
+        for (original, _) in &self.detached_bounds {
+            let Some(label) = names.get(original) else {
+                continue;
+            };
+            let Some(id) = c.id(label) else { continue };
+            if c.appearance(id).detached_slider.is_none() {
+                continue;
+            }
+            let mut style = c.appearance(id).clone();
+            style.detached_slider = None;
+            let edit = Property::Appearance {
+                label: label.clone(),
+                style: Box::new(style),
+            };
+            edit.apply(c)?;
+            log.record_saved_property(edit);
+        }
         for (original, source) in &self.steps {
             let Some(label) = names.get(original) else {
                 continue;
@@ -155,6 +175,31 @@ impl Clipboard {
             };
             property.apply(c)?;
             log.record_saved_property(property);
+        }
+        // Read endpoints last. An unresolved label leaves the copied
+        // number without that endpoint, even for an active slider.
+        for (original, detached) in &self.detached_bounds {
+            let Some(label) = names.get(original) else {
+                continue;
+            };
+            let Some(id) = c.id(label).filter(|&id| c.has_slider_bounds(id)) else {
+                continue;
+            };
+            if detached.iter().all(Option::is_none) {
+                continue;
+            }
+            let mut bounds = c.slider_bound_sources(id);
+            for (end, source) in bounds.iter_mut().zip(detached) {
+                if let Some(text) = source {
+                    *end = input(text).filter(|s| c.numeric_value(s).is_some());
+                }
+            }
+            let edit = Property::SliderBounds {
+                label: label.clone(),
+                bounds,
+            };
+            edit.apply(c)?;
+            log.record_saved_property(edit);
         }
         Ok(())
     }
@@ -697,12 +742,28 @@ impl Workbench {
                 .iter()
                 .filter_map(|l| Some((l.clone(), *self.label_presentation.offsets.get(l)?)))
                 .collect(),
+            detached_bounds: labels
+                .iter()
+                .filter_map(|label| {
+                    let id = c.id(label)?;
+                    let inputs = c.appearance(id).detached_slider.as_ref()?;
+                    Some((label.clone(), inputs.bounds.clone()))
+                })
+                .collect(),
             steps: labels
                 .iter()
                 .filter_map(|label| {
                     let id = c.id(label)?;
+                    if let Some(step) = c
+                        .appearance(id)
+                        .detached_slider
+                        .as_ref()
+                        .and_then(|d| d.step.as_ref())
+                    {
+                        return Some((label.clone(), step.clone()));
+                    }
                     let step = c.slider_step_source(id)?;
-                    (c.has_slider_bounds(id) && !c.constant_numeric_argument(step))
+                    (c.has_slider_track(id) && !c.constant_numeric_argument(step))
                         .then(|| (label.clone(), step.to_owned()))
                 })
                 .collect(),
@@ -710,8 +771,16 @@ impl Workbench {
                 .iter()
                 .filter_map(|label| {
                     let id = c.id(label)?;
-                    if !c.has_slider_bounds(id) {
+                    if !c.has_slider_track(id) {
                         return None;
+                    }
+                    if let Some(speed) = c
+                        .appearance(id)
+                        .detached_slider
+                        .as_ref()
+                        .and_then(|d| d.speed.as_ref())
+                    {
+                        return Some((label.clone(), speed.clone()));
                     }
                     let speed = c.slider_speed_source(id)?;
                     (!c.constant_numeric_argument(&speed)).then(|| (label.clone(), speed))
@@ -880,7 +949,11 @@ impl Workbench {
         } else {
             &clipboard.point_steps
         };
-        if steps.is_empty() && clipboard.steps.is_empty() && clipboard.speeds.is_empty() {
+        if steps.is_empty()
+            && clipboard.steps.is_empty()
+            && clipboard.speeds.is_empty()
+            && clipboard.detached_bounds.is_empty()
+        {
             return Ok(());
         }
         // Desktop reads the step while copied objects have temporary
@@ -1219,7 +1292,8 @@ impl Workbench {
     }
 
     fn delete_labels(&mut self, labels: &BTreeSet<String>) -> Result<(), String> {
-        let snapshot = self.copy(&self.log);
+        let mut snapshot = self.copy(&self.log);
+        snapshot.record_random_values(&self.construction);
         let mut next = self.copy(&snapshot);
         let starts = self.construction.frozen_line_starts();
         if !next.remove_all(labels, starts, &self.construction) {

@@ -40,6 +40,14 @@ fn reads_another(
 /// The value that `source` had as a constant of the same kind: it makes the
 /// slider a number or an angle.
 fn constant(source: &str, value: Option<f64>, before: &Construction) -> String {
+    if let Some(value) = value.filter(|v| v.is_infinite()) {
+        return if value.is_sign_negative() {
+            "-1 / 0"
+        } else {
+            "1 / 0"
+        }
+        .into();
+    }
     let Some(value) = value.filter(|v| v.is_finite()) else {
         return "?".into();
     };
@@ -99,7 +107,18 @@ pub(super) fn outliving(
                 Property::SliderOptions { options, .. } => {
                     options.iter_mut().for_each(|option| keep(option, None));
                 }
-                Property::SliderStepText { step, .. } => keep(step, None),
+                Property::Appearance { label, style }
+                    if before
+                        .id(label)
+                        .is_some_and(|id| before.has_slider_track(id)) =>
+                {
+                    let saved = style.saved_animation.as_mut()?;
+                    for source in [&mut saved.step, &mut saved.speed].into_iter().flatten() {
+                        keep(source, None);
+                    }
+                }
+                Property::SliderStepText { step, .. }
+                | Property::RetainedSliderStep { step, .. } => keep(step, None),
                 Property::SliderAnimation {
                     speed_source,
                     step_source,
@@ -123,7 +142,66 @@ pub(super) fn outliving(
     changed.then_some(op)
 }
 
+/// The count at the birth of a regular polygon determines its outputs.
+/// A deleted endpoint can have cut the slider earlier than this line
+/// and been widened again later. Replaying only the final bound cannot
+/// recover that cut. The journal stores each original vertex label,
+/// separately from the vertices the polygon acquired later.
+pub(super) fn polygon_count<'a>(
+    entry: &Entry,
+    c: &Construction,
+    before: &'a Construction,
+    gone: &BTreeSet<String>,
+) -> Option<(&'a str, f64)> {
+    use geo_kernel::algo::polygon::{regular_vertex_count, Count, PolygonDef};
+    use geo_kernel::Def;
+
+    let polygon = before.id(entry.labels.first()?)?;
+    let Def::Polygon(PolygonDef::Regular {
+        n: Count::Object(n),
+        ..
+    }) = before.def(polygon)
+    else {
+        return None;
+    };
+    let label = before.label(n);
+    if !before.has_slider_bounds(n)
+        || !c.has_slider_bounds(c.id(label)?)
+        || !before
+            .slider_bound_sources(n)
+            .iter()
+            .flatten()
+            .any(|s| reads_removed(s, gone))
+    {
+        return None;
+    }
+    let count = 2 + entry.labels.iter().skip(1)
+        .filter_map(|s| before.id(s))
+        .filter(|&id| matches!(before.def(id), Def::Polygon(PolygonDef::RegularVertex { n: Count::Object(owner), .. }) if owner == n))
+        .count();
+    if regular_vertex_count(c, label)? == count {
+        return None;
+    }
+    let value = match before.value(n) {
+        Value::Number(v) if regular_vertex_count(before, label) == Some(count) => v,
+        _ => count as f64,
+    };
+    Some((label, value))
+}
+
 impl Log {
+    /// Only actual bound readers lose an endpoint. A later label
+    /// s12 must not shadow the product s1 * 2 in an older slider.
+    pub(crate) fn slider_lost_input(
+        c: &Construction,
+        id: geo_kernel::Id,
+        removed: impl Fn(&str) -> bool,
+    ) -> bool {
+        inputs(c, id)
+            .into_iter()
+            .any(|parent| removed(c.label(parent)))
+    }
+
     /// Gives every slider the interval and the value it had `before` the
     /// deletion of `gone`. The replay makes others where the history of a
     /// removed end cut the slider, or where a number typed over the slider
@@ -171,6 +249,18 @@ impl Log {
             }
             if c.value(id) != before.value(old) {
                 if let Value::Number(value) = before.value(old) {
+                    if value.is_finite()
+                        && (matches!(ends, [Some(lo), None] if value < lo)
+                            || matches!(ends, [None, Some(hi)] if value > hi))
+                    {
+                        let property = Property::RetainedSliderValue {
+                            label: label.to_owned(),
+                            value,
+                        };
+                        property.apply(c)?;
+                        self.record_saved_property(property);
+                        continue;
+                    }
                     // reversed ends cut each of them to the other one
                     let value = match ends {
                         [Some(min), Some(max)] if min > max && value == max => min,

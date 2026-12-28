@@ -206,7 +206,10 @@ impl<'a> Writer<'a> {
             def @ Def::AngleObject(_) if def.is_free() => numeric.clone(),
             _ => [None, None],
         };
-        let bounded = bounds.iter().any(Option::is_some);
+        // A pasted slider can have two missing endpoint labels.
+        // Its XML still has a visible slider, without min or max.
+        let bounded = bounds.iter().any(Option::is_some)
+            || (saved_bounds.is_some() && c.def(id).free_scalar().is_some());
         for end in 0..2 {
             // An assignment widened a literal endpoint (`GeoNumeric.
             // extendMinMax`): the file keeps the live one.
@@ -730,6 +733,24 @@ impl<'a> Writer<'a> {
                 .filter(|_| format_speed)
                 .map(|s| self.numeric_label(s));
             let speed = formatted_speed.as_deref().or(source);
+            let detached = c.appearance(id).detached_slider.as_deref();
+            // The animation() path below validates the source itself.
+            // Check the direct writer against the same numeric budget.
+            let mut checked = |source: &&str| {
+                if animation.is_some() {
+                    return true;
+                }
+                self.refuse_lost(id, source);
+                self.expressions.number(c, source).is_ok()
+            };
+            let step = detached
+                .and_then(|d| d.step.as_deref())
+                .filter(&mut checked)
+                .or(step);
+            let speed = detached
+                .and_then(|d| d.speed.as_deref())
+                .filter(checked)
+                .or(speed);
             match animation {
                 Some(animation) => self.animation(
                     id,
@@ -1288,7 +1309,15 @@ impl<'a> Writer<'a> {
             }
         }
         // only the endpoints the number has (`GeoNumeric.getXMLsliderTag`)
-        for (key, bound) in ["min", "max"].into_iter().zip(bounds) {
+        let detached = self.c.appearance(id).detached_slider.as_deref();
+        for (i, (key, bound)) in ["min", "max"].into_iter().zip(bounds).enumerate() {
+            if let Some(xml) = detached.and_then(|d| d.bounds[i].as_deref()) {
+                self.refuse_lost(id, xml);
+                if self.expressions.number(self.c, xml).is_ok() {
+                    attrs.push((key, xml.to_owned()));
+                    continue;
+                }
+            }
             if let Some(bound) = bound {
                 let bound = if imported {
                     self.numeric_label(bound)
@@ -1324,18 +1353,28 @@ impl<'a> Writer<'a> {
         let step = numeric(&animation.step);
         // `GeoElement.getXMLAnimationTags` leaves out a speed of 1.
         let speed = numeric(&animation.speed).filter(|speed| speed != "1");
+        // The labels of detached objects are already in XML form.
+        // Re-parsing here would group a product inside a quotient a
+        // second time, before the document has even been read.
+        let detached = c.appearance(id).detached_slider.as_deref();
         let step = step.as_deref().map(|value| {
-            if format_expressions {
+            if let Some(xml) = detached.and_then(|d| d.step.clone()) {
+                xml
+            } else if format_expressions {
                 self.numeric_label(value)
             } else {
                 slider_label(value)
             }
         });
-        let speed = if format_expressions {
-            speed.as_deref().map(|value| self.numeric_label(value))
-        } else {
-            speed
-        };
+        let speed = speed.map(|value| {
+            if let Some(xml) = detached.and_then(|d| d.speed.clone()) {
+                xml
+            } else if format_expressions {
+                self.numeric_label(&value)
+            } else {
+                value
+            }
+        });
         let mode = animation.mode.to_string();
         let mut attrs = vec![
             ("type", mode.as_str()),

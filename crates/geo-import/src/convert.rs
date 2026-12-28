@@ -2876,6 +2876,7 @@ impl Converter {
             }
         }
         self.record_element(el, expression.as_deref());
+        self.restore_random_number(el);
         if let Some(checks) = deferred_checks {
             checks.push(SavedCheck {
                 element: el,
@@ -3468,6 +3469,40 @@ impl Converter {
         }
     }
 
+    /// ConsElementXMLHandler.needsValuesFromXML includes algorithms
+    /// implementing SetRandomValue. Give the saved number to that
+    /// algorithm before reading dependents. It still checks its input
+    /// range and the usual cross-check still runs. Opening a document
+    /// performs a separate full random update afterwards.
+    fn restore_random_number(&mut self, el: &Element) {
+        if el.kind != "numeric" {
+            return;
+        }
+        let Some(id) = self.kernel.id(&el.label) else {
+            return;
+        };
+        let Some(value) = el.value.as_deref().and_then(num).filter(|v| v.is_finite()) else {
+            return;
+        };
+        if self.kernel.random_root_values(id).is_none() {
+            return;
+        }
+        // RandomElement records the index, rather than the number at
+        // that index. Let the kernel resolve the saved element first.
+        if !self.kernel.set_random_element(id, &Value::Number(value)) {
+            self.kernel.set_random_root_values(id, &[value], true);
+        }
+        if let Some(values) = self.kernel.random_root_values(id).filter(|v| !v.is_empty()) {
+            self.out.script.push(
+                Property::RandomValues {
+                    label: el.label.clone(),
+                    values,
+                }
+                .to_string(),
+            );
+        }
+    }
+
     fn check_saved_value(
         &mut self,
         el: &Element,
@@ -3593,6 +3628,7 @@ impl Converter {
         if self.kernel.id(&el.label).is_none() {
             return;
         }
+        let shown = self.shown_slider_interval(el);
         let property = Property::SliderBounds {
             label: el.label.clone(),
             bounds: [Some(min), Some(max)],
@@ -3602,6 +3638,7 @@ impl Converter {
         match restored {
             Some(property) if errors.is_empty() => {
                 self.out.script.push(property.to_string());
+                self.read_slider_value(el, shown);
                 self.early_bounds.insert(el.label.clone());
             }
             _ => {
@@ -3698,6 +3735,18 @@ impl Converter {
         }
     }
 
+    fn read_slider_value(&mut self, el: &Element, shown: Option<[f64; 2]>) {
+        if let Some(edit) = self
+            .kernel
+            .id(&el.label)
+            .and_then(|id| slider_value_on_read(&self.kernel, id, shown))
+        {
+            if let (Some(kept), _) = edit.restore(&mut self.kernel) {
+                self.out.script.push(kept.to_string());
+            }
+        }
+    }
+
     fn restore_slider(&mut self, el: &Element) {
         let shown = self.shown_slider_interval(el);
         let saved = match (&el.slider, shown) {
@@ -3775,6 +3824,7 @@ impl Converter {
         }
         if let Some(property) = restored {
             self.out.script.push(property.to_string());
+            self.read_slider_value(el, shown);
         }
         for reason in errors {
             let bound = if reason.starts_with("minimum") {
@@ -4350,6 +4400,31 @@ pub fn shown_slider_interval(value: f64, angle: bool) -> [f64; 2] {
         [-5.0, 5.0]
     };
     extend_slider_interval(value, angle, bounds)
+}
+
+/// File and undo reads install the minimum first, with the maximum
+/// from the show tag still active (ConsElementXMLHandler.processMinMaxList).
+/// A broken maximum leaves the intermediate result in place. A broken
+/// minimum prevents either cut. A value saved as undefined stays so.
+pub fn slider_value_on_read(c: &Construction, id: Id, shown: Option<[f64; 2]>) -> Option<Property> {
+    if !c.is_free_scalar(id) || !c.has_slider_bounds(id) {
+        return None;
+    }
+    let Value::Number(value) = c.value(id) else {
+        return None;
+    };
+    let [Some(min), max] = c.slider_bounds(id) else {
+        return None;
+    };
+    if min > max.or_else(|| shown.map(|bounds| bounds[1]))? {
+        return Some(Property::UndefinedValue {
+            label: c.label(id).to_owned(),
+        });
+    }
+    (max.is_none() && value < min && min.is_finite()).then(|| Property::RetainedSliderValue {
+        label: c.label(id).to_owned(),
+        value: min,
+    })
 }
 
 /// Extends the default interval to cover the value of an existing number.

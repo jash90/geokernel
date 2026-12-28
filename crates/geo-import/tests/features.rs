@@ -1964,3 +1964,40 @@ fn nested_tangent_readers_must_agree_on_one_order() {
     let repeated = input(before, before, &free("R", "4", "5"));
     assert!(repeated.mismatched.iter().any(|m| m.label == "R"));
 }
+
+/// AlgoElement.setRandomValue restores the number in the construction
+/// before a subsequent open or F9 can request a new draw.
+#[test]
+fn saved_random_numbers_are_read_before_their_dependents_and_checked() {
+    for (command, args, valid) in [
+        ("RandomBetween", r#"a0="1000" a1="1999""#, 1234.0),
+        ("RandomUniform", r#"a0="3" a1="5""#, 4.25),
+        ("RandomElement", r#"a0="{7, 17, 27}""#, 17.0),
+    ] {
+        for value in [valid, 99999.0] {
+            let xml = format!(
+                r#"<command name="{command}"><input {args}/><output a0="r"/></command>
+                <element type="numeric" label="r"><value val="{value}"/></element>
+                <expression label="d" exp="2 r" type="numeric"/>
+                <element type="numeric" label="d"><value val="{}"/></element>"#,
+                2.0 * value
+            );
+            let input = ok(&xml);
+            assert!(input.skipped.is_empty(), "{command}: {:?}", input.skipped);
+            let c = geo_kernel::script::load(&input.script.join("\n")).unwrap();
+            let read = c.numeric_value("r").unwrap();
+            assert_eq!(c.numeric_value("d"), Some(2.0 * read));
+            if value == valid {
+                assert!(
+                    input.mismatched.is_empty(),
+                    "{command}: {:?}",
+                    input.mismatched
+                );
+                assert_eq!(read, value, "{command}");
+            } else {
+                assert_ne!(read, value, "{command}");
+                assert!(input.mismatched.iter().any(|m| m.label == "r"), "{command}");
+            }
+        }
+    }
+}

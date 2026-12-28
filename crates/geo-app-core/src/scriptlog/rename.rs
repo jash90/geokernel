@@ -241,9 +241,9 @@ fn move_property(
         Ok::<_, String>(())
     };
     match property {
-        Property::ReadFrequencyTable { label } | Property::UndefinedValue { label } => {
-            move_label(label, to)
-        }
+        Property::ReadFrequencyTable { label }
+        | Property::UndefinedValue { label }
+        | Property::RetainedSliderValue { label, .. } => move_label(label, to),
         Property::CellInput { label, input } => {
             move_label(label, to);
             // The editor text a file saved: its object moves by its definition.
@@ -263,7 +263,7 @@ fn move_property(
             move_label(label, to);
             *body = move_references(body, to)?;
         }
-        Property::SliderStepText { label, step } => {
+        Property::SliderStepText { label, step } | Property::RetainedSliderStep { label, step } => {
             move_label(label, to);
             *step = move_references(step, to)?;
         }
@@ -300,6 +300,11 @@ fn move_property(
                 let attributes = style.file_tags.get_mut(*tag).into_iter().flatten();
                 for (_, value) in attributes.filter(|(name, _)| name == key) {
                     *value = move_references(value, to)?;
+                }
+            }
+            if let Some(detached) = style.detached_slider.as_mut() {
+                for source in detached.sources_mut() {
+                    *source = move_references(source, to)?;
                 }
             }
             if let Some(saved) = style.saved_animation.as_mut() {

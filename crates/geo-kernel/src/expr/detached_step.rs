@@ -21,8 +21,48 @@ pub fn detached_point_step(
     source: &str,
     removed: &BTreeMap<&str, (&str, Option<&str>)>,
 ) -> Option<String> {
+    detached_input(c, retained, source, removed, Form::Point)
+}
+
+/// A slider prints the label of an anonymous number in the XML
+/// template. A deleted free coefficient is a numeric literal.
+pub fn detached_slider_input(
+    c: &Construction,
+    retained: &Construction,
+    source: &str,
+    removed: &BTreeMap<&str, (&str, Option<&str>)>,
+) -> Option<String> {
+    detached_input(c, retained, source, removed, Form::Slider)
+}
+
+/// The increment panel uses the visible definition of each anonymous
+/// number. Substitution does not change the grouping of the parent.
+pub fn detached_slider_label(
+    c: &Construction,
+    retained: &Construction,
+    source: &str,
+    removed: &BTreeMap<&str, (&str, Option<&str>)>,
+) -> Option<String> {
+    detached_input(c, retained, source, removed, Form::Field)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Form {
+    Point,
+    Slider,
+    Field,
+}
+
+fn detached_input(
+    c: &Construction,
+    retained: &Construction,
+    source: &str,
+    removed: &BTreeMap<&str, (&str, Option<&str>)>,
+    form: Form,
+) -> Option<String> {
     let mut writer = Writer {
         c,
+        form,
         removed,
         lost_index: false,
         remaining: super::MAX_SAVED_DEFINITION_BYTES,
@@ -47,6 +87,7 @@ pub fn detached_point_step(
 struct Writer<'a> {
     c: &'a Construction,
     removed: &'a BTreeMap<&'a str, (&'a str, Option<&'a str>)>,
+    form: Form,
     lost_index: bool,
     remaining: usize,
 }
@@ -162,7 +203,7 @@ impl Writer<'_> {
             // The XML printer already grouped the exponent, and a
             // function call used as the base of a power. It does not
             // regroup other operands after replacing a lost label.
-            let mut group = i > 0 && tokens[i - 1].tok == Tok::Caret;
+            let mut group = self.form != Form::Field && i > 0 && tokens[i - 1].tok == Tok::Caret;
             let mut value = match self.c.kind(id) {
                 Kind::Function | Kind::List if *call => {
                     let close_index = argument_end(&tokens, i)?;
@@ -196,12 +237,18 @@ impl Writer<'_> {
                     self.expression(body, Some((name, name)), depth)?
                 }
                 Kind::Number if self.c.def(id).is_free() => {
-                    self.c.def(id).free_scalar()?.to_string()
+                    // A slider can have a previous free value in
+                    // its definition while its current ends are reversed.
+                    self.c.number(id).unwrap_or(f64::NAN).to_string()
                 }
                 Kind::Number => {
                     // Products and negatives already have parentheses in
                     // the label of an anonymous dependent number.
-                    let xml = self.c.presentation_expression_xml(body);
+                    let xml = if self.form == Form::Field {
+                        self.c.slider_step_label(body)
+                    } else {
+                        self.c.presentation_expression_xml(body)
+                    };
                     self.expression(xml.as_deref().unwrap_or(body), None, depth)?
                 }
                 Kind::Point if self.c.def(id).is_free() => {
@@ -249,13 +296,49 @@ impl Writer<'_> {
             }
             // Implicit products can otherwise concatenate adjacent
             // digits: 2n where n=3m must not print 23m.
-            if out.ends_with(|ch: char| ch.is_ascii_digit() || ch == '.') {
+            let previous = i.checked_sub(1).map(|p| &tokens[p].tok);
+            if self.form == Form::Field && matches!(previous, Some(Tok::Caret)) {
+                if let Some(power) = super::commands::text::superscript(&value) {
+                    out.pop();
+                    self.append(&mut out, &power)?;
+                    continue;
+                }
+            }
+            let digit = out.ends_with(|ch: char| ch.is_ascii_digit() || ch == '.');
+            if self.form == Form::Field
+                && (digit || matches!(previous, Some(Tok::Name { .. } | Tok::Power(_))))
+            {
+                if value.starts_with('-') {
+                    group = true;
+                } else if value.starts_with(|ch: char| ch.is_ascii_digit()) {
+                    self.append(&mut out, if digit { " * " } else { "* " })?;
+                }
+            } else if digit {
                 self.append(&mut out, " * ")?;
             }
             // Sum[2*L] with L = K + {3,4} is saved as
             // Sum[(2 * K + {3,4})] after Delete(L). A free coefficient
             // still needs separation from adjacent signs and literals.
-            group |= self.c.def(id).is_free() && self.c.kind(id) == Kind::Number;
+            let literal = self.c.def(id).is_free() && self.c.kind(id) == Kind::Number;
+            if literal && self.form == Form::Point {
+                group = true;
+            } else if (literal || self.form != Form::Point) && value.starts_with('-') {
+                // Products and powers surround a negative operand.
+                // An outer addition or subtraction takes its sign.
+                let next = tokens.get(i + 1).map(|t| &t.tok);
+                group |= matches!(previous, Some(Tok::Star))
+                    || matches!(next, Some(Tok::Star | Tok::Power(_) | Tok::Caret));
+                if matches!(previous, Some(Tok::Plus | Tok::Minus)) {
+                    if out.ends_with(" + ") || out.ends_with(" - ") {
+                        let sign = if out.ends_with(" + ") { " - " } else { " + " };
+                        out.truncate(out.len() - 3);
+                        self.append(&mut out, sign)?;
+                        value.remove(0);
+                    } else {
+                        group = true;
+                    }
+                }
+            }
             if !group {
                 self.append(&mut out, &value)?;
             } else {

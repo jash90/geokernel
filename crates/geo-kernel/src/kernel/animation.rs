@@ -506,14 +506,32 @@ impl Construction {
                     }
                 }
             }
-            // the speed object of the old construction is another object
-            // here, and one that had gone is back
             let mut animation = *animation;
-            animation.speed_object = animation
+            let restored = &self.animations[&id];
+            let detached = self.appearance(id).detached_slider.as_deref();
+            // Anonymous labels are local to the replay: the same
+            // \0speed slot may now belong to a different slider.
+            let named_speed = animation
                 .speed_object
-                .and_then(|object| self.id(old.label(object)))
-                .filter(|&object| self.kind(object).is_number())
-                .or(self.animations[&id].speed_object);
+                .map(|object| old.label(object))
+                .filter(|label| !label.starts_with('\0'))
+                .and_then(|label| self.id(label))
+                .filter(|&object| self.kind(object).is_number());
+            if detached.is_some_and(|inputs| inputs.speed.is_some())
+                || animation.speed_object.is_some() && named_speed.is_none()
+            {
+                // A deleted object leaves its value at deletion. The
+                // old animation only cached the speed at the last frame,
+                // or at file open if it never played.
+                animation.speed_object = restored.speed_object;
+                animation.speed = restored.speed;
+            } else {
+                animation.speed_object = named_speed.or(restored.speed_object);
+            }
+            if detached.is_some_and(|inputs| inputs.step.is_some()) {
+                animation.step = restored.step;
+                animation.auto_step = restored.auto_step;
+            }
             self.animations.insert(id, animation);
             carried.insert(id);
         }
@@ -1241,12 +1259,21 @@ impl Construction {
     /// (`processAnimationStepList`): an undefined one makes the increment
     /// automatic, for an angle too, whose increment is a degree by default.
     pub fn set_animation_step(&mut self, id: Id, source: &str) -> Result<(), String> {
-        if !self.has_slider_bounds(id) {
+        self.install_animation_step(id, source, false)
+    }
+
+    pub(crate) fn install_animation_step(
+        &mut self,
+        id: Id,
+        source: &str,
+        retain: bool,
+    ) -> Result<(), String> {
+        if !self.has_slider_track(id) {
             return Err(format!("`{}` is not a slider", self.label(id)));
         }
         let step = match self.numeric_value(source) {
             None => return Err(format!("`{source}` is not a number")),
-            Some(step) if step.is_nan() => None,
+            Some(step) if step.is_nan() && !retain => None,
             Some(step) => Some(step),
         };
         self.set_slider_increment(id, step.filter(|s| s.is_finite()));
