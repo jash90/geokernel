@@ -609,6 +609,17 @@ fn copied_buttons_and_bars_keep_the_preset_when_a_neighbour_is_cleared() {
     };
     check(&target, true, true);
     check(&reopened(&target), true, true);
+    // CopyPasteD retains both bar images but the temporary numeric
+    // element is not fillable. FillingModel offers the edit again
+    // when the journal has rebuilt the chart and its drawing.
+    assert_eq!(
+        target.set_fill_preset(&chart, 1, None),
+        Err(crate::properties::EditError::InvalidValue)
+    );
+    check(&target, true, true);
+    assert!(target.undo());
+    assert!(target.redo());
+    check(&target, true, true);
     target.set_fill_preset(&btn, 0, None).unwrap();
     target.set_fill_preset(&chart, 1, None).unwrap();
     check(&target, false, false);

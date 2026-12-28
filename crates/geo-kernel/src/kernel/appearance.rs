@@ -31,6 +31,10 @@ pub struct Appearance {
     /// The colour a template gave a number or an angle.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub template_color: Option<TemplateColor>,
+    /// A numeric default can clear the algorithm's drawing, even when
+    /// the visibility flag stays set. Recreating the number restores it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub off_drawing: bool,
     pub text_background: Option<[u8; 4]>,
     /// The foreground read from the file, available to commands such as TableText.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -432,6 +436,7 @@ static DEFAULT: Appearance = Appearance {
     fill: None,
     saved_fill: None,
     template_color: None,
+    off_drawing: false,
     text_background: None,
     saved_foreground: None,
     angle_radius: None,
@@ -534,8 +539,10 @@ pub fn default_label_mode(c: &Construction, id: Id) -> i32 {
 /// ConstructionDefaults fixes one-variable functions from the function style.
 /// AlgebraProcessor.setEquationLabelAndVisualStyle also fixes implicit
 /// equations entered by the user, including those with no coefficient matrix.
+/// AlgoBoxPlot locks its output when it installs the drawing.
 pub fn default_fixed(c: &Construction, id: Id) -> bool {
-    (c.kind(id) == Kind::Function && !c.is_boolean_function(id) && c.chart(id).is_none())
+    (matches!(c.def(id), Def::Chart(chart) if chart.is_box_plot()) && !c.number_off_drawing(id))
+        || (c.kind(id) == Kind::Function && !c.is_boolean_function(id) && c.chart(id).is_none())
         || (c.kind(id) == Kind::ImplicitCurve && c.is_expression_implicit(id))
 }
 
@@ -560,7 +567,9 @@ impl Construction {
     pub fn as_template_color(&self, id: Id) -> Option<TemplateColor> {
         Some(TemplateColor {
             color: self.drawing_style(id).color?,
-            drawn: self.has_slider_bounds(id) || self.is_drawn_number(id),
+            drawn: self.has_slider_bounds(id)
+                || self.is_drawn_number(id)
+                || self.number_off_drawing(id),
         })
     }
 
@@ -594,6 +603,12 @@ impl Construction {
                     self.def(id),
                     Def::Measure(MeasureDef::Slope(_)) | Def::Chart(_)
                 ))
+    }
+
+    pub fn number_off_drawing(&self, id: Id) -> bool {
+        self.kind(id) == Kind::Number
+            && self.appearance(id).off_drawing
+            && !self.has_slider_bounds(id)
     }
 
     pub fn appearance(&self, id: Id) -> &Appearance {
