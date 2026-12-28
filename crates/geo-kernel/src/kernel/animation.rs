@@ -341,6 +341,15 @@ pub fn frame_delay(frame_rate: f64) -> std::time::Duration {
     std::time::Duration::from_millis(java_round(1000.0 / frame_rate).max(1) as u64)
 }
 
+/// A direct dependency must be independent of its owner. A slider
+/// frame can instead sample the result of the **previous** frame.
+/// No back edge is added to the construction graph in that case.
+#[derive(Clone, Copy)]
+enum SpeedReader {
+    IndependentOf(Id),
+    PreviousFrame,
+}
+
 /// A speed as the reader of a saved file or the `Slider` command sets it.
 enum Speed {
     /// A number typed as such: the speed stays what it is.
@@ -667,7 +676,14 @@ impl Construction {
             return None;
         }
         if let Some(source) = self.slider_animation_options(id)[0] {
-            return self.numeric_value(source);
+            // A second replacement reads the already copied step, even
+            // when the first copy encountered a pole or an undefined value.
+            return match source {
+                "NaN" => Some(f64::NAN),
+                "Infinity" => Some(f64::INFINITY),
+                "-Infinity" => Some(f64::NEG_INFINITY),
+                _ => self.numeric_value(source),
+            };
         }
         let style = self.slider_style(id);
         if let Some(source) = style.step_expression.as_deref() {
@@ -692,7 +708,18 @@ impl Construction {
         if let Some(step) = self.fixed_slider_step(id) {
             return step;
         }
-        let speed = self.animation_speed(id).unwrap_or_else(|| {
+        self.automatic_slider_step(
+            id,
+            self.slider_speed_value(id),
+            self.kind(id) == crate::Kind::Angle,
+            self.animation(id).is_some_and(|a| a.playing),
+        )
+    }
+
+    /// The speed as read by getAnimationSpeed, including before the
+    /// first frame when only the Slider command holds the expression.
+    pub fn slider_speed_value(&self, id: Id) -> f64 {
+        self.animation_speed(id).unwrap_or_else(|| {
             self.slider_animation_options(id)[1]
                 .and_then(|source| {
                     crate::expr::numeric_style_value(
@@ -702,28 +729,61 @@ impl Construction {
                     )
                 })
                 .map_or(1., Self::limited_speed)
-        });
-        self.automatic_slider_step(
-            id,
-            speed,
-            self.kind(id) == crate::Kind::Angle,
-            self.animation(id).is_some_and(|a| a.playing),
-        )
+        })
+    }
+
+    /// The speed definition for the properties dialog and XML. A
+    /// numeric literal has no speed object, but its original decimals
+    /// still matter on file. Ignore a stale literal after a speed edit.
+    pub fn slider_speed_source(&self, id: Id) -> Option<String> {
+        self.animation_speed_source(id).or_else(|| {
+            let speed = self.animation(id).map(|a| a.speed);
+            let saved = self
+                .appearance(id)
+                .saved_animation
+                .as_ref()
+                .and_then(|a| a.speed.as_deref());
+            self.slider_animation_options(id)[1]
+                .into_iter()
+                .chain(saved)
+                .find(|&source| {
+                    speed.is_none_or(|value| {
+                        if matches!(source, "NaN" | "?") {
+                            return value.is_nan();
+                        }
+                        crate::expr::plain_number(source) == Some(value)
+                    })
+                })
+                .map(str::to_owned)
+        })
     }
 
     /// The animation of an object that had none: the reference's defaults,
     /// with the increment and the speed the `Slider` command or a file gave.
     /// A new number has an automatic increment; a free angle has the fixed
     /// increment of the default angle, one degree.
-    pub(super) fn fresh_animation(&mut self, id: Id) -> Animation {
+    fn default_animation(&self, id: Id) -> Animation {
         let step = self.fixed_slider_step(id);
         let mut animation =
             Animation::playing(step.unwrap_or(PI / 180.0), self.default_animation_mode(id));
         // Setting a property does not start the animation.
         animation.playing = false;
         animation.auto_step = step.is_none();
+        animation
+    }
+
+    fn playback_reader(&self, id: Id) -> SpeedReader {
+        if self.has_slider_bounds(id) && self.free_scalar(id).is_some() {
+            SpeedReader::PreviousFrame
+        } else {
+            SpeedReader::IndependentOf(id)
+        }
+    }
+
+    pub(super) fn fresh_animation(&mut self, id: Id) -> Animation {
+        let mut animation = self.default_animation(id);
         if let Some(source) = self.slider_animation_options(id)[1].map(str::to_owned) {
-            match self.speed_source(id, &source) {
+            match self.speed_source(self.playback_reader(id), &source) {
                 Ok(Speed::Constant(speed)) => animation.speed = speed,
                 Ok(Speed::Object(object)) => animation.speed_object = Some(object),
                 Err(_) => {}
@@ -775,13 +835,92 @@ impl Construction {
     /// a constant, anything else is a number object of the construction
     /// that every step reads again.
     pub fn set_animation_speed(&mut self, id: Id, source: &str) -> Result<(), String> {
-        let Some(mut animation) = self.animation_or_fresh(id) else {
+        self.install_speed(id, source, SpeedReader::IndependentOf(id))
+    }
+
+    /// The file and the animation dialog sample a slider before moving
+    /// it. The next frame reads its newly propagated value.
+    pub(crate) fn set_playback_speed(&mut self, id: Id, source: &str) -> Result<(), String> {
+        self.install_speed(id, source, self.playback_reader(id))
+    }
+
+    /// Replacing the slider already invalidates checkpoints. Reuse its
+    /// private expression here, keeping the IDs of all named inputs and
+    /// the graph's ordinary cycle and work checks. A property change or
+    /// a temporary read must never redefine an existing object.
+    pub(super) fn replace_slider_speed(&mut self, id: Id, source: &str) -> Result<(), String> {
+        let slot = self
+            .animation_speed_object(id)
+            .filter(|&object| self.label(object).starts_with("\0speed"))
+            .or_else(|| self.slider_animation_options.get(&id)?.speed_slot)
+            .filter(|&object| {
+                !self.has_dependents(object)
+                    && !self
+                        .animations
+                        .iter()
+                        .any(|(&other, a)| other != id && a.speed_object == Some(object))
+            });
+        let Some(slot) = slot else {
+            return self.set_playback_speed(id, source);
+        };
+        if self.animation_speed_source(id).as_deref() == Some(source) {
+            return Ok(());
+        }
+        let direct = crate::expr::plain_number(source).is_some()
+            || matches!(crate::script::ungroup(source), "?" | "NaN")
+            || self.resolve_label(source).is_some();
+        // Validate the new reader before detaching anything. In
+        // particular a named object can exceed the dependency budget.
+        let speed = if direct {
+            self.speed_source(SpeedReader::PreviousFrame, source)?
+        } else {
+            Speed::Object(slot)
+        };
+        let label = self.label(slot).to_owned();
+        // Detach the old inputs while the slot is idle. Only anonymous
+        // readers of disappearing outputs outlive the previous speed.
+        let expression = if direct { "1" } else { source };
+        if self.construction_source(slot) != Some(expression) {
+            self.redefine(slot, false, |c| {
+                let fresh = c.speed_expression(&label, expression)?;
+                c.check_speed_inputs(SpeedReader::PreviousFrame, fresh)?;
+                Ok(Some(fresh))
+            })?;
+        }
+        self.slider_animation_options
+            .entry(id)
+            .or_default()
+            .speed_slot = Some(slot);
+        self.apply_speed(id, self.animations[&id], speed, source);
+        Ok(())
+    }
+
+    fn install_speed(&mut self, id: Id, source: &str, reader: SpeedReader) -> Result<(), String> {
+        // Do not materialise a helper for the old speed just to replace
+        // it, or a duplicate when the dialog starts a fresh animation.
+        let animation = if let Some(&a) = self.animation(id) {
+            a
+        } else if self.is_point_on_path(id) || self.free_scalar(id).is_some() {
+            self.default_animation(id)
+        } else {
             return Err(format!(
                 "`{}` cannot animate",
                 self.labels.get(id.0).map(String::as_str).unwrap_or("")
             ));
         };
-        match self.speed_source(id, source)? {
+        let stored = self.animation_speed_source(id);
+        let speed =
+            if stored.as_deref() == Some(source) && matches!(reader, SpeedReader::PreviousFrame) {
+                Speed::Object(animation.speed_object.expect("speed source has an object"))
+            } else {
+                self.speed_source(reader, source)?
+            };
+        self.apply_speed(id, animation, speed, source);
+        Ok(())
+    }
+
+    fn apply_speed(&mut self, id: Id, mut animation: Animation, speed: Speed, source: &str) {
+        match speed {
             Speed::Constant(speed) => {
                 animation.speed = speed;
                 animation.speed_object = None;
@@ -791,8 +930,15 @@ impl Construction {
                 animation.speed = number_at(self, object);
             }
         }
+        // The property editor replaces the command's speed as well.
+        // Otherwise an old expression can supersede an edited constant
+        // on export and become live again when the file is opened.
+        if let Some(options) = self.slider_animation_options.get_mut(&id) {
+            if let Some(stored) = &mut options.args[1] {
+                source.clone_into(stored);
+            }
+        }
         self.animations.insert(id, animation);
-        Ok(())
     }
 
     /// The increment and speed arguments of the long slider command.
@@ -807,7 +953,7 @@ impl Construction {
         let value = self
             .numeric_value(step)
             .ok_or_else(|| format!("`{step}` is not a number"))?;
-        self.set_animation_speed(id, speed)?;
+        self.set_playback_speed(id, speed)?;
         let animation = self.animations.get_mut(&id).expect("animation speed set");
         animation.auto_step = !value.is_finite();
         if value.is_finite() {
@@ -866,7 +1012,7 @@ impl Construction {
         Self::speed_of(self, animation)
     }
 
-    fn speed_source(&mut self, owner: Id, source: &str) -> Result<Speed, String> {
+    fn speed_source(&mut self, reader: SpeedReader, source: &str) -> Result<Speed, String> {
         if let Some(value) = crate::expr::plain_number(source) {
             return Ok(Speed::Constant(value));
         }
@@ -875,35 +1021,44 @@ impl Construction {
         }
         // A refused expression leaves no object behind.
         let start = self.checkpoint();
-        let result = self.speed_object_of(owner, source);
+        let result = self.speed_object_of(reader, source);
         if result.is_err() {
             self.discard_since(start);
         }
         result.map(Speed::Object)
     }
 
-    fn speed_object_of(&mut self, owner: Id, source: &str) -> Result<Id, String> {
+    fn speed_object_of(&mut self, reader: SpeedReader, source: &str) -> Result<Id, String> {
         let object = match self.resolve_label(source) {
             Some(id) if self.kind(id).is_number() => id,
             Some(_) => return Err(format!("`{source}` is not a number")),
             None => {
                 let label = format!("\0speed{}", self.len());
-                if !crate::expr::argument_object(self, source, &label, crate::Kind::Number) {
-                    return Err(format!("`{source}` is not a number"));
-                }
-                let id = self
-                    .id(&label)
-                    .ok_or_else(|| format!("`{source}` is not a number"))?;
-                self.remember_construction_source(id, source);
-                id
+                self.speed_expression(&label, source)?
             }
         };
-        // The speed is read while the owner animates: it cannot read the owner.
+        self.check_speed_inputs(reader, object)?;
+        Ok(object)
+    }
+
+    fn speed_expression(&mut self, label: &str, source: &str) -> Result<Id, String> {
+        if !crate::expr::argument_object(self, source, label, crate::Kind::Number) {
+            return Err(format!("`{source}` is not a number"));
+        }
+        let id = self
+            .id(label)
+            .ok_or_else(|| format!("`{source}` is not a number"))?;
+        self.remember_construction_source(id, source);
+        Ok(id)
+    }
+
+    fn check_speed_inputs(&self, reader: SpeedReader, object: Id) -> Result<(), String> {
+        // Walk the same bounded input graph for both kinds of readers.
         let mut remaining = super::MAX_REDEFINITION_EDGES;
         let mut parents = vec![object];
         let mut seen = std::collections::BTreeSet::new();
         while let Some(parent) = parents.pop() {
-            if parent == owner {
+            if matches!(reader,SpeedReader::IndependentOf(owner) if parent==owner) {
                 return Err("animation speed is circular".into());
             }
             if seen.insert(parent) {
@@ -914,7 +1069,7 @@ impl Construction {
                 parents.extend(reads);
             }
         }
-        Ok(object)
+        Ok(())
     }
 
     /// Sets the increment of the slider `id` from the text a file holds
@@ -1320,7 +1475,11 @@ impl Construction {
             Value::Number(v) => Some(v),
             _ => None,
         };
-        if self.update_number(id, value, true).is_err() {
+        // An undefined or infinite live increment can make a rounded
+        // frame NaN. Use the same assignment as a typed undefined value
+        // in that case. NaN cannot widen either bound. The unrounded
+        // position in a is still needed when the increment recovers.
+        if self.update_number(id, value, !value.is_nan()).is_err() {
             self.animations.insert(id, a);
             return false;
         }
@@ -1331,7 +1490,8 @@ impl Construction {
         };
         a.frame_value = new.unwrap_or(f64::NAN);
         self.animations.insert(id, a);
-        new != old
+        // GeoNumeric compares the two doubles directly, including NaN.
+        new.is_none() || new != old
     }
 
     /// `GeoPoint.doAnimationStep`, for a point made by `Point(path)`.

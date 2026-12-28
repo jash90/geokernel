@@ -320,11 +320,21 @@ pub struct SavedAnimation {
     pub playing: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Playback {
     pub speed: f64,
     pub mode: u8,
     pub playing: bool,
+}
+
+// An unchanged dialog with an undefined speed must not replay its
+// old settings over an animation that now has another speed object.
+impl PartialEq for Playback {
+    fn eq(&self, other: &Self) -> bool {
+        self.playing == other.playing
+            && self.mode == other.mode
+            && (self.speed == other.speed || self.speed.is_nan() && other.speed.is_nan())
+    }
 }
 
 /// Only literal finite bounds can be checked without evaluating a draw.
@@ -726,10 +736,10 @@ impl Construction {
                 .filter(|&source| Some(source) != previous_speed)
             {
                 if style.playback.is_some() {
-                    self.set_animation_speed(id, source)?;
+                    self.set_playback_speed(id, source)?;
                 } else if !saved.playing
                     && self.is_animatable(id)
-                    && self.set_animation_speed(id, source).is_ok()
+                    && self.set_playback_speed(id, source).is_ok()
                 {
                     self.set_animation_mode(id, saved.mode);
                 }

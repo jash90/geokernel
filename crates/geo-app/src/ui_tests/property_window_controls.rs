@@ -166,7 +166,8 @@ fn slider_size_and_animation_accept_numeric_expressions_in_the_slider_tab() {
         (SliderKnob, "3 n", "6"),
         (Thickness, "n + 0.5", "2.5"),
         (SliderStep, "n / 4", "0.5"),
-        (AnimationSpeed, "3 n", "3 n"),
+        // AnimationSpeedModel shows the number object's label.
+        (AnimationSpeed, "3 n", "3n"),
     ];
     let slider = h.state().wb.construction().id("a").unwrap();
     for (field, expression, expected) in edits {

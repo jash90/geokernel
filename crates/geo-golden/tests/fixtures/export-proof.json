@@ -4313,7 +4313,7 @@
       "fixture": "saved-styles-003",
       "label": "a",
       "saved": 0.25,
-      "without": 0.1
+      "without": null
     },
     "auxiliary": {
       "fixture": "saved-styles-003",

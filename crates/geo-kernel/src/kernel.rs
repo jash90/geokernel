@@ -1599,6 +1599,10 @@ pub struct Construction {
     /// reads them run (`GeoNumeric.resolveMinMax` calling `updateCascade`).
     passive_slider_depth: u8,
     slider_animation_options: HashMap<Id, slider::SliderOptions>,
+    // Anonymous arguments of a replaced Slider can keep a root in
+    // use, even after its step was copied by value. These extra uses
+    // end when the construction is read again (including undo).
+    transient_slider_inputs: BTreeSet<Id>,
     controls: Vec<(Id, control::Control)>,
     pub(crate) object_scripts: HashMap<String, Vec<control::ControlScript>>,
 }
@@ -3286,7 +3290,11 @@ impl Construction {
                 self.cell_inputs.remove(&Id(self.defs.len()));
             }
         }
-        self.slider_animation_options.retain(|id, _| id.0 < at.len);
+        self.slider_animation_options.retain(|id, options| {
+            options.speed_slot = options.speed_slot.filter(|slot| slot.0 < at.len);
+            id.0 < at.len
+        });
+        self.transient_slider_inputs.retain(|id| id.0 < at.len);
         self.saved_slider_bounds.retain(|&id, bounds| {
             let keep = id.0 < at.len
                 && bounds
@@ -4610,7 +4618,7 @@ impl Construction {
         let Some(label) = self.labels.get(id.0) else {
             return false;
         };
-        if label.starts_with('\0') || !self.children[id.0].is_empty() {
+        if label.starts_with('\0') || self.has_dependents(id) {
             return false;
         }
         let old = std::mem::replace(&mut self.labels[id.0], freed.clone());
@@ -4645,6 +4653,7 @@ impl Construction {
     /// Whether other objects read `id`.
     pub fn has_dependents(&self, id: Id) -> bool {
         self.children.get(id.0).is_some_and(|c| !c.is_empty())
+            || self.transient_slider_inputs.contains(&id)
     }
 
     /// Gives the output `id` the free label `label`; the label it had is

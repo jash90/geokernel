@@ -3811,7 +3811,7 @@ fn slider(c: &mut Construction, name: &str, args: &[&str]) -> Result<Id, String>
     let mut automatic = false;
     for (i, &arg) in options.iter().enumerate() {
         let value = c
-            .numeric_value(arg)
+            .slider_option_value(name, arg)
             .ok_or_else(|| format!("expected a number, got `{arg}`"))?;
         if i == 0 {
             automatic = !value.is_finite();

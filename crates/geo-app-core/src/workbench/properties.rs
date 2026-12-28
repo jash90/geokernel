@@ -83,6 +83,14 @@ fn coords(position: TextPosition) -> (f64, f64) {
 /// An angle in degrees as the slider tab prints it (`formatAngle` with eight
 /// decimals, unbounded): `360°`, `28.64788976°`.
 fn degrees(radians: f64) -> String {
+    if radians.is_infinite() {
+        return if radians.is_sign_negative() {
+            "-∞°"
+        } else {
+            "∞°"
+        }
+        .to_owned();
+    }
     let text = format!("{:.8}", radians.to_degrees());
     let text = text.trim_end_matches('0').trim_end_matches('.');
     let text = if text == "-0" { "0" } else { text };
@@ -531,7 +539,14 @@ impl Workbench {
                 }
             }
             AnimationSpeed => c
-                .animation_speed_source(id)
+                .slider_speed_source(id)
+                .map(|s| {
+                    if s == "NaN" {
+                        "?".to_owned()
+                    } else {
+                        c.slider_step_label(&s).unwrap_or(s)
+                    }
+                })
                 .unwrap_or_else(|| show(playback(c, id, file_animation).speed)),
             // `GeoElement` starts every object with a step of 0.1
             AnimationStep => a
@@ -1106,6 +1121,10 @@ impl Workbench {
             } else {
                 // the colour it has, chosen now, counts (`setObjColor`)
                 self.property_value(id, field) != raw
+                    // AnimationSpeedPanel applies the entered number,
+                    // even if its rounded label still reads the same.
+                    || (field==AnimationSpeed && self.construction.slider_speed_source(id)
+                        .is_some_and(|s|s!=raw && s.parse::<f64>().is_ok()))
                     || (field == StartPoint && self.construction.has_start_point_placement(id))
                     || (field == Color
                         && (self.construction.keeps_template_color(id)
@@ -1906,7 +1925,10 @@ impl Workbench {
             }
             Animating | AnimationSpeed | AnimationMode => {
                 let mut value = playback(c, id, file_animation);
-                let mut speed_source = c.animation_speed_source(id);
+                // An imported slider may have been given a new speed by
+                // Slider before its first playback. Starting it must not
+                // replace the command's expression with the dialog default.
+                let mut speed_source = c.slider_speed_source(id);
                 match field {
                     Animating => value.playing = checked,
                     AnimationSpeed => {

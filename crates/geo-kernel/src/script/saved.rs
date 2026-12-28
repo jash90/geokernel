@@ -555,7 +555,7 @@ impl Property {
                 // speed and the increment (`processAnimationSpeedList`); one
                 // that is no number (any more) leaves the default.
                 if let Some(source) = speed_source.as_deref() {
-                    let _ = c.set_animation_speed(id, source);
+                    let _ = c.set_playback_speed(id, source);
                 }
                 if let Some(source) = step_source.as_deref().filter(|_| step.is_none()) {
                     if c.def(id).free_scalar().is_some() {

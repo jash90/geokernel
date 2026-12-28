@@ -4590,6 +4590,8 @@ fn slider_increments_keep_their_units_and_automatic_state_through_two_file_reads
         ("0,5,?", Kind::Number, "", None),
         ("0°,360°,?", Kind::Angle, "1°", None),
         ("0,5,2/7", Kind::Number, "2 / 7", Some("2 / 7")),
+        ("0,5,(k*1°)^2", Kind::Number, "(k°)²", Some("(k°)^(2)")),
+        ("0,5,-(k*1°)", Kind::Number, "-(k°)", Some("(-(k°))")),
         ("0,5,1°", Kind::Number, "1°", Some("1°")),
         ("0,5,-1°", Kind::Number, "-1°", Some("-1°")),
         (
@@ -4668,10 +4670,10 @@ fn slider_increments_keep_their_units_and_automatic_state_through_two_file_reads
             };
             // The XML reader distributes the minus through a bracketed
             // degree product. A second read returns to the first form.
-            let (field, step) = if args == "0,5,k/(-k°)" && matches!(phase, "open" | "move") {
-                ("k / ((-k)°)", Some("k / (((-k))°)"))
-            } else {
-                (field, step)
+            let (field, step) = match (args, phase) {
+                ("0,5,k/(-k°)", "open" | "move") => ("k / ((-k)°)", Some("k / (((-k))°)")),
+                ("0,5,-(k*1°)", "open" | "move") => ("(-k)°", Some("((-k))°")),
+                _ => (field, step),
             };
             assert_eq!(a.step.as_deref(), step, "{at}");
             assert_eq!(wb.property_value(id, Field::SliderStep), field, "{at}");
@@ -5683,12 +5685,23 @@ fn export_keeps_live_slider_endpoints_with_a_colon_label() {
     wb.run_line("b = 36").unwrap();
     wb.run_line("a: Slider(0, If(b == 36, 6, 2))").unwrap();
     let xml = exported_xml(&wb);
-    assert!(xml.contains("max=\"If(b == 36, 6, 2)\""), "{xml}");
+    // Desktop 112919f writes both colon and equals assignments using
+    // the XML template. Its equality operator must survive another read.
+    assert!(xml.contains("max=\"If[b ≟ 36, 6, 2]\""), "{xml}");
 
     let mut reloaded = Workbench::default();
     reloaded.load_for_export(xml.as_bytes(), "slider").unwrap();
     let c = reloaded.construction();
     assert_eq!(c.slider_interval(c.id("a").unwrap()), Some((0.0, 6.0)));
+    for (value, high) in [(4., 2.), (36., 6.)] {
+        let b = reloaded.construction().id("b").unwrap();
+        assert!(reloaded.set_number(b, value));
+        let xml = exported_xml(&reloaded);
+        assert!(xml.contains("max=\"If[b ≟ 36, 6, 2]\""), "{xml}");
+        reloaded.load_for_export(xml.as_bytes(), "slider").unwrap();
+        let c = reloaded.construction();
+        assert_eq!(c.slider_interval(c.id("a").unwrap()), Some((0., high)));
+    }
 }
 
 #[test]

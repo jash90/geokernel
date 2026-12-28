@@ -3651,11 +3651,16 @@ impl Converter {
             (None, Some(_)) => [None, None],
             (None, None) => return,
         };
+        // The short slider command records the values only. Keep the
+        // original spelling when a literal such as 7.0 would lose it.
         if literal_slider_bounds(el).is_some_and(|[min, max]| {
-            self.kernel
-                .id(&el.label)
-                .and_then(|id| self.kernel.slider_interval(id))
-                == Some((min, max))
+            saved[0].as_deref() == Some(min.to_string().as_str())
+                && saved[1].as_deref() == Some(max.to_string().as_str())
+                && self
+                    .kernel
+                    .id(&el.label)
+                    .and_then(|id| self.kernel.slider_interval(id))
+                    == Some((min, max))
         }) {
             return;
         }

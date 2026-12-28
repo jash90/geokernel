@@ -1291,14 +1291,15 @@ impl Format {
                 // the printed `-1` and appends the right side at the order of
                 // the product; without them `-x` brackets a product or a
                 // quotient (`-(x * a)`)
-                let level = if !self.latex
-                    && !substitute
-                    && matches!(ctx.node(b), Node::Bin(Bin::Mul, _, d) if matches!(ctx.node(d), Node::Degree))
-                {
-                    81
-                } else {
-                    u8::from(!(substitute && self.simplify_coefficients)) * 10 + 50
-                };
+                let level =
+                    if !self.latex && !substitute && matches!(ctx.node(b), Node::Bin(Bin::Mul, ..))
+                    {
+                        // A product is bracketed even if the right factor
+                        // turns it into a suffix, as in -(k * 1°).
+                        81
+                    } else {
+                        u8::from(!(substitute && self.simplify_coefficients)) * 10 + 50
+                    };
                 (60, format!("-{}", term(b, level)?))
             }
             Bin::Div if self.latex => (80, format!(r"\frac{{{}}}{{{}}}", term(a, 0)?, term(b, 0)?)),
@@ -1830,7 +1831,7 @@ impl Format {
             });
         }
         let left = self.expression(ctx, a, substitute, 0)?;
-        if right == "1°" {
+        if !substitute && right == "1°" {
             let left = if is_leaf(ctx.node(a)) {
                 left
             } else {
