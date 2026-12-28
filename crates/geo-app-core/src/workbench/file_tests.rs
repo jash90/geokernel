@@ -1533,6 +1533,73 @@ fn saved_element<'a>(text: &'a str, label: &str) -> &'a str {
     &text[start..start + text[start..].find("</element>").unwrap()]
 }
 
+/// Desktop 112919f. Line style, background and explicit foreground
+/// vary independently. Without a foreground, drawing the track gives
+/// it both its initial width and opacity.
+#[test]
+fn the_first_slider_drawing_can_replace_an_inherited_track() {
+    for (background, foreground, line, width, opacity) in [
+        (Some(255), false, false, 10, 100),
+        (Some(255), true, false, 4, 255),
+        (Some(64), false, false, 10, 100),
+        (Some(64), true, false, 4, 64),
+        (Some(255), false, true, 10, 100),
+        (Some(255), true, true, 8, 187),
+        (None, false, false, 10, 100),
+        (None, true, false, 4, 100),
+        (None, true, true, 8, 187),
+    ] {
+        let bg = background.map_or_else(String::new, |alpha| {
+            format!(r#"<bgColor r="9" g="8" b="7" alpha="{alpha}"/>"#)
+        });
+        let color = if foreground {
+            r#"<objColor r="28" g="28" b="31" alpha="0.1"/>"#
+        } else {
+            ""
+        };
+        let stroke = if line {
+            r#"<lineStyle thickness="8" type="0" typeHidden="1" opacity="187"/>"#
+        } else {
+            ""
+        };
+        let xml = format!(
+            r#"<geogebra format="5.0"><construction>
+            <element type="numeric" label="n"><value val="1"/>
+            <slider min="0" max="5" width="3" x="-4" y="-2" fixed="true" horizontal="true" showAlgebra="true"/>
+            <show object="true" label="true"/>{bg}{color}{stroke}</element></construction></geogebra>"#
+        );
+        let mut book = Workbench::default();
+        book.load_bytes(xml.as_bytes(), "track").unwrap();
+        for again in [false, true] {
+            if again {
+                book.reload_current_ggb().unwrap();
+            }
+            let id = book.construction.id("n").unwrap();
+            assert_eq!(
+                book.construction.drawing_style(id).line_thickness,
+                width,
+                "{xml} reload={again}"
+            );
+            assert_eq!(book.line_opacity(id), opacity, "{xml} reload={again}");
+            if background.is_some() {
+                assert_eq!(
+                    book.saved_style("n").unwrap().background,
+                    Some([9, 8, 7, 255]),
+                    "{xml}"
+                );
+            }
+            let archive = book.export_ggb(None).unwrap();
+            let saved = geo_import::archive::extract_xml(&archive).unwrap();
+            let element = saved_element(&saved, "n");
+            assert!(
+                element.contains(&format!("opacity=\"{opacity}\""))
+                    && element.contains(&format!("thickness=\"{width}\"")),
+                "{element}"
+            );
+        }
+    }
+}
+
 #[test]
 fn a_save_writes_the_animation_and_line_opacity_the_reader_gave() {
     // `getXMLAnimationTags` leaves out a speed of 1; the reader gives a

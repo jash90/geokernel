@@ -1556,14 +1556,10 @@ fn paint_layer<'c>(
                         saved.map(|[r, g, b, _]| [r, g, b])
                     })
                     .map_or(col, |[r, g, b]| Color32::from_rgb(r, g, b));
-                let alpha = props
-                    .line_opacity
-                    .or_else(|| saved_line(id)?.opacity)
-                    .map_or(0.45, |alpha| alpha.clamp(0, 255) as f32 / 255.0);
                 let thickness = line_width(c, id, 25.0 / 3.0);
                 painter.line_segment(
                     [pos(slider.start), pos(slider.end)],
-                    Stroke::new(thickness, track.gamma_multiply(alpha)),
+                    Stroke::new(thickness, line_color(id, track)),
                 );
                 if scene.hovered == Some(id) || scene.is_selected(id) {
                     painter.circle_filled(knob, radius + 4.0, col.gamma_multiply(0.25));
@@ -2869,6 +2865,47 @@ mod tests {
         assert_eq!(reopened.property_value(list, Field::AngleDecoration), "3");
     }
 
+    /// DrawSlider takes the foreground as a fallback for the track
+    /// colour and applies the line opacity in either case.
+    #[test]
+    fn slider_tracks_use_the_imported_opacity_in_the_window() {
+        let background = r#"<bgColor r="9" g="8" b="7" alpha="64"/>"#;
+        let foreground = r#"<objColor r="28" g="28" b="31" alpha="0.1"/>"#;
+        let line = r#"<lineStyle thickness="8" type="0" typeHidden="1" opacity="187"/>"#;
+        let bg = Color32::from_rgb(9, 8, 7);
+        let fg = Color32::from_rgb(28, 28, 31);
+        for (track, color, stroke, rgb, alpha) in [
+            (background, "", "", bg, 100),
+            (background, foreground, "", bg, 64),
+            (background, "", line, bg, 100),
+            (background, foreground, line, bg, 187),
+            ("", "", "", fg, 100),
+            ("", foreground, "", fg, 100),
+            ("", foreground, line, fg, 187),
+        ] {
+            let file = format!(
+                r#"<geogebra format="5.0"><construction>
+                <element type="numeric" label="n"><value val="1"/>
+                <slider min="0" max="5" width="3" x="-4" y="-2" fixed="true" horizontal="true" showAlgebra="true"/>
+                <show object="true" label="true"/>{track}{color}{stroke}</element></construction></geogebra>"#
+            );
+            let mut wb = crate::workbench::Workbench::default();
+            wb.load_bytes(file.as_bytes(), "track").unwrap();
+            let expected = rgb.gamma_multiply(alpha as f32 / 255.0);
+            for again in [false, true] {
+                if again {
+                    wb.reload_current_ggb().unwrap();
+                }
+                assert!(
+                    frame(&wb).iter().any(|s| matches!(s,
+                        Shape::LineSegment { stroke, .. } if stroke.color == expected
+                    )),
+                    "{file} reload={again} expected {expected:?}"
+                );
+            }
+        }
+    }
+
     /// A list hands its point style to its points, a text stands for the
     /// caption that names it, and a vector has one of two heads.
     #[test]
@@ -2910,7 +2947,7 @@ mod tests {
         assert!(small
             .iter()
             .any(|s| matches!(s, Shape::LineSegment { stroke, .. }
-            if stroke.color == Color32::from_rgb(9, 8, 7).gamma_multiply(0.45))));
+            if stroke.color == Color32::from_rgb(9, 8, 7).gamma_multiply(100.0 / 255.0))));
         assert!(large.len() > small.len() + 5);
         let open = |shapes: &[Shape]| {
             shapes
