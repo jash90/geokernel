@@ -95,7 +95,26 @@ impl Construction {
     /// Keep labels and operation order, and leave command definitions to
     /// their own formatter.
     pub fn algebra_scalar_definition(&self, source: &str) -> Option<String> {
-        self.scalar_definition(source, self.document_text_rounding(), false)
+        self.scalar_definition(
+            source,
+            Format::new(false).rounded(self.document_text_rounding()),
+        )
+    }
+
+    /// The definition in GeoElement.getRedefineString keeps typed
+    /// decimals even where the value in the editor would round.
+    pub fn edit_scalar_definition(&self, source: &str) -> Option<String> {
+        self.scalar_definition(
+            source,
+            Format {
+                slider_step: true,
+                edit_definition: true,
+                ..Format::new(false).rounded(Some(TextRounding {
+                    rounding: self.number_rounding().for_editing(),
+                    own: true,
+                }))
+            },
+        )
     }
 
     /// The label in the slider's increment field uses eight decimal
@@ -103,20 +122,17 @@ impl Construction {
     pub fn slider_step_label(&self, source: &str) -> Option<String> {
         self.scalar_definition(
             source,
-            Some(TextRounding {
-                rounding: NumberRounding::Decimals(8),
-                own: true,
-            }),
-            true,
+            Format {
+                slider_step: true,
+                ..Format::new(false).rounded(Some(TextRounding {
+                    rounding: NumberRounding::Decimals(8),
+                    own: true,
+                }))
+            },
         )
     }
 
-    fn scalar_definition(
-        &self,
-        source: &str,
-        rounding: Option<TextRounding>,
-        slider_step: bool,
-    ) -> Option<String> {
+    fn scalar_definition(&self, source: &str, format: Format) -> Option<String> {
         if source.len() > MAX_TEXT_BYTES {
             return None;
         }
@@ -150,11 +166,7 @@ impl Construction {
             meter: Some(&meter),
             ..Ctx::<true>::new(self, &entry, &Env::None)
         };
-        let text = Format {
-            slider_step,
-            ..Format::new(false).rounded(rounding)
-        }
-        .expression(&ctx, entry.root, false, 0)?;
+        let text = format.expression(&ctx, entry.root, false, 0)?;
         (!meter.over() && text.len() <= MAX_TEXT_BYTES).then_some(text)
     }
 

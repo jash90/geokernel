@@ -405,7 +405,9 @@ pub(crate) fn define_prepared_cell(
     });
     c.release_definition_sources(rhs.len());
     let result = result?;
-    if let Some(id) = result {
+    // A bare XML value has no formula for the cell editor.
+    // In particular, do not expose the internal replay instruction.
+    if let Some(id) = result.filter(|_| !rhs.starts_with("$double(")) {
         c.remember_construction_source(id, saved_definition(rhs).unwrap_or(rhs));
     }
     Ok(result)
@@ -3565,6 +3567,7 @@ fn define_frozen(c: &mut Construction, name: &str, rhs: &str) -> Result<Id, Stri
 
 fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id, String>> {
     if !rhs.starts_with("$saved(")
+        && !rhs.starts_with("$double(")
         && !rhs.starts_with("$pointOnPath(")
         && !rhs.starts_with("$pointInRegion(")
         && !rhs.starts_with("$homogeneousPoint(")
@@ -3576,6 +3579,16 @@ fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id
     let mut parse = || {
         let (form, args) = split_call(rhs).ok_or("invalid saved definition")?;
         match (form, args.as_slice()) {
+            // The file has a value but no expression. In particular,
+            // replaying 0.1 must not synthesize an exact decimal.
+            ("$double", [literal]) => {
+                let def = if let Some(radians) = literal.strip_suffix(" rad") {
+                    Def::Angle(parse_number(radians)?)
+                } else {
+                    Def::Number(parse_number(literal)?)
+                };
+                c.add(name, def).map_err(|e| e.to_string())
+            }
             ("$slider", [value, min, max]) => c
                 .add_saved_slider(
                     name,

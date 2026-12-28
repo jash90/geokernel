@@ -474,6 +474,33 @@ pub(crate) fn convert_tool(
         }
         saved_style.show_label = el.label_shown;
         saved_style.untagged = el.shown.is_none();
+        // An independent typed constant can change numeric class on
+        // read. Use the new class defaults even when the file only
+        // contains the previous class's empty slider layout.
+        if c.changed_scalar_classes.contains_key(&id)
+            && c.kernel.is_free_scalar(id)
+            && el.shown != Some(true)
+            && !c.kernel.has_slider_bounds(id)
+        {
+            if c.kernel.kind(id) == Kind::Angle {
+                saved_style.untagged = false;
+                if saved_style.line.is_none() {
+                    style.line_thickness = DrawingStyle::GRAPHICS_THICKNESS;
+                    saved_style.line = Some(crate::export::LineStyle {
+                        thickness: Some(style.line_thickness),
+                        ..Default::default()
+                    });
+                }
+            } else if el.kind == "angle"
+                && el
+                    .slider
+                    .as_ref()
+                    .is_none_or(|ends| ends.iter().all(Option::is_none))
+            {
+                saved_style.slider = None;
+                saved_style.line = None;
+            }
+        }
         // The reader opens every element at line opacity 255. At the end of
         // a number with a `<slider>` tag and no line opacity it moves the
         // alpha of the background into the line opacity, or takes 100 without
@@ -3298,7 +3325,7 @@ impl Converter {
         if self.define_user_input(el)? {
             return Ok(());
         }
-        match self.free_object(el)? {
+        match self.free_object(el, expression)? {
             // Without a square term the equation would make a line.
             Ok(line) if el.kind == "conic" => {
                 let made = Ok((line, Some(Kind::Conic)));
@@ -4207,8 +4234,14 @@ impl Converter {
             if let Some(saved) = kind.filter(|k| k.is_number() && actual.is_number()) {
                 let independent_input = self.kernel.is_free_scalar(id)
                     && expression.is_some_and(|(el, source)| {
-                        el.slider.is_some()
-                            || saved != actual && self.kernel.input_box_number(source).is_some()
+                        // A free angle includes an empty layout even
+                        // without an interval. Keep its saved definition,
+                        // including the input box expression, in that case.
+                        el.slider.as_ref().is_some_and(|bounds| {
+                            saved != actual
+                                || saved != Kind::Angle
+                                || bounds.iter().any(Option::is_some)
+                        }) || saved != actual && self.kernel.input_box_number(source).is_some()
                     });
                 // A reference alone is insufficient. The saved class of
                 // the input must cause the saved class of the result.
@@ -4291,7 +4324,11 @@ impl Converter {
 
     /// The script line of an element that no command made, or why there is
     /// none. The outer `Result` is for a file that is damaged.
-    fn free_object(&self, el: &Element) -> Result<Result<String, String>, ImportError> {
+    fn free_object(
+        &self,
+        el: &Element,
+        expression: Option<&str>,
+    ) -> Result<Result<String, String>, ImportError> {
         let label = el.label.as_str();
         if !is_label(label) {
             return Ok(Err(format!(
@@ -4355,18 +4392,38 @@ impl Converter {
                     return Ok(Err("the element has no value".into()));
                 };
                 let v = number(text)?;
-                Ok(if let Some([min, max]) = literal_slider_bounds(el) {
-                    format!("{label} = $slider({v}, {min}, {max})")
-                } else if !v.is_finite() && el.slider.is_some() {
-                    // A free number; `restore_slider` sets its endpoints.
-                    format!("{label} = $slider({v}, -inf, inf)")
-                } else if v.is_nan() {
-                    format!("{label} = ?")
-                } else if v.is_infinite() {
-                    format!("{label} = {}infinity", if v < 0.0 { "-" } else { "" })
-                } else {
-                    format!("{label} = {v}")
-                })
+                let bounds = literal_slider_bounds(el);
+                // Keep one line per element and its exact literal spelling,
+                // including trailing zeros. Two active bounds set the double
+                // again on read but leave the definition in place.
+                Ok(
+                    if let Some(token) = expression.map(str::trim).filter(|token| {
+                        // ConsElementXMLHandler.needsValuesFromXML leaves a
+                        // typed number alone even if the cached value is stale.
+                        geo_kernel::expr::plain_number(token).is_some_and(f64::is_finite)
+                    }) {
+                        if bounds
+                            .is_some_and(|[lo, hi]| lo.is_finite() && hi.is_finite() && lo <= hi)
+                        {
+                            format!("{label} = $saved({token}, {token})")
+                        } else {
+                            format!("{label} = {token}")
+                        }
+                    } else if let Some([min, max]) = bounds {
+                        format!("{label} = $slider({v}, {min}, {max})")
+                    } else if !v.is_finite() && el.slider.is_some() {
+                        // A free number; `restore_slider` sets its endpoints.
+                        format!("{label} = $slider({v}, -inf, inf)")
+                    } else if v.is_nan() {
+                        format!("{label} = ?")
+                    } else if v.is_infinite() {
+                        format!("{label} = {}infinity", if v < 0.0 { "-" } else { "" })
+                    } else {
+                        // A cached value is not a typed decimal, even when
+                        // the shortest string for the double is an integer.
+                        format!("{label} = $double({v})")
+                    },
+                )
             }
             "penstroke" => {
                 use geo_kernel::algo::stroke::{
@@ -4411,6 +4468,9 @@ impl Converter {
                     .replace('e', "E")
             )),
             "angle" => match free_angle_raw(el) {
+                Some(radians) if radians.is_finite() && expression.is_none() => {
+                    Ok(format!("{label} = $double({radians} rad)"))
+                }
                 Some(radians) if radians.is_finite() => Ok(format!(
                     "{label} = $saved({radians} rad, {}°)",
                     radians.to_degrees()

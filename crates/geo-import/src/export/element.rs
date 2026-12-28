@@ -257,7 +257,7 @@ impl<'a> Writer<'a> {
             .and_then(|style| style.slider.as_deref())
             .filter(|_| is_number)
             .or_else(|| {
-                (saved.is_some() && object_kind == Kind::Angle && c.def(id).is_free() && !bounded)
+                (object_kind == Kind::Angle && c.def(id).is_free() && !bounded)
                     .then_some(&fallback_angle_layout)
             });
         if is_number {
@@ -269,8 +269,9 @@ impl<'a> Writer<'a> {
                 self.slider(id, bounds, layout, format_slider_expressions)?;
             }
         }
-        // A free number without bounds is no slider: `XMLBuilder` writes no
-        // `<show>` for an object that is not drawable, and the reader hides it.
+        // An independent GeoNumeric without bounds still writes a hidden
+        // show tag. An expression can suppress the layer and label mode,
+        // but the same number after SetValue writes both again.
         let inherited = c.inherited_scalar_drawing(id).is_some();
         let free_number = !inherited
             && !bounded
@@ -281,9 +282,14 @@ impl<'a> Writer<'a> {
         // bounds is saved hidden.
         let free_angle = !inherited
             && !bounded
-            && layout.is_none()
             && object_kind == Kind::Angle
             && c.def(id).free_scalar().is_some();
+        let numeric_definition = is_number && self.defined_by_expression.contains(&id);
+        let complex_number = !bounded
+            && c.inherited_scalar_drawing(id) != Some(true)
+            && matches!(c.def(id), Def::Number(_))
+            && numeric_definition
+            && !simple_numeric_definition(line, c.construction_source(id));
         let reader_decides = match saved {
             // The file had no tag and the reader gives the object the
             // visibility it has: it hides one that its element tag creates
@@ -294,7 +300,7 @@ impl<'a> Writer<'a> {
                     bare || matches!(object_kind, Kind::Number | Kind::Angle | Kind::List);
                 saved.untagged && (shown != hidden_untagged || free_number) && !style.label_edited
             }
-            None => free_number,
+            None => false,
         };
         let mut views = self
             .presentation
@@ -344,6 +350,7 @@ impl<'a> Writer<'a> {
         }
         let views = (views != 0).then(|| views.to_string());
         if !off_drawing
+            && !complex_number
             && (drawable_copy || views.is_some() || !c.is_undrawn_scalar_formula(id))
             && (!reader_decides || views.is_some() || drawable_copy)
         {
@@ -406,10 +413,6 @@ impl<'a> Writer<'a> {
             );
         let drawable =
             !off_drawing && (combo_box || free_number || is_drawable(c, id, shown_number));
-        // A number saved with an `<expression>` has a definition even
-        // when it is independent.
-        let numeric_definition = matches!(object_kind, Kind::Number | Kind::Angle)
-            && self.defined_by_expression.contains(&id);
         let saved_free_number = saved.is_some_and(|style| !style.untagged) && free_number;
         if drawable
             && !numeric_definition
@@ -485,6 +488,13 @@ impl<'a> Writer<'a> {
                 self.xml.val("pointSize", &number(size))?;
             }
         }
+        // GeoNumeric.getStyleXML writes lineStyle only for an
+        // explicitly drawable number or one with interval endpoints.
+        let plain_number = object_kind == Kind::Number
+            && !bounded
+            && (free_number
+                || c.is_undrawn_scalar_formula(id)
+                || c.inherited_scalar_drawing(id) == Some(false));
         let no_lines = matches!(
             object_kind,
             Kind::Point | Kind::Image | Kind::Text | Kind::Boolean | Kind::Button | Kind::InputBox
@@ -512,6 +522,7 @@ impl<'a> Writer<'a> {
                 let line = line.filter(|line| {
                     let look_only = edited && line.hidden_kind.is_none();
                     !off_drawing
+                        && !(plain_number && made)
                         && class != "turtle"
                         && !(no_lines && edited)
                         && !(undrawn && (of_default || look_only))
@@ -540,7 +551,7 @@ impl<'a> Writer<'a> {
                     self.xml.tag("lineStyle", &attrs)?;
                 }
             }
-            None if !no_lines && !off_drawing => {
+            None if !no_lines && !off_drawing && !plain_number => {
                 let thickness = style.line_thickness.to_string();
                 let hidden = default_hidden_line_type(object_kind).to_string();
                 let mut attrs = vec![
@@ -740,6 +751,11 @@ impl<'a> Writer<'a> {
             && c.copied_slider_bounds(id)
             && c.construction_source(id).is_none();
         if c.omit_slider_animation(id)
+            || (!bounded
+                && c.is_free_scalar(id)
+                && numeric_definition
+                && animation.is_none_or(|a| a.speed.is_none())
+                && speed_object.is_none())
             || (is_number && !c.is_free_scalar(id) && c.has_slider_bounds(id))
         {
             // GeoNumeric.needsAnimationAttributes skips this definition.
@@ -871,6 +887,12 @@ impl<'a> Writer<'a> {
             // including the result of a command with no arguments.
         } else if let Some(animation) = animation {
             self.animation(id, animation, true)?;
+        } else if free_angle && !numeric_definition {
+            let step = number(c.fixed_slider_step(id).unwrap_or_else(|| 1f64.to_radians()));
+            self.xml.tag(
+                "animation",
+                &[("step", &step), ("type", "0"), ("playing", "false")],
+            )?;
         } else if matches!(c.def(id), Def::Number(_)) || free_number {
             self.xml
                 .tag("animation", &[("type", "0"), ("playing", "false")])?;
@@ -1710,6 +1732,30 @@ impl<'a> Writer<'a> {
         }
         Ok(())
     }
+}
+
+// GeoElement.isSimple excludes compound expressions and both
+// mathematical constants even when they were written as decimals.
+fn simple_numeric_definition(line: &str, source: Option<&str>) -> bool {
+    let Some((_, rhs)) = script::split_comment(line).0.split_once('=') else {
+        return false;
+    };
+    let mut token = source
+        .or_else(|| script::saved_definition(rhs.trim()))
+        .unwrap_or(rhs.trim());
+    while let Some(inner) = token.strip_prefix('(').and_then(|s| s.strip_suffix(')')) {
+        token = inner.trim();
+    }
+    // A numeric can retain its class until reload after typing degrees.
+    if let Some(degrees) = token.strip_suffix('°') {
+        return geo_kernel::expr::plain_number(degrees.trim()).is_some_and(f64::is_finite);
+    }
+    geo_kernel::expr::plain_number(token).is_some_and(|v| {
+        v.is_finite()
+            && [std::f64::consts::PI, std::f64::consts::E]
+                .into_iter()
+                .all(|constant| (v - constant).abs() > geo_kernel::tol::STANDARD_PRECISION)
+    })
 }
 
 /// `GeoElement.isDrawable` as far as the kernel knows it: a free number,

@@ -521,9 +521,8 @@ fn round_trip(name: &str, wb: &Workbench, view: Option<FileView>) -> (Vec<u8>, W
                 "{name}: {label}"
             );
         }
-        // A free number without bounds gets no `<show>` tag, and the
-        // reference reader hides a number that its element tag creates; a
-        // free angle without bounds is saved hidden, as it is no slider.
+        // The reference reader hides a free number or angle without
+        // bounds, whether its file had a hidden show tag or no tag.
         let hidden_free_number = original.def(id).free_scalar().is_some()
             && original.slider_bounds(id).iter().all(Option::is_none)
             && !again.is_visible(new_id);
@@ -582,6 +581,8 @@ fn round_trip(name: &str, wb: &Workbench, view: Option<FileView>) -> (Vec<u8>, W
                 }
                 if expected.animation.is_none()
                     && matches!(original.def(id), Def::Number(_))
+                    && !expected.literal_expression
+                    && original.construction_source(id).is_none()
                     && original
                         .slider_bound_sources(id)
                         .iter()
@@ -1257,9 +1258,11 @@ fn without_saved_canvas_styles(wb: &Workbench, view: Option<FileView>) -> String
                 .object_styles
                 .get(label)
                 .is_some_and(|saved| saved.slider.is_some());
-        if !chart && !slider {
+        if !chart {
+            // Strip the live slider thickness too. A simple free number
+            // has no lineStyle to distinguish it from the control.
             style.line_thickness = DrawingStyle::default().line_thickness;
-            if !matches!(c.def(id), Def::Boolean(_) | Def::InputBox(_)) {
+            if !slider && !matches!(c.def(id), Def::Boolean(_) | Def::InputBox(_)) {
                 style.show_label = DrawingStyle::default().show_label;
             }
         }
@@ -1432,8 +1435,6 @@ const WITNESSES: &[(&str, &[(&str, &str)])] = &[
         &[
             ("saved-styles-003", "a"),
             ("saved-styles-003", "a2"),
-            // The journal retains slider thickness. The free number's
-            // thickness still differs from its stripped export.
             ("saved-styles-003", "n"),
         ],
     ),
@@ -5654,6 +5655,38 @@ fn moving_an_endpoint_reapplies_the_angle_style_before_limiting_the_value() {
                 (raw_angle - f64::from(raw).to_radians()).abs() <= 1e-9,
                 "{at} raw {} expected {raw}",
                 raw_angle.to_degrees()
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_the_decimal_definition_before_the_cached_double() {
+    // The two adjacent doubles also occur in the importer's free_objects test.
+    let xml = br#"<geogebra format="5.0"><construction>
+        <expression label="r" exp="0.3"/>
+        <element type="numeric" label="r"><value val="0.30000000000000004"/></element>
+        <element type="numeric" label="s"><value val="0.30000000000000004"/></element>
+        <expression label="u" type="numeric" exp="0.20"/>
+        <element type="numeric" label="u"><value val="0.3"/></element>
+    </construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml, "decimals.xml").unwrap();
+    let exported = wb.export_ggb(None).unwrap();
+    let (a, b) = review_oracle(xml, &exported);
+    for snap in [a, b] {
+        assert_eq!(snap["reported"], json!([]));
+        for (label, expected) in [("r", 0.3), ("s", 0.1 + 0.2), ("u", 0.2)] {
+            assert_eq!(
+                snap["objects"][label]["value"].as_f64(),
+                Some(expected),
+                "{label}"
+            );
+            assert_eq!(
+                wb.construction().numeric_value(label),
+                Some(expected),
+                "{label}"
             );
         }
     }

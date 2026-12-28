@@ -84,7 +84,7 @@ fn public_call<'a>(c: &Construction, id: Id, call: &'a str, depth: usize) -> Cow
         format!("{name}({})", args.join(", ")).into()
     };
     match (name, args.as_slice()) {
-        ("$arg" | "$commandParameter" | "$point", [expression])
+        ("$arg" | "$commandParameter" | "$point" | "$double", [expression])
         | ("$saved", [_, expression])
         | ("$clip", [expression, ..])
         | ("$slider", [expression, ..]) => rewrite(c, id, expression, depth),
@@ -173,6 +173,8 @@ mod tests {
                 "$commandParameter(g(x) + Derivative(g))",
                 "g(x) + Derivative(g)",
             ),
+            ("$double(0.1)", "0.1"),
+            ("$double(1.2 rad)", "1.2 rad"),
             ("$frozenArc(0)", "(1, 2)"),
             ("$frozenLocus(0)", "(1, 2)"),
             ("$functionInterval(f, 1, 2)", "Function(f, 1, 2)"),

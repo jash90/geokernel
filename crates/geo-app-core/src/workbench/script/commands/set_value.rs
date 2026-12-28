@@ -285,7 +285,23 @@ impl Workbench {
                     } else {
                         v.to_string()
                     };
-                    return self.define(&format!("{label} = {number}"));
+                    // Define the double directly. Passing through a typed
+                    // decimal first would run the dependents twice, including
+                    // random draws and scripts that read the new value.
+                    if !v.is_finite() {
+                        return self.define(&format!("{label} = {number}"));
+                    }
+                    let rhs = format!("$double({number})");
+                    self.define(&format!("{label} = {rhs}"))?;
+                    // A loaded formula can suppress the layer and label
+                    // mode. Restore them unless an update script has
+                    // already installed another definition.
+                    if let Some(new_id) = self.construction.id(&label) {
+                        if self.log.rhs_of(&label) == Some(rhs.as_str()) {
+                            self.discard_number_literal(new_id, &label);
+                        }
+                    }
+                    return Ok(());
                 }
                 if self.has_immediate_root_update(id) {
                     self.put_number_with_root_update(id, v, true);

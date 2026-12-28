@@ -400,6 +400,8 @@ struct Format {
     style_xml: bool,
     /// AnimationStepModel preserves integer and exponent spellings.
     slider_step: bool,
+    /// The editor also keeps the original digits of a decimal.
+    edit_definition: bool,
     /// The test template uses XML syntax with localized commands and fewer brackets.
     xml_test: bool,
     /// The value a local variable (by its depth) prints as, inside the sum
@@ -493,6 +495,7 @@ impl Format {
             xml: false,
             style_xml: false,
             slider_step: false,
+            edit_definition: false,
             xml_test: false,
             local: None,
         }

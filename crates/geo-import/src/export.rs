@@ -1196,8 +1196,34 @@ impl Writer<'_> {
         {
             return Ok(());
         }
-        if let Some(expression) = c.typed_slider_source(id) {
+        // The journal gives a CAS constant its own numeric line for
+        // replay. In reference_order the integral or ODE creates it first,
+        // so only the value element belongs here, even after a rename.
+        if c.arbitrary_constant_creator(id).is_some() {
+            return Ok(());
+        }
+        // The first read of a slider consumes its pending class
+        // change but can leave the original decimal in place.
+        if let Some(expression) = c.typed_slider_source(id).or_else(|| {
+            c.construction_source(id).filter(|source| {
+                c.has_slider_track(id)
+                    && c.is_free_scalar(id)
+                    && geo_kernel::expr::plain_number(source).is_some()
+            })
+        }) {
             return self.expression(id, syntax(expression)?);
+        }
+        // The journal still contains the original definition after
+        // SetValue; only a surviving exact scalar can use that line.
+        if c.has_exact_scalar_definition(id) && c.construction_source(id).is_none() {
+            if let Some((_, rhs)) = script::split_comment(line).0.split_once('=') {
+                let rhs = script::saved_definition(rhs.trim()).unwrap_or(rhs.trim());
+                let literal = geo_kernel::expr::plain_number(rhs).is_some();
+                let angle = c.kind(id) == Kind::Angle && c.edit_scalar_definition(rhs).is_some();
+                if literal || angle {
+                    return self.expression(id, syntax(rhs)?);
+                }
+            }
         }
         match def {
             Def::Angle(_) => {
@@ -1218,7 +1244,18 @@ impl Writer<'_> {
             {
                 // A bare numeric cell has source text in the spreadsheet journal.
                 // Only a cell with a saved definition writes an expression.
-                if value.is_finite() && saved_style.is_some_and(|style| style.literal_expression) {
+                if value.is_finite()
+                    && c.has_exact_scalar_definition(id)
+                    && saved_style.is_some_and(|style| style.literal_expression)
+                {
+                    // A cell has a separate input string. Once the file
+                    // has been read the journal need not contain that spelling.
+                    if let Some(source) = c.construction_source(id).filter(|s| {
+                        geo_kernel::expr::plain_number(s)
+                            .is_some_and(|v| v.to_bits() == value.to_bits())
+                    }) {
+                        return self.expression(id, syntax(source)?);
+                    }
                     return self.expression(id, &number(value));
                 }
                 return Ok(());
@@ -2184,10 +2221,13 @@ mod tests {
         assert!(!element("b").contains("<layer "));
         assert!(!element("b").contains("<labelMode "));
         assert!(!element("l").contains("<layer "));
-        // `GeoNumeric.setLabelModeDefault`: a number and an angle (of a
-        // conic too) save the mode name and value of the default style.
+        // The conic angle uses the default name and value mode.
         assert!(element("w").contains(r#"<labelMode val="1"/>"#));
-        assert!(element("a").contains(r#"<labelMode val="1"/>"#));
+        // Desktop 112919f. A typed decimal still has its expression
+        // and omits the default label mode until SetValue consumes it.
+        assert!(xml.contains(r#"<expression label="a" exp="2""#));
+        assert!(!element("a").contains("<labelMode "));
+        assert!(!element("a").contains("<layer "));
         assert!(element("A").contains(r#"<labelMode val="0"/>"#));
         // A new list still gets the factory point style, even if it is
         // made of numbers (saved-export-point-increments-001).

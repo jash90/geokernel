@@ -265,7 +265,8 @@ fn free_objects() {
             "V = $vector(1, 2)"
         ]
     );
-    // the exact value of the element, not the rounded text of the expression
+    // ConsElementXMLHandler.needsValuesFromXML reads the element's
+    // double only when no definition exists. Check both cases to one bit.
     let body = "<expression label=\"r\" exp=\"0.3\"/>\
                 <element type=\"numeric\" label=\"r\"><value val=\"0.30000000000000004\"/></element>\
                 <element type=\"numeric\" label=\"s\"><value val=\"1.0E-6\"/></element>\
@@ -276,7 +277,11 @@ fn free_objects() {
         geo_kernel::Value::Number(v) => v,
         other => panic!("{other:?}"),
     };
-    assert_eq!(value("r"), 0.1 + 0.2);
+    assert_eq!(value("r"), 0.3);
+    let bare =
+        ok(r#"<element type="numeric" label="r"><value val="0.30000000000000004"/></element>"#);
+    let c = geo_kernel::script::load(&bare.script.join("\n")).unwrap();
+    assert_eq!(c.numeric_value("r"), Some(0.1 + 0.2));
     assert_eq!(value("s"), 1.0e-6);
     assert_eq!(value("t"), -1.2345678901234567e21);
     // hidden objects are listed, skipped ones are not
