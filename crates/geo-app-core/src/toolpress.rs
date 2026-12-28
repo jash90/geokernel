@@ -37,7 +37,6 @@
 use crate::app::App;
 use crate::hit::{self, Reach};
 use crate::interact::{self, ViewTransform};
-use crate::options::Opt;
 use crate::rectangle::{self, Selection};
 use crate::tools::{
     creates_by_drag, cut_arg_rank, cut_of, cuts, cuts_single, intersection_pair,
@@ -45,6 +44,9 @@ use crate::tools::{
 };
 use crate::workbench::{RubMode, Rubbed};
 use geo_kernel::kernel::{Id, Kind, Value};
+
+#[path = "toolpress/axes.rs"]
+mod axes;
 
 /// Polygon preparation and vertex reads allowed for one constraint pick.
 const CONSTRAINT_VERTEX_WORK: usize = hit::SHAPE_HIT_WORK;
@@ -434,19 +436,11 @@ impl App {
         }
         let c = self.wb.construction();
         if self.tool.tool() == Tool::PointOnObject {
-            if let Some((object, region)) = self.constraint_at(t, pos, reach).or_else(|| {
-                self.decor
-                    .axes
-                    .then(|| {
-                        [("xAxis", Opt::XSelectable), ("yAxis", Opt::YSelectable)]
-                            .into_iter()
-                            .filter(|(_, option)| option.is_on(self.wb.options()))
-                            .filter_map(|(name, _)| c.id(name))
-                            .find(|&id| hit::hit(c, id, t, pos, reach.threshold, reach).is_some())
-                    })
-                    .flatten()
-                    .map(|axis| (axis, false))
-            }) {
+            let axis = || {
+                let axis = self.axis_hits(t, pos, reach).axes.first().copied();
+                axis.map(|axis| (axis, false))
+            };
+            if let Some((object, region)) = self.constraint_at(t, pos, reach).or_else(axis) {
                 let label = c.label(object).to_owned();
                 return if region {
                     NewPoint::InRegion {
@@ -485,12 +479,16 @@ impl App {
         &mut self,
         t: &ViewTransform,
         pos: (f64, f64),
-        reach: &Reach,
+        seen: &axes::AxisHits,
     ) -> Option<Outcome> {
         let c = self.wb.construction();
-        let mut hits = hit::hits(c, t, pos, reach, |id| {
-            self.hittable(id) && cut_of(c.kind(id)).is_some()
-        });
+        let cut = |id: Id| cut_of(c.kind(id)).is_some();
+        let mut hits = if seen.axes.is_empty() {
+            hit::hits(c, t, pos, &seen.reach, |id| self.hittable(id) && cut(id))
+        } else {
+            let all = seen.others.iter().chain(&seen.axes).copied();
+            all.filter(|&id| cut(id)).collect()
+        };
         // Stable: the selection order of the reference, nearest first within a kind.
         hits.sort_by_key(|&id| cut_of(c.kind(id)));
         let (a, b) = hits.iter().enumerate().find_map(|(i, &a)| {
@@ -523,14 +521,10 @@ impl App {
                     }
                 }
             }
-            if let Some((_, n)) = best {
+            if let Some(seeded) = self.crossing_from_pointer(&all, t, pos) {
+                rhs = seeded;
+            } else if let Some((_, n)) = best {
                 rhs = format!("Intersect({a}, {b}, {n})");
-            } else if count == 0 {
-                // Pairs without a closed form start at the pointer.
-                let seeded = format!("Intersect({a}, {b}, ({x}, {y}))");
-                if self.wb.probe_point(&seeded).is_some() {
-                    rhs = seeded;
-                }
             }
         }
         let c = self.wb.construction();
@@ -540,6 +534,47 @@ impl App {
         label_each_output(c, &mut lines, Kind::Point, &is_taken);
         self.tool.reset();
         Some(Outcome::Run(lines))
+    }
+
+    /// `rhs`, the intersection of a function that is no polynomial with a
+    /// line or a function, looked for from the pointer
+    /// (`AlgoIntersectFunctionLineNewton` with the `initPoint` of
+    /// `intersect`); `None` where that gives the point of `rhs`, to a pixel.
+    fn crossing_from_pointer(
+        &mut self,
+        rhs: &str,
+        t: &ViewTransform,
+        pos: (f64, f64),
+    ) -> Option<String> {
+        let ("Intersect", args) = geo_kernel::script::split_call(rhs)? else {
+            return None;
+        };
+        let [a, b] = args.as_slice() else {
+            return None;
+        };
+        let c = self.wb.construction();
+        let kinds = [c.kind(c.id(a)?), c.kind(c.id(b)?)];
+        let graph = |kind| {
+            matches!(
+                kind,
+                Kind::Function | Kind::Line | Kind::Segment | Kind::Ray
+            )
+        };
+        let single = geo_kernel::script::multi_output_count(c, rhs)
+            .is_none_or(|count| count.is_ok_and(|count| count == 1));
+        if !kinds.contains(&Kind::Function) || !kinds.into_iter().all(graph) || !single {
+            return None;
+        }
+        let (x, y) = t.screen_to_world(pos.0, pos.1);
+        let seeded = format!("Intersect({a}, {b}, ({x}, {y}))");
+        let from_pointer = self.wb.probe_point(&seeded)?;
+        let first = self.wb.probe_point(rhs);
+        let pixel = |(x, y): (f64, f64)| t.world_to_screen(x, y);
+        let same = first.is_some_and(|first| {
+            let ((ax, ay), (bx, by)) = (pixel(first), pixel(from_pointer));
+            (ax - bx).hypot(ay - by) < 1.0
+        });
+        (!same).then_some(seeded)
     }
 
     /// The intersection of `a` and `b` to use: `Some(None)` for the one
@@ -898,12 +933,15 @@ impl App {
                 return Outcome::Ignored;
             }
         }
+        let seen = self.axis_hits(t, pos, reach);
+        let reach = &seen.reach;
         if tool == Tool::Intersect && self.tool.picks().is_empty() {
-            if let Some(outcome) = self.intersect_crossing(t, pos, reach) {
+            if let Some(outcome) = self.intersect_crossing(t, pos, &seen) {
                 self.apply_outcome(outcome.clone());
                 return outcome;
             }
         }
+        let axis = self.axis_pick(&seen);
         let c = self.wb.construction();
         if tool == Tool::AttachDetach {
             let outcome = self.attach_detach_click(t, pos, reach);
@@ -968,6 +1006,14 @@ impl App {
                 self.hittable(id) && accepts(id)
             })
             .or(id);
+        }
+        if axis.is_some() {
+            id = axis;
+        } else if !seen.axes.is_empty() {
+            id = id.filter(|id| seen.others.contains(id));
+            if self.axis_blocks(id) {
+                return Outcome::Ignored;
+            }
         }
         if let Some((outcome, measured)) =
             id.filter(|_| self.tool.picks().is_empty()).and_then(|id| {
@@ -1166,13 +1212,25 @@ impl App {
         if tool == Tool::ReflectCircle {
             invert_ray_points(&self.wb, &mut outcome);
         }
-        if let (Tool::Tangents | Tool::Intersect, Outcome::Run(lines)) = (tool, &mut outcome) {
-            let kind = if tool == Tool::Tangents {
-                Kind::Line
-            } else {
+        if let (Tool::Tangents | Tool::AngleBisector | Tool::Intersect, Outcome::Run(lines)) =
+            (tool, &mut outcome)
+        {
+            let kind = if tool == Tool::Intersect {
                 Kind::Point
+            } else {
+                Kind::Line
             };
             label_each_output(c, lines, kind, &is_taken);
+        }
+        if let (Tool::Intersect, Outcome::Run(lines)) = (tool, &mut outcome) {
+            for line in lines {
+                let Some((label, rhs)) = line.split_once(" = ") else {
+                    continue;
+                };
+                if let Some(seeded) = self.crossing_from_pointer(rhs, t, pos) {
+                    *line = format!("{label} = {seeded}");
+                }
+            }
         }
         if let Outcome::RigidCopy(label) = outcome {
             let c = self.wb.construction();
@@ -1210,7 +1268,9 @@ impl App {
         };
         if self.tool.takes_selection_rectangle() {
             let c = self.wb.construction();
-            if hit::pick(c, t, pos, reach, None, |id| self.hittable(id)).is_none() {
+            if hit::pick(c, t, pos, reach, None, |id| self.hittable(id)).is_none()
+                && !self.hits_axis(t, pos, reach)
+            {
                 press.empty = true;
                 press.deferred = true;
                 return press;
@@ -2102,7 +2162,7 @@ mod tests {
             (Tool::Perpendicular, "Perpendicular"),
         ] {
             let mut app = app("f(x) = 2x + 1\nA = (4, 2)", tool);
-            click_tool(&mut app, 0.0, 1.0);
+            click_tool(&mut app, 1.0, 3.0);
             click_tool(&mut app, 4.0, 2.0);
             let want = format!("{command}(A, f)");
             assert_eq!(app.wb.definition("g"), Some(want.as_str()), "{tool:?}");
@@ -3759,3 +3819,7 @@ mod tests {
         assert_eq!(app.wb.undo_depth(), (0, 0));
     }
 }
+
+#[cfg(test)]
+#[path = "toolpress/axis_tests.rs"]
+mod axis_tests;

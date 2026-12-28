@@ -795,28 +795,22 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     let ratio_locked = geo_app_core::options::Plane::of(app.wb.options())
         .ratio
         .is_some();
-    let axis_under = |app: &App, pt: &ViewTransform, (sx, sy): (f64, f64), rescale: bool| {
+    let axis_under = |app: &App, pt: &ViewTransform, at: (f64, f64), rescale: bool| {
         let options = app.wb.options();
         let plane = geo_app_core::options::Plane::of(options);
-        let tick_font = grid::tick_font_size(crate::describe::font_size());
-        let ((turn_x, turn_y), (ox, oy)) =
-            grid::axis_pixels(pt, &plane, f64::from(rect.height()), tick_font);
-        let reach = press_reach.threshold;
+        let font = crate::describe::font_size();
+        let [near_x, near_y] = plane.axis_distances(pt, font, at, press_reach.threshold);
         let [show_x, show_y] = plane.shown_axes();
         let selectable =
             |shown, option: Opt| !rescale || (app.decor.axes && shown && option.is_on(options));
-        let x = selectable(show_x, Opt::XSelectable)
-            && (sy - oy).abs() < reach
-            && (!plane.axes[0].positive || sx - reach > turn_x);
-        let y = selectable(show_y, Opt::YSelectable)
-            && (sx - ox).abs() < reach
-            && (!plane.axes[1].positive || sy - reach < turn_y);
+        let x = near_x.filter(|_| selectable(show_x, Opt::XSelectable));
+        let y = near_y.filter(|_| selectable(show_y, Opt::YSelectable));
         match (x, y) {
-            (false, false) => None,
-            (true, false) => Some(true),
-            (false, true) => Some(false),
+            (None, None) => None,
+            (Some(_), None) => Some(true),
+            (None, Some(_)) => Some(false),
             // Both at the origin: the nearer axis.
-            (true, true) => Some((sy - oy).abs() <= (sx - ox).abs()),
+            (Some(x), Some(y)) => Some(x <= y),
         }
     };
     let mut grabbed = None;
@@ -1045,7 +1039,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             // The selection rectangle starts from empty space only; a drag
             // that begins on an object drags nothing (`view.getHits()
             // .isEmpty()` in `wrapMouseDraggedND`).
-            if hit::pick(c, &pt, (sx, sy), &press_reach, None, |id| shown(app, id)).is_none() {
+            if hit::pick(c, &pt, (sx, sy), &press_reach, None, |id| shown(app, id)).is_none()
+                && !app.hits_axis(&pt, (sx, sy), &press_reach)
+            {
                 rectangle = Some(Rectangle::selection((sx, sy)));
                 return Grab::Rect;
             }
@@ -1429,8 +1425,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     };
                     let text = app.text_at(local, None, accept);
                     match hit::pick_with_text(c, &pt, local, &press_reach, None, text, accept) {
-                        Some(id) => Target::Object(id),
-                        None => Target::Nothing,
+                        Some(id) if !app.behind_axis(&pt, local, &press_reach, id) => {
+                            Target::Object(id)
+                        }
+                        _ => Target::Nothing,
                     }
                 };
                 match hit {

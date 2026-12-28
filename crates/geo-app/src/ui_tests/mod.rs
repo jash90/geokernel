@@ -15,6 +15,7 @@ use geo_kernel::kernel::Value;
 mod algebra_view;
 mod angle_slider;
 mod angle_slider_window;
+mod axis_tools;
 mod chart_parts;
 mod chrome;
 mod clipboard;
