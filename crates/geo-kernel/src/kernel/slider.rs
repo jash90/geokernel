@@ -13,6 +13,9 @@ use std::collections::HashSet;
 pub(super) struct SliderOptions {
     pub(super) args: [Option<String>; 2],
     pub(super) automatic: bool,
+    /// An automatic angle still has an anonymous dependent step
+    /// after the input of that step has been removed.
+    pub(super) detached_expression: bool,
     copied: bool,
     /// The private expression of a redefined slider, also while a
     /// constant or named speed has taken its place.
@@ -306,14 +309,7 @@ impl Construction {
             .into_iter()
             .chain(speed.as_ref().and(previous_speed.as_deref()))
         {
-            for parent in crate::expr::argument_parents(self, text) {
-                if matches!(
-                    self.def(parent),
-                    Def::Analysis(super::AnalysisDef::Root { .. }) | Def::IntersectBoundary(_)
-                ) {
-                    self.transient_slider_inputs.insert(parent);
-                }
-            }
+            self.keep_slider_inputs(text);
         }
         // GeoElement.setBasicVisualStyle copies the value of the step
         // after both endpoint cascades, even when the new command gave
@@ -331,6 +327,7 @@ impl Construction {
         }
         let options = self.slider_animation_options.entry(id).or_default();
         options.copied = true;
+        options.detached_expression = false;
         options.automatic = fixed.is_none();
         options.args[0] = fixed.map(bound_source);
         // Speed is still a live NumberValue. An animation that already
@@ -351,15 +348,80 @@ impl Construction {
         }
     }
 
-    /// The XML snapshot contains only current speeds and copied steps. Anonymous
-    /// readers of their inputs no longer keep output labels alive.
-    pub fn forget_transient_slider_inputs(&mut self) -> bool {
-        std::mem::take(&mut self.transient_slider_inputs)
-            .into_iter()
-            .fold(false, |released, id| {
-                let label = self.label(id).to_owned();
-                crate::script::free_label_for(self, &label) || released
+    /// CmdSlider and AnimationStepModel evaluate a coordinate such as
+    /// x(B) as an anonymous dependent number. While it exists, the output
+    /// B can become undefined but cannot give up its label.
+    pub fn keep_slider_inputs(&mut self, text: &str) {
+        if crate::expr::plain_number(text).is_some() {
+            return;
+        }
+        for parent in crate::expr::argument_parents(self, text) {
+            if matches!(
+                self.def(parent),
+                Def::Analysis(super::AnalysisDef::Root { .. }) | Def::IntersectBoundary(_)
+            ) {
+                self.transient_slider_inputs.insert(parent);
+            }
+        }
+    }
+
+    /// Coalescing adjacent dialog edits must not drop an earlier
+    /// speed whose anonymous number kept a removable output alive.
+    pub fn speed_keeps_output(&self, id: Id) -> bool {
+        !self.transient_slider_inputs.is_empty()
+            && self.animation_speed_object(id).is_some_and(|object| {
+                self.label(object).starts_with("\0speed")
+                    && self
+                        .reads(object)
+                        .iter()
+                        .any(|parent| self.transient_slider_inputs.contains(parent))
             })
+    }
+
+    /// The XML snapshot reconstructs only readers still used by a slider.
+    /// Drop the labels held solely by an earlier, replaced expression.
+    pub fn forget_transient_slider_inputs(&mut self) -> bool {
+        let held = std::mem::take(&mut self.transient_slider_inputs);
+        if held.is_empty() {
+            return false;
+        }
+        let mut active = std::collections::BTreeSet::new();
+        for id in self.ids().filter(|&id| self.has_slider_bounds(id)) {
+            let speed = self.slider_speed_source(id);
+            let sources = self
+                .slider_step_source(id)
+                .into_iter()
+                .chain(speed.as_deref());
+            for source in sources {
+                if crate::expr::plain_number(source).is_none() {
+                    active.extend(
+                        crate::expr::argument_parents(self, source)
+                            .into_iter()
+                            .filter(|parent| held.contains(parent)),
+                    );
+                }
+            }
+        }
+        let speeds: std::collections::BTreeSet<_> = self
+            .animations
+            .values()
+            .filter_map(|a| a.speed_object)
+            .collect();
+        for input in &held {
+            for object in self.children[input.0].iter() {
+                if self.label(object).starts_with("\0speed")
+                    && self.children[object.0].is_empty()
+                    && !speeds.contains(&object)
+                {
+                    self.retired_speed_readers.insert(object);
+                }
+            }
+        }
+        self.transient_slider_inputs = active;
+        held.into_iter().fold(false, |released, id| {
+            let label = self.label(id).to_owned();
+            crate::script::free_label_for(self, &label) || released
+        })
     }
 
     /// Explicit step and speed expressions from the slider command.
@@ -371,10 +433,48 @@ impl Construction {
             })
     }
 
-    pub(super) fn automatic_option(&self, id: Id) -> bool {
+    /// The command or editor explicitly chose the automatic increment.
+    /// This overrides a fixed increment in the original file.
+    pub fn automatic_option(&self, id: Id) -> bool {
         self.slider_animation_options
             .get(&id)
             .is_some_and(|o| o.automatic)
+    }
+
+    /// AnimationStepModel shows the angle for a literal or for a free
+    /// number that lost its label, and a blank for a dependent object.
+    pub fn detached_angle_step(&self, id: Id) -> bool {
+        self.slider_animation_options
+            .get(&id)
+            .is_some_and(|o| o.automatic && o.detached_expression)
+    }
+
+    /// The former step no longer supplies a value, but its parent
+    /// algorithm still distinguishes it from an independent literal.
+    pub fn automatic_angle_expression(&self, id: Id) -> Option<&str> {
+        if self.kind(id) != Kind::Angle || !self.automatic_option(id) {
+            return None;
+        }
+        let source = self.slider_animation_options(id)[0]
+            .or(self.slider_style(id).step_expression.as_deref())?;
+        let name = crate::script::ungroup(source.trim());
+        // The script reader represents an independent undefined
+        // scalar (e.g. u = ?) as an expression with no inputs.
+        if self.id(name).is_some_and(|step| {
+            self.is_free_scalar(step)
+                || matches!(self.def(step), Def::Expr(_)) && self.reads(step).is_empty()
+        }) || self.constant_numeric_argument(source)
+        {
+            return None;
+        }
+        Some(source)
+    }
+
+    pub(crate) fn detach_automatic_angle_step(&mut self, id: Id) {
+        self.set_slider_increment(id, None);
+        let options = self.slider_animation_options.entry(id).or_default();
+        options.args[0] = None;
+        options.detached_expression = true;
     }
 
     /// The expression to keep on file, unless this slider was given
@@ -409,11 +509,13 @@ impl Construction {
         if !args.is_empty() {
             let options = self.slider_animation_options.entry(id).or_default();
             options.automatic = automatic;
+            options.detached_expression = false;
             for (option, &arg) in options.args.iter_mut().zip(args) {
                 *option = Some(arg.to_owned());
             }
         }
         for arg in args {
+            self.keep_slider_inputs(arg);
             self.show_named_outputs(arg);
         }
     }
@@ -558,14 +660,16 @@ impl Construction {
             self.clear_angle_sweep(id);
             Value::Undefined
         };
+        // resolveMinMax calls setValue even when the displayed value
+        // does not change. The next frame starts at the rounded value.
+        if let Value::Number(value) = value {
+            self.set_animation_position(id, value);
+        }
         if old.identical(&value) {
             return false;
         }
         crate::expr::forget_decimal(self, id);
         self.values[id.0] = value;
-        if let Value::Number(value) = value {
-            self.set_animation_position(id, value);
-        }
         true
     }
 

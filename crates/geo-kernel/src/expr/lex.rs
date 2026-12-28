@@ -560,7 +560,7 @@ fn literal_value(text: &str) -> Result<f64, String> {
 /// A whole string that is one number literal, optionally after a `-`:
 /// the plain numbers of the script forms (`r = 3`, `A = (1, -2.5)`).
 /// Anything else (`1e3`, `+5`, `inf`) is left to the expression parser.
-pub(crate) fn plain_number(s: &str) -> Option<f64> {
+pub fn plain_number(s: &str) -> Option<f64> {
     let (negative, body) = match s.strip_prefix('-') {
         Some(rest) => (true, rest),
         None => (false, s),

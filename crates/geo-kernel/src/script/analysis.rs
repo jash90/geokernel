@@ -118,6 +118,8 @@ pub(super) fn exec_slots(
         _ => resolve_outputs(c, command, &args)?,
     }
     .and_then(|mut defs| {
+        let written = slots.len();
+        let current = defs.len();
         let mut slots = slots.to_vec();
         if let Some(Def::Analysis(def)) = defs.first() {
             // Another view can show more roots than the line has names.
@@ -128,6 +130,29 @@ pub(super) fn exec_slots(
         if let Some(Def::Analysis(AnalysisDef::Root { input, .. })) = defs.first().copied() {
             if input.grows() {
                 defs.extend((defs.len()..slots.len()).filter_map(|slot| input.slot(slot)));
+            }
+        }
+        // AlgoRoots still writes its trailing vacant slots. Keep them
+        // after a file read, so an undefined point with a reader does
+        // not become the last slot of a shorter command. A leading or
+        // interior hole has different growth rules in the reader.
+        if c.file_slots()
+            && matches!(defs.first(), Some(Def::Analysis(d)) if d.removable_slot().is_some())
+        {
+            let named = slots.iter().take_while(|slot| !slot.is_empty()).count();
+            if named > 0
+                && named >= current
+                && named < written
+                && written == defs.len()
+                && slots[named..].iter().all(|slot| slot.is_empty())
+            {
+                let vacant = defs.split_off(named);
+                let first = add_named_outputs(c, &slots[..named], defs)?;
+                for def in vacant {
+                    c.add_empty_interval_slot(def, first)
+                        .map_err(|e| e.to_string())?;
+                }
+                return Ok(first);
             }
         }
         add_named_outputs(c, &slots, defs)

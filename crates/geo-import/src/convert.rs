@@ -742,13 +742,14 @@ pub(crate) fn convert_tool(
                 // an angle's increment may be saved in degrees, `5°`
                 let step = step_source
                     .and_then(|step| {
-                        step.parse::<f64>().ok().or_else(|| {
+                        geo_kernel::expr::plain_number(step).or_else(|| {
                             // A numeric slider displays a degree expression
                             // as written. Retain its unit on a fresh read.
                             if c.kernel.kind(id) != Kind::Angle {
                                 return None;
                             }
-                            let degrees = step.strip_suffix('°')?.trim().parse::<f64>().ok()?;
+                            let degrees =
+                                geo_kernel::expr::plain_number(step.strip_suffix('°')?.trim())?;
                             Some(degrees.to_radians())
                         })
                     })
@@ -1167,8 +1168,21 @@ impl StyleExpressions {
 
     /// Uses the XML template for a validated expression that will be written.
     pub fn format_xml(&mut self, c: &Construction, source: &str) -> Option<String> {
+        self.formatted(c, source, Construction::presentation_expression_xml)
+    }
+
+    pub(crate) fn slider_xml(&mut self, c: &Construction, source: &str) -> Option<String> {
+        self.formatted(c, source, Construction::slider_expression_xml)
+    }
+
+    fn formatted(
+        &mut self,
+        c: &Construction,
+        source: &str,
+        format: fn(&Construction, &str) -> Option<String>,
+    ) -> Option<String> {
         self.charge_source(source).ok()?;
-        c.presentation_expression_xml(source)
+        format(c, source)
             .or_else(|| {
                 // The template does not know every condition with a text.
                 let texts = crate::export::literal_texts(source);
@@ -3596,7 +3610,7 @@ impl Converter {
         let plain = |source: &Option<String>| -> Option<f64> {
             source
                 .as_deref()
-                .and_then(|s| s.trim().parse::<f64>().ok())
+                .and_then(|s| geo_kernel::expr::plain_number(s.trim()))
                 .filter(|v| v.is_finite())
         };
         // what is no plain number is an expression

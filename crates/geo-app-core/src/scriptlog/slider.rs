@@ -145,6 +145,17 @@ impl Log {
             let Some(id) = c.id(label).filter(|&id| c.is_free_scalar(id)) else {
                 continue;
             };
+            if !c.detached_angle_step(id)
+                && before
+                    .automatic_angle_expression(old)
+                    .is_some_and(|source| reads_removed(source, gone))
+            {
+                let property = Property::DetachedAngleStep {
+                    label: label.to_owned(),
+                };
+                property.apply(c)?;
+                self.ops.push(Op::SavedProperty(Box::new(property)));
+            }
             let ends = before.slider_bounds(old);
             if c.slider_bounds(id) != ends {
                 let mut bounds = before.slider_bound_sources(old);

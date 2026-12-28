@@ -235,6 +235,22 @@ impl Format {
                 {
                     spelling.to_string()
                 }
+                Lit::Special(_, Some(spelling))
+                    if self.slider_step && spelling.parse::<f64>() == Ok(x.abs()) =>
+                {
+                    // The sign belongs to the node, not its stored token.
+                    let sign = if x.is_sign_negative() { "-" } else { "" };
+                    if self.style_xml {
+                        format!("{sign}{spelling}")
+                    } else if let Some((mantissa, power)) = spelling.split_once('E') {
+                        let power = power.strip_prefix('+').unwrap_or(power);
+                        format!("{sign}{mantissa}*10^({power})")
+                    } else if spelling.contains('.') {
+                        self.number(x)
+                    } else {
+                        format!("{sign}{spelling}")
+                    }
+                }
                 _ => self.number(x),
             },
             Node::MinusOne => "-1".into(),
@@ -1163,6 +1179,13 @@ impl Format {
     /// The printed value `text` of the operand `i`, bracketed when the
     /// definition of `i` is a fraction (`StringTemplate.isSinglePowerArg`).
     fn fraction_operand<const M: bool>(self, ctx: &Ctx<'_, M>, i: u32, text: String) -> String {
+        if self.slider_step && matches!(ctx.node(i), Node::Num(_)) {
+            return if self.scientific_operand(ctx, i) {
+                self.parenthesize(text)
+            } else {
+                text
+            };
+        }
         if self.style_xml && matches!(ctx.node(i), Node::Obj(_)) {
             return text;
         }
@@ -1171,6 +1194,13 @@ impl Format {
         } else {
             text
         }
+    }
+
+    // A literal with E stands for a product in the editor. Its
+    // exponent must stay grouped even where XML keeps the token.
+    fn scientific_operand<const M: bool>(self, ctx: &Ctx<'_, M>, i: u32) -> bool {
+        self.slider_step
+            && matches!(&ctx.e.lits[i as usize], Lit::Special(_,Some(spelling)) if spelling.contains('E'))
     }
 
     /// `base` to the power `exponent`, the printed value of `i`, in plain
@@ -1323,7 +1353,7 @@ impl Format {
                     } else {
                         format!("^{{{exponent}}}")
                     }
-                } else if single_power_argument(ctx.node(b)) {
+                } else if single_power_argument(ctx.node(b)) && !self.scientific_operand(ctx, b) {
                     // only the printed value of a fraction has brackets
                     let exponent = if substitute {
                         self.fraction_operand(ctx, b, exponent)
@@ -1345,7 +1375,11 @@ impl Format {
                     ctx.node(a),
                     Node::Bin(Bin::RootPow, ..) | Node::Un(Un::Cbrt, _)
                 );
-                let base = if root || single_operand(ctx, a, substitute) && !base.starts_with('-') {
+                let base = if root
+                    || single_operand(ctx, a, substitute)
+                        && !base.starts_with('-')
+                        && !self.scientific_operand(ctx, a)
+                {
                     base
                 } else {
                     self.parenthesize(base)
@@ -1484,6 +1518,7 @@ impl Format {
                     let text = term(i, if nested || product { 50 } else { 60 })?;
                     Some(
                         if product
+                            || self.scientific_operand(ctx, i)
                             || matches!(node, Node::Obj(_)) && !single_operand(ctx, i, substitute)
                         {
                             self.parenthesize(text)

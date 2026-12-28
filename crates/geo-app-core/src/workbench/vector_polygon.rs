@@ -106,7 +106,7 @@ impl Workbench {
         self.begin_tool_use();
         draft.carry_tangents_from(&self.construction, &[]);
         draft.carry_turtles_from(&self.construction, None);
-        self.install_replay(draft, log);
+        self.install_replay(draft, log, false);
         self.tool_use.as_mut().unwrap().changed = true;
         Ok(id)
     }

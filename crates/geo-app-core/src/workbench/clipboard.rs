@@ -15,7 +15,7 @@
 //! reference keeps the XML of the same objects.
 
 use super::{UndoState, Workbench};
-use crate::scriptlog::clip::{index_label, rename_text, Clip, Names};
+use crate::scriptlog::clip::{animation_input, index_label, rename_text, Clip, Names};
 use crate::scriptlog::{brace_twin, is_internal, Entry, Log};
 use crate::views::ViewId;
 use geo_import::export::{ObjectStyle, SliderAnimation};
@@ -50,6 +50,10 @@ pub struct Clipboard {
     styles: Vec<(Arc<str>, Arc<ObjectStyle>)>,
     offsets: Vec<(String, (f64, f64))>,
     animations: Vec<(String, SliderAnimation)>,
+    /// Step and speed are presentation references. Copying a slider alone
+    /// leaves the input in the source document.
+    steps: Vec<(String, String)>,
+    speeds: Vec<(String, String)>,
     /// The order of the pairs of tangents, among those of conics.
     tangents: Vec<(String, ConicIntersectionOrder)>,
     /// The graphics views of the objects that are not in the first one only.
@@ -66,6 +70,91 @@ impl Clipboard {
     /// The labels of everything the copy holds.
     pub fn labels(&self) -> &[String] {
         &self.labels
+    }
+
+    fn restore_slider_inputs(
+        &self,
+        c: &mut geo_kernel::Construction,
+        log: &mut Log,
+        names: &Names,
+    ) -> Result<(), String> {
+        if self.steps.is_empty() && self.speeds.is_empty() {
+            return Ok(());
+        }
+        let assigned = names.values().map(String::as_str).collect();
+        // The temporary construction used to build the clipboard
+        // freezes references to unselected objects. The XML reader
+        // resolves them only after all destination labels are known.
+        for (original, source) in &self.steps {
+            let Some(label) = names.get(original) else {
+                continue;
+            };
+            let Some(id) = c.id(label).filter(|&id| c.has_slider_bounds(id)) else {
+                continue;
+            };
+            let step = animation_input(source, names, &assigned);
+            let property = match step {
+                Some(step) if c.numeric_value(&step).is_some_and(|n| !n.is_nan()) => {
+                    if c.slider_step_source(id) == Some(step.as_str()) {
+                        continue;
+                    }
+                    Property::SliderStepText {
+                        label: label.clone(),
+                        step,
+                    }
+                }
+                _ => Property::SliderIncrement {
+                    label: label.clone(),
+                    step: None,
+                },
+            };
+            property.apply(c)?;
+            log.record_saved_property(property);
+        }
+        for (original, source) in &self.speeds {
+            let Some(label) = names.get(original) else {
+                continue;
+            };
+            let Some(id) = c.id(label).filter(|&id| c.has_slider_bounds(id)) else {
+                continue;
+            };
+            let mut source =
+                animation_input(source, names, &assigned).unwrap_or_else(|| "1".into());
+            let speed = c.numeric_value(&source).unwrap_or_else(|| {
+                // A missing label has no speed object. An expression
+                // of the wrong kind reads as an undefined number.
+                if geo_kernel::expr::names_missing_object(c, &source) {
+                    source = "1".into();
+                    1.
+                } else {
+                    source = "NaN".into();
+                    f64::NAN
+                }
+            });
+            if c.slider_speed_source(id).as_deref() == Some(&source) {
+                continue;
+            }
+            let mut style = c.appearance(id).clone();
+            let mut playback = super::properties::playback(c, id, None);
+            playback.speed = speed;
+            style.playback = Some(playback);
+            let saved = style.saved_animation.get_or_insert(
+                geo_kernel::kernel::appearance::SavedAnimation {
+                    step: None,
+                    speed: None,
+                    mode: playback.mode,
+                    playing: playback.playing,
+                },
+            );
+            saved.speed = Some(source);
+            let property = Property::Appearance {
+                label: label.clone(),
+                style: Box::new(style),
+            };
+            property.apply(c)?;
+            log.record_saved_property(property);
+        }
+        Ok(())
     }
 }
 
@@ -494,10 +583,12 @@ impl Workbench {
             .filter(|&&id| self.is_visible(id) && c.value(id).is_defined())
             .map(label)
             .collect();
-        // A list the reference does not draw writes no `<show>`, so its copy
-        // comes out hidden (`GeoList.isDrawable`).
+        // The clipboard XML has no show tag for a non-drawable list
+        // or a free numeric input that has no slider.
         for id in objects.list.iter().filter(labelled) {
-            if !inserting && !is_drawable_list(c, *id) && self.is_visible(*id) {
+            let bare =
+                c.kind(*id) == Kind::Number && c.def(*id).is_free() && !c.has_slider_bounds(*id);
+            if !inserting && (bare || !is_drawable_list(c, *id)) && self.is_visible(*id) {
                 hide.insert(label(id));
             }
         }
@@ -562,6 +653,26 @@ impl Workbench {
             offsets: labels
                 .iter()
                 .filter_map(|l| Some((l.clone(), *self.label_presentation.offsets.get(l)?)))
+                .collect(),
+            steps: labels
+                .iter()
+                .filter_map(|label| {
+                    let id = c.id(label)?;
+                    let step = c.slider_step_source(id)?;
+                    (c.has_slider_bounds(id) && !c.constant_numeric_argument(step))
+                        .then(|| (label.clone(), step.to_owned()))
+                })
+                .collect(),
+            speeds: labels
+                .iter()
+                .filter_map(|label| {
+                    let id = c.id(label)?;
+                    if !c.has_slider_bounds(id) {
+                        return None;
+                    }
+                    let speed = c.slider_speed_source(id)?;
+                    (!c.constant_numeric_argument(&speed)).then(|| (label.clone(), speed))
+                })
                 .collect(),
             animations: labels
                 .iter()
@@ -816,8 +927,9 @@ impl Workbench {
             (kept(before), kept(after))
         };
         let gesture = self.gesture.take();
-        let restored = self.restore_accepted(log, false, Some(styles), &[], None, |_, c, _| {
-            pictures.check(c, &names)
+        let restored = self.restore_accepted(log, false, Some(styles), &[], None, |_, c, log| {
+            pictures.check(c, &names)?;
+            clipboard.restore_slider_inputs(c, log, &names)
         });
         if let (Err(_), Some(fresh)) = (&restored, unnamed) {
             // The originals that moved take their labels back.

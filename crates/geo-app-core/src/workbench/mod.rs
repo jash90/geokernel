@@ -208,6 +208,9 @@ pub struct Workbench {
     /// again, that state goes back to wait for the next step.
     unstored_step: bool,
     tool_use: Option<ToolUse>,
+    /// The frame positions in the last undo step, before playback
+    /// changed them. Captured once per step, never once per frame.
+    frame_origin: Option<(u64, geo_kernel::kernel::animation::StoppedValues)>,
     /// The journal before the rows that animation frames traced.
     trace_base: Option<Log>,
     /// The point or number moved last.
@@ -418,7 +421,14 @@ impl Workbench {
                     || self.construction.locus_reader_positions(|_| None),
                     |(_, points)| points.clone(),
                 ),
-            stopped: self.construction.stopped_values(),
+            stopped: self
+                .frame_origin
+                .as_ref()
+                .filter(|(at, _)| *at == self.undo.position())
+                .map_or_else(
+                    || self.construction.animation_undo_values(),
+                    |(_, values)| values.clone(),
+                ),
             file_object_styles: self.file_object_styles.clone(),
             label_presentation: self.label_presentation.clone(),
             cas: self.cas.clone(),
@@ -604,6 +614,7 @@ impl Workbench {
         self.step_decor = None;
         self.gesture = None;
         self.tool_use = None;
+        self.frame_origin = None;
         self.trace_base = None;
         self.trace_moved = None;
         self.camera = None;
@@ -1457,8 +1468,6 @@ impl Workbench {
             kept.reset_inequality_helpers(&mut c);
             // An undo step loads the construction again (empty cells show).
             c.forget_blank_cells();
-            // It has its own values of what stopped.
-            self.construction.forget_stopped_values();
         }
         if let Some(styles) = file_object_styles {
             self.file_object_styles = styles;
@@ -1468,7 +1477,7 @@ impl Workbench {
             c.carry_turtles_from(&self.construction, renamed);
             c.carry_chart_parts_from(&self.construction, renamed);
         }
-        self.install_replay(c, kept);
+        self.install_replay(c, kept, snapshot);
         self.present_restored_outputs(published);
         if snapshot {
             self.reset_undrawn_turtles();
@@ -1479,7 +1488,7 @@ impl Workbench {
         Ok(())
     }
 
-    fn install_replay(&mut self, mut c: Construction, mut kept: Log) {
+    fn install_replay(&mut self, mut c: Construction, mut kept: Log, snapshot: bool) {
         // A replay builds attachments against the default view. Carry the
         // live transform through both pin and unpin, including undo/redo.
         let pinned = |doc: &Construction| {
@@ -1490,8 +1499,14 @@ impl Workbench {
         if c.holds_outputs() || pinned(&c) || pinned(&self.construction) {
             self.carry_view(&mut c);
         }
-        // A replay plays nothing again: the sliders keep where they were.
-        c.carry_animations_from(&self.construction);
+        // Ordinary replays keep the live frame. Undo and redo start at
+        // a saved value, without carrying a later direction, accumulator
+        // or the automatic stop of an increasing-once animation.
+        if snapshot {
+            c.keep_runtime_after_undo(&self.construction);
+        } else {
+            c.carry_animations_from(&self.construction);
+        }
         let selected = self
             .selected
             .filter(|id| id.index() < self.construction.len())
@@ -1965,8 +1980,14 @@ impl Workbench {
     fn step_back(&mut self, next: UndoState, whole: bool) -> Result<(), String> {
         // the step of a playing animation may be the one taken back
         self.forget_frame_step();
+        self.frame_origin = None;
         let same_objects = !whole
             && (next.view_only || next.cas_only)
+            // Even when the view changed alone, the objects can have
+            // advanced to a different frame since that snapshot.
+            && next.stopped.is_empty()
+            && !self.construction.has_animations()
+            && self.construction.animation_undo_values().is_empty()
             && self.log.unseen_labels(&self.construction).is_empty();
         if same_objects {
             self.notice = None;
@@ -1978,7 +1999,8 @@ impl Workbench {
                 .without_deleted_constants()
                 .read_angle_definitions(&self.construction);
             self.restore_presentation(log, true, next.file_object_styles, next.label_presentation)?;
-            self.construction.restore_stopped_values(&next.stopped);
+            self.construction
+                .restore_animation_undo_values(&next.stopped);
             // the reference reads the step's file again: its proofs are
             // decided in the state the step restores
             self.construction.decide_proofs_again();
@@ -2019,7 +2041,39 @@ impl Workbench {
             self.release_outputs();
         }
         self.construction.reload_anonymous_placements();
+        self.construction.read_slider_speed_inputs();
+        self.read_undo_increments()?;
         self.step_decor = Some(self.decors_now());
+        Ok(())
+    }
+
+    // A Desktop checkpoint reads the XML after restoring all numeric
+    // values. No step attribute leaves a new angle at one degree. An
+    // undefined expression instead selects automatic stepping. Record
+    // that choice so further edits cannot reattach the old expression.
+    fn read_undo_increments(&mut self) -> Result<(), String> {
+        let c = &self.construction;
+        let edits: Vec<_> = c
+            .ids()
+            .filter(|&id| c.has_slider_bounds(id))
+            .filter_map(|id| {
+                let step = if c.automatic_option(id) {
+                    Some(c.default_slider_step(id)?)
+                } else if c.fixed_slider_step(id).is_some_and(f64::is_nan) {
+                    None
+                } else {
+                    return None;
+                };
+                Some(Property::SliderIncrement {
+                    label: c.label(id).to_owned(),
+                    step,
+                })
+            })
+            .collect();
+        for edit in edits {
+            edit.apply(&mut self.construction)?;
+            self.log.record_saved_property(edit);
+        }
         Ok(())
     }
 
@@ -2612,7 +2666,12 @@ impl Workbench {
     /// Makes a step of what is in none yet (`Kernel.storeUndoInfo`). For the
     /// replay of recordings that store one after an event.
     pub fn store_undo_point(&mut self) {
-        if self.unstored_before.is_some() {
+        // A caller can explicitly checkpoint the result of a batch of
+        // frames (GoldenGenerator). An ordinary timer tick never does.
+        let moved = self.frame_origin.as_ref().is_some_and(|(at, values)| {
+            *at == self.undo.position() && *values != self.construction.animation_undo_values()
+        });
+        if self.unstored_before.is_some() || moved {
             let now = self.state(self.copy(&self.log));
             self.store_step(now);
         }
@@ -3259,6 +3318,17 @@ impl Workbench {
     /// the update scripts of a frame change is (see `frame_events`).
     /// Returns whether a value changed.
     pub fn animate(&mut self, frame_rate: f64) -> bool {
+        if self.construction.is_animating()
+            && self
+                .frame_origin
+                .as_ref()
+                .is_none_or(|(at, _)| *at != self.undo.position())
+        {
+            self.frame_origin = Some((
+                self.undo.position(),
+                self.construction.animation_undo_values(),
+            ));
+        }
         if self.scripts_run() {
             return self.animate_with_scripts(frame_rate);
         }

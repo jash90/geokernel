@@ -972,11 +972,11 @@ fn what_an_animation_changes_after_a_drag_is_in_no_step() {
         (Point("A", 1.0, 1.0), "A(1, 1) k=0 a=0"),
         (Frame, "A(1, 1) k=1 a=0.1"),
         (Z, "A(1, 1) k=1 a=0.1 Z(-4, 3)"),
-        // the reference takes the slider back too; here a playing one stays
-        // where it is
-        (Undo, "A(0, 0) k=0 a=0.1"),
-        (Undo, "A(0, 0) k=0 a=0.1"),
-        (Redo, "A(1, 1) k=0 a=0.1"),
+        // Undoing Z loads the previous construction, including the
+        // playing slider. The drag itself only updates A in that state.
+        (Undo, "A(0, 0) k=0 a=0"),
+        (Undo, "A(0, 0) k=0 a=0"),
+        (Redo, "A(1, 1) k=0 a=0"),
         (Redo, "A(1, 1) k=1 a=0.1 Z(-4, 3)"),
     ];
     check(script, &[("a", "update", COUNT)], 1, &before_a_step);

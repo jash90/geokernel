@@ -221,18 +221,19 @@ fn undo_after_frames_keeps_the_animation_playing() {
     let a = wb.construction().id("a").unwrap();
     assert_eq!(wb.construction().value(a), Value::Number(0.67));
     wb.run_line("c = 3").unwrap();
-    // The frames are not journaled: undo reverts the line, the slider keeps
-    // where its frames put it and still plays.
+    // AnimatingModel stored the start of playback. The frames do
+    // not add checkpoints. Undo reads the position of that start.
     assert!(wb.undo());
     assert!(wb.is_animating());
-    assert_eq!(wb.construction().value(a), Value::Number(0.67));
+    assert_eq!(wb.construction().value(a), Value::Number(0.0));
     assert!(wb.construction().id("c").is_none());
     assert_eq!(wb.undo_depth(), (1, 1));
     for _ in 0..5 {
         wb.animate(30.0);
     }
-    assert_eq!(wb.construction().value(a), Value::Number(0.83));
+    assert_eq!(wb.construction().value(a), Value::Number(0.17));
     assert!(wb.redo());
+    assert_eq!(wb.construction().value(a), Value::Number(0.67));
     assert!(wb.construction().id("c").is_some());
     assert!(wb.is_animating());
     // undoing the Animation On edit stops the animation

@@ -398,6 +398,8 @@ struct Format {
     xml: bool,
     /// Keep the numeric literals of conditions and dynamic colours.
     style_xml: bool,
+    /// AnimationStepModel preserves integer and exponent spellings.
+    slider_step: bool,
     /// The test template uses XML syntax with localized commands and fewer brackets.
     xml_test: bool,
     /// The value a local variable (by its depth) prints as, inside the sum
@@ -490,6 +492,7 @@ impl Format {
             rounding: None,
             xml: false,
             style_xml: false,
+            slider_step: false,
             xml_test: false,
             local: None,
         }

@@ -13,7 +13,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 /// a literal angle has no multiplication sign in that label.
 fn slider_label(source: &str) -> String {
     if let Some(number) = source.strip_suffix("*°").map(str::trim_end) {
-        if number.parse::<f64>().is_ok_and(f64::is_finite) {
+        if geo_kernel::expr::plain_number(number).is_some_and(f64::is_finite) {
             return format!("{number}°");
         }
     }
@@ -711,7 +711,11 @@ impl<'a> Writer<'a> {
                 Some(animation) => self.animation(
                     id,
                     &SliderAnimation {
-                        step: step.map(str::to_owned).or_else(|| animation.step.clone()),
+                        step: if c.automatic_option(id) {
+                            None
+                        } else {
+                            step.map(str::to_owned).or_else(|| animation.step.clone())
+                        },
                         speed: speed.map(str::to_owned).or_else(|| animation.speed.clone()),
                         playing: c.animation(id).map_or(animation.playing, |a| a.playing),
                         mode: animation.mode,
@@ -719,7 +723,10 @@ impl<'a> Writer<'a> {
                     format_slider_expressions,
                 )?,
                 // The file of the slider had no such tag.
-                None if saved.is_some() && step.is_none() && speed.is_none() => {}
+                None if saved.is_some()
+                    && step.is_none()
+                    && speed.is_none()
+                    && !c.automatic_option(id) => {}
                 // An animation the construction runs (`SlowPlot`).
                 None if c.animation(id).is_some() => {
                     // As the reference writes it: an automatic increment has
@@ -1315,10 +1322,10 @@ impl<'a> Writer<'a> {
         // Literal values keep their spelling. Anonymous computed numbers
         // use the XML template when GeoElement.getLabel writes the definition.
         let label = slider_label(source);
-        if label != source || source.parse::<f64>().is_ok() {
+        if label != source || geo_kernel::expr::plain_number(source).is_some() {
             return label;
         }
-        self.expressions.format_xml(self.c, source).unwrap_or(label)
+        self.expressions.slider_xml(self.c, source).unwrap_or(label)
     }
 
     fn value(&mut self, id: Id) -> Result<(), ExportError> {

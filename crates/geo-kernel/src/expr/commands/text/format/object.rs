@@ -95,7 +95,7 @@ impl Construction {
     /// Keep labels and operation order, and leave command definitions to
     /// their own formatter.
     pub fn algebra_scalar_definition(&self, source: &str) -> Option<String> {
-        self.scalar_definition(source, self.document_text_rounding())
+        self.scalar_definition(source, self.document_text_rounding(), false)
     }
 
     /// The label in the slider's increment field uses eight decimal
@@ -107,10 +107,16 @@ impl Construction {
                 rounding: NumberRounding::Decimals(8),
                 own: true,
             }),
+            true,
         )
     }
 
-    fn scalar_definition(&self, source: &str, rounding: Option<TextRounding>) -> Option<String> {
+    fn scalar_definition(
+        &self,
+        source: &str,
+        rounding: Option<TextRounding>,
+        slider_step: bool,
+    ) -> Option<String> {
         if source.len() > MAX_TEXT_BYTES {
             return None;
         }
@@ -144,14 +150,25 @@ impl Construction {
             meter: Some(&meter),
             ..Ctx::<true>::new(self, &entry, &Env::None)
         };
-        let text = Format::new(false)
-            .rounded(rounding)
-            .expression(&ctx, entry.root, false, 0)?;
+        let text = Format {
+            slider_step,
+            ..Format::new(false).rounded(rounding)
+        }
+        .expression(&ctx, entry.root, false, 0)?;
         (!meter.over() && text.len() <= MAX_TEXT_BYTES).then_some(text)
     }
 
     /// Formats a style expression like the XML label of an anonymous object.
     pub fn presentation_expression_xml(&self, source: &str) -> Option<String> {
+        self.expression_label_xml(source, false)
+    }
+
+    /// The numeric parts of a slider keep their literal tokens on disk.
+    pub fn slider_expression_xml(&self, source: &str) -> Option<String> {
+        self.expression_label_xml(source, true)
+    }
+
+    fn expression_label_xml(&self, source: &str, slider_step: bool) -> Option<String> {
         if self.id(source).is_some() {
             return Some(source.to_owned());
         }
@@ -168,7 +185,9 @@ impl Construction {
                         return spelling.as_deref().is_none_or(|s| matches!(s, "pi" | "π"));
                     }
                     if *value == std::f64::consts::E {
-                        return false;
+                        // A bare e or ℯ writes the Euler constant. A
+                        // decimal that rounds to it stays a decimal.
+                        return slider_step && spelling.is_none();
                     }
                     return exact.as_ref().is_some_and(|exact| {
                         expr::Dec::parse(&super::xml_number(*value)).as_ref() == Some(exact)
@@ -200,6 +219,7 @@ impl Construction {
         };
         Format {
             style_xml: true,
+            slider_step,
             ..Format::xml()
         }
         .expression(&ctx, entry.root, false, 0)

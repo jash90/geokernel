@@ -1603,6 +1603,12 @@ pub struct Construction {
     // use, even after its step was copied by value. These extra uses
     // end when the construction is read again (including undo).
     transient_slider_inputs: BTreeSet<Id>,
+    // A speed loaded with a missing interval root keeps the point
+    // but receives no cascade from that slot until a fresh XML read.
+    inactive_speed_inputs: BTreeSet<(Id, Id)>,
+    // Detached private speed expressions still occupy their journal
+    // positions, but no longer hold a root label after an XML snapshot.
+    retired_speed_readers: BTreeSet<Id>,
     controls: Vec<(Id, control::Control)>,
     pub(crate) object_scripts: HashMap<String, Vec<control::ControlScript>>,
 }
@@ -3295,6 +3301,9 @@ impl Construction {
             id.0 < at.len
         });
         self.transient_slider_inputs.retain(|id| id.0 < at.len);
+        self.retired_speed_readers.retain(|id| id.0 < at.len);
+        self.inactive_speed_inputs
+            .retain(|(parent, speed)| parent.0 < at.len && speed.0 < at.len);
         self.saved_slider_bounds.retain(|&id, bounds| {
             let keep = id.0 < at.len
                 && bounds
@@ -4652,8 +4661,16 @@ impl Construction {
 
     /// Whether other objects read `id`.
     pub fn has_dependents(&self, id: Id) -> bool {
-        self.children.get(id.0).is_some_and(|c| !c.is_empty())
-            || self.transient_slider_inputs.contains(&id)
+        self.transient_slider_inputs.contains(&id)
+            || self.children.get(id.0).is_some_and(|children| {
+                if self.retired_speed_readers.is_empty() {
+                    !children.is_empty()
+                } else {
+                    children
+                        .iter()
+                        .any(|child| !self.retired_speed_readers.contains(&child))
+                }
+            })
     }
 
     /// Gives the output `id` the free label `label`; the label it had is
@@ -5979,7 +5996,7 @@ impl Construction {
         mut transient: Option<&mut DirtySet>,
     ) -> bool {
         self.anchor_paths.changed(parent);
-        if self.saved_slider_bounds.is_empty() {
+        if self.saved_slider_bounds.is_empty() && self.inactive_speed_inputs.is_empty() {
             for child in self.children[parent.0].iter() {
                 dirty.insert(self.evaluation_rank(child));
             }
@@ -5990,6 +6007,11 @@ impl Construction {
         // the normal dependency order.
         let mut sliders = std::mem::take(&mut self.slider_updates);
         for child in self.children[parent.0].iter() {
+            if !self.inactive_speed_inputs.is_empty()
+                && self.inactive_speed_inputs.contains(&(parent, child))
+            {
+                continue;
+            }
             if self.defs[child.0].free_scalar().is_some()
                 && self.saved_slider_bounds.contains_key(&child)
             {

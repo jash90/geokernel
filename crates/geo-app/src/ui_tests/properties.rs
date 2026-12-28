@@ -503,6 +503,10 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                         | Field::DynamicGreen
                         | Field::DynamicBlue
                         | Field::DynamicAlpha => "0.7",
+                        Field::SliderStep => {
+                            assert_eq!(before, "");
+                            "0.5"
+                        }
                         Field::AnimationStep => "0.5",
                         Field::VerticalIncrement => "0.25",
                         Field::StartPoint => "A",

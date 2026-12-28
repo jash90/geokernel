@@ -93,6 +93,7 @@ impl Workbench {
             // the random commands compute again and draw new numbers
             self.redraw_random_numbers();
             self.construction.settle_all_tangents();
+            self.construction.refresh_inactive_speeds();
             for target in &dependent {
                 self.dispatch(Event::Update, target, None, false);
             }
