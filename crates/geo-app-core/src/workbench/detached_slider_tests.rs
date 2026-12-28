@@ -570,3 +570,79 @@ fn the_reused_name_of_a_second_deleted_input_cannot_revive_a_slider() {
         }
     }
 }
+
+#[test]
+fn replacing_a_number_in_a_detached_expression_does_not_break_undo() {
+    for line in ["k=(1,2)", r#"k="text""#, "k=true", "k=m+1", "k=5"] {
+        let mut w = Workbench::from_script("k=2\nm=7\nb=2*k\na=Slider(0,b,b/2,3*b)").unwrap();
+        w.run_line("Delete(b)").unwrap();
+        w.run_line("SetValue(k,3)").unwrap();
+        w.run_line(line).unwrap();
+        let same = line == "k=5";
+        let input = if same { "k" } else { "3" };
+        let expected = if same {
+            [0., 10., 5., 30.]
+        } else {
+            [0., 6., 3., 18.]
+        };
+        assert_eq!(values(&w), [0., 4., 2., 12.], "{line}");
+        let xml = slider(&w);
+        for attr in [
+            format!("max=\"(2 * {input})\""),
+            format!("step=\"(2 * {input}) / 2\""),
+            format!("speed=\"(3 * (2 * {input}))\""),
+        ] {
+            assert!(xml.contains(&attr), "{line} {attr} {xml}");
+        }
+        let mut opened = Workbench::default();
+        opened
+            .load_bytes(&w.export_ggb(None).unwrap(), "detached.ggb")
+            .unwrap();
+        assert_eq!(values(&opened), expected, "open {line}");
+        w.run_line("u=1").unwrap();
+        assert!(w.undo(), "{line}");
+        assert!(w.construction().id("u").is_none());
+        assert_eq!(values(&w), expected, "undo {line}");
+        assert!(w.redo(), "{line}");
+        assert!(w.construction().id("u").is_some());
+        assert_eq!(values(&w), expected, "redo {line}");
+        assert!(w.undo() && w.undo());
+        assert_eq!(values(&w), [0., 6., 3., 18.], "before {line}");
+    }
+}
+
+#[test]
+fn old_unreadable_slider_expressions_keep_only_their_own_frozen_value() {
+    use geo_kernel::kernel::appearance::DetachedSlider;
+    use geo_kernel::script::saved::Property;
+    for unreadable in ["max", "step", "speed"] {
+        let mut w = Workbench::from_script("k=(1,2)\nm=3\na=Slider(0,4,2,12)").unwrap();
+        let a = w.construction.id("a").unwrap();
+        let mut style = w.construction.appearance(a).clone();
+        let source =
+            |key, expr: &str| Some(if key == unreadable { "2*k" } else { expr }.to_owned());
+        style.detached_slider = Some(Box::new(DetachedSlider {
+            bounds: [None, source("max", "2*m")],
+            step: source("step", "m"),
+            speed: source("speed", "6*m"),
+            ..Default::default()
+        }));
+        let edit = Property::Appearance {
+            label: "a".into(),
+            style: Box::new(style),
+        };
+        edit.apply(&mut w.construction).unwrap();
+        w.log.record_saved_property(edit);
+        w.run_line("u=1").unwrap();
+        assert!(w.undo(), "{unreadable}");
+        assert!(w.construction.id("u").is_none());
+        let expected = match unreadable {
+            "max" => [0., 4., 3., 18.],
+            "step" => [0., 6., 2., 18.],
+            _ => [0., 6., 3., 12.],
+        };
+        assert_eq!(values(&w), expected, "{unreadable}");
+        assert!(w.redo());
+        assert_eq!(values(&w), expected, "{unreadable}");
+    }
+}
