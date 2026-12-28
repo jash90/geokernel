@@ -1471,6 +1471,10 @@ impl Workbench {
             kept.reset_inequality_helpers(&mut c);
             // An undo step loads the construction again (empty cells show).
             c.forget_blank_cells();
+            geo_kernel::expr::with_evaluation_budget(
+                geo_kernel::expr::MAX_EVALUATION_WORK,
+                || self.read_detached_slider_inputs(&mut c, &mut kept),
+            )?;
         }
         if let Some(styles) = file_object_styles {
             self.file_object_styles = styles;
@@ -1861,7 +1865,8 @@ impl Workbench {
 
     fn delete_label(&mut self, label: &str) -> bool {
         self.settle_output_labels();
-        let snapshot = self.copy(&self.log);
+        let mut snapshot = self.copy(&self.log);
+        snapshot.record_random_values(&self.construction);
         let mut next = self.copy(&snapshot);
         // Where the entry about to go was, so the start points it froze on
         // the lines that stay are written at the same place again (GeoGebra
@@ -2002,6 +2007,7 @@ impl Workbench {
             && next.stopped.is_empty()
             && !self.construction.has_animations()
             && self.construction.animation_undo_values().is_empty()
+            && !self.construction.ids().any(|id| Self::has_unread_slider_inputs(&self.construction,id))
             && self.log.unseen_labels(&self.construction).is_empty();
         if same_objects {
             self.notice = None;
@@ -2870,6 +2876,7 @@ impl Workbench {
         }
         // The journal does not have the move yet: the undo step is taken
         // from it as it is.
+        let at = self.log.len();
         let group = match &mut self.tool_use {
             Some(t) if in_tool => {
                 t.changed = true;
@@ -2878,8 +2885,9 @@ impl Workbench {
             _ => self.note_geometry_change(order),
         };
         let label = self.construction.label(id).to_owned();
-        self.log
-            .record_update(&self.construction, &label, Setting::Point(x, y));
+        self.log.before_new_draws(at, |log| {
+            log.record_update(&self.construction, &label, Setting::Point(x, y))
+        });
         if recomputed > 0 {
             self.grow_boundary_outputs(std::iter::once(id));
         }
@@ -3015,9 +3023,12 @@ impl Workbench {
                 None => return false,
             },
         };
+        let at = self.log.len();
         let group = self.note_geometry_change(order);
         let label = self.construction.label(id).to_owned();
-        self.log.record_update(&self.construction, &label, setting);
+        self.log.before_new_draws(at, |log| {
+            log.record_update(&self.construction, &label, setting)
+        });
         if recomputed > 0 {
             self.grow_boundary_outputs(std::iter::once(id));
         }
@@ -3044,8 +3055,11 @@ impl Workbench {
         let Ok(recomputed) = self.construction.move_points(positions) else {
             return false;
         };
+        let at = self.log.len();
         let group = self.note_geometry_change(order);
-        self.log.record_move_points(&self.construction, positions);
+        self.log.before_new_draws(at, |log| {
+            log.record_move_points(&self.construction, positions)
+        });
         if recomputed > 0 {
             self.grow_boundary_outputs(positions.iter().map(|&(id, _, _)| id));
         }
@@ -3287,10 +3301,12 @@ impl Workbench {
         let Ok(Some(recomputed)) = self.construction.set_number_if_changed(id, v) else {
             return false;
         };
+        let at = self.log.len();
         let group = self.note_geometry_change(order);
         let label = self.construction.label(id).to_owned();
-        self.log
-            .record_update(&self.construction, &label, Setting::Number(v));
+        self.log.before_new_draws(at, |log| {
+            log.record_update(&self.construction, &label, Setting::Number(v))
+        });
         if recomputed > 0 {
             self.grow_boundary_outputs(std::iter::once(id));
         }
@@ -3397,10 +3413,12 @@ impl Workbench {
         let Ok(recomputed) = self.construction.set_boolean(id, value) else {
             return false;
         };
+        let at = self.log.len();
         let group = self.note_geometry_change(order);
         let label = self.construction.label(id).to_owned();
-        self.log
-            .record_update(&self.construction, &label, Setting::Boolean(value));
+        self.log.before_new_draws(at, |log| {
+            log.record_update(&self.construction, &label, Setting::Boolean(value))
+        });
         if recomputed > 0 {
             self.grow_boundary_outputs(std::iter::once(id));
         }
@@ -3442,6 +3460,8 @@ mod customtools;
 mod defaults;
 #[cfg(test)]
 mod defaults_tests;
+#[cfg(test)]
+mod detached_slider_tests;
 mod detached_steps;
 mod drag;
 mod editor;

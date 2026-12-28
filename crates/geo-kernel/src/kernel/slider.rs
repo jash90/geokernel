@@ -82,6 +82,18 @@ impl Construction {
             .is_some_and(|o| o.copied)
     }
 
+    /// Committing a new increment drops only its detached label.
+    pub(crate) fn forget_detached_step(&mut self, id: Id) {
+        if let Some(inputs) = self
+            .appearances
+            .get_mut(&id)
+            .and_then(|a| a.detached_slider.as_mut())
+        {
+            inputs.step = None;
+            inputs.step_label = None;
+        }
+    }
+
     /// The saved endpoint values or expressions used when writing a slider.
     pub fn slider_bound_sources(&self, id: Id) -> [Option<String>; 2] {
         self.saved_slider_bounds.get(&id).map_or_else(
@@ -122,6 +134,12 @@ impl Construction {
             .is_ok()
     }
 
+    /// A pasted slider can lose one or both endpoints when the
+    /// destination lacks their inputs. Its step and speed still exist.
+    pub fn has_slider_track(&self, id: Id) -> bool {
+        self.slider_default_slot(id).is_some() || self.has_slider_bounds(id)
+    }
+
     pub(super) fn remember_slider_slot(&mut self, id: Id) {
         let next = self.slider_default_slots.len();
         self.slider_default_slots.entry(id).or_insert(next);
@@ -142,6 +160,29 @@ impl Construction {
         } else {
             Value::Number(value)
         };
+    }
+
+    /// Replaying a deletion must not count as a new assignment.
+    /// GeoNumeric.resolveMinMax leaves the number unchanged whenever
+    /// either endpoint is undefined. A later assignment still clamps.
+    pub(crate) fn retain_slider_value(&mut self, id: Id, value: f64) -> Result<(), String> {
+        if !self.is_free_scalar(id) || !self.has_slider_bounds(id) || !value.is_finite() {
+            return Err("a retained value needs a free slider and a finite number".into());
+        }
+        if self.slider_interval(id).is_some() || self.clamp_slider(id, value) == value {
+            // An XML read can have clipped the value to the new minimum
+            // or a redefinition can have restored both ends.
+            self.set_number(id, value).map_err(|e| e.to_string())?;
+        } else {
+            self.reset_replay_flags();
+            crate::expr::forget_decimal(self, id);
+            self.remove_construction_source(id);
+            self.cell_inputs.remove(&id);
+            self.set_free_number(id, value);
+            self.set_animation_position(id, value);
+            self.propagate(id);
+        }
+        Ok(())
     }
 
     pub(super) fn clamp_slider(&self, id: Id, value: f64) -> f64 {
@@ -178,9 +219,16 @@ impl Construction {
                 }
             }
         }
-        if restored.iter().all(Option::is_none) {
+        // Reading a pasted slider may remove both endpoints if neither
+        // expression has a meaning in the destination construction.
+        if restored.iter().all(Option::is_none) && !self.has_slider_bounds(id) {
             return Err("slider has no saved endpoints".into());
         }
+        let detached = self
+            .appearance(id)
+            .detached_slider
+            .is_some()
+            .then(|| self.slider_bound_sources(id));
         let old_bounds = self.slider_bounds(id);
         let old_value = match self.values[id.index()] {
             Value::Number(v) => v,
@@ -202,6 +250,19 @@ impl Construction {
                 Err(error) => {
                     self.discard_since(checkpoint);
                     return Err(error.into());
+                }
+            }
+        }
+        if let Some(previous) = detached {
+            if let Some(inputs) = self
+                .appearances
+                .get_mut(&id)
+                .and_then(|a| a.detached_slider.as_mut())
+            {
+                for (i, end) in inputs.bounds.iter_mut().enumerate() {
+                    if previous[i].as_deref() != bounds[i] {
+                        *end = None;
+                    }
                 }
             }
         }
@@ -263,7 +324,13 @@ impl Construction {
             };
             let next = clamp(old_value, [min, upper]);
             self.set_number(id, next).map_err(|e| e.to_string())?;
-        } else if clamp(value, [min, max]).to_bits() != value.to_bits() {
+        } else if old_value.is_finite()
+            && min.is_some()
+            && max.is_some()
+            && clamp(value, [min, max]).to_bits() != value.to_bits()
+        {
+            // GeoNumeric.resolveMinMax needs two active ends. A dead
+            // slider can still carry its previous definition.
             self.set_number(id, value).map_err(|e| e.to_string())?;
         }
         Ok(())
@@ -299,6 +366,9 @@ impl Construction {
     }
 
     pub(super) fn copy_redefined_slider_animation(&mut self, id: Id, replacement: SliderOptions) {
+        if let Some(appearance) = self.appearances.get_mut(&id) {
+            appearance.detached_slider = None;
+        }
         let [step, speed] = replacement.args;
         // The intermediate anonymous expression created by CmdSlider
         // is still a child for label allocation. Only keep its removable
@@ -745,6 +815,9 @@ impl Construction {
     /// a slider in the label's place. The edges from its endpoints stay:
     /// `redefine` drops those the new definition does not read.
     pub(super) fn forget_slider(&mut self, id: Id) {
+        if let Some(appearance) = self.appearances.get_mut(&id) {
+            appearance.detached_slider = None;
+        }
         self.saved_slider_bounds.remove(&id);
         if let Ok(slot) = self
             .sliders

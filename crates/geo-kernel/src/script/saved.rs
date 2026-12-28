@@ -130,6 +130,12 @@ pub enum Property {
     UndefinedValue {
         label: String,
     },
+    /// A slider may still have the value from before its only defined
+    /// endpoint moved. Deleting a listener does not set the number.
+    RetainedSliderValue {
+        label: String,
+        value: f64,
+    },
     /// Whether intersections with the segment, ray, arc or sector may lie
     /// outside it (`<outlyingIntersections>`).
     OutlyingIntersections {
@@ -168,6 +174,13 @@ pub enum Property {
     /// The increment of a slider as typed, e.g. `5°`
     /// (`AnimationStepModel.applyChanges`).
     SliderStepText {
+        label: String,
+        step: String,
+    },
+    /// The step is already fixed. Keep it even if its value is
+    /// currently undefined. The XML reader decides on automatic
+    /// stepping once, after all slider values have been restored.
+    RetainedSliderStep {
         label: String,
         step: String,
     },
@@ -252,6 +265,7 @@ impl Property {
             | Self::SliderLabel { label, .. }
             | Self::SliderIncrement { label, .. }
             | Self::DetachedAngleStep { label }
+            | Self::RetainedSliderStep { label, .. }
             | Self::SliderStepText { label, .. }
             | Self::SliderOptions { label, .. }
             | Self::SliderStyle { label, .. }
@@ -266,7 +280,9 @@ impl Property {
             | Self::CasSymbol { label, .. }
             | Self::NanCasResult { label, .. }
             | Self::FunctionValue { label, .. } => Some(label),
-            Self::ReadFrequencyTable { label } | Self::UndefinedValue { label } => Some(label),
+            Self::ReadFrequencyTable { label }
+            | Self::UndefinedValue { label }
+            | Self::RetainedSliderValue { label, .. } => Some(label),
             Self::ImageAsset { .. }
             | Self::Tool(_)
             | Self::NumberRounding(_)
@@ -441,6 +457,10 @@ impl Property {
                 c.read_frequency_table(object(c, label)?);
                 Ok(())
             }
+            Self::RetainedSliderValue { label, value } => {
+                let id = object(c, label)?;
+                c.retain_slider_value(id, *value)
+            }
             Self::UndefinedValue { label } => {
                 let id = object(c, label)?;
                 c.set_undefined_until_computed(id)
@@ -496,6 +516,10 @@ impl Property {
                 }
                 c.detach_automatic_angle_step(id);
                 Ok(())
+            }
+            Self::RetainedSliderStep { label, step } => {
+                let id = object(c, label)?;
+                c.install_animation_step(id, step, true)
             }
             Self::SliderStepText { label, step } => {
                 let id = object(c, label)?;
@@ -814,6 +838,9 @@ impl fmt::Display for Property {
                 };
                 write!(f, "$equationType({}, {name})", encode_text(label))
             }
+            Self::RetainedSliderValue { label, value } => {
+                write!(f, "$retainedSliderValue({}, {value})", encode_text(label))
+            }
             Self::UndefinedValue { label } => write!(f, "$undefinedValue({})", encode_text(label)),
             Self::OutlyingIntersections { label, allowed } => {
                 write!(
@@ -891,6 +918,12 @@ impl fmt::Display for Property {
             Self::DetachedAngleStep { label } => {
                 write!(f, "$sliderIncrement({}, dependent)", encode_text(label))
             }
+            Self::RetainedSliderStep { label, step } => write!(
+                f,
+                "$retainedSliderStep({}, {})",
+                encode_text(label),
+                encode_text(step)
+            ),
             Self::SliderStepText { label, step } => write!(
                 f,
                 "$sliderStepText({}, {})",
@@ -1050,6 +1083,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$sliderStyle(")
         && !line.starts_with("$turtleCoords(")
         && !line.starts_with("$sliderIncrement(")
+        && !line.starts_with("$retainedSliderStep(")
         && !line.starts_with("$sliderStepText(")
         && !line.starts_with("$sliderOptions(")
         && !line.starts_with("$checkboxStyle(")
@@ -1072,6 +1106,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$deletedArbitraryConstant(")
         && !line.starts_with("$freedListPoint(")
         && !line.starts_with("$readFrequencyTable(")
+        && !line.starts_with("$retainedSliderValue(")
         && !line.starts_with("$undefinedValue(")
         && !line.starts_with("$regularVertex(")
         && !line.starts_with("$pathPoint(")
@@ -1270,6 +1305,10 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                     _ => return Err("invalid equation type".to_owned()),
                 },
             }),
+            ("$retainedSliderValue", [label, value]) => Ok(Property::RetainedSliderValue {
+                label: decode_text(label)?,
+                value: value.parse().map_err(|_| "invalid retained slider value")?,
+            }),
             ("$undefinedValue", [label]) => Ok(Property::UndefinedValue {
                 label: decode_text(label)?,
             }),
@@ -1312,6 +1351,10 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                 step: (*step != "_")
                     .then(|| step.parse::<f64>().map_err(|_| "invalid slider increment"))
                     .transpose()?,
+            }),
+            ("$retainedSliderStep", [label, step]) => Ok(Property::RetainedSliderStep {
+                label: decode_text(label)?,
+                step: decode_text(step)?,
             }),
             ("$sliderStepText", [label, step]) => Ok(Property::SliderStepText {
                 label: decode_text(label)?,

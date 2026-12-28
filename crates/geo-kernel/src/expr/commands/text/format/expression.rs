@@ -209,7 +209,11 @@ impl Format {
         }
         let term = |a, precedence| self.expression(ctx, a, substitute, precedence);
         let text = match ctx.node(i) {
-            Node::Num(x) if x == std::f64::consts::PI => {
+            Node::Num(x)
+                if x == std::f64::consts::PI
+                    && !(self.slider_step
+                        && matches!(&ctx.e.lits[i as usize], Lit::Special(_, Some(s)) if self.style_xml || s.contains('E'))) =>
+            {
                 if self.latex {
                     r"\pi ".into()
                 } else if self.xml && !self.xml_test {
@@ -218,7 +222,11 @@ impl Format {
                     "π".into()
                 }
             }
-            Node::Num(x) if x == std::f64::consts::E => {
+            Node::Num(x)
+                if x == std::f64::consts::E
+                    && !(self.slider_step
+                        && matches!(&ctx.e.lits[i as usize], Lit::Special(_, Some(_)))) =>
+            {
                 // `MySpecialDouble` of Euler's number: `getEulerNumber`
                 if self.latex {
                     r"\textit{e}".into()
@@ -1300,7 +1308,9 @@ impl Format {
                 // the right one below a power
                 let left = term(a, 0)?;
                 let right = term(b, 0)?;
-                let left = if before_quotient(ctx.node(a)) {
+                let left = if before_quotient(ctx.node(a))
+                    && !matches!(ctx.e.lits[a as usize], Lit::PiNumerator)
+                {
                     self.parenthesize(left)
                 } else if matches!(ctx.node(a), Node::Bin(Bin::Div, ..)) {
                     left
@@ -1330,7 +1340,11 @@ impl Format {
                     } else {
                         u8::from(!(substitute && self.simplify_coefficients)) * 10 + 50
                     };
-                (60, format!("-{}", term(b, level)?))
+                let mut right = term(b, level)?;
+                if right.starts_with('-') {
+                    right = self.parenthesize(right);
+                }
+                (60, format!("-{right}"))
             }
             Bin::Div if self.latex => (80, format!(r"\frac{{{}}}{{{}}}", term(a, 0)?, term(b, 0)?)),
             Bin::Pow | Bin::RootPow => {
@@ -1517,7 +1531,7 @@ impl Format {
                     let product = !substitute && matches!(node, Node::Bin(Bin::Mul, ..));
                     let text = term(i, if nested || product { 50 } else { 60 })?;
                     Some(
-                        if product
+                        if product && !(left && matches!(ctx.e.lits[i as usize], Lit::PiNumerator))
                             || self.scientific_operand(ctx, i)
                             || matches!(node, Node::Obj(_)) && !single_operand(ctx, i, substitute)
                         {

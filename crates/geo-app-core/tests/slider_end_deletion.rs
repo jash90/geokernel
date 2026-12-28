@@ -299,14 +299,25 @@ fn a_slider_without_a_value_stays_without_one() {
         delete(&mut w, deleted);
         assert_eq!(slider(&w), before, "{deleted}");
         assert!(w.undo() && slider(&w) == before, "{deleted}: undo");
-        assert!(w.redo() && slider(&w) == before, "{deleted}: redo");
+        assert!(
+            w.redo() && slider(&w) == before,
+            "{deleted}: redo {:?} != {before:?}",
+            slider(&w)
+        );
         for mut w in [reopened(&w), w] {
             assert_eq!(slider(&w), before, "{deleted}: reopened");
             for (typed, value) in ["SetValue(w, 9)", "SetValue(w, -9)"].iter().zip(pushed) {
                 run(&mut w, &[typed]);
                 let after = (Some(value), before.1, Some(2.0 * value));
                 assert_eq!(slider(&w), after, "{deleted}: {typed}");
-                assert!(w.undo() && w.redo() && slider(&w) == after, "{typed}");
+                // A reversed pair (25..11) is undefined again when
+                // Desktop reads the redo file, even after SetValue.
+                let restored = match before.1 {
+                    [Some(lo), Some(hi)] if lo > hi => before,
+                    _ => after,
+                };
+                assert!(w.undo() && w.redo(), "{typed}");
+                assert_eq!(slider(&w), restored, "{typed}");
             }
         }
     };
@@ -391,7 +402,7 @@ fn a_slider_goes_with_the_numbers_typed_over_it() {
 /// A number typed between reversed ends is cut at one of them and stays there
 /// when an end is deleted.
 #[test]
-fn a_number_between_reversed_ends_stays() {
+fn a_number_between_reversed_ends_stays_until_the_next_xml_read() {
     for zero in ZEROS {
         for (least, greatest, typed, cut) in
             [(zero, "k", "w = 3", -1.0), ("2 k + 6", zero, "w = -2", 4.0)]
@@ -402,10 +413,74 @@ fn a_number_between_reversed_ends_stays() {
             assert_eq!(before.0, Some(cut), "{least} {greatest}");
             delete(&mut w, "k");
             assert_eq!(slider(&w), before, "{least} {greatest}");
-            assert!(w.undo() && slider(&w) == before, "{least} {greatest}");
-            assert!(w.redo() && slider(&w) == before, "{least} {greatest}");
+            // Desktop 112919f. Both history actions read the construction
+            // again. The reversed interval undefines w and its reader.
+            let reread = (None, before.1, None);
+            assert!(w.undo() && slider(&w) == reread, "{least} {greatest}");
+            assert!(w.redo() && slider(&w) == reread, "{least} {greatest}");
+            assert_eq!(slider(&reopened(&w)), reread);
         }
     }
+}
+
+/// Desktop 112919f. GeoNumeric.resolveMinMax needs two active ends.
+/// Undo reads min while the maximum from <show> is still active, then
+/// max. In the opposite order the first undefined end prevents any cut.
+#[test]
+fn the_only_active_end_does_not_cut_a_slider_on_deletion() {
+    for (first, second, before, read, next) in [
+        ("m = ?", "k = 4", [Some(4.0), None], Some(4.0), 4.0),
+        ("m = ?", "k = 7", [Some(7.0), None], None, 7.0),
+        ("k = ?", "m = 2", [None, Some(2.0)], Some(3.0), 2.0),
+        ("k = ?", "m = -7", [None, Some(-7.0)], Some(3.0), -7.0),
+    ] {
+        for deleted in ["k", "m"] {
+            let mut w = document(&[
+                "k=2",
+                "m=3",
+                "w=Slider(k,m,0.1)",
+                "SetValue(w,3)",
+                "d=2w",
+                first,
+                second,
+            ]);
+            let live = (Some(3.0), before, Some(6.0));
+            assert_eq!(slider(&w), live);
+            delete(&mut w, deleted);
+            assert_eq!(slider(&w), live, "{second}, delete {deleted}");
+            let reread = (read, before, read.map(|v| 2.0 * v));
+            let bytes = w.export_ggb(None).unwrap();
+            let mut from_file = Workbench::default();
+            from_file.load_bytes(&bytes, "slider.ggb").unwrap();
+            assert_eq!(
+                slider(&from_file),
+                reread,
+                "{second}, file after delete {deleted}"
+            );
+            assert!(w.undo());
+            assert_eq!(slider(&w), reread, "{second}, undo {deleted}");
+            assert!(w.redo());
+            assert_eq!(slider(&w), reread, "{second}, redo {deleted}");
+            let mut w = reopened(&w);
+            assert_eq!(slider(&w), reread);
+            run(&mut w, &["SetValue(w,3)"]);
+            assert_eq!(slider(&w), (Some(next), before, Some(2.0 * next)));
+        }
+    }
+}
+
+#[test]
+fn undoing_an_unrelated_change_rereads_reversed_ends() {
+    let mut w = document(&["k=2", "w=Slider(5,k,0.1)", "w=9", "d=2w"]);
+    let ends = [Some(5.0), Some(2.0)];
+    assert_eq!(slider(&w), (Some(2.0), ends, Some(4.0)));
+    run(&mut w, &["u=1"]);
+    assert!(w.undo());
+    assert_eq!(slider(&w), (None, ends, None));
+    assert!(w.redo());
+    assert_eq!(slider(&w), (None, ends, None));
+    run(&mut w, &["SetValue(w,9)"]);
+    assert_eq!(slider(&w), (Some(2.0), ends, Some(4.0)));
 }
 
 /// A slider whose ends are reversed has no value, and a file keeps it so.
@@ -477,7 +552,162 @@ fn the_objects_of_the_step_and_the_speed_leave_their_values() {
             assert_eq!(slider(w), stays(5.0), "{zero}");
             let file = w.export_ggb(None).unwrap();
             let xml = geo_import::archive::extract_xml(&file).unwrap();
-            assert!(xml.contains(r#"step="0.5" speed="3""#), "{zero}");
+            // The deleted free number prints as a literal in the
+            // anonymous product, also after reopening the file.
+            assert!(xml.contains(r#"step="0.5" speed="(6 * 0.5)""#), "{zero}");
+            let c = w.construction();
+            assert_eq!(c.slider_speed_value(c.id("w").unwrap()), 3.);
         }
+    }
+}
+
+fn area(w: &Workbench, label: &str) -> f64 {
+    let c = w.construction();
+    let Value::Polygon { area } = c.value(c.id(label).unwrap()) else {
+        panic!("{label}")
+    };
+    area
+}
+
+// CmdSlider, AlgoPolygonRegularND and SetRandomValue on Desktop 112919f.
+// The count when each polygon was created can differ from both the
+// slider's first assignment and its value at deletion.
+#[test]
+fn a_polygon_remembers_the_slider_count_after_an_earlier_clamp() {
+    for (cut, widen, label) in [
+        ("SetValue(k,4)", "SetValue(k,6)", "k"),
+        ("k=4", "k=6", "k"),
+        ("SetValue(k,4)", "SetValue(q,6)", "q"),
+    ] {
+        let mut w = document(&[
+            "A=(0,0)",
+            "B=(1,0)",
+            "k=5",
+            "n=Slider(3,k,1)",
+            "SetValue(n,5)",
+            cut,
+            "poly=Polygon(A,B,n)",
+            "r=RandomBetween(1000*n,1000*n+999)",
+        ]);
+        if label == "q" {
+            run(&mut w, &[r#"Rename(k,"q")"#]);
+        }
+        run(&mut w, &[widen]);
+        let drawn = value(&w, "r");
+        let square = |w: &Workbench| {
+            assert_eq!(value(w, "n"), Some(4.0));
+            assert!((area(w, "poly") - 1.0).abs() < 1e-9);
+            let c = w.construction();
+            assert_eq!(c.slider_bounds(c.id("n").unwrap()), [Some(3.), Some(6.)]);
+        };
+        square(&w);
+        delete(&mut w, label);
+        square(&w);
+        assert_eq!(value(&w, "r"), drawn);
+        assert!(w.undo());
+        square(&w);
+        assert_eq!(value(&w, "r"), drawn);
+        assert!(w.redo());
+        square(&w);
+        assert_eq!(value(&w, "r"), drawn);
+        let mut again = reopened(&w);
+        square(&again);
+        run(&mut again, &["SetValue(n,7)"]);
+        assert_eq!(value(&again, "n"), Some(6.));
+        assert!((area(&again, "poly") - 3.0_f64.sqrt() * 1.5).abs() < 1e-9);
+    }
+}
+
+#[test]
+fn two_polygons_count_the_same_slider_at_different_times() {
+    let mut w = document(&[
+        "A=(0,0)",
+        "B=(1,0)",
+        "k=5",
+        "n=Slider(3,k,1)",
+        "SetValue(n,5)",
+        "SetValue(k,4)",
+        "poly=Polygon(A,B,n)",
+        "SetValue(k,6)",
+        "SetValue(n,6)",
+        "p=Polygon(A,B,n)",
+        "SetValue(k,3)",
+        "SetValue(k,6)",
+    ]);
+    delete(&mut w, "k");
+    for w in [&w, &reopened(&w)] {
+        assert_eq!(value(w, "n"), Some(3.));
+        for label in ["poly", "p"] {
+            assert!((area(w, label) - 3.0_f64.sqrt() / 4.).abs() < 1e-9);
+        }
+    }
+}
+
+#[test]
+fn deleting_an_end_does_not_draw_a_random_reader_again() {
+    for after in [true, false] {
+        let mut w = document(&["k=5", "n=Slider(3,k,1)", "SetValue(n,5)"]);
+        w.set_random_seed(17);
+        let random = "r=RandomBetween(1000*n,1000*n+999)";
+        let lines = if after {
+            ["SetValue(k,4)", random]
+        } else {
+            [random, "SetValue(k,4)"]
+        };
+        run(&mut w, &lines);
+        run(&mut w, &["SetValue(k,6)"]);
+        let drawn = value(&w, "r").unwrap();
+        assert!((4000.0..5000.0).contains(&drawn));
+        delete(&mut w, "k");
+        assert_eq!(value(&w, "r"), Some(drawn), "{after}");
+        assert!(w.undo());
+        assert_eq!(value(&w, "r"), Some(drawn), "{after}");
+        assert!(w.redo());
+        assert_eq!(value(&w, "r"), Some(drawn), "{after}");
+    }
+}
+
+#[test]
+fn a_random_bound_and_a_second_draw_stay_in_order_around_the_slider() {
+    for seed in 0..16 {
+        let mut w = Workbench::default();
+        w.set_scripts_allowed(true);
+        w.set_random_seed(seed);
+        run(
+            &mut w,
+            &[
+                "k=Slider(1,10,1)",
+                "r=RandomBetween(1,k)",
+                "X=(2,2)",
+                "Y=(2,3)",
+                "w=Slider(0,r,1)",
+                "SetValue(k,10)",
+                "SetValue(r,8)",
+                "SetValue(w,7)",
+                "p=RandomBetween(1,w)",
+                "SetValue(p,6)",
+                "SetValue(k,4)",
+                "SetValue(k,10)",
+                "SetValue(r,8)",
+                "SetValue(w,7)",
+                "SetValue(p,6)",
+            ],
+        );
+        let check = |w: &Workbench| {
+            assert_eq!(
+                ["r", "w", "p"].map(|s| value(w, s)),
+                [Some(8.), Some(7.), Some(6.)],
+                "seed {seed}"
+            );
+        };
+        check(&w);
+        delete(&mut w, "X");
+        check(&w);
+        assert!(w.undo());
+        check(&w);
+        assert!(w.redo());
+        check(&w);
+        delete(&mut w, "Y");
+        check(&w);
     }
 }

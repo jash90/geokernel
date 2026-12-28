@@ -139,6 +139,33 @@ impl Workbench {
         use Field::*;
         let c = &self.construction;
         let a = c.appearance(id);
+        if let Some(detached) = &a.detached_slider {
+            let source = match field {
+                SliderMin => detached.bounds[0].as_deref(),
+                SliderMax => detached.bounds[1].as_deref(),
+                SliderStep => detached.step.as_deref(),
+                AnimationSpeed => detached.speed.as_deref(),
+                _ => None,
+            };
+            if let Some(source) = source {
+                if field == SliderStep {
+                    if c.fixed_slider_step(id).is_some_and(f64::is_nan) {
+                        return String::new();
+                    }
+                    if let Some(text) = &detached.step_label {
+                        return text.clone();
+                    }
+                    if crate::properties::is_angle_slider(c, id)
+                        && c.constant_numeric_argument(source)
+                    {
+                        return slider_degrees(c.slider_step_value(id));
+                    }
+                }
+                return c
+                    .slider_step_label(source)
+                    .unwrap_or_else(|| source.to_owned());
+            }
+        }
         let label = c.label(id);
         let saved = self.file_object_styles.get(label);
         let saved_style = saved.map(AsRef::as_ref);
@@ -1415,6 +1442,13 @@ impl Workbench {
                 }
                 let appearance = self.construction.appearance(id);
                 let mark = match (&property, field) {
+                    (Property::SliderBounds { .. }, SliderMin | SliderMax)
+                        if appearance.detached_slider.as_ref().is_some_and(|d| {
+                            d.bounds[usize::from(field == SliderMax)].is_some()
+                        }) =>
+                    {
+                        Some(field)
+                    }
                     (Property::DrawingStyle { .. }, Layer) if !appearance.edited_layer => {
                         Some(Layer)
                     }
@@ -1446,6 +1480,13 @@ impl Workbench {
                         Thickness => style.edited_thickness = true,
                         Color => style.template_color = None,
                         SliderWidth => style.edited_slider = true,
+                        SliderMin | SliderMax => {
+                            // Even entering the current literal replaces
+                            // the anonymous endpoint of a deleted input.
+                            if let Some(inputs) = style.detached_slider.as_mut() {
+                                inputs.bounds[usize::from(mark == SliderMax)] = None;
+                            }
+                        }
                         _ => style.edited_checkbox = true,
                     }
                     self.construction
@@ -1950,6 +1991,9 @@ impl Workbench {
                 match field {
                     Animating => value.playing = checked,
                     AnimationSpeed => {
+                        if let Some(inputs) = appearance.detached_slider.as_mut() {
+                            inputs.speed = None;
+                        }
                         value.speed = numeric;
                         speed_source = Some(raw.to_owned());
                     }

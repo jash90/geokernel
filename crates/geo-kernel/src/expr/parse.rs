@@ -998,6 +998,11 @@ impl Parser<'_> {
         let mut left = self.mixed_number()?;
         while self.eat(&Tok::Slash) {
             let right = self.mixed_number()?;
+            if !self.brackets[left as usize]
+                && matches!(self.node(left), Node::Bin(Bin::Mul, _, b) if matches!(self.node(b), Node::Num(PI)))
+            {
+                self.lits[left as usize] = Lit::PiNumerator;
+            }
             left = self.push(Node::Bin(Bin::Div, left, right));
         }
         Ok(left)
@@ -1249,8 +1254,15 @@ impl Parser<'_> {
                     .map_or_else(|| format!("-{text}"), str::to_owned);
                 self.angle_literal(-v, text.into())
             }
-            // GeoGebra preserves the multiplication in `-(?)`.
-            Node::Num(v) if !(v.is_nan() && self.brackets[e as usize]) => {
+            // Parentheses wrap the literal in an ExpressionNode. The
+            // outer sign is then a product, even in `-(-3)` or `-(?)`.
+            // MySpecialDouble also retains the product for the letter
+            // constants pi and Euler's number, but not a decimal spelling.
+            Node::Num(v)
+                if !self.brackets[e as usize]
+                    && !(matches!(v, PI | E)
+                        && matches!(self.lits[e as usize], Lit::Special(_, None))) =>
+            {
                 let lit = &self.lits[e as usize];
                 if lit.special() && self.bare[e as usize] {
                     let Lit::Special(decimal, spelling) = &self.lits[e as usize] else {

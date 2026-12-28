@@ -1013,6 +1013,7 @@ impl Construction {
     /// A deliberate increment edit also replaces the step in the command's
     /// animation options. Restoring older slider layouts keeps their precedence.
     pub(crate) fn set_slider_increment(&mut self, id: Id, step: Option<f64>) {
+        self.forget_detached_step(id);
         // setAutoStep does not replace the previous value. The panel
         // distinguishes an anonymous constant from a named or dependent
         // increment on an angle even when no step is written to XML.

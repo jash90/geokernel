@@ -94,6 +94,11 @@ fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Pro
             for channel in style.dynamic.channels.iter_mut().flatten() {
                 *channel = words(channel);
             }
+            if let Some(detached) = style.detached_slider.as_mut() {
+                for source in detached.sources_mut() {
+                    *source = words(source);
+                }
+            }
             if let Some(saved) = style.saved_animation.as_mut() {
                 for source in [&mut saved.step, &mut saved.speed].into_iter().flatten() {
                     *source = words(source);
@@ -119,7 +124,9 @@ fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Pro
                 *source = words(source);
             }
         }
-        Property::SliderStepText { step, .. } => *step = words(step),
+        Property::SliderStepText { step, .. } | Property::RetainedSliderStep { step, .. } => {
+            *step = words(step)
+        }
         Property::SliderStyle { style, .. } => {
             if let Some(step) = &mut style.step_expression {
                 *step = words(step).into();

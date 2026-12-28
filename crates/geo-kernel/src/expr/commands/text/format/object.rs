@@ -181,6 +181,17 @@ impl Construction {
             .zip(&parsed.lits)
             .all(|(node, literal)| {
                 if let (Node::Num(value), expr::Lit::Special(exact, spelling)) = (node, literal) {
+                    // A decimal can round to a letter constant or
+                    // carry more digits than a shortest round trip.
+                    // Slider XML preserves the original token itself.
+                    if slider_step
+                        && value.is_finite()
+                        && spelling
+                            .as_deref()
+                            .is_some_and(|s| s.parse::<f64>() == Ok(value.abs()))
+                    {
+                        return true;
+                    }
                     if *value == std::f64::consts::PI {
                         return spelling.as_deref().is_none_or(|s| matches!(s, "pi" | "π"));
                     }
