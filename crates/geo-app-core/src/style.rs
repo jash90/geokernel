@@ -123,12 +123,9 @@ pub fn default_fill_opacity(c: &Construction, id: Id) -> f64 {
         Kind::Function if c.is_boolean_function(id) => 0.25,
         Kind::FunctionNVar if c.is_plane_inequality(id) => 0.25,
         Kind::Sector if c.drawing_style(id).sector_outline_only => 0.0,
-        Kind::Number
-            if c.is_function_area(id)
-                || matches!(c.def(id), Def::Chart(chart) if chart.is_box_plot()) =>
-        {
-            FILL_OPACITY
-        }
+        // GeoNumeric receives the float DEFAULT_NUMBER_ALPHA on its
+        // first drawing, before there has been a file or a style edit.
+        Kind::Number if c.is_drawn_number(id) => f64::from(0.1_f32),
         kind => class_fill_opacity(kind),
     }
 }

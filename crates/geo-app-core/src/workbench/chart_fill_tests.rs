@@ -1,5 +1,24 @@
 //! The colour and the fill of the numbers that are drawn, charts and areas,
 //! against the files `saved-chart-defaults-*` records.
+//!
+//! The fixtures use GeoGebra Desktop 112919f. A chart or area is a
+//! GeoNumeric with a drawing. A new drawing takes the polygon colour,
+//! then the numeric line and label settings. The two window recordings
+//! `saved-window-look-001` and `-002` cover the panels. The
+//! `saved-copy-look` cases cover Copy Visual Style. Numeric colours
+//! are written only after a base colour has been chosen (the
+//! `saved-new-look` cases, including the first slider drawing).
+//!
+//! Applying a template or resetting defaults clears isDrawable.
+//! The value still updates, but the object loses its drawing, including
+//! hit targets and SVG bounds. Desktop writes neither show nor line
+//! style and rebuilds the drawing on file read and checkpoint restore.
+//! See `saved-template-016` (BarChart), `-018` (Slope) and
+//! `GeoNumeric.setAllVisualPropertiesExceptEuclidianVisible`.
+//! A pie chart is a separate kind (`saved-template-006`).
+//!
+//! The two renderers also share the dot widths and order recorded in
+//! `saved-drawall-007`, `-008` and `saved-chart-pixels-010`.
 
 use super::chart_parts_tests::restored;
 use super::template_tests::{different, recorded as opened, NOTHING};
@@ -129,6 +148,34 @@ fn an_edit_of_a_chart_is_one_step_and_is_saved() {
 
 /// `functionvariable-integrals-001` records an integral with factory styles.
 #[test]
+fn the_numeric_fill_default_and_an_explicit_fill_have_different_precision() {
+    // Desktop 112919f. ConstructionDefaults.DEFAULT_NUMBER_ALPHA is
+    // widened on creation. A value set by SetFilling stays a double
+    // until the construction is read again.
+    fn check(wb: &Workbench, alpha: f64) {
+        let c = wb.construction();
+        for line in DRAWN {
+            let name = label(line);
+            let id = c.id(name).unwrap();
+            assert_eq!(
+                crate::fill::opacity(c, wb.saved_style(name), id),
+                alpha,
+                "{name}"
+            );
+        }
+    }
+    let mut wb = drawn();
+    check(&wb, f64::from(0.1_f32));
+    check(&reopened(&wb), f64::from(0.1_f32));
+    for line in DRAWN {
+        wb.run_line(&format!("SetFilling({},0.333)", label(line)))
+            .unwrap();
+    }
+    check(&wb, 0.333);
+    check(&reopened(&wb), f64::from(0.333_f32));
+}
+
+#[test]
 fn a_new_chart_or_area_is_brown() {
     let wb = drawn();
     for line in DRAWN {
@@ -159,10 +206,10 @@ fn a_new_chart_or_area_takes_the_default_colour_of_polygons() {
     }
 }
 
-/// "Apply defaults to selection" and Apply Template take such a number off the
-/// drawing in the reference. Here they leave all it shows as it was.
+/// Only the visual fields supplied by the numeric default change.
+/// The algorithm still computes its value.
 #[test]
-fn applied_default_styles_leave_a_chart_or_an_area_as_it_looks() {
+fn applied_default_styles_change_the_visibility_of_charts_and_areas() {
     let styles = [
         (Color, "#008000"),
         (Thickness, "9"),
@@ -180,7 +227,29 @@ fn applied_default_styles_leave_a_chart_or_an_area_as_it_looks() {
     for turn in [false, true] {
         let mut wb = drawn();
         wb.edit_property(&names, FillOpacity, "50", None).unwrap();
-        let before = all(&wb);
+        let mut expected = all(&wb);
+        let update = |rows: &mut Vec<Vec<String>>, first: usize| {
+            for (i, row) in rows.iter_mut().enumerate() {
+                let colour = if turn {
+                    defaults::AUTO_COLORS[(first + i) % defaults::AUTO_COLORS.len()]
+                } else {
+                    "#008000"
+                };
+                for (field, raw) in [
+                    (Visible, "false"),
+                    (ShowLabel, "false"),
+                    (LabelMode, "2"),
+                    (Color, colour),
+                    (FillOpacity, "10"),
+                    (Thickness, "18"),
+                    (LineOpacity, "20"),
+                    (Tooltip, "1"),
+                ] {
+                    let at = Field::ALL.iter().position(|&f| f == field).unwrap();
+                    row[at] = raw.to_owned();
+                }
+            }
+        };
         let mut template = Workbench::default();
         for wb in [&mut wb, &mut template] {
             for (field, raw) in styles {
@@ -188,10 +257,444 @@ fn applied_default_styles_leave_a_chart_or_an_area_as_it_looks() {
             }
             wb.set_default_auto_color(defaults::NUMBER, turn);
         }
+        let check = |rows: Vec<Vec<String>>, expected: &[Vec<String>]| {
+            for (name, (actual, expected)) in names.iter().zip(rows.iter().zip(expected)) {
+                for (field, (a, b)) in Field::ALL.iter().zip(actual.iter().zip(expected)) {
+                    assert_eq!(a, b, "{name} {field:?} turn={turn}");
+                }
+            }
+        };
+        update(&mut expected, wb.auto_color);
         wb.apply_defaults(&names).unwrap();
-        assert!(before == all(&wb));
+        check(all(&wb), &expected);
+        // Template application assigns colours to the default objects
+        // before it visits the selection. Surfaces use a separate palette.
+        let consumed = template
+            .defaults
+            .styles()
+            .filter(|s| s.kind != defaults::FUNCTION_NVAR && defaults::auto_color(s))
+            .count();
+        let first = (wb.auto_color + consumed) % defaults::AUTO_COLORS.len();
+        update(&mut expected, first);
         wb.apply_template(&template, &names);
-        assert!(before == all(&wb));
+        let selected = if turn { names.len() } else { 0 };
+        assert_eq!(
+            wb.auto_color,
+            (first + selected) % defaults::AUTO_COLORS.len()
+        );
+        check(all(&wb), &expected);
+    }
+}
+
+/// Desktop 112919f. A reset keeps advanced properties and a template
+/// clears them. A fresh reader creates the missing drawing with its
+/// own settings. The input file supplies the explicit colour, if any.
+#[test]
+fn the_number_style_lasts_until_the_chart_draws_again() {
+    let labels = ["bars".to_owned(), "area".to_owned(), "slope".to_owned()];
+    let fields = [
+        Color,
+        Thickness,
+        LineOpacity,
+        Layer,
+        ShowLabel,
+        FillOpacity,
+        LabelMode,
+        Tooltip,
+        DynamicRed,
+    ];
+    for reset in [true, false] {
+        let mut wb = Workbench::default();
+        let mut template = Workbench::default();
+        run(
+            &mut wb,
+            &[
+                "n = 2",
+                "f(x) = n*x",
+                "l: y = n x",
+                "A = (0,0)",
+                "bars = BarChart({1,2},{n,4},1)",
+                "area = Integral(f,0,1)",
+                "slope = Slope(l)",
+            ],
+        );
+        for name in &labels {
+            wb.run_line(&format!(r##"SetColor({name},"#0A6E3C")"##))
+                .unwrap();
+            wb.run_line(&format!("SetDynamicColor({name},n/10,0.25,0.75)"))
+                .unwrap();
+        }
+        for (f, v) in [
+            (Thickness, "9"),
+            (LineOpacity, "50"),
+            (Layer, "3"),
+            (ShowLabel, "false"),
+            (FillOpacity, "70"),
+        ] {
+            wb.edit_property(&labels, f, v, None).unwrap();
+        }
+        wb.edit_property(&["A".into()], Layer, "6", None).unwrap();
+        for book in [&mut wb, &mut template] {
+            for (f, v) in [
+                (Color, "#008000"),
+                (Thickness, "3.5"),
+                (LineOpacity, "20"),
+                (ShowLabel, "false"),
+                (LabelMode, "2"),
+                (Tooltip, "1"),
+            ] {
+                book.set_default(defaults::NUMBER, f, v).unwrap();
+            }
+        }
+        if reset {
+            wb.apply_defaults(&labels).unwrap();
+        } else {
+            wb.apply_template(&template, &labels);
+        }
+        wb.run_line("SetValue(n,3)").unwrap();
+        let state = |book: &Workbench, name: &str| fields.map(|f| value(book, name, f));
+        let read = reopened(&wb);
+        let mut edited = restored(&wb);
+        for name in &labels {
+            edited
+                .run_line(&format!(r##"SetColor({name},"#ABCDEF")"##))
+                .unwrap();
+        }
+        let explicit = reopened(&edited);
+        for name in &labels {
+            let channel = if reset { "n/10" } else { "" };
+            let layer = if reset { "3" } else { "6" };
+            assert_eq!(
+                state(&wb, name),
+                ["#008000", "7", "20", layer, "false", "10", "2", "1", channel]
+            );
+            for (book, colour) in [(&read, "#993300"), (&explicit, "#ABCDEF")] {
+                let channel = if reset && colour == "#ABCDEF" {
+                    "n / 10"
+                } else {
+                    ""
+                };
+                assert_eq!(
+                    state(book, name),
+                    [colour, "4", "100", "6", "true", "10", "1", "0", channel],
+                    "{name} reset={reset}"
+                );
+            }
+        }
+        let rebuilt = |book: &Workbench| {
+            for name in &labels {
+                assert_eq!(
+                    state(book, name),
+                    ["#993300", "7", "100", "6", "false", "10", "2", "1", ""],
+                    "{name} reset={reset}"
+                );
+                assert!(book.is_euclidian_visible(book.construction.id(name).unwrap()));
+            }
+        };
+        assert!(wb.undo());
+        rebuilt(&wb);
+        assert!(wb.redo());
+        rebuilt(&wb);
+        wb.apply_defaults(&labels).unwrap();
+        wb.reload_current_ggb().unwrap();
+        rebuilt(&wb);
+    }
+}
+
+/// The dialog shows a whole percentage but the numeric default can
+/// come from a file and is copied with its original precision.
+#[test]
+fn a_number_takes_the_unrounded_alpha_before_losing_its_drawing() {
+    for reset in [true, false] {
+        let mut wb = drawn();
+        let mut template = Workbench::default();
+        for book in [&mut wb, &mut template] {
+            assert!(Arc::make_mut(&mut book.defaults).set(
+                defaults::NUMBER,
+                "objColor",
+                "alpha",
+                "0.333".into()
+            ));
+        }
+        let labels = ["bars".to_owned()];
+        if reset {
+            wb.apply_defaults(&labels).unwrap();
+        } else {
+            wb.apply_template(&template, &labels);
+        }
+        let opacity = |book: &Workbench| {
+            let c = book.construction();
+            crate::fill::opacity(c, book.saved_style("bars"), c.id("bars").unwrap())
+        };
+        assert_eq!(opacity(&wb), 0.333, "reset={reset}");
+        wb.run_line(r##"SetColor(bars,"#008000")"##).unwrap();
+        let archive = wb.export_ggb(None).unwrap();
+        let xml = geo_import::archive::extract_xml(&archive).unwrap();
+        let (_, part) = xml.split_once(r#"label="bars">"#).unwrap();
+        let (body, _) = part.split_once("</element>").unwrap();
+        assert!(body.contains(r#"alpha="0.333""#), "{body}");
+        assert!(wb.undo());
+        assert_eq!(opacity(&wb), 0.333);
+        assert!(wb.redo());
+        let from_xml = f64::from(0.333_f32);
+        assert_eq!(opacity(&wb), from_xml);
+        assert_eq!(opacity(&reopened(&wb)), from_xml);
+    }
+}
+
+/// GeoNumeric writes selectionAllowed even when it has no drawing.
+/// The other settings take the opening defaults unless supplied in XML.
+#[test]
+fn rebuilding_a_chart_keeps_the_visual_tags_present_in_the_file() {
+    let mut wb = Workbench::default();
+    run(&mut wb, &["A = (1,1)", DRAWN[0]]);
+    wb.edit_property(&["A".into()], Layer, "6", None).unwrap();
+    for (field, raw) in [
+        (Color, "#008000"),
+        (ShowLabel, "false"),
+        (LabelMode, "2"),
+        (Tooltip, "1"),
+    ] {
+        wb.set_default(defaults::NUMBER, field, raw).unwrap();
+    }
+    wb.apply_defaults(&["bars".into()]).unwrap();
+    wb.run_line(r##"SetColor(bars,"#008000")"##).unwrap();
+    let id = wb.construction.id("bars").unwrap();
+    for (field, raw) in [
+        (Layer, "5"),
+        (ShowLabel, "true"),
+        (LabelMode, "0"),
+        (Tooltip, "2"),
+        (Selectable, "false"),
+    ] {
+        wb.set_style(id, field, raw);
+    }
+    let fields = |book: &Workbench| {
+        [Color, Layer, ShowLabel, LabelMode, Tooltip, Selectable].map(|f| value(book, "bars", f))
+    };
+    assert_eq!(fields(&wb), ["#008000", "5", "true", "0", "2", "false"]);
+    let archive = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&archive).unwrap();
+    let (_, part) = xml.split_once(r#"label="bars">"#).unwrap();
+    let (body, _) = part.split_once("</element>").unwrap();
+    assert!(
+        body.contains(r#"<selectionAllowed val="false"/>"#),
+        "{body}"
+    );
+    for tag in [
+        "<layer",
+        "<show",
+        "<labelMode",
+        "<tooltipMode",
+        "<lineStyle",
+    ] {
+        assert!(!body.contains(tag), "{body}");
+    }
+    let expected = ["#008000", "6", "false", "2", "1", "false"];
+    wb.run_line("P = (7,2)").unwrap();
+    assert!(wb.undo());
+    assert_eq!(fields(&wb), expected, "undo");
+    wb.load_bytes(xml.as_bytes(), "untagged").unwrap();
+    assert_eq!(fields(&wb), expected, "unmodified XML");
+    let tagged = xml.replacen(
+        r#"label="bars">"#,
+        r#"label="bars"><layer val="5"/><labelMode val="0"/><tooltipMode val="2"/>"#,
+        1,
+    );
+    wb.load_bytes(tagged.as_bytes(), "tagged").unwrap();
+    assert_eq!(
+        fields(&wb),
+        ["#008000", "5", "false", "0", "2", "false"],
+        "explicit XML"
+    );
+}
+
+/// Even an unfiltered canvas cannot hit or export the drawing
+/// GeoNumeric lost when the defaults were applied.
+#[test]
+fn a_box_plot_without_its_drawing_has_no_hit_or_svg_bounds() {
+    use crate::hit::{hit, HitType, Reach};
+    use crate::interact::ViewTransform;
+    use geo_kernel::svg::{render, render_visible, View};
+    let mut wb = Workbench::default();
+    wb.run_line("box = BoxPlot(1,1,{1,2,3,4,5})").unwrap();
+    let view = View {
+        xmin: -2.,
+        xmax: 10.,
+        ymin: -3.,
+        ymax: 5.,
+    };
+    let tr = ViewTransform::new(view, 600., 400.);
+    let at = tr.world_to_screen(3., 1.);
+    let state = |book: &Workbench| {
+        let c = book.construction();
+        let id = c.id("box").unwrap();
+        let picked = hit(c, id, &tr, at, 3., &Reach::square(3.));
+        let painted = render(c, view, 600, 400) != render_visible(c, view, 600, 400, |_| false);
+        let fitted = View::fit(c) != View::fit_visible(c, |_| false);
+        (picked, painted, fitted)
+    };
+    let drawn = (Some(HitType::Boundary), true, true);
+    assert_eq!(state(&wb), drawn);
+    wb.apply_defaults(&["box".into()]).unwrap();
+    assert_eq!(state(&wb), (None, false, false));
+    assert_eq!(state(&reopened(&wb)), drawn);
+}
+
+/// Desktop 112919f. A reset number can be the only object on
+/// the highest layer. Only selectionAllowed survives in its XML.
+#[test]
+fn the_only_object_on_the_top_layer_returns_there_after_undo() {
+    let mut wb = Workbench::default();
+    run(&mut wb, &["n = 2", "bars = BarChart({1,2},{n,4},1)"]);
+    for (field, raw) in [(ShowLabel, "false"), (LabelMode, "2"), (Tooltip, "1")] {
+        wb.set_default(defaults::NUMBER, field, raw).unwrap();
+    }
+    assert!(Arc::make_mut(&mut wb.defaults).set(
+        defaults::NUMBER,
+        "objColor",
+        "alpha",
+        "0.333".into()
+    ));
+    let labels = ["bars".to_owned()];
+    wb.edit_property(&labels, Layer, "5", None).unwrap();
+    wb.apply_defaults(&labels).unwrap();
+    let id = wb.construction.id("bars").unwrap();
+    for (field, raw) in [(LabelMode, "0"), (Tooltip, "2"), (Selectable, "false")] {
+        wb.set_style(id, field, raw);
+    }
+    let fields =
+        |book: &Workbench| [Layer, LabelMode, Tooltip, Selectable].map(|f| value(book, "bars", f));
+    assert_eq!(fields(&wb), ["5", "0", "2", "false"]);
+    wb.run_line("SetValue(n,3)").unwrap();
+    let check = |book: &Workbench, raw: f64| {
+        let c = book.construction();
+        let id = c.id("bars").unwrap();
+        assert_eq!(fields(book), ["5", "2", "1", "false"]);
+        assert!(book.is_euclidian_visible(id));
+        assert_eq!(crate::fill::opacity(c, book.saved_style("bars"), id), raw);
+    };
+    assert!(wb.undo());
+    check(&wb, 0.333);
+    assert!(wb.redo());
+    check(&wb, 0.333);
+    wb.reload_current_ggb().unwrap();
+    check(&wb, f64::from(0.333_f32));
+}
+
+#[test]
+fn the_drawing_stays_off_when_the_number_is_redefined() {
+    let mut wb = Workbench::default();
+    run(
+        &mut wb,
+        &["n = 3", "f(x) = n*x", "bars = BarChart({1,2},{n,4},1)"],
+    );
+    wb.apply_defaults(&["bars".into()]).unwrap();
+    for (rhs, value) in [
+        ("BarChart({1,2},{3,5},1)", 8.),
+        ("Integral(f,0,2)", 6.),
+        ("n+4", 7.),
+        ("BarChart({1,2},{n,1},2)", 8.),
+    ] {
+        wb.run_line(&format!("bars = {rhs}")).unwrap();
+        let id = wb.construction.id("bars").unwrap();
+        assert_eq!(
+            wb.construction.value(id),
+            geo_kernel::Value::Number(value),
+            "{rhs}"
+        );
+        assert!(!wb.is_euclidian_visible(id), "{rhs}");
+        let bytes = wb.export_ggb(None).unwrap();
+        let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+        let (_, rest) = xml
+            .split_once(r#"<element type="numeric" label="bars""#)
+            .unwrap();
+        let (element, _) = rest.split_once("</element>").unwrap();
+        assert!(
+            !element.contains("<objColor ") && !element.contains("<show "),
+            "{rhs} {element}"
+        );
+    }
+    let book = reopened(&wb);
+    assert!(book.is_euclidian_visible(book.construction.id("bars").unwrap()));
+}
+
+/// In Desktop a numeric default clears isDrawable without touching the
+/// show flag. Saving then omits the visual tags. Rebuilding the algorithm
+/// on a file read (including undo and redo) supplies its initial drawing.
+#[test]
+fn numeric_defaults_take_only_the_selected_drawings_off_the_view_until_reload() {
+    let labels: Vec<_> = DRAWN.iter().map(|line| label(line).to_owned()).collect();
+    for template in [false, true] {
+        for hidden in [false, true] {
+            let mut wb = drawn();
+            wb.run_line("control = Integral(f,0,2)").unwrap();
+            if hidden {
+                // The box plot is fixed. Hide it via the view, as in the
+                // reference, without unlocking any object in the selection.
+                for name in &labels {
+                    wb.toggle_visible(wb.construction().id(name).unwrap());
+                }
+            }
+            let state = |book: &Workbench, name: &str| {
+                let c = book.construction();
+                let id = c.id(name).unwrap();
+                (
+                    book.is_euclidian_visible(id),
+                    book.show_flag(id),
+                    c.value(id),
+                )
+            };
+            let initial: Vec<_> = labels.iter().map(|name| state(&wb, name)).collect();
+            let control = state(&wb, "control");
+            assert!(control.0);
+            let check = |book: &Workbench, drawn: bool, flag: bool| {
+                for (name, old) in labels.iter().zip(&initial) {
+                    let actual = state(book, name);
+                    assert_eq!(
+                        actual,
+                        (drawn, flag, old.2),
+                        "{name} hidden={hidden}, template={template}"
+                    );
+                }
+                assert_eq!(state(book, "control"), control);
+            };
+            check(&wb, !hidden, !hidden);
+            if template {
+                wb.apply_template(&Workbench::default(), &labels);
+            } else {
+                wb.apply_defaults(&labels).unwrap();
+            }
+            check(&wb, false, !hidden);
+            check(&restored(&wb), false, !hidden);
+            let data = wb.export_ggb(None).unwrap();
+            let xml = geo_import::archive::extract_xml(&data).unwrap();
+            for name in &labels {
+                let header = format!(r#"<element type="numeric" label="{name}""#);
+                let (_, rest) = xml.split_once(&header).unwrap();
+                let (element, _) = rest.split_once("</element>").unwrap();
+                assert!(element.contains("<value "), "{name} {element}");
+                for tag in [
+                    "<show ",
+                    "<objColor ",
+                    "<lineStyle ",
+                    "<layer ",
+                    "<labelMode ",
+                ] {
+                    assert!(!element.contains(tag), "{name} {tag} {element}");
+                }
+            }
+            check(&reopened(&wb), true, true);
+            assert!(wb.undo());
+            check(&wb, !hidden, !hidden);
+            assert!(wb.redo());
+            check(&wb, true, true);
+            wb.apply_defaults(&labels).unwrap();
+            wb.run_line("Z = (3,4)").unwrap();
+            check(&wb, false, true);
+            assert!(wb.undo());
+            check(&wb, true, true);
+        }
     }
 }
 

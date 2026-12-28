@@ -66,10 +66,9 @@ impl View {
             texts.xmax = texts.xmax.max(x);
             texts.ymax = texts.ymax.max(y);
         };
-        for id in c
-            .ids()
-            .filter(|&id| !c.label(id).starts_with('\0') && visible(id))
-        {
+        for id in c.ids().filter(|&id| {
+            !c.label(id).starts_with('\0') && !c.number_off_drawing(id) && visible(id)
+        }) {
             if let Some([xmin, ymin, xmax, ymax]) = c.chart(id).and_then(|chart| chart.bounds()) {
                 grow(xmin, ymin);
                 grow(xmax, ymax);
@@ -244,7 +243,7 @@ pub fn render_visible_with_label_offsets(
     let mut assets = HashMap::new();
     let mut ids: Vec<_> = c
         .ids()
-        .filter(|&id| !c.label(id).starts_with('\0') && visible(id))
+        .filter(|&id| !c.label(id).starts_with('\0') && !c.number_off_drawing(id) && visible(id))
         .collect();
     for &id in &ids {
         if let Some(source) = c.construction_source(id) {

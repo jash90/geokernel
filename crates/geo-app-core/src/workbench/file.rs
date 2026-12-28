@@ -62,6 +62,7 @@ impl Workbench {
     fn load_document(&mut self, bytes: &[u8], name: &str, complete: bool) -> Result<(), String> {
         if geo_import::looks_like_construction(bytes) {
             let protocol_colors = self.protocol_uses_colors();
+            let opening_defaults = self.defaults.clone();
             let imported = geo_import::import_for_replay(bytes).map_err(|error| {
                 let message = if complete {
                     error.to_string()
@@ -146,6 +147,7 @@ impl Workbench {
                 })
                 .collect();
             self.log.traces = std::sync::Arc::new(traces);
+            self.draw_imported_numbers(&opening_defaults);
             self.journal_file_presentation();
             self.construction.refresh_table_text_colors();
             self.randomize_on_open();

@@ -2012,6 +2012,7 @@ impl Workbench {
             self.restored_locus_points = Some((self.undo.position(), next.locus_points));
         }
         self.restore_views(next.view, (next.camera, next.decor), next.other);
+        self.restore_number_drawings();
         self.step_decor = Some(self.decors_now());
         Ok(())
     }
@@ -2279,6 +2280,9 @@ impl Workbench {
     }
 
     fn can_draw(&self, id: Id) -> bool {
+        if self.construction.number_off_drawing(id) {
+            return false;
+        }
         // `GeoSegment.showInEuclidianView` suppresses a zero-width segment
         // even when its show flag or condition is true.
         if self.construction.kind(id) == Kind::Segment

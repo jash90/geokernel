@@ -137,6 +137,7 @@ impl<'a> Writer<'a> {
             self.xml.tag("file", &[("name", &name)])?;
         }
         let shown = !self.presentation.hidden.contains(label);
+        let off_drawing = c.number_off_drawing(id);
         // AlgoDependentGeoCopy copies the drawable flag of a slider or
         // geometric angle even when the copy has no independent interval.
         let drawable_copy = saved.is_some_and(|style| style.untagged)
@@ -302,7 +303,7 @@ impl<'a> Writer<'a> {
             };
         }
         let views = (views != 0).then(|| views.to_string());
-        if !reader_decides || views.is_some() || drawable_copy {
+        if !off_drawing && (!reader_decides || views.is_some() || drawable_copy) {
             // a free number without bounds stays no slider
             let shown = shown
                 && !free_angle
@@ -355,7 +356,8 @@ impl<'a> Writer<'a> {
                 c.is_drawn_number(id) || c.angle_geometry(id).is_some(),
                 |s| !s.untagged,
             );
-        let drawable = combo_box || free_number || is_drawable(c, id, shown_number);
+        let drawable =
+            !off_drawing && (combo_box || free_number || is_drawable(c, id, shown_number));
         // A number saved with an `<expression>` has a definition even
         // when it is independent.
         let numeric_definition = matches!(object_kind, Kind::Number | Kind::Angle)
@@ -461,7 +463,8 @@ impl<'a> Writer<'a> {
                 let of_default = look.template_color.is_some();
                 let line = line.filter(|line| {
                     let look_only = edited && line.hidden_kind.is_none();
-                    class != "turtle"
+                    !off_drawing
+                        && class != "turtle"
                         && !(no_lines && edited)
                         && !(undrawn && (of_default || look_only))
                 });
@@ -489,7 +492,7 @@ impl<'a> Writer<'a> {
                     self.xml.tag("lineStyle", &attrs)?;
                 }
             }
-            None if !no_lines => {
+            None if !no_lines && !off_drawing => {
                 let thickness = style.line_thickness.to_string();
                 let hidden = default_hidden_line_type(object_kind).to_string();
                 let mut attrs = vec![

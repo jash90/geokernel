@@ -88,7 +88,7 @@ fn list_fillable(c: &Construction, id: Id) -> bool {
 pub fn is_fillable(c: &Construction, id: Id) -> bool {
     match c.kind(id) {
         Kind::List => list_fillable(c, id),
-        Kind::Number => c.is_drawn_number(id),
+        Kind::Number => c.is_drawn_number(id) && !c.number_off_drawing(id),
         // `GeoFunctionNVar.isFillable`: a function of two variables, drawn
         // here as the region of an inequality
         Kind::FunctionNVar => c.is_plane_inequality(id),
