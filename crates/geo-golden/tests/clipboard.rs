@@ -51,6 +51,7 @@ struct Object {
     /// The effective visibility if a condition is attached.
     conditional: Option<bool>,
     dynamic: Option<[u8; 3]>,
+    vertical: Option<serde_json::Value>,
     layer: u8,
     x: Option<f64>,
     y: Option<f64>,
@@ -63,24 +64,26 @@ struct Object {
 /// The document of `script`, with the labels shown that the headless
 /// reference shows (its labelling style) and the objects it hides.
 fn open(script: &[String], start: &State) -> App {
-    // The input bar makes an input box, a script of the kernel does not.
-    let typed = script.iter().position(|line| line.contains("InputBox("));
-    let (lines, typed) = script.split_at(typed.unwrap_or(script.len()));
-    let mut wb = Workbench::from_script(&lines.join("\n")).unwrap();
-    for line in typed {
-        wb.run_line(line).unwrap();
-    }
-    wb.set_option(Opt::Labeling, "3").unwrap();
-    for object in &start.objects {
-        let labels = [spelled(&wb, &object.label)];
-        let id = wb.construction().id(&labels[0]).unwrap();
-        if wb.construction().drawing_style(id).show_label != object.label_visible {
-            wb.toggle_all_labels(&labels);
+    // Probe.app() starts with an empty document and calls storeUndoInfo
+    // once after running the setup. A paste does not make an undo point
+    // of its own. Undoing this first step must reach the empty document.
+    let mut wb = Workbench::default();
+    wb.run_grouped(|wb| {
+        for line in script {
+            wb.run_line(line).unwrap_or_else(|e| panic!("{line}: {e}"));
         }
-        if object.kind != "numeric" && wb.show_flag(id) != object.visible {
-            wb.toggle_visible(id);
+        wb.set_option(Opt::Labeling, "3").unwrap();
+        for object in &start.objects {
+            let labels = [spelled(wb, &object.label)];
+            let id = wb.construction().id(&labels[0]).unwrap();
+            if wb.construction().drawing_style(id).show_label != object.label_visible {
+                wb.toggle_all_labels(&labels);
+            }
+            if object.kind != "numeric" && wb.show_flag(id) != object.visible {
+                wb.toggle_visible(id);
+            }
         }
-    }
+    });
     shown(wb)
 }
 
@@ -137,8 +140,17 @@ fn run(app: &mut App, step: &[serde_json::Value]) {
         "hide" => {
             for label in labels(step) {
                 let id = app.wb.construction().id(&label).unwrap();
-                app.wb.toggle_visible(id);
+                if app.wb.show_flag(id) {
+                    app.wb.toggle_visible(id);
+                }
             }
+        }
+        "vertical" => {
+            let label = step[1].as_str().unwrap().to_owned();
+            let expr = step[2].as_str().unwrap();
+            app.wb
+                .edit_property(&[label], Field::VerticalIncrement, expr, None)
+                .unwrap();
         }
         "layer" => {
             let layer = step[2].as_u64().unwrap().to_string();
@@ -165,6 +177,7 @@ fn run(app: &mut App, step: &[serde_json::Value]) {
         "click" => {
             app.wb.click(step[1].as_str().unwrap(), None).unwrap();
         }
+        "store" => app.wb.store_undo_point(),
         "undo" => {
             app.wb.undo();
             take_view(app);
@@ -249,8 +262,8 @@ fn describe(state: &State, ordered: bool) -> Vec<String> {
                 scripts => format!(" {scripts:?}"),
             };
             format!(
-                "{label} visible={visible} label={label_visible} layer={} conditional={:?} dynamic={:?} {place}{scripts}",
-                object.layer, object.conditional, object.dynamic
+                "{label} visible={visible} label={label_visible} layer={} conditional={:?} dynamic={:?} vertical={:?} {place}{scripts}",
+                object.layer, object.conditional, object.dynamic, object.vertical
             )
         })
         .collect();
@@ -302,6 +315,13 @@ fn current(app: &App, recorded: &State, start: &State) -> State {
                     .visibility_condition(c.label(id))
                     .map(|_| app.wb.is_euclidian_visible(id)),
                 dynamic: c.dynamic_color(id, [0; 3]),
+                vertical: app.wb.file_tag(id, "incrementY", "val").map(|source| {
+                    match geo_kernel::expr::point_increment_value(c, source) {
+                        Some(n) if n.is_finite() => serde_json::Value::from(n + 0.),
+                        Some(_) => serde_json::Value::from("?"),
+                        None => serde_json::Value::from("invalid step"),
+                    }
+                }),
                 layer: style.layer,
                 x,
                 y,
@@ -335,7 +355,7 @@ fn current(app: &App, recorded: &State, start: &State) -> State {
 fn the_clipboard_and_the_selection_agree_with_the_recording() {
     let text = include_str!("fixtures/clipboard.json");
     let recording: Recording = serde_json::from_str(text).unwrap();
-    assert_eq!(recording.cases.len(), 198);
+    assert_eq!(recording.cases.len(), 311);
     let mut report = String::new();
     for case in &recording.cases {
         let mut app = open(&case.script, &case.states[0]);

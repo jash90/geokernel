@@ -15,7 +15,7 @@
 //! reference keeps the XML of the same objects.
 
 use super::{UndoState, Workbench};
-use crate::scriptlog::clip::{animation_input, index_label, rename_text, Clip, Names};
+use crate::scriptlog::clip::{index_label, rename_text, Clip, Names};
 use crate::scriptlog::{brace_twin, is_internal, Entry, Log};
 use crate::views::ViewId;
 use geo_import::export::{ObjectStyle, SliderAnimation};
@@ -47,6 +47,8 @@ pub struct Clipboard {
     shared: BTreeSet<String>,
     /// What each copied object reads.
     reads: HashMap<String, BTreeSet<String>>,
+    /// Original point steps, before any clipboard labels change.
+    point_steps: Vec<(String, String)>,
     styles: Vec<(Arc<str>, Arc<ObjectStyle>)>,
     offsets: Vec<(String, (f64, f64))>,
     animations: Vec<(String, SliderAnimation)>,
@@ -77,11 +79,12 @@ impl Clipboard {
         c: &mut geo_kernel::Construction,
         log: &mut Log,
         names: &Names,
+        fresh: &Names,
     ) -> Result<(), String> {
-        if self.steps.is_empty() && self.speeds.is_empty() {
-            return Ok(());
-        }
-        let assigned = names.values().map(String::as_str).collect();
+        let input = |source: &str| {
+            (fresh.is_empty() || rename_text(source, fresh) == source)
+                .then(|| rename_text(source, names))
+        };
         // The temporary construction used to build the clipboard
         // freezes references to unselected objects. The XML reader
         // resolves them only after all destination labels are known.
@@ -92,7 +95,7 @@ impl Clipboard {
             let Some(id) = c.id(label).filter(|&id| c.has_slider_bounds(id)) else {
                 continue;
             };
-            let step = animation_input(source, names, &assigned);
+            let step = input(source);
             let property = match step {
                 Some(step) if c.numeric_value(&step).is_some_and(|n| !n.is_nan()) => {
                     if c.slider_step_source(id) == Some(step.as_str()) {
@@ -118,8 +121,7 @@ impl Clipboard {
             let Some(id) = c.id(label).filter(|&id| c.has_slider_bounds(id)) else {
                 continue;
             };
-            let mut source =
-                animation_input(source, names, &assigned).unwrap_or_else(|| "1".into());
+            let mut source = input(source).unwrap_or_else(|| "1".into());
             let speed = c.numeric_value(&source).unwrap_or_else(|| {
                 // A missing label has no speed object. An expression
                 // of the wrong kind reads as an undefined number.
@@ -496,7 +498,28 @@ impl Workbench {
                         .iter()
                         .all(|parent| objects.set.contains(parent) || outputs.contains(parent))
                 });
-                if inside {
+                // AlgoDependentList has the list *members* as its
+                // inputs. A literal or a computed member is an unnamed
+                // object outside this selection, even if all the names
+                // in its expression were copied. The same applies to a
+                // command taking an anonymous list or a local iterator.
+                let outside = || {
+                    let rhs = entry.rhs();
+                    let unnamed = |arg: &str| c.id(arg.trim()).is_none();
+                    if let Some(items) = geo_kernel::expr::list_literal_elements(rhs) {
+                        return items.into_iter().any(unnamed);
+                    }
+                    if let Some((_, args)) = split_call(rhs).filter(|(name, _)| {
+                        // A+(1,2) ends with parentheses too.
+                        name.chars().all(char::is_alphanumeric)
+                            && geo_kernel::script::is_command_call(rhs)
+                    }) {
+                        return args.into_iter().any(unnamed)
+                            || !geo_kernel::bound::Bound::new(rhs).is_empty();
+                    }
+                    geo_kernel::expr::reads_inline_command(c, child)
+                };
+                if inside && !outside() {
                     taken.insert(at);
                     later.push(at);
                 }
@@ -588,7 +611,7 @@ impl Workbench {
         for id in objects.list.iter().filter(labelled) {
             let bare =
                 c.kind(*id) == Kind::Number && c.def(*id).is_free() && !c.has_slider_bounds(*id);
-            if !inserting && (bare || !is_drawable_list(c, *id)) && self.is_visible(*id) {
+            if !inserting && (bare || self.list_omits_show(*id)) && self.is_visible(*id) {
                 hide.insert(label(id));
             }
         }
@@ -632,6 +655,18 @@ impl Workbench {
             siblings,
             shared,
             reads,
+            point_steps: objects
+                .list
+                .iter()
+                .filter(labelled)
+                .filter(|&&id| !inserting && c.kind(id) == Kind::Point)
+                .filter_map(|&id| {
+                    Some((
+                        label(&id),
+                        self.file_tag(id, "incrementY", "val")?.to_owned(),
+                    ))
+                })
+                .collect(),
             styles: self
                 .file_object_styles
                 .iter()
@@ -816,6 +851,76 @@ impl Workbench {
         (names, pasted, moved)
     }
 
+    /// Re-read steps against the destination after all labels are known.
+    /// The Desktop XML reader skips an unresolved vertical increment.
+    /// Dropping it in the journal stops a later, unrelated object from
+    /// reviving it when that object takes the missing name.
+    fn read_pasted_steps(
+        &self,
+        c: &mut geo_kernel::Construction,
+        kept: &mut Log,
+        styles: &super::FileObjectStyles,
+        clipboard: &Clipboard,
+        names: &Names,
+        inserting: bool,
+    ) -> Result<(), String> {
+        use geo_kernel::expr::{
+            point_increment_value, with_evaluation_budget, MAX_EVALUATION_WORK,
+        };
+        let steps = if inserting {
+            &[][..]
+        } else {
+            &clipboard.point_steps
+        };
+        if steps.is_empty() && clipboard.steps.is_empty() && clipboard.speeds.is_empty() {
+            return Ok(());
+        }
+        // Desktop reads the step while copied objects have temporary
+        // labels. A name missing at that time must not bind to a label
+        // assigned *after* reading, e.g. a copied k becoming k_{1}.
+        let fresh: Names = names
+            .values()
+            .filter(|label| {
+                self.construction.id(label).is_none()
+                    && !names.contains_key(*label)
+                    && brace_twin(label).is_none_or(|twin| !names.contains_key(&twin))
+            })
+            .map(|label| (label.clone(), String::new()))
+            .collect();
+        with_evaluation_budget(MAX_EVALUATION_WORK, || {
+            for (original, source) in steps {
+                let Some(label) = names.get(original) else {
+                    continue;
+                };
+                let Some(id) = c.id(label).filter(|&id| c.kind(id) == Kind::Point) else {
+                    continue;
+                };
+                let saved = styles.get(label.as_str()).map(AsRef::as_ref);
+                let Some(step) = crate::properties::file_tag(c, saved, id, "incrementY", "val")
+                else {
+                    continue;
+                };
+                if (fresh.is_empty() || rename_text(source, &fresh) == *source)
+                    && point_increment_value(c, step).is_some()
+                {
+                    continue;
+                }
+                let mut style = c.appearance(id).clone();
+                style.file_tags.insert("incrementY".to_owned(), Vec::new());
+                if !self.fit_appearance(label, &mut style) {
+                    return Err("the point step exceeds the appearance limit".into());
+                }
+                c.set_appearance(id, style.clone())
+                    .map_err(|error| error.to_string())?;
+                kept.record_saved_property(Property::Appearance {
+                    label: label.clone(),
+                    style: Box::new(style),
+                });
+            }
+            clipboard.restore_slider_inputs(c, kept, names, &fresh)
+        })
+    }
+
     fn paste_into(
         &mut self,
         clipboard: &mut Clipboard,
@@ -901,7 +1006,7 @@ impl Workbench {
                 let mut style = style.clone();
                 let file_style = Arc::make_mut(&mut style);
                 if let Some(preserved) = &mut file_style.preserved {
-                    preserved.rename_start_points(|text| Some(rename_text(text, &names)));
+                    preserved.rename_point_references(|text| Some(rename_text(text, &names)));
                 }
                 let caption = &mut file_style.dynamic_caption;
                 if let Some(new) = caption.as_ref().and_then(|text| names.get(text)) {
@@ -927,9 +1032,10 @@ impl Workbench {
             (kept(before), kept(after))
         };
         let gesture = self.gesture.take();
-        let restored = self.restore_accepted(log, false, Some(styles), &[], None, |_, c, log| {
+        let held = styles.clone();
+        let restored = self.restore_accepted(log, false, Some(styles), &[], None, |w, c, kept| {
             pictures.check(c, &names)?;
-            clipboard.restore_slider_inputs(c, log, &names)
+            w.read_pasted_steps(c, kept, &held, clipboard, &names, insert.is_some())
         });
         if let (Err(_), Some(fresh)) = (&restored, unnamed) {
             // The originals that moved take their labels back.
@@ -1099,7 +1205,7 @@ impl Workbench {
         }
         let before = self.state(snapshot);
         let gesture = self.gesture.take();
-        let restored = self.restore(next);
+        let restored = self.restore_after_removal(next);
         self.gesture = gesture;
         restored?;
         self.note_change_with(|_| before);
@@ -1313,25 +1419,6 @@ impl Graph<'_> {
         }
         labels
     }
-}
-
-/// Whether a list is drawn: a drop-down always is; otherwise no element,
-/// at any depth, may be a number, a boolean, an input box or a button
-/// (`GeoList.updateDrawableFlag`). Other objects are not lists.
-fn is_drawable_list(c: &geo_kernel::Construction, id: Id) -> bool {
-    fn drawable(list: &geo_kernel::expr::List) -> bool {
-        (0..list.len()).all(|k| match list.get(k) {
-            Some(geo_kernel::expr::Element::Value(kind, _)) => !matches!(
-                kind,
-                Kind::Number | Kind::Boolean | Kind::InputBox | Kind::Button
-            ),
-            Some(geo_kernel::expr::Element::List(inner)) => drawable(&inner),
-            _ => true,
-        })
-    }
-    c.kind(id) != Kind::List
-        || crate::widget::is_drop_down(c, id)
-        || c.elements(id).is_none_or(|list| drawable(&list))
 }
 
 #[cfg(test)]

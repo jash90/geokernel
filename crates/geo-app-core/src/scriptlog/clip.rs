@@ -65,23 +65,6 @@ fn rename_labels(text: &str, names: &Names, keep: &dyn Fn(&str) -> bool) -> Stri
     rename_words(text, &|word| new_name(word, names).filter(|_| !keep(word)))
 }
 
-/// XML is read before assigning the final labels. An unselected
-/// reference to a name first created by this paste has no input.
-pub(crate) fn animation_input(
-    text: &str,
-    names: &Names,
-    assigned: &BTreeSet<&str>,
-) -> Option<String> {
-    if Bound::new(text).free_tokens().any(|token| {
-        new_name(token, names).is_none()
-            && (assigned.contains(token)
-                || brace_twin(token).is_some_and(|twin| assigned.contains(twin.as_str())))
-    }) {
-        return None;
-    }
-    Some(rename_text(text, names))
-}
-
 /// The corner points of an image definition are encoded (see
 /// `geo_kernel::script::image`).
 fn rename_corners(rhs: &str, names: &Names) -> Result<String, String> {
@@ -105,6 +88,9 @@ fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Pro
     let mut renamed = property_renamed(property, &renaming(label, PLACEHOLDER), true)?;
     match &mut renamed {
         Property::Appearance { style, .. } => {
+            // A copied step follows copied inputs. An unselected input
+            // keeps its name and resolves in the receiving construction.
+            rename_point_references(style, &|word| new_name(word, names));
             for channel in style.dynamic.channels.iter_mut().flatten() {
                 *channel = words(channel);
             }

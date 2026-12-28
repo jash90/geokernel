@@ -564,6 +564,27 @@ pub(crate) enum CallOp {
     /// function the variable holds, or multiplies by the arguments when it
     /// holds a number (`MULTIPLY_OR_FUNCTION`).
     LocalApply,
+    /// Arithmetic involving a function object in a point step. The two
+    /// operands suffice for Length and IsDefined. A function result is
+    /// never a number and cannot itself supply a step.
+    FunctionShape,
+    /// An application of a primed function in a saved vertical
+    /// increment. The first item names its original function. A
+    /// second item applies that derivative to a number or a list.
+    StepDerivative(u32),
+    /// A prime with a free variable as its argument, bound by an
+    /// enclosing command. Unlike a numeric call it checks the function.
+    StepFormalDerivative(u32),
+    /// Sample a function operand of an integrand at its variable.
+    StepFunctionValue,
+    /// Integral and derivative commands inside a saved point step.
+    /// Their functions have no object id in the document.
+    StepIntegral {
+        numeric: bool,
+    },
+    StepDifferentiate {
+        numeric: bool,
+    },
 }
 
 /// The commands that read a list.
@@ -1036,6 +1057,22 @@ pub(crate) enum Lit {
     FunctionOperand,
     /// A free variable inside a sum, resolved after the call is typed.
     FoldParameter(&'static str),
+    /// A coordinate which the step parser tentatively reads as
+    /// multiplication. Its own variable cannot bind the expression.
+    StepProduct(Un, u32),
+    /// Original operands before a literal Sum or Product of anonymous
+    /// functions was lowered into scalar additions or multiplications.
+    StepFold(std::sync::Arc<[u32]>),
+    /// An inner binary operation introduced when lowering a longer
+    /// literal fold. Only the complete fold resolves its variables.
+    StepFoldPart,
+    /// Length of the initial run of function operands in a point
+    /// step's list literal. A scalar ends a multivariable fold.
+    StepFunctionPrefix(u32),
+    /// The reference chose FunctionNvarFold at the first read.
+    StepNVarFold,
+    /// Initial class of a fold represented by a scalar expression.
+    StepFoldClass(Kind),
     /// A FunctionVariable retained by the XML reader after a command
     /// provided a different parameter. The old symbol has value zero.
     DetachedParameter(std::sync::Arc<str>),
@@ -2238,6 +2275,20 @@ pub(crate) fn independent_definition(c: &Construction, def: Def) -> bool {
         Def::ImplicitCurve(index) => equation::implicit::parents(c, index).is_empty(),
         _ => def.is_free(),
     }
+}
+
+/// A command inside an expression becomes a separate algorithm in
+/// Desktop. Its unnamed result is not among the labelled objects a
+/// clipboard selection supplies to the outer expression.
+pub fn reads_inline_command(c: &Construction, id: Id) -> bool {
+    let Def::Expr(d) = c.def(id) else {
+        return false;
+    };
+    let e = entry(c, d);
+    e.nodes
+        .iter()
+        .enumerate()
+        .any(|(i, node)| i != e.root as usize && inline::is_command(node))
 }
 
 /// Equality of parsed definitions in different expression slots. Ignore
@@ -4881,11 +4932,31 @@ pub(crate) fn presentation_value(c: &Construction, entry: &Entry) -> Option<f64>
 }
 
 fn evaluate_presentation(c: &Construction, entry: &Entry, work: u64) -> Option<f64> {
+    tracked_presentation(c, entry, work, &mut None)
+}
+
+fn tracked_presentation(
+    c: &Construction,
+    entry: &Entry,
+    work: u64,
+    memory: &mut Option<eval::StepMemory>,
+) -> Option<f64> {
     let work = work.min(MAX_PRESENTATION_WORK);
     let deadline = work_done().saturating_add(work);
     with_evaluation_budget(work, || {
         let lists = reads_list(&entry.nodes, &entry.tys).then(|| eval::Lists::new(Vec::new()));
-        match eval::root(c, entry, lists.as_ref()).0 {
+        let tracking = lists
+            .as_ref()
+            .filter(|_| memory.is_some())
+            .map(|l| &l.step_cache().memory);
+        if let Some(slot) = tracking {
+            slot.replace(memory.take());
+        }
+        let result = eval::root(c, entry, lists.as_ref()).0;
+        if let Some(slot) = tracking {
+            *memory = slot.take();
+        }
+        match result {
             Raw::Num(value)
                 if work_done() <= deadline && !lists.is_some_and(|lists| lists.over()) =>
             {
@@ -5005,6 +5076,8 @@ pub(crate) fn independent_number(c: &Construction, text: &str) -> Option<f64> {
 /// Work allowed for one [`independent_number`].
 const MAX_INDEPENDENT_WORK: u64 = 2048;
 
+mod detached_step;
+pub use detached_step::detached_point_step;
 mod point_increment;
 use point_increment::point_list_increment;
 
@@ -5013,6 +5086,8 @@ pub enum PointIncrement {
     Scalar,
     ListLength(Id),
     ListExpression(Vec<Id>),
+    /// A valid expression with a nonnumeric result at XML read time.
+    ConstantNaN,
 }
 
 /// Validates a saved point increment without changing the construction.
@@ -5024,13 +5099,53 @@ pub fn validate_point_increment(
     text: &str,
     remaining: u64,
 ) -> Result<Option<PointIncrement>, &'static str> {
+    check_point_increment(c, text, remaining, true)
+}
+
+/// Checks an already attached expression before writing it. A change of
+/// element type may make a live number undefined until the next edit.
+/// Its lists must remain attached until an XML read chooses a new type.
+pub fn validate_live_point_increment(
+    c: &Construction,
+    text: &str,
+    remaining: u64,
+) -> Result<Option<PointIncrement>, &'static str> {
+    check_point_increment(c, text, remaining, false)
+}
+
+fn check_point_increment(
+    c: &Construction,
+    text: &str,
+    remaining: u64,
+    initial: bool,
+) -> Result<Option<PointIncrement>, &'static str> {
+    // Inline constructions in the saved expression are resolved while
+    // parsing. Keep them under the same deadline as the numeric tree.
+    with_evaluation_budget(remaining.min(MAX_PRESENTATION_WORK), || {
+        validated_step(c, text, remaining, initial)
+    })
+}
+
+fn validated_step(
+    c: &Construction,
+    text: &str,
+    remaining: u64,
+    initial: bool,
+) -> Result<Option<PointIncrement>, &'static str> {
     let Ok(parsed) = parse::parse_point_increment(c, text) else {
         return Ok(None);
     };
-    if parsed.uses_var || parsed.uses_y || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
+    let non_numeric = point_increment::non_numeric_result(&parsed);
+    if parsed.uses_y
+        || (!non_numeric
+            && !matches!(
+                point_increment::step_operand(c, &parsed, parsed.root),
+                Ty::Num(_) | Ty::Bool
+            ))
+    {
         return Ok(None);
     }
-    let increment = if reads_list(&parsed.nodes, &parsed.tys) {
+    let increment = if point_increment::reads_step_list(c, &parsed) {
         let Some(increment) = point_list_increment(c, &parsed) else {
             return Ok(None);
         };
@@ -5044,18 +5159,39 @@ pub fn validate_point_increment(
         _ if remaining == 0 => return Ok(None),
         PointIncrement::Scalar => {
             let entry = Entry::new(c, parsed, false);
+            if initial && non_numeric {
+                let lists = eval::Lists::new(Vec::new());
+                eval::root(c, &entry, Some(&lists));
+                if lists.over() {
+                    return Err("the point increment exceeds the style evaluation budget");
+                }
+                return Ok(Some(PointIncrement::ConstantNaN));
+            }
             return Ok(evaluate_presentation(c, &entry, remaining).map(|_| increment));
         }
         PointIncrement::ListExpression(_) => {}
+        PointIncrement::ConstantNaN => return Ok(Some(increment)),
     }
     with_evaluation_budget(remaining.min(MAX_PRESENTATION_WORK), || {
+        use point_increment::ResultClass;
         let entry = Entry::new(c, parsed, false);
         let lists = eval::Lists::new(Vec::new());
-        let (value, _) = eval::root(c, &entry, Some(&lists));
+        let class = if initial {
+            point_increment::class_at_read(c, &entry, &lists)
+        } else {
+            ResultClass::Number
+        };
+        let value = eval::root(c, &entry, Some(&lists)).0;
         if lists.over() {
             return Err("the point increment exceeds the style evaluation budget");
         }
-        Ok(matches!(value, Raw::Num(_)).then_some(increment))
+        if class == ResultClass::Invalid {
+            return Ok(None);
+        }
+        if initial && (non_numeric || class == ResultClass::Other) {
+            return Ok(Some(PointIncrement::ConstantNaN));
+        }
+        Ok((non_numeric || matches!(value, Raw::Num(_))).then_some(increment))
     })
 }
 
@@ -5063,14 +5199,49 @@ pub fn validate_point_increment(
 /// arithmetic, or the list reads [`validate_point_increment`] accepts,
 /// within one evaluation's work. `None` for anything else.
 pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
-    let parsed = parse::parse_point_increment(c, text).ok()?;
-    if parsed.uses_var || parsed.uses_y || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
+    with_evaluation_budget(MAX_PRESENTATION_WORK, || current_step(c, text))
+}
+
+fn current_step(c: &Construction, text: &str) -> Option<f64> {
+    parsed_step_value(c, parse::parse_point_increment(c, text).ok()?, &mut None)
+}
+
+fn parsed_step_value(
+    c: &Construction,
+    parsed: parse::Parsed,
+    memory: &mut Option<eval::StepMemory>,
+) -> Option<f64> {
+    if parsed.uses_y {
         return None;
     }
-    if reads_list(&parsed.nodes, &parsed.tys) {
+    if point_increment::non_numeric_result(&parsed) {
+        // An existing numeric step survives a temporary nonnumeric
+        // element and can recover after the next index change.
+        point_list_increment(c, &parsed)?;
+        let lists = eval::Lists::new(Vec::new());
+        let conditional =
+            !parsed.uses_var && matches!(parsed.nodes[parsed.root as usize], Node::If(..));
+        let value = eval::root(c, &Entry::new(c, parsed, false), Some(&lists)).0;
+        return (!lists.over()).then_some(match value {
+            Raw::Num(n) if conditional => n,
+            _ => f64::NAN,
+        });
+    }
+    if !matches!(
+        point_increment::step_operand(c, &parsed, parsed.root),
+        Ty::Num(_) | Ty::Bool
+    ) {
+        return None;
+    }
+    if point_increment::reads_step_list(c, &parsed) {
         point_list_increment(c, &parsed)?;
     }
-    presentation_value(c, &Entry::new(c, parsed, false))
+    tracked_presentation(
+        c,
+        &Entry::new(c, parsed, false),
+        MAX_PRESENTATION_WORK,
+        memory,
+    )
 }
 
 pub(crate) mod point_anchor;

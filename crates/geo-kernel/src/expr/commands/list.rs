@@ -360,7 +360,7 @@ fn product(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
     if let Some(node) = p.fold(text)? {
         return Ok(Some(node));
     }
-    if let Some(node) = p.folded_arguments(Bin::Mul, 1.0)? {
+    if let Some(node) = p.folded_arguments(Bin::Mul)? {
         return Ok(Some(node));
     }
     let saved = p.saved();
@@ -382,7 +382,7 @@ fn product(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             {
                 return Err("invalid or unbounded sequence product".into());
             }
-            p.push_var();
+            p.mark_function_fold();
             Node::ListOp(ListOp::Product, l, args.get(1).copied().unwrap_or(NONE))
         }
         (&[l], _) => Node::ListOp(ListOp::Product, l, NONE),
@@ -833,6 +833,25 @@ pub(crate) fn call_type(
         }),
         CallOp::Lambda => Ty::Function,
         CallOp::LocalApply => Ty::Num(0),
+        CallOp::StepIntegral { .. } | CallOp::StepDifferentiate { .. } => {
+            return crate::expr::point_increment::step_call_type(op, _nodes, tys, first, len);
+        }
+        CallOp::StepFunctionValue | CallOp::StepFormalDerivative(_) => Ty::Num(0),
+        CallOp::StepDerivative(_) if len == 1 => Ty::Function,
+        CallOp::StepDerivative(_) => match tys[(first + 1) as usize] {
+            Ty::Num(_) | Ty::Bool | Ty::Vec => Ty::Num(0),
+            Ty::List(Elem::Num | Elem::Bool | Elem::Vec | Elem::Empty) => Ty::List(Elem::Num),
+            Ty::List(Elem::List) => Ty::List(Elem::List),
+            _ => return Err("a derivative needs a number, a point or a list of them".into()),
+        },
+        CallOp::FunctionShape => match (tys[first as usize], tys[(first + 1) as usize]) {
+            (Ty::List(_), _)
+            | (_, Ty::List(Elem::Num | Elem::Bool | Elem::List | Elem::Function | Elem::Empty)) => {
+                Ty::List(Elem::Function)
+            }
+            (_, Ty::Num(_) | Ty::Bool | Ty::Function) => Ty::Function,
+            _ => return Err("unsupported arithmetic with a function".into()),
+        },
         // points and vectors fold to a point (`PointNDFold`): the product
         // of complex numbers is one (`AlgoFoldExpression`), their sum a
         // plain point
@@ -910,6 +929,18 @@ pub(crate) fn call_value<const M: bool>(
         CallOp::IndexOf => Val::N(ctx.index_of(first, len)),
         CallOp::ElementOf => Val::N(crate::expr::element_of::value(ctx, first, len)),
         CallOp::LocalApply => ctx.local_apply(first, len),
+        CallOp::StepIntegral { numeric } if len >= 3 => {
+            Val::N(ctx.step_integral(first, len, numeric).unwrap_or(f64::NAN))
+        }
+        CallOp::StepFunctionValue => Val::N(ctx.step_function_value(first)),
+        CallOp::StepFormalDerivative(order) => {
+            Val::N(if ctx.step_derivative_defined(first, order)? {
+                ctx.step_derivative(first, order)?
+            } else {
+                f64::NAN
+            })
+        }
+        CallOp::StepDerivative(order) if len == 2 => Val::N(ctx.step_derivative(first, order)?),
         CallOp::Percentile => Val::N(ctx.percentile(first, len).unwrap_or(f64::NAN)),
         CallOp::Fold => ctx.fold(first, len, true),
         CallOp::SumFold => ctx.fold(first, len, false),
@@ -1510,7 +1541,7 @@ impl<const M: bool> Ctx<'_, M> {
         };
         let number = |i: u32| -> Option<f64> {
             let slot = lists.read(self.c, i);
-            matches!(slot.kind, Kind::Number | Kind::Angle)
+            matches!(slot.kind, Kind::Number | Kind::Angle | Kind::Boolean)
                 .then(|| number_of(slot))
                 .flatten()
         };
@@ -1978,17 +2009,7 @@ impl<const M: bool> Ctx<'_, M> {
         let row_missing = op == ListOp::Index
             && matches!(self.e.nodes[l as usize], Node::ListOp(ListOp::Index, ..))
             && lists.missing_row.get();
-        let mut k = match op {
-            ListOp::Element(_) => math::element_index(index),
-            ListOp::ElementRow if !index.is_nan() => {
-                i64::from(math::java_round(index - 1.0) as i32)
-            }
-            ListOp::ElementRow => return None,
-            _ => math::java_round(index).saturating_sub(1),
-        };
-        if matches!(op, ListOp::Index | ListOp::ObjectIndex(_)) && k < 0 {
-            k += i64::from(len) + 1;
-        }
+        let k = op.element_offset(index, len)?;
         let present = (0..i64::from(len)).contains(&k);
         lists
             .missing_row
@@ -3141,6 +3162,7 @@ impl<const M: bool> Ctx<'_, M> {
     pub(crate) fn call_list(&self, op: CallOp, first: u32, len: u32) -> Option<(u32, u32)> {
         let lists = self.lists?;
         match op {
+            CallOp::StepDerivative(order) if len == 2 => self.step_derivative_list(first, order),
             CallOp::Fold => self.fold_lists(first, len, Bin::Mul),
             CallOp::SumFold => self.fold_lists(first, len, Bin::Add),
             CallOp::Take => {
@@ -3291,3 +3313,22 @@ mod tree_set;
 
 #[cfg(test)]
 mod tests;
+
+impl ListOp {
+    // Object indices count from the end, but Element has its own rounding
+    // rule. A list of functions can be indexed by shape alone.
+    pub(in crate::expr) fn element_offset(self, index: f64, len: u32) -> Option<i64> {
+        let mut k = match self {
+            ListOp::Element(_) => math::element_index(index),
+            ListOp::ElementRow if !index.is_nan() => {
+                i64::from(math::java_round(index - 1.0) as i32)
+            }
+            ListOp::ElementRow => return None,
+            _ => math::java_round(index).saturating_sub(1),
+        };
+        if matches!(self, ListOp::Index | ListOp::ObjectIndex(_)) && k < 0 {
+            k += i64::from(len) + 1;
+        }
+        Some(k)
+    }
+}

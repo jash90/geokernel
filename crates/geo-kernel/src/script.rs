@@ -469,7 +469,7 @@ pub fn init_symbolic_outputs(c: &mut Construction, line: &str, first_new: usize)
 }
 
 /// Whether a definition is a call of a command, not of a built-in function.
-fn is_command_call(rhs: &str) -> bool {
+pub fn is_command_call(rhs: &str) -> bool {
     split_call(rhs.trim()).is_some_and(|(name, _)| {
         name.starts_with(|ch: char| ch.is_ascii_uppercase())
             && !crate::expr::names::is_builtin(name)
@@ -551,6 +551,16 @@ pub(crate) fn normalize_calls(c: &Construction, line: &str) -> Option<String> {
         Some((name, _, _)) if !name.contains('"') => line.find([':', '='])? + 1,
         _ => 0,
     };
+    normalize_calls_from(c, line, start)
+}
+
+/// A saved expression has no left-hand side. An equals sign inside a
+/// nested equation must not hide the brackets before it.
+pub(crate) fn normalize_expression_calls(c: &Construction, line: &str) -> Option<String> {
+    (line.contains('[') || line.contains("circle")).then(|| normalize_calls_from(c, line, 0))?
+}
+
+fn normalize_calls_from(c: &Construction, line: &str, start: usize) -> Option<String> {
     let bytes = line.as_bytes();
     let mut out = line.as_bytes().to_vec();
     let mut open = Vec::new();

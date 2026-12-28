@@ -1122,8 +1122,9 @@ impl Workbench {
                 self.property_value(id, field) != raw
                     // AnimationSpeedPanel applies the entered number,
                     // even if its rounded label still reads the same.
-                    || (field==AnimationSpeed && self.construction.slider_speed_source(id)
-                        .is_some_and(|s|s!=raw && s.parse::<f64>().is_ok()))
+                    || (field == AnimationSpeed
+                        && self.construction.slider_speed_source(id)
+                            .is_some_and(|s| s != raw && s.parse::<f64>().is_ok()))
                     || (field == SliderStep && {
                         let c=&self.construction;
                         let source=c.slider_step_source(id).or_else(|| c.appearance(id)
@@ -1135,7 +1136,8 @@ impl Workbench {
                         source.is_some_and(|s|!raw.is_empty() && s!=raw && s.parse::<f64>().is_ok())
                             || (source.is_none() && !raw.is_empty())
                     })
-                    || (field == StartPoint && self.construction.has_start_point_placement(id))
+                    || (matches!(field, StartPoint | VerticalIncrement)
+                        && self.construction.has_path_placement(id))
                     || (field == Color
                         && (self.construction.keeps_template_color(id)
                             || self.has_uncoloured_slider(id)))
@@ -1408,6 +1410,9 @@ impl Workbench {
         let keep_speed = field == AnimationSpeed && self.construction.speed_keeps_output(id);
         match change {
             Change::Saved(property) => property.apply(&mut self.construction).map(|_| {
+                if field == VerticalIncrement {
+                    self.detached_steps.remove(label);
+                }
                 let appearance = self.construction.appearance(id);
                 let mark = match (&property, field) {
                     (Property::DrawingStyle { .. }, Layer) if !appearance.edited_layer => {
@@ -1893,7 +1898,7 @@ impl Workbench {
             // StartPointModel.applyChanges evaluates a point expression.
             // Keep its source so that edits of the inputs move the anchor.
             StartPoint => {
-                if c.has_start_point_placement(id) {
+                if c.has_path_placement(id) {
                     let revision = appearance.start_point_revision.unwrap_or_default();
                     appearance.start_point_revision = Some(revision.wrapping_add(1));
                 }
@@ -1923,10 +1928,14 @@ impl Workbench {
             }
             // none moves by the increment
             VerticalIncrement => {
+                if c.has_path_placement(id) {
+                    let revision = appearance.start_point_revision.unwrap_or_default();
+                    appearance.start_point_revision = Some(revision.wrapping_add(1));
+                }
                 if raw.is_empty() {
                     set_tag("incrementY", &[]);
                 } else {
-                    c.numeric_value(raw)
+                    geo_kernel::expr::point_increment_value(c, raw)
                         .filter(|step| step.is_finite())
                         .ok_or(invalid)?;
                     set_tag("incrementY", &[("val", raw.to_owned())]);

@@ -1310,7 +1310,8 @@ pub struct Construction {
     values: Vec<Value>,
     function_values: BTreeMap<Id, expr::Entry>,
     pub(crate) cas_symbols: BTreeMap<Id, algo::calculus::CasSymbols>,
-    pub(crate) cas_nan: BTreeMap<Id, BTreeMap<String, algo::calculus::NanCasState>>,
+    pub(crate) cas_nan:
+        BTreeMap<Id, std::collections::VecDeque<(String, algo::calculus::NanCasState)>>,
     labels: Vec<String>,
     output_labels: BTreeMap<Id, output_labels::LateLabel>,
     /// The outputs that still wait at the end of the lines that a replay runs.
