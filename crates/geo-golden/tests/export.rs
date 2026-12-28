@@ -1760,7 +1760,7 @@ fn kind_properties(kind: &str) -> Vec<&'static str> {
 const PROPERTY_LIMITS: &[(&str, &str)] = &[
     (
         "Point",
-        "vertical increments support bounded arithmetic with conditions and weighted numeric list statistics but exclude functions taking lists as arguments",
+        "vertical increments accept bounded list operations and function applications including selected derivatives and integrals. Unsupported expressions or ones that exceed the shared work limit are omitted with an import notice",
     ),
 ];
 
@@ -2520,11 +2520,28 @@ fn point_list_length_arithmetic_survives_a_later_object_named_length() {
     assert_eq!(exported_xml(&wb).matches("<incrementY ").count(), 4);
 
     assert!(wb.delete(wb.construction().id("L_{1}").unwrap()));
-    let xml = exported_xml(&wb);
-    assert_eq!(xml.matches("<incrementY ").count(), 2);
-    assert!(xml.contains(r#"<incrementY val="Length[L] + 1"/>"#));
-    wb.run_line("L_{1} = (3, 4)").unwrap();
-    assert_eq!(exported_xml(&wb).matches("<incrementY ").count(), 2);
+    for replacement in [false, true] {
+        if replacement {
+            wb.run_line("L_{1} = (3, 4)").unwrap();
+        }
+        let xml = exported_xml(&wb);
+        assert_eq!(xml.matches("<incrementY ").count(), 4);
+        assert!(xml.contains(r#"<incrementY val="Length[L] + 1"/>"#));
+        assert!(xml.contains(r#"<incrementY val="Length[{2, 4, 8}]"/>"#));
+        assert!(xml.contains(r#"<incrementY val="Length[L] + Length[{2, 4, 8}]"/>"#));
+        let again = review_workbench(&wb.export_ggb(None).unwrap());
+        for (label, _, expected) in SHADOWED_LIST_LENGTHS {
+            let c = again.construction();
+            let step = again
+                .file_tag(c.id(label).unwrap(), "incrementY", "val")
+                .unwrap();
+            assert_eq!(
+                geo_kernel::expr::point_increment_value(c, step),
+                Some(expected),
+                "{step}"
+            );
+        }
+    }
 
     assert!(wb.undo());
     assert!(wb.undo());
@@ -2635,25 +2652,648 @@ fn geogebra_reloads_point_increments_that_combine_sum_and_length() {
 
 #[test]
 fn point_list_increments_require_the_list_at_export() {
+    use geo_import::export::{ggb, Definition, Presentation};
+    // An unedited style may be transferred to another construction.
+    // It must never pick up the magnitude of an unrelated point named L.
+    let wb = review_workbench(&saved_review_file(LIST_POINT_INCREMENTS));
+    let mut presentation = Presentation::default();
+    for label in ["P", "Q", "R"] {
+        presentation
+            .object_styles
+            .insert(label, wb.saved_style(label).unwrap());
+    }
+    for replacement in [false, true] {
+        let mut c = Construction::new();
+        let mut lines = vec![
+            ("P", "P = (0, 1)", 0.0, 1.0),
+            ("Q", "Q = (0, 2)", 0.0, 2.0),
+            ("R", "R = (0, 3)", 0.0, 3.0),
+        ];
+        if replacement {
+            lines.insert(0, ("L", "L = (3, 4)", 3.0, 4.0));
+        }
+        let mut outputs = Vec::new();
+        for &(name, _, x, y) in &lines {
+            c.add(name, Def::FreePoint { x, y }).unwrap();
+            outputs.push([name.to_owned()]);
+        }
+        let definitions = lines
+            .iter()
+            .zip(&outputs)
+            .map(|((_, line, _, _), labels)| Definition {
+                line,
+                outputs: labels,
+            });
+        let file = ggb(&c, definitions, &presentation).unwrap();
+        let xml = geo_import::archive::extract_xml(&file).unwrap();
+        assert_eq!(
+            xml.matches("<element type=\"point\"").count(),
+            lines.len(),
+            "{xml}"
+        );
+        assert!(!xml.contains("<incrementY "), "{xml}");
+    }
+}
+
+#[test]
+fn point_list_increments_preserve_anonymous_values_on_delete_and_reuse() {
     let mut wb = review_workbench(&saved_review_file(LIST_POINT_INCREMENTS));
     assert_eq!(exported_xml(&wb).matches("<incrementY ").count(), 3);
-
     let list = wb.construction().id("L").unwrap();
     assert!(wb.delete(list));
-    for label in ["P", "Q", "R"] {
-        assert!(wb.construction().id(label).is_some(), "{label}");
-    }
-    assert!(!exported_xml(&wb).contains("<incrementY "));
-
+    let check = |w: &Workbench| {
+        let xml = exported_xml(w);
+        assert_eq!(xml.matches("<incrementY ").count(), 3, "{xml}");
+        assert!(!xml.contains("[L]"), "{xml}");
+        let again = review_workbench(xml.as_bytes());
+        for (label, expected) in [("P", 3.0), ("Q", 4.0), ("R", 14.0)] {
+            let id = again.construction().id(label).unwrap();
+            let step = again.file_tag(id, "incrementY", "val").unwrap();
+            assert!(step.contains("{2, 4, 8}"), "{label} = {step}");
+            assert_eq!(
+                geo_kernel::expr::point_increment_value(again.construction(), step),
+                Some(expected)
+            );
+        }
+    };
+    check(&wb);
     wb.run_line("L = (3, 4)").unwrap();
-    let replacement = wb.construction().id("L").unwrap();
-    assert_eq!(wb.construction().kind(replacement), Kind::Point);
+    assert_eq!(
+        wb.construction().kind(wb.construction().id("L").unwrap()),
+        Kind::Point
+    );
+    check(&wb);
+    assert!(wb.undo());
+    check(&wb);
+    assert!(wb.undo());
     let xml = exported_xml(&wb);
-    assert!(!xml.contains("<incrementY "), "{xml}");
+    assert_eq!(xml.matches("<incrementY ").count(), 3);
+    assert_eq!(xml.matches("[L]").count(), 3);
+}
 
-    assert!(wb.undo());
-    assert!(wb.undo());
-    assert_eq!(exported_xml(&wb).matches("<incrementY ").count(), 3);
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reloads_point_list_increments_after_deletion() {
+    let input = saved_review_file(LIST_POINT_INCREMENTS);
+    let mut wb = review_workbench(&input);
+    assert!(wb.delete(wb.construction().id("L").unwrap()));
+    wb.run_line("L = (3, 4)").unwrap();
+    let (source, exported) = review_oracle(&input, &wb.export_ggb(None).unwrap());
+    for (label, expected) in [("P", 3.0), ("Q", 4.0), ("R", 14.0)] {
+        for snapshot in [&source, &exported] {
+            assert_eq!(
+                snapshot["pointIncrements"][label].as_f64(),
+                Some(expected),
+                "{label}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_the_steps_of_deleted_functions_and_constructions() {
+    use geo_app_core::properties::Field;
+    let mut wb = Workbench::from_script(
+        "D = (5,1)\nE = (2,5)\nF = (1,1)\ns = Segment(D,E)\ng(x) = x^2\n\
+         f = Derivative(g)\nh(x) = x+x(D)\np = Polygon(D,E,F)\nm = 2\nn = 3m\n\
+         P = (0,0)\nQ = (1,1)\nR = (2,2)\nS = (3,3)\nT = (4,4)\nV = (5,5)",
+    )
+    .unwrap();
+    for (point, step) in [
+        ("P", "h(3)"),
+        ("Q", "s/2"),
+        ("R", "f(3)"),
+        ("S", "p/2"),
+        ("T", "2n*3"),
+        ("V", "Sum[Zip[s*i,i,{1,2,3}]]"),
+    ] {
+        wb.edit_property(&[point.to_owned()], Field::VerticalIncrement, step, None)
+            .unwrap();
+    }
+    let initial = wb.export_ggb(None).unwrap();
+    for line in [
+        "Delete(h)",
+        "Delete(s)",
+        "Delete(f)",
+        "Delete(p)",
+        "Delete(n)",
+        "SetValue(D,(2,1))",
+        "SetValue(m,3)",
+        "h(x) = 900+x",
+        "s = 0.1",
+        "f(x) = 90+x",
+        "p = 4",
+        "n = 8",
+    ] {
+        wb.run_line(line).unwrap();
+    }
+    let file = wb.export_ggb(None).unwrap();
+    // Desktop itself saves the now anonymous f(3) as Derivative[g],
+    // without the argument. Its XML reader reports this one expression.
+    let (before, after) = review_oracle_with(&initial, &file, &["--lenient", "--element-tags"]);
+    assert_eq!(before["reported"], json!([]));
+    let reports = after["reported"].as_array().unwrap();
+    assert_eq!(reports.len(), 1);
+    assert!(reports[0].as_str().unwrap().contains("Derivative[g]"));
+    assert_eq!(
+        before["pointIncrements"],
+        json!({"P":8.,"Q":2.5,"R":6.,"S":4.,"T":36.,"V":30.})
+    );
+    assert_eq!(
+        after["pointIncrements"],
+        json!({"P":5.,"Q":2.,"R":"NaN","S":1.,"T":54.,"V":24.})
+    );
+
+    // Check both files with the strict reader as well, after replacing
+    // the one step whose value is no longer numeric.
+    wb.edit_property(&["R".to_owned()], Field::VerticalIncrement, "1", None)
+        .unwrap();
+    let (original, corrected) = review_oracle(&initial, &wb.export_ggb(None).unwrap());
+    assert_eq!(original["pointIncrements"], before["pointIncrements"]);
+    assert_eq!(
+        corrected["pointIncrements"],
+        json!({"P":5.,"Q":2.,"R":1.,"S":1.,"T":54.,"V":24.})
+    );
+}
+
+const STEP_CACHED_DERIVATIVES: &str = r#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="q" exp="q(x) = 1/(x-n)" type="function"/><element type="function" label="q"/>
+<expression label="h" exp="h(x) = sin(n*x)" type="function"/><element type="function" label="h"/>
+<element type="point" label="P"><coords x="0" y="1" z="1"/><incrementY val="Defined[Integral[Derivative[q], 0, 1]]"/></element>
+<element type="point" label="Q"><coords x="1" y="1" z="1"/><incrementY val="Defined[Integral[h&apos;, 0, n]]"/></element>
+<element type="point" label="R"><coords x="2" y="2" z="1"/><incrementY val="Integral[Derivative[q], 1, 1]"/></element>
+<element type="point" label="S"><coords x="3" y="3" z="1"/><incrementY val="Integral[Derivative[h], 0, 0]"/></element>
+<element type="point" label="T"><coords x="4" y="3" z="1"/><incrementY val="Defined[Derivative[h]]"/></element>
+</construction></geogebra>"#;
+
+#[test]
+fn the_function_keeps_a_failed_step_derivative_under_its_original_symbols() {
+    const OLD: &str = "Derivative[1 / (x - n),x,1]";
+    const NEW: &str = "Derivative[1 / (x - m),x,1]";
+    let check = |wb: &Workbench, expected: &[&str]| {
+        let c = wb.construction();
+        let mut got = c.nan_cas_keys(c.id("q").unwrap());
+        got.sort_unstable();
+        assert_eq!(got, expected);
+        if let Some(id) = c.id("P") {
+            let src = wb.file_tag(id, "incrementY", "val").unwrap();
+            assert_eq!(c.vertical_increment(id, src), Some(0.));
+        }
+    };
+    geo_kernel::expr::without_cas(|| {
+        for rename in [true, false] {
+            let mut wb = review_workbench(STEP_CACHED_DERIVATIVES.as_bytes());
+            check(&wb, &[OLD]);
+            if rename {
+                wb.run_line(r#"Rename(n, "m")"#).unwrap();
+                check(&wb, &[OLD]);
+                wb = review_workbench(&wb.export_ggb(None).unwrap());
+                check(&wb, &[NEW, OLD]);
+            }
+            wb.run_line("Delete(P)").unwrap();
+            wb.run_line("Delete(R)").unwrap();
+            assert!(wb.construction().id("P").is_none());
+            assert!(wb.construction().id("R").is_none());
+            let expected: &[&str] = if rename { &[NEW, OLD] } else { &[OLD] };
+            check(&wb, expected);
+            check(&review_workbench(&wb.export_ggb(None).unwrap()), expected);
+        }
+    });
+}
+
+#[test]
+fn the_nan_result_of_a_symbolic_derivative_is_rebound_after_a_file_read() {
+    fn check(wb: &Workbench, restored: bool) {
+        let c = wb.construction();
+        let want = if restored {
+            [1., 1., 0., 0., 0.]
+        } else {
+            [0., 0., f64::NAN, f64::NAN, 0.]
+        };
+        assert_eq!(wb.file_import_losses(), (0, 0));
+        for (name, expected) in INTEGRAL_LABELS.into_iter().zip(want) {
+            let id = c.id(name).unwrap();
+            let src = wb.file_tag(id, "incrementY", "val").unwrap();
+            let got = c.vertical_increment(id, src).unwrap();
+            assert!(
+                got == expected || (got.is_nan() && expected.is_nan()),
+                "{name} {src}: {got} expected {expected}"
+            );
+        }
+        for (name, key) in [
+            ("h", "Derivative[sin(n x),x,1]"),
+            ("q", "Derivative[1 / (x - n),x,1]"),
+        ] {
+            assert_eq!(c.nan_cas_keys(c.id(name).unwrap()), [key]);
+        }
+    }
+    geo_kernel::expr::without_cas(|| {
+        let mut wb = review_workbench(STEP_CACHED_DERIVATIVES.as_bytes());
+        check(&wb, false);
+        let initial = wb.export_ggb(None).unwrap();
+        check(&wb, false);
+        check(&review_workbench(&initial), true);
+        let n = wb.construction().id("n").unwrap();
+        for v in [1., 3.] {
+            assert!(wb.set_number(n, v));
+            check(&wb, false);
+        }
+        let bytes = wb.export_ggb(None).unwrap();
+        let read = review_workbench(&bytes);
+        check(&read, true);
+        check(&review_workbench(&read.export_ggb(None).unwrap()), true);
+    });
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_the_same_cached_derivatives_in_point_steps() {
+    let (initial, edited) = geo_kernel::expr::without_cas(|| {
+        let mut wb = review_workbench(STEP_CACHED_DERIVATIVES.as_bytes());
+        let before = wb.export_ggb(None).unwrap();
+        let n = wb.construction().id("n").unwrap();
+        assert!(wb.set_number(n, 1.));
+        assert!(wb.set_number(n, 3.));
+        (before, wb.export_ggb(None).unwrap())
+    });
+    let (before, after) = review_oracle(&initial, &edited);
+    for record in [before, after] {
+        assert_eq!(record["reported"], json!([]));
+        assert_eq!(
+            record["pointIncrements"],
+            json!({"P":1.0,"Q":1.0,"R":0.0,"S":0.0,"T":0.0})
+        );
+    }
+}
+
+const STEP_INTEGRALS: &str = r#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="f" exp="f(x) = n*x" type="function"/><element type="function" label="f"/>
+<expression label="g" exp="g(x) = x^3+n*x^2-1" type="function"/><element type="function" label="g"/>
+<expression label="K" exp="{1,n,3}"/><element type="list" label="K"/>
+<element type="point" label="P"><coords x="0" y="1" z="1"/><incrementY val="Integral[f, 0, n]"/></element>
+<element type="point" label="Q"><coords x="1" y="1" z="1"/><incrementY val="IntegralBetween[g, f, 0, n]"/></element>
+<element type="point" label="R"><coords x="2" y="2" z="1"/><incrementY val="Integral[Derivative[g], 0, 1]"/></element>
+<element type="point" label="S"><coords x="3" y="3" z="1"/><incrementY val="Sum[Zip[Integral[f, 0, k], k, K]]"/></element>
+<element type="point" label="T"><coords x="4" y="3" z="1"/><incrementY val="Integral[g&apos;(x), 0, 1]"/></element>
+</construction></geogebra>"#;
+
+const INTEGRAL_LABELS: [&str; 5] = ["P", "Q", "R", "S", "T"];
+const INITIAL_AREAS: [f64; 5] = [4., 10. / 3., 3., 14., 3.];
+const EDITED_AREAS: [f64; 5] = [13.5, 30.75, 4., 28.5, 4.];
+
+#[test]
+fn the_integrand_and_each_zip_bound_follow_the_number_through_export() {
+    fn check(w: &Workbench, want: [f64; 5]) {
+        assert_eq!(w.file_import_losses(), (0, 0));
+        let c = w.construction();
+        for (name, expected) in INTEGRAL_LABELS.into_iter().zip(want) {
+            let id = c.id(name).unwrap();
+            let src = w.file_tag(id, "incrementY", "val").unwrap();
+            let got = c.vertical_increment(id, src).unwrap();
+            assert!(
+                (got - expected).abs() <= 1e-9,
+                "{src} got {got} expected {expected}"
+            );
+        }
+    }
+    let mut wb = review_workbench(STEP_INTEGRALS.as_bytes());
+    check(&wb, INITIAL_AREAS);
+    let initial = wb.export_ggb(None).unwrap();
+    check(&review_workbench(&initial), INITIAL_AREAS);
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    check(&wb, [0.5, -11. / 12., 2., 5.5, 2.]);
+    assert!(wb.set_number(n, 3.));
+    check(&wb, EDITED_AREAS);
+    let bytes = wb.export_ggb(None).unwrap();
+    check(&wb, EDITED_AREAS);
+    check(&review_workbench(&bytes), EDITED_AREAS);
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_the_function_derivatives_and_nested_bounds_in_saved_point_steps() {
+    let mut wb = review_workbench(STEP_INTEGRALS.as_bytes());
+    let initial = wb.export_ggb(None).unwrap();
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    assert!(wb.set_number(n, 3.));
+    let bytes = wb.export_ggb(None).unwrap();
+    let (before, after) = review_oracle(&initial, &bytes);
+    for (record, want) in [(before, INITIAL_AREAS), (after, EDITED_AREAS)] {
+        assert_eq!(record["reported"], json!([]));
+        let steps = &record["pointIncrements"];
+        assert_eq!(steps.as_object().unwrap().len(), INTEGRAL_LABELS.len());
+        for (key, expected) in INTEGRAL_LABELS.into_iter().zip(want) {
+            let got = steps[key].as_f64().unwrap();
+            assert!(
+                (got - expected).abs() <= 1e-9,
+                "{key} got {got} expected {expected}"
+            );
+        }
+    }
+}
+
+const STEP_PRIMES: &str = r#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="f" exp="f(x) = n*x" type="function"/><element type="function" label="f"/>
+<expression label="f&apos;" exp="f&apos;(x) = x^2+n" type="function"/><element type="function" label="f&apos;"/>
+<expression label="h" exp="h(x) = DataFunction[{0,1,2,3}, {1,2,4,8},x]" type="function"/><element type="function" label="h"/>
+<element type="point" label="P"><coords x="0" y="1" z="1"/><incrementY val="f’(3)"/></element>
+<element type="point" label="Q"><coords x="1" y="1" z="1"/><incrementY val="f&apos;(3)"/></element>
+<element type="point" label="R"><coords x="2" y="2" z="1"/><incrementY val="h(n / 2)"/></element>
+<element type="point" label="S"><coords x="3" y="3" z="1"/><incrementY val="f&apos;&apos;(1)"/></element>
+<element type="point" label="T"><coords x="4" y="3" z="1"/><incrementY val="Length[&quot;f’&quot;] + f’(3)"/></element>
+</construction></geogebra>"#;
+
+#[test]
+fn the_xml_writer_normalizes_primes_in_point_steps_only_outside_text() {
+    fn steps(w: &Workbench) -> [f64; 5] {
+        let c = w.construction();
+        ["P", "Q", "R", "S", "T"].map(|name| {
+            let id = c.id(name).unwrap();
+            let src = w.file_tag(id, "incrementY", "val").unwrap();
+            c.vertical_increment(id, src).unwrap()
+        })
+    }
+    // A named f' takes precedence over differentiation only with
+    // the same apostrophe. Desktop writes a straight prime either
+    // way. h retains the sampled cells from the saved DataFunction.
+    let mut wb = review_workbench(STEP_PRIMES.as_bytes());
+    assert_eq!(wb.file_import_losses(), (0, 0));
+    assert_eq!(steps(&wb), [2., 11., 2., 0., 4.]);
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    assert_eq!(steps(&wb), [1., 10., 1.5, 0., 3.]);
+    assert!(wb.set_number(n, 3.));
+    assert_eq!(steps(&wb), [3., 12., 3., 0., 5.]);
+    let bytes = wb.export_ggb(None).unwrap();
+    assert_eq!(steps(&wb), [3., 12., 3., 0., 5.]);
+    let reopened = review_workbench(&bytes);
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    assert_eq!(steps(&reopened), [12., 12., 3., 0., 14.]);
+    let id = reopened.construction().id("T").unwrap();
+    assert_eq!(
+        reopened.file_tag(id, "incrementY", "val"),
+        Some(r#"Length["f’"] + f'(3)"#)
+    );
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_the_saved_prime_as_the_named_function_in_a_point_step() {
+    let mut wb = review_workbench(STEP_PRIMES.as_bytes());
+    let initial = wb.export_ggb(None).unwrap();
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    assert!(wb.set_number(n, 3.));
+    let bytes = wb.export_ggb(None).unwrap();
+    let (before, after) = review_oracle(&initial, &bytes);
+    assert_eq!(before["reported"], json!([]));
+    assert_eq!(after["reported"], json!([]));
+    assert_eq!(
+        before["pointIncrements"],
+        json!({"P":11.,"Q":11.,"R":2.,"S":0.,"T":13.})
+    );
+    assert_eq!(
+        after["pointIncrements"],
+        json!({"P":12.,"Q":12.,"R":3.,"S":0.,"T":14.})
+    );
+}
+
+const STEP_BRANCHES: &str = r#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="K" exp="{1,2,3}"/><element type="list" label="K"/>
+<expression label="L" exp="{n,&quot;a&quot;,3}"/><element type="list" label="L"/>
+<expression label="T" exp="{&quot;a&quot;,n,3}"/><element type="list" label="T"/>
+<element type="point" label="P"><coords x="0" y="1" z="1"/><incrementY val="If[n ≟ 2, 0, Element[L, n]] + 1"/></element>
+<element type="point" label="Q"><coords x="1" y="1" z="1"/><incrementY val="If[n &gt; 1, Sum[K], Element[L, n]]"/></element>
+<element type="point" label="R"><coords x="2" y="2" z="1"/><incrementY val="If[n &gt; 1, Element[T, n], 0]"/></element>
+<element type="point" label="S"><coords x="3" y="3" z="1"/><incrementY val="n + Element[T, n]"/></element>
+</construction></geogebra>"#;
+
+#[test]
+fn point_list_increments_remember_a_text_branch_only_while_the_file_stays_open() {
+    fn steps(w: &Workbench) -> [f64; 4] {
+        let c = w.construction();
+        ["P", "Q", "R", "S"].map(|label| {
+            let id = c.id(label).unwrap();
+            let src = w.file_tag(id, "incrementY", "val").unwrap();
+            c.vertical_increment(id, src).unwrap()
+        })
+    }
+    let mut wb = review_workbench(STEP_BRANCHES.as_bytes());
+    assert_eq!(wb.file_import_losses(), (0, 0));
+    assert_eq!(steps(&wb), [1., 6., 2., 4.]);
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    let [p, q, r, s] = steps(&wb);
+    assert!(p.is_nan() && q.is_nan() && s.is_nan());
+    assert_eq!(r, 0.);
+    assert!(wb.set_number(n, 3.));
+    let [p, q, r, s] = steps(&wb);
+    assert!(p.is_nan());
+    assert_eq!([q, r, s], [6., 3., 6.]);
+    let bytes = wb.export_ggb(None).unwrap();
+    let reopened = review_workbench(&bytes);
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    assert_eq!(steps(&reopened), [4., 6., 3., 6.]);
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reloads_point_list_increments_with_a_different_conditional_branch() {
+    let mut wb = review_workbench(STEP_BRANCHES.as_bytes());
+    let initial = wb.export_ggb(None).unwrap();
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    assert!(wb.set_number(n, 3.));
+    let bytes = wb.export_ggb(None).unwrap();
+    let (before, after) = review_oracle(&initial, &bytes);
+    assert_eq!(before["reported"], json!([]));
+    assert_eq!(after["reported"], json!([]));
+    assert_eq!(
+        before["pointIncrements"],
+        json!({"P":1.,"Q":6.,"R":2.,"S":4.})
+    );
+    assert_eq!(
+        after["pointIncrements"],
+        json!({"P":4.,"Q":6.,"R":3.,"S":6.})
+    );
+}
+
+const MIXED_STEPS: &[u8] = br#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="K" exp="{1,2,3}"/><element type="list" label="K"/>
+<expression label="L" exp="{n,&quot;a&quot;,3}"/><element type="list" label="L"/>
+<expression label="T" exp="{&quot;a&quot;,n,3}"/><element type="list" label="T"/>
+<expression label="B" exp="{n,true,3}"/><element type="list" label="B"/>
+<element type="point" label="P"><coords x="0" y="1" z="1"/><incrementY val="Element[T,n]"/></element>
+<element type="point" label="Q"><coords x="1" y="1" z="1"/><incrementY val="Sum[If[n &gt; 1,K,L]]"/></element>
+<element type="point" label="R"><coords x="2" y="2" z="1"/><incrementY val="Element[L,n]"/></element>
+<element type="point" label="S"><coords x="3" y="3" z="1"/><incrementY val="Sum[B]"/></element>
+</construction></geogebra>"#;
+
+#[test]
+fn point_list_increments_keep_mixed_steps_until_a_file_read() {
+    fn step(w: &Workbench, label: &str) -> Option<f64> {
+        let c = w.construction();
+        let val = w.file_tag(c.id(label).unwrap(), "incrementY", "val")?;
+        geo_kernel::expr::point_increment_value(c, val)
+    }
+    let imported = geo_import::import(MIXED_STEPS).unwrap();
+    assert_eq!(imported.load_warnings.len(), 1, "{:?}", imported.notes);
+    assert!(imported
+        .notes
+        .iter()
+        .any(|note| note.contains("incrementY of `R`") && note.contains("NaN")));
+    let mut wb = review_workbench(MIXED_STEPS);
+    assert_eq!(wb.file_import_losses(), (0, 0));
+    assert_eq!(step(&wb, "P"), Some(2.));
+    assert_eq!(step(&wb, "Q"), Some(6.));
+    assert!(step(&wb, "R").is_some_and(f64::is_nan));
+    assert_eq!(step(&wb, "S"), Some(6.));
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    for label in ["P", "Q", "R"] {
+        assert!(step(&wb, label).is_some_and(f64::is_nan), "{label}");
+    }
+    let bytes = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    assert_eq!(xml.matches("<incrementY ").count(), 4, "{xml}");
+    assert!(
+        xml.contains("Element[T,n]") && xml.contains("Sum[If["),
+        "{xml}"
+    );
+    assert_eq!(xml.matches(r#"<incrementY val="NaN""#).count(), 1, "{xml}");
+    assert!(wb.set_number(n, 3.));
+    assert_eq!(step(&wb, "P"), Some(3.));
+    assert_eq!(step(&wb, "Q"), Some(6.));
+    assert!(step(&wb, "R").is_some_and(f64::is_nan));
+    assert_eq!(step(&wb, "S"), Some(7.));
+
+    let reimported = geo_import::import(&bytes).unwrap();
+    assert_eq!(reimported.load_warnings.len(), 2, "{:?}", reimported.notes);
+    assert!(reimported
+        .notes
+        .iter()
+        .any(|note| note.contains("incrementY of `P`") && note.contains("NaN")));
+    assert!(reimported
+        .notes
+        .iter()
+        .any(|note| note.contains("incrementY of `Q`") && note.contains("unsupported")));
+    let mut read = review_workbench(&bytes);
+    assert!(read.set_number(read.construction().id("n").unwrap(), 3.));
+    assert!(step(&read, "P").is_some_and(f64::is_nan));
+    assert_eq!(step(&read, "Q"), None);
+    assert!(step(&read, "R").is_some_and(f64::is_nan));
+    assert_eq!(step(&read, "S"), Some(7.));
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reloads_point_list_increments_after_mixed_list_edits() {
+    let mut wb = review_workbench(MIXED_STEPS);
+    assert!(wb.set_number(wb.construction().id("n").unwrap(), 1.));
+    let bytes = wb.export_ggb(None).unwrap();
+    // This input deliberately changes the class of two expressions
+    // during the edit. Desktop logs the diagnostics below, then keeps
+    // all nine objects. Compare the diagnostics and the values.
+    let (before, after) = review_oracle_with(MIXED_STEPS, &bytes, &["--lenient", "--element-tags"]);
+    assert_eq!(before["objects"].as_object().unwrap().len(), 9);
+    assert_eq!(after["objects"].as_object().unwrap().len(), 9);
+    let initial_notes = before["reported"].as_array().unwrap();
+    let edited_notes = after["reported"].as_array().unwrap();
+    assert_eq!(initial_notes.len(), 1);
+    assert!(initial_notes[0].as_str().unwrap().contains("Element[L,n]"));
+    assert_eq!(edited_notes.len(), 2);
+    for note in edited_notes {
+        assert!(note
+            .as_str()
+            .unwrap()
+            .contains("Illegal argument: List If(n > 1, K, L)"));
+    }
+    assert!(edited_notes
+        .iter()
+        .any(|n| n.as_str().unwrap().contains("Element[T,n]")));
+    let initial = &before["pointIncrements"];
+    let edited = &after["pointIncrements"];
+    assert_eq!(initial["P"], 2.);
+    assert_eq!(initial["Q"], 6.);
+    assert_eq!(initial["R"], "NaN");
+    assert_eq!(initial["S"], 6.);
+    assert_eq!(edited["P"], "NaN");
+    assert!(edited.get("Q").is_none());
+    assert_eq!(edited["R"], "NaN");
+    assert_eq!(edited["S"], 5.);
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reloads_point_list_increments_cleanly_after_type_recovery() {
+    // When the index comes back to a number before the file is saved,
+    // a fresh reader accepts the file without any warnings.
+    let mut wb = review_workbench(MIXED_STEPS);
+    let initial = wb.export_ggb(None).unwrap();
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 1.));
+    assert!(wb.set_number(n, 3.));
+    let bytes = wb.export_ggb(None).unwrap();
+    let (before, after) = review_oracle(&initial, &bytes);
+    assert_eq!(before["reported"], json!([]));
+    assert_eq!(after["reported"], json!([]));
+    assert_eq!(
+        before["pointIncrements"],
+        json!({"P":2.,"Q":6.,"R":"NaN","S":6.})
+    );
+    assert_eq!(
+        after["pointIncrements"],
+        json!({"P":3.,"Q":6.,"R":"NaN","S":7.})
+    );
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reloads_point_list_increments_from_function_bodies_and_rows() {
+    let xml = br#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="L" exp="{2,n,8}"/><element type="list" label="L"/>
+<expression label="M" exp="{{1,n},{3,5}}"/><element type="list" label="M"/>
+<expression label="f" exp="f(x) = x^2 + n" type="function"/><element type="function" label="f"/>
+<element type="point" label="A"><coords x="0" y="0" z="1"/><incrementY val="Sum[f(L)]"/></element>
+<element type="point" label="B"><coords x="1" y="1" z="1"/><incrementY val="Sum[Zip[f(k),k,L]]"/></element>
+<element type="point" label="C"><coords x="2" y="2" z="1"/><incrementY val="Sum[Flatten[f(M)]]"/></element>
+<element type="point" label="D"><coords x="3" y="3" z="1"/><incrementY val="Length[f*L]"/></element>
+</construction></geogebra>"#;
+    let mut wb = review_workbench(xml);
+    wb.rename_object("L", "R").unwrap();
+    wb.rename_object("f", "h").unwrap();
+    assert!(wb.set_number(wb.construction().id("n").unwrap(), 3.0));
+    let bytes = wb.export_ggb(None).unwrap();
+    let (before, after) = review_oracle(xml, &bytes);
+    for (label, initial, edited) in [
+        ("A", 78.0, 86.0),
+        ("B", 78.0, 86.0),
+        ("C", 47.0, 56.0),
+        ("D", 3.0, 3.0),
+    ] {
+        for (snapshot, expected) in [(&before, initial), (&after, edited)] {
+            assert_eq!(
+                snapshot["pointIncrements"][label].as_f64(),
+                Some(expected),
+                "{label}"
+            );
+        }
+        let id = wb.construction().id(label).unwrap();
+        let step = wb.file_tag(id, "incrementY", "val").unwrap();
+        assert_eq!(
+            geo_kernel::expr::point_increment_value(wb.construction(), step),
+            Some(edited)
+        );
+    }
 }
 
 #[test]

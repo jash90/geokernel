@@ -20,6 +20,26 @@ fn slider_label(source: &str) -> String {
     source.to_owned()
 }
 
+/// The XML writer in Desktop uses an ASCII prime for derivatives,
+/// even if the input contained a typographic apostrophe. A function
+/// with that exact label can then take precedence on the next read.
+fn step_primes(source: &str) -> Option<String> {
+    if !source.contains('’') {
+        return None;
+    }
+    let mut out = String::with_capacity(source.len());
+    let mut start = 0;
+    for (i, ch) in script::unquoted(source) {
+        if ch == '’' {
+            out.push_str(&source[start..i]);
+            out.push('\'');
+            start = i + ch.len_utf8();
+        }
+    }
+    out.push_str(&source[start..]);
+    Some(out)
+}
+
 pub(super) fn kind(kind: Kind) -> &'static str {
     match kind {
         Kind::Point => "point",
@@ -1003,6 +1023,15 @@ impl<'a> Writer<'a> {
             .iter()
             .map(|(key, value)| (*key, value.as_str()))
             .collect::<Vec<_>>();
+        let saved_step;
+        if tag.name == "incrementY" {
+            if let Some((_, value)) = attributes.iter_mut().find(|(key, _)| *key == "val") {
+                saved_step = step_primes(value);
+                if let Some(normalized) = &saved_step {
+                    *value = normalized;
+                }
+            }
+        }
         if let Some(name) = &image_name {
             attributes.push(("value", name));
         }

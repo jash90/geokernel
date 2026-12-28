@@ -34,14 +34,32 @@ fn visible(w: &Workbench) -> BTreeSet<String> {
     state(w).into_iter().map(line).collect()
 }
 
-/// Pastes, then undoes, redoes, saves and reopens the document, which must
-/// all agree.
 fn paste(w: &mut Workbench, clipboard: &mut Clipboard) -> Vec<String> {
+    paste_and_restore(w, clipboard, None)
+}
+
+/// Compare the complete state after paste and after undo and redo. An
+/// undrawable sequence is hidden on paste but shown by the parent
+/// algorithm on reload (clipboard-checkpoint-sequence and -iterator).
+fn paste_and_restore(
+    w: &mut Workbench,
+    clipboard: &mut Clipboard,
+    sequence: Option<&str>,
+) -> Vec<String> {
     let before = state(w);
     let kept = visible(&reopened(w)) == visible(w);
     let depth = w.undo_depth().0;
     let pasted = w.paste_objects(clipboard).unwrap();
-    let after = state(w);
+    let mut after = state(w);
+    if let Some(label) = sequence {
+        let c = w.construction();
+        let id = c.id(label).unwrap();
+        assert_eq!(c.kind(id), Kind::List);
+        assert!(!w.show_flag(id));
+        let at = w.object_ids().position(|item| item == id).unwrap();
+        assert_eq!(after[at], format!("{label} false {:?}", c.value(id)));
+        after[at] = format!("{label} true {:?}", c.value(id));
+    }
     assert_eq!(w.undo_depth().0, depth + 1, "one undo step");
     assert!(w.undo());
     assert_eq!(state(w), before);
@@ -143,7 +161,8 @@ fn every_output_of_a_line_takes_its_copied_label() {
     ] {
         let mut w = wb(script);
         let mut copied = copy(&w, &[selected]);
-        let pasted = paste(&mut w, &mut copied);
+        let sequence = (selected == "L").then_some("L_{1}");
+        let pasted = paste_and_restore(&mut w, &mut copied, sequence);
         for label in expected {
             assert!(pasted.iter().any(|l| l == label), "{script}: {label} in {pasted:?}");
         }
@@ -211,7 +230,7 @@ fn variables_and_texts_keep_their_names() {
     let script = "k = 3\nt = 1\nf(x) = x^2 + k\nl1 = Sequence(k, k, 1, 5)\nT = \"k = \" + k";
     let mut w = wb(script);
     let mut copied = copy(&w, &["f", "l1", "T", "k", "t"]);
-    paste(&mut w, &mut copied);
+    paste_and_restore(&mut w, &mut copied, Some("l1_{1}"));
     assert_eq!(w.definition("T_{1}"), Some("\"k = \" + k_{1}"));
     assert_eq!(w.definition("l1_{1}"), Some("Sequence(k, k, 1, 5)"));
 }

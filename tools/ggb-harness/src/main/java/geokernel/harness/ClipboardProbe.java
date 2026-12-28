@@ -113,6 +113,16 @@ public final class ClipboardProbe {
                     }
                     app.storeUndoInfo();
                 }
+                case "vertical" -> {
+                    var point = (GeoPoint) geo(app, step.get(1));
+                    var increment = app.getKernel().getAlgebraProcessor()
+                            .evaluateToNumeric(step.get(2).toString(), true);
+                    if (increment == null) {
+                        throw new IllegalArgumentException(step.get(2).toString());
+                    }
+                    point.setVerticalIncrement(increment);
+                    app.storeUndoInfo();
+                }
                 case "layer" -> {
                     geo(app, step.get(1)).setLayer(((Number) step.get(2)).intValue());
                     app.storeUndoInfo();
@@ -141,6 +151,7 @@ public final class ClipboardProbe {
                         error = e.getCause().toString();
                     }
                 }
+                case "store" -> app.storeUndoInfo();
                 case "undo" -> app.getKernel().undo();
                 case "redo" -> app.getKernel().redo();
                 case "mode" -> app.setMode(((Number) step.get(1)).intValue());
@@ -266,6 +277,10 @@ public final class ClipboardProbe {
             if (geo.getColorFunction() != null) {
                 var rgb = geo.getObjectColor();
                 object.put("dynamic", List.of(rgb.getRed(), rgb.getGreen(), rgb.getBlue()));
+            }
+            if (geo instanceof GeoPoint point && point.getVerticalIncrement() != null) {
+                double stepY = point.getVerticalIncrement().getDouble();
+                object.put("vertical", Double.isFinite(stepY) ? stepY : "?");
             }
             if (geo instanceof GeoPoint point && geo.isDefined()) {
                 object.put("x", point.getInhomX());

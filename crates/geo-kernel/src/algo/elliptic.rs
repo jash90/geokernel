@@ -18,7 +18,10 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
+mod fresnel;
+
 use super::conic_nd::ConicData;
+pub(crate) use fresnel::quadratic_area;
 use std::f64::consts::PI;
 
 /// `Kernel.PI_2`.
@@ -140,6 +143,18 @@ pub(crate) fn circumference([major, minor]: [f64; 2]) -> f64 {
 /// `AlgoIntegralDefinite.numericIntegration`: the empty interval integrates
 /// to zero, a reversed one changes the sign.
 pub(crate) fn numeric_integration(f: &impl Fn(f64) -> f64, a: f64, b: f64) -> f64 {
+    try_numeric_integration(&|x| Some(f(x)), a, b)
+}
+
+enum Stop {
+    Subdivide,
+    Exhausted,
+}
+
+/// A failed work reservation is final for the enclosing evaluation.
+/// An undefined sample is still a value: the reference quadrature may
+/// refine that interval and avoid a singularity at its midpoint.
+pub(super) fn try_numeric_integration(f: &impl Fn(f64) -> Option<f64>, a: f64, b: f64) -> f64 {
     // GGB-2318: f(x) = If(x < 0, 0, x <= 2, x)
     if a == b {
         return 0.0;
@@ -156,7 +171,12 @@ pub(crate) fn numeric_integration(f: &impl Fn(f64) -> f64, a: f64, b: f64) -> f6
 /// they disagree. A rule that runs out of budget throws in GeoGebra, which
 /// falls through to the bisection too; after `MAX_GAUSS_QUAD_CALLS` subranges
 /// the integral is NaN (and the part undefined).
-fn do_adaptive_gauss_quad(f: &impl Fn(f64) -> f64, a: f64, b: f64, calls: &mut usize) -> f64 {
+fn do_adaptive_gauss_quad(
+    f: &impl Fn(f64) -> Option<f64>,
+    a: f64,
+    b: f64,
+    calls: &mut usize,
+) -> f64 {
     *calls += 1;
     if *calls > MAX_GAUSS_QUAD_CALLS || a >= b {
         return f64::NAN;
@@ -164,12 +184,14 @@ fn do_adaptive_gauss_quad(f: &impl Fn(f64) -> f64, a: f64, b: f64, calls: &mut u
     let first = match integrate(f, a, b, &ABSCISSAS_3, &WEIGHTS_3) {
         Ok(value) if value.is_nan() => return f64::NAN,
         Ok(value) => value,
-        Err(()) => return bisect(f, a, b, calls),
+        Err(Stop::Subdivide) => return bisect(f, a, b, calls),
+        Err(Stop::Exhausted) => return f64::NAN,
     };
     let second = match integrate(f, a, b, &ABSCISSAS_5, &WEIGHTS_5) {
         Ok(value) if value.is_nan() => return f64::NAN,
         Ok(value) => value,
-        Err(()) => return bisect(f, a, b, calls),
+        Err(Stop::Subdivide) => return bisect(f, a, b, calls),
+        Err(Stop::Exhausted) => return f64::NAN,
     };
     if is_equal(first, second, STANDARD_PRECISION) {
         second
@@ -178,7 +200,7 @@ fn do_adaptive_gauss_quad(f: &impl Fn(f64) -> f64, a: f64, b: f64, calls: &mut u
     }
 }
 
-fn bisect(f: &impl Fn(f64) -> f64, a: f64, b: f64, calls: &mut usize) -> f64 {
+fn bisect(f: &impl Fn(f64) -> Option<f64>, a: f64, b: f64, calls: &mut usize) -> f64 {
     let mid = (a + b) / 2.0;
     let left = do_adaptive_gauss_quad(f, a, mid, calls);
     if left.is_nan() {
@@ -187,40 +209,187 @@ fn bisect(f: &impl Fn(f64) -> f64, a: f64, b: f64, calls: &mut usize) -> f64 {
     left + do_adaptive_gauss_quad(f, mid, b, calls)
 }
 
+/// Paired Gauss samples of a pure sine or cosine. At a given subdivision
+/// depth, all intervals have the same width. For each rule the factor
+/// multiplying the midpoint value is independent of the midpoint:
+/// f(m-d) + f(m+d) = 2 f(m) cos(k d). Keep the original area scale
+/// for the absolute error comparison between the two rules.
+pub(crate) fn harmonic_area(
+    a: f64,
+    b: f64,
+    k: f64,
+    cosine: bool,
+    sample: impl Fn(f64, bool) -> Option<f64>,
+) -> Option<f64> {
+    let (a, b, sign) = if a <= b { (a, b, 1.) } else { (b, a, -1.) };
+    // The rule refinement is relative until it reaches the
+    // absolute floor. Work with unit amplitude for the shared
+    // refinement and apply the midpoint value for the outer test.
+    let mut factors = Vec::new();
+    let mut pending = vec![(a, b, 0usize)];
+    let mut sums: Vec<(usize, f64)> = vec![];
+    let mut calls = 0;
+    while let Some((lo, hi, depth)) = pending.pop() {
+        calls += 1;
+        if calls > MAX_GAUSS_QUAD_CALLS || lo >= hi {
+            return Some(f64::NAN);
+        }
+        let mid = (lo + hi) * 0.5;
+        let center = sample(k * mid, cosine)?;
+        if depth == factors.len() {
+            let rule = |nodes: &[f64], weights: &[f64]| {
+                let half = (hi - lo) * 0.5;
+                let mut evals = 0;
+                let mut residual = 0.;
+                let value = refine(nodes.len(), |n| {
+                    evals += n * nodes.len();
+                    if evals > MAX_EVALUATIONS {
+                        return Err(Stop::Subdivide);
+                    }
+                    let angle = half * k / n as f64;
+                    let j = nodes.len() / 2;
+                    let mut wing = 0.;
+                    for i in 0..j {
+                        wing +=
+                            weights[i] * sample(nodes[i] * angle, true).ok_or(Stop::Exhausted)?;
+                    }
+                    let weight = weights[j] + 2. * wing;
+                    // Sum the n equally spaced midpoint factors. At a
+                    // multiple of pi the quotient is taken by continuity.
+                    let mean = match n {
+                        1 => 1.,
+                        2 => sample(angle, true).ok_or(Stop::Exhausted)?,
+                        _ => {
+                            let sin = sample(angle, false).ok_or(Stop::Exhausted)?;
+                            if sin.abs() < 1e-8 {
+                                let mut sum = 0.;
+                                for j in 0..n {
+                                    let offset = (2 * j + 1) as f64 - n as f64;
+                                    sum += sample(offset * angle, true).ok_or(Stop::Exhausted)?;
+                                }
+                                sum / n as f64
+                            } else {
+                                sample(half * k, false).ok_or(Stop::Exhausted)? / (n as f64 * sin)
+                            }
+                        }
+                    };
+                    // Preserve the low part of the shared product.
+                    // Over very wide intervals a single rounded bit
+                    // in the amplitude can be larger than 1e-9.
+                    let scale = half * weight;
+                    let amplitude = scale * mean;
+                    residual = scale.mul_add(mean, -amplitude);
+                    Ok(amplitude)
+                })?;
+                Ok((value, residual))
+            };
+            let pair = match rule(&ABSCISSAS_3, &WEIGHTS_3)
+                .and_then(|(x, _)| rule(&ABSCISSAS_5, &WEIGHTS_5).map(|(y, r)| (x, y, r)))
+            {
+                Ok(pair) => Some(pair),
+                Err(Stop::Exhausted) => return None,
+                Err(Stop::Subdivide) => None,
+            };
+            factors.push(pair);
+        }
+        if let Some((_, second, residual)) =
+            factors[depth].filter(|(x, y, _)| is_equal(x * center, y * center, STANDARD_PRECISION))
+        {
+            // Restore the addition order of recursive bisection.
+            let mut value = second.mul_add(center, residual * center);
+            let mut level = depth;
+            while sums.last().is_some_and(|&(d, _)| d == level) {
+                let (_, left) = sums.pop()?;
+                value += left;
+                level -= 1;
+            }
+            sums.push((level, value));
+        } else {
+            pending.push((mid, hi, depth + 1));
+            pending.push((lo, mid, depth + 1));
+        }
+    }
+    Some(sign * sums.pop()?.1)
+}
+
+/// Locate a single jump as seen by the adaptive rule. For branches
+/// which are affine, the first two stages are exact on each side.
+/// Subdivide only the interval whose samples still straddle the jump.
+/// In particular a jump within the unsampled end of an interval does
+/// not move its estimated area. None means the work allowance ran out.
+pub(super) fn sampled_cut(
+    mut low: f64,
+    mut high: f64,
+    left: impl Fn(f64) -> Option<bool>,
+) -> Option<f64> {
+    // The outermost five-point abscissa in a half-interval.
+    let margin = (1. + ABSCISSAS_5[0]) * 0.25;
+    for _ in 0..MAX_GAUSS_QUAD_CALLS {
+        let inset = (high - low) * margin;
+        if !left(low + inset)? {
+            return Some(low);
+        }
+        if left(high - inset)? {
+            return Some(high);
+        }
+        let mid = (low + high) * 0.5;
+        if mid == low || mid == high {
+            return Some(mid);
+        }
+        if left(mid)? {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    None
+}
+
 /// Single interval of a sampled antiderivative (AlgoIntegralDefinite.doGaussQuadSimple).
 pub(super) fn simple_gauss(f: &impl Fn(f64) -> f64, a: f64, b: f64) -> f64 {
-    let Ok(first) = integrate(f, a, b, &ABSCISSAS_3, &WEIGHTS_3) else {
-        return f64::NAN;
+    try_simple_gauss(&|x| Some(f(x)), a, b).unwrap_or(f64::NAN)
+}
+
+pub(super) fn try_simple_gauss(f: &impl Fn(f64) -> Option<f64>, a: f64, b: f64) -> Option<f64> {
+    let run = |nodes: &[f64], weights: &[f64]| match integrate(f, a, b, nodes, weights) {
+        Ok(v) => Some(v),
+        Err(Stop::Subdivide) => Some(f64::NAN),
+        Err(Stop::Exhausted) => None,
     };
+    let first = run(&ABSCISSAS_3, &WEIGHTS_3)?;
     if first.is_nan() {
-        return f64::NAN;
+        return Some(f64::NAN);
     }
-    let Ok(second) = integrate(f, a, b, &ABSCISSAS_5, &WEIGHTS_5) else {
-        return f64::NAN;
-    };
-    if is_equal(first, second, 1e-5) {
+    let second = run(&ABSCISSAS_5, &WEIGHTS_5)?;
+    Some(if is_equal(first, second, 1e-5) {
         second
     } else {
         f64::NAN
-    }
+    })
 }
 
 /// One integrator run over `[min, max]`. `Err` stands for the exceptions
 /// GeoGebra swallows (the evaluation or iteration budget spent), which send
 /// the caller into the bisection.
 fn integrate(
-    f: &impl Fn(f64) -> f64,
+    f: &impl Fn(f64) -> Option<f64>,
     min: f64,
     max: f64,
     abscissas: &[f64],
     weights: &[f64],
-) -> Result<f64, ()> {
+) -> Result<f64, Stop> {
     let mut evals = 0;
+    refine(abscissas.len(), |n| {
+        stage(f, min, max, n, abscissas, weights, &mut evals)
+    })
+}
+
+fn refine(order: usize, mut estimate: impl FnMut(usize) -> Result<f64, Stop>) -> Result<f64, Stop> {
     let mut iterations = 0;
-    let mut oldt = stage(f, min, max, 1, abscissas, weights, &mut evals)?;
+    let mut oldt = estimate(1)?;
     let mut n = 2;
     loop {
-        let t = stage(f, min, max, n, abscissas, weights, &mut evals)?;
+        let t = estimate(n)?;
         let delta = (t - oldt).abs();
         let relative = RELATIVE_ACCURACY * (oldt.abs() + t.abs()) * 0.5;
         let convergence = if relative.is_nan() {
@@ -232,7 +401,7 @@ fn integrate(
             return Ok(t);
         }
         // grow the interval count, at most fourfold but always a little
-        let ratio = (delta / convergence).powf(0.5 / abscissas.len() as f64);
+        let ratio = (delta / convergence).powf(0.5 / order as f64);
         let ratio = if ratio.is_nan() {
             ratio
         } else {
@@ -241,7 +410,7 @@ fn integrate(
         n = (((ratio * n as f64) as i32).max(n as i32 + 1)) as usize;
         oldt = t;
         if iterations >= MAXIMAL_ITERATIONS {
-            return Err(());
+            return Err(Stop::Subdivide);
         }
         iterations += 1;
     }
@@ -250,14 +419,14 @@ fn integrate(
 /// One `stage`: the rule applied to `n` equal subintervals of `[min, max]`.
 /// Counts evaluations and gives up when the budget is spent.
 fn stage(
-    f: &impl Fn(f64) -> f64,
+    f: &impl Fn(f64) -> Option<f64>,
     min: f64,
     max: f64,
     n: usize,
     abscissas: &[f64],
     weights: &[f64],
     evals: &mut usize,
-) -> Result<f64, ()> {
+) -> Result<f64, Stop> {
     let step = (max - min) / n as f64;
     let half_step = step / 2.0;
     let mut mid = min + half_step;
@@ -265,10 +434,10 @@ fn stage(
     for _ in 0..n {
         for j in 0..abscissas.len() {
             if *evals >= MAX_EVALUATIONS {
-                return Err(());
+                return Err(Stop::Subdivide);
             }
             *evals += 1;
-            sum += weights[j] * f(mid + half_step * abscissas[j]);
+            sum += weights[j] * f(mid + half_step * abscissas[j]).ok_or(Stop::Exhausted)?;
         }
         mid += step;
     }
@@ -283,6 +452,24 @@ fn is_equal(x: f64, y: f64, eps: f64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_denied_sample_ends_the_rule_and_all_pending_subdivisions() {
+        for limit in 0..20 {
+            let calls = std::cell::Cell::new(0);
+            let area = try_numeric_integration(
+                &|x| {
+                    let n = calls.get();
+                    calls.set(n + 1);
+                    (n < limit).then(|| (17. * x).sin())
+                },
+                0.,
+                2.,
+            );
+            assert!(area.is_nan());
+            assert_eq!(calls.get(), limit + 1);
+        }
+    }
 
     fn ellipse(a: f64, b: f64) -> ConicData {
         let mut d = ConicData::new();

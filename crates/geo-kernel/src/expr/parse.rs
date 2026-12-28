@@ -139,6 +139,23 @@ pub(super) fn parse_point_increment(c: &Construction, src: &str) -> Result<Parse
     parse_in(c, src, Mode::PointIncrement)
 }
 
+pub(super) fn parse_step_with_paths(
+    c: &Construction,
+    src: &str,
+    paths: super::point_anchor::Paths<'_>,
+) -> Result<Parsed, String> {
+    // Point increments never bind free function operands.
+    parse_once(
+        c,
+        src,
+        Mode::PointIncrement,
+        &mut Some(MAX_CELL_VISITS),
+        false,
+        false,
+        paths,
+    )
+}
+
 pub(super) fn parse_parameter(c: &Construction, src: &str, name: &str) -> Result<Parsed, String> {
     parse_in(c, src, Mode::Parameter(name))
 }
@@ -259,10 +276,24 @@ fn parse_in_with_work(
     work: &mut Option<usize>,
     share_cell_work: bool,
 ) -> Result<Parsed, String> {
-    match parse_once(c, src, mode, work, share_cell_work, true) {
-        Err(error) if error == TEXT_WITH_FUNCTION => {
-            parse_once(c, src, mode, work, share_cell_work, false)
-        }
+    match parse_once(
+        c,
+        src,
+        mode,
+        work,
+        share_cell_work,
+        true,
+        Default::default(),
+    ) {
+        Err(error) if error == TEXT_WITH_FUNCTION => parse_once(
+            c,
+            src,
+            mode,
+            work,
+            share_cell_work,
+            false,
+            Default::default(),
+        ),
         result => result,
     }
 }
@@ -325,6 +356,7 @@ fn parse_once(
     work: &mut Option<usize>,
     share_cell_work: bool,
     function_operands: bool,
+    step_paths: super::point_anchor::Paths<'_>,
 ) -> Result<Parsed, String> {
     let equation = matches!(
         mode,
@@ -345,9 +377,26 @@ fn parse_once(
                 ..
             }]
         );
+    // A coordinate applied to a scalar is multiplication only if
+    // the same letter occurs as a formal of this expression, possibly
+    // after the call. A different free coordinate does not qualify.
+    let mut step_formals = [false; 3];
+    if point_increment {
+        for token in &toks {
+            if let Tok::Name { text, call: false } = &token.tok {
+                match text.as_str() {
+                    "x" => step_formals[0] = true,
+                    "y" if c.id("y").is_none() => step_formals[1] = true,
+                    "z" if c.id("z").is_none() => step_formals[2] = true,
+                    _ => {}
+                }
+            }
+        }
+    }
     let mut p = Parser {
         c,
         src,
+        step_formals,
         toks,
         pos: 0,
         nodes: Vec::new(),
@@ -364,6 +413,7 @@ fn parse_once(
         open_calls: u32::from(!equation),
         line_operand: 0,
         point_increment,
+        step_paths,
         split_names: equation && !whole_name,
         inline_argument: mode == Mode::Argument || point_increment,
         only_parameter: match mode {
@@ -377,7 +427,7 @@ fn parse_once(
         },
         saved_variable: matches!(mode, Mode::Variable(_, true)),
         function_body: false,
-        function_operands,
+        function_operands: function_operands && !point_increment,
         expanded_function: false,
         expanded_nvar: false,
         literal_y: false,
@@ -454,8 +504,11 @@ fn parse_once(
             mode,
             Mode::Function | Mode::Parameter(_) | Mode::Variable(..) | Mode::System(_)
         );
-    let (tys, depth, cost, vars) =
-        super::types::check_line_calls(c, &p.nodes, root, expand_line_calls)?;
+    let (tys, depth, cost, vars) = if point_increment {
+        super::types::check_step(c, &p.nodes, root, expand_line_calls)?
+    } else {
+        super::types::check_line_calls(c, &p.nodes, root, expand_line_calls)?
+    };
     let r = root as usize;
     if (p.expanded_function || p.expanded_nvar) && tys[r] == Ty::Text {
         return Err(TEXT_WITH_FUNCTION.into());
@@ -466,7 +519,7 @@ fn parse_once(
     if cost[r] > MAX_COST {
         return Err("the expression is too large to evaluate".into());
     }
-    Ok(Parsed {
+    let mut result = Parsed {
         root,
         depth: depth[r],
         cost: cost[r],
@@ -478,7 +531,11 @@ fn parse_once(
         inputs: p.inputs,
         uses_var: p.uses_var,
         uses_y: p.uses_y,
-    })
+    };
+    if point_increment {
+        super::point_increment::bind_formals(c, &mut result, p.step_paths.element_classes)?;
+    }
+    Ok(result)
 }
 
 pub(super) struct Parser<'a> {
@@ -512,6 +569,8 @@ pub(super) struct Parser<'a> {
     /// by a command is accepted there.
     line_operand: u32,
     point_increment: bool,
+    step_formals: [bool; 3],
+    step_paths: super::point_anchor::Paths<'a>,
     inline_argument: bool,
     parameter: Option<&'a str>,
     /// Whether `x` is free beside the parameter: not in the body of a
@@ -610,6 +669,11 @@ impl Parser<'_> {
     }
 
     pub(super) fn push(&mut self, node: Node) -> u32 {
+        let node = if self.point_increment {
+            self.point_step_node(node)
+        } else {
+            node
+        };
         self.nodes.push(node);
         self.lits.push(Lit::default());
         self.bare.push(false);
@@ -674,6 +738,15 @@ impl Parser<'_> {
         match self.node(i) {
             Node::FunctionObject(id) if self.c.kind(id) == Kind::Function => Some(id),
             _ => None,
+        }
+    }
+
+    /// A function fold gives the expression a formal x. When reading
+    /// a numeric point step, only its result class is needed. A real
+    /// free variable in an argument must still make the step invalid.
+    pub(super) fn mark_function_fold(&mut self) {
+        if !self.point_increment {
+            self.push_var();
         }
     }
 
@@ -1590,15 +1663,15 @@ impl Parser<'_> {
             ..
         }, Token {
             tok: Tok::RParen, ..
-        }, rest @ ..] = &self.toks[self.pos..]
+        }, ..] = &self.toks[self.pos..]
         else {
             return None;
         };
         // Explicit saved calls take precedence over objects with the same
-        // name. Keep the existing standalone Length(L) for an exact label.
+        // name. Parentheses after that object mean a product.
         let bracketed = self.src.as_bytes()[*start] == b'[';
         let id = match op {
-            ListOp::Length if bracketed || (self.pos == 1 && rest.is_empty()) => self.c.id(text)?,
+            ListOp::Length if bracketed => self.c.id(text)?,
             ListOp::Sum if bracketed => self.lookup(text)?,
             _ => return None,
         };
@@ -1789,7 +1862,57 @@ impl Parser<'_> {
     /// A name: a constant, the variable `x`, an object, a built-in function
     /// or a command (`Parser.functionOrCommand`, `FunctionParser`).
     fn name(&mut self, text: &str, call: bool) -> Result<u32, String> {
+        if self.point_increment && text.ends_with(['\'', '’']) && self.lookup(text).is_none() {
+            let base = text.trim_end_matches(['\'', '’']);
+            let order = text[base.len()..].chars().count() as u32;
+            if let Some(id) = self
+                .lookup(base)
+                .filter(|&id| self.c.kind(id) == Kind::Function)
+            {
+                if call
+                    && self
+                        .toks
+                        .get(self.pos)
+                        .is_some_and(|tok| self.src.as_bytes()[tok.start] == b'[')
+                {
+                    return Err(format!("unknown command `{text}`"));
+                }
+                self.read(id, true);
+                let f = self.push(Node::FunctionObject(id));
+                if !call {
+                    let first = self.call_run(&[f]);
+                    return Ok(self.push(Node::Call(
+                        super::CallOp::StepDerivative(order),
+                        first,
+                        1,
+                    )));
+                }
+                let arg = match self.arguments()?[..] {
+                    [a] => a,
+                    [x, y] => self.push(Node::Tuple(x, y)),
+                    _ => return Err("a primed function needs a single argument or a pair".into()),
+                };
+                let first = self.call_run(&[f, arg]);
+                return Ok(self.push(Node::Call(super::CallOp::StepDerivative(order), first, 2)));
+            }
+        }
         if self.point_increment && call {
+            if matches!(
+                text,
+                "x" | "y"
+                    | "z"
+                    | "IsDefined"
+                    | "Defined"
+                    | "Slope"
+                    | "Distance"
+                    | "Length"
+                    | "Segment"
+                    | "Polygon"
+            ) {
+                if let Some(value) = self.step_geometry(text) {
+                    return Ok(value);
+                }
+            }
             let op = match text {
                 "Length" => Some(ListOp::Length),
                 "Sum" if self.c.id(text).is_some() => Some(ListOp::Sum),
@@ -1868,7 +1991,24 @@ impl Parser<'_> {
             "Undefined" | "NaN" => Some(Node::Num(f64::NAN)),
             "x" if !call && !self.only_parameter => {
                 self.uses_var = true;
+                if self.point_increment {
+                    let id = self.push(Node::Var);
+                    self.lits[id as usize] = Lit::FoldParameter("x");
+                    return Ok(id);
+                }
                 Some(Node::Var)
+            }
+            "y" | "z" | "t" if self.point_increment && !call && free(text) => {
+                // Keep the heading until the step's binding pass. An
+                // unbound y can make y(...) a product, but cannot bind x.
+                self.uses_var = true;
+                let id = self.push(Node::Var);
+                self.lits[id as usize] = Lit::FoldParameter(match text {
+                    "y" => "y",
+                    "z" => "z",
+                    _ => "t",
+                });
+                return Ok(id);
             }
             "y" if self.equation && !call && free("y") => {
                 self.uses_y = true;
@@ -1882,6 +2022,11 @@ impl Parser<'_> {
         }
         if text == "rad" && free("rad") {
             return Ok(self.angle_literal(1.0, "rad".into()));
+        }
+        if self.point_increment && text == "t" && call && free(text) {
+            let time = self.push_var();
+            let argument = self.element()?;
+            return Ok(self.push(Node::Bin(Bin::Mul, time, argument)));
         }
         let coordinate = match text {
             "x" | "xcoord" => Some(Un::X),
@@ -1907,15 +2052,49 @@ impl Parser<'_> {
                 }
             }
         }
-        if let Some(id) = self.lookup(text) {
-            return self.object_name(text, call, id);
+        let explicit_command = self.point_increment
+            && call
+            && self
+                .toks
+                .get(self.pos)
+                .is_some_and(|tok| crate::bound::square_command(text, &self.src[tok.start..]));
+        if !explicit_command {
+            if let Some(id) = self.lookup(text) {
+                if self.point_increment
+                    && call
+                    && !matches!(self.locals.last(), Some((_, Elem::List)))
+                    && self
+                        .toks
+                        .get(self.pos)
+                        .is_some_and(|tok| self.src.as_bytes()[tok.start] == b'[')
+                {
+                    // A square call must name a command. Zip delays
+                    // typing its list locals and resolves applications
+                    // in the body. A numeric Sequence local does not.
+                    return Err(format!("unknown command `{text}`"));
+                }
+                return self.object_name(text, call, id);
+            }
         }
         if call {
+            if self.point_increment {
+                if let Some(node) = self.step_calculus(text)? {
+                    return Ok(node);
+                }
+            }
             if let Some(node) = self.spreadsheet_command(text)? {
                 return Ok(node);
             }
             // `If` and the commands of a list (see `commands`)
+            let uses_var = self.uses_var;
             if let Some(node) = commands::parse(self, text)? {
+                if self.point_increment
+                    && matches!(self.node(node), Node::ListOp(ListOp::Length, _, NONE))
+                {
+                    // Length[x * L] counts functions. No x is required of
+                    // the caller, just as in IsDefined[x^2 + n].
+                    self.uses_var = uses_var;
+                }
                 return Ok(node);
             }
             // `gamma(a, b, x)`: the function table has `gamma` of one or
@@ -1960,6 +2139,31 @@ impl Parser<'_> {
         self.unresolved_name(text)
     }
 
+    pub(super) fn in_step_calculus(&self) -> bool {
+        self.point_increment && self.function_operands
+    }
+
+    fn step_calculus(&mut self, name: &str) -> Result<Option<u32>, String> {
+        use super::CallOp;
+        let op = match name {
+            "Integral" | "NIntegral" | "IntegralBetween" => CallOp::StepIntegral {
+                numeric: name == "NIntegral",
+            },
+            "Derivative" | "NDerivative" => CallOp::StepDifferentiate {
+                numeric: name == "NDerivative",
+            },
+            _ => return Ok(None),
+        };
+        // Keep a bare function as an object, but bind arithmetic such
+        // as 2*f at the integration variable before the command runs.
+        let old = std::mem::replace(&mut self.function_operands, true);
+        let args = self.arguments();
+        self.function_operands = old;
+        let args = args?;
+        let first = self.call_run(&args);
+        Ok(Some(self.push(Node::Call(op, first, args.len() as u32))))
+    }
+
     fn local_name(&mut self, text: &str, call: bool, depth: usize) -> Result<u32, String> {
         let local = self.push(Node::Local(depth as u32, self.locals[depth].1));
         // Text(f, false) keeps the binder inside a numeric fold in f.
@@ -1999,13 +2203,25 @@ impl Parser<'_> {
                 // y = x² + x and `x(y) = 1` the hyperbola xy = 1
                 // `FunctionNVar.fixStructure` does the same for `x(x+1)`
                 // in a function of `x`
-                let multiplies = op != Un::Z
-                    && !self.is_coordinate_operand(a)
-                    && (self.equation && (op == Un::X || self.c.id("y").is_none())
-                        || op == Un::X && self.uses_var && !self.only_parameter);
+                let multiplies = if self.point_increment {
+                    let formal = match text {
+                        // A named function used alongside another
+                        // free coordinate can supply the x heading.
+                        "x" => self.step_formals.iter().any(|&v| v),
+                        "y" => self.step_formals[1],
+                        "z" => self.step_formals[2],
+                        _ => false,
+                    };
+                    formal && !self.is_coordinate_operand(a)
+                } else {
+                    op != Un::Z
+                        && !self.is_coordinate_operand(a)
+                        && (self.equation && (op == Un::X || self.c.id("y").is_none())
+                            || op == Un::X && self.uses_var && !self.only_parameter)
+                };
                 if multiplies {
                     let var = match op {
-                        Un::Y => {
+                        Un::Y if !self.point_increment => {
                             self.uses_y = true;
                             self.push(Node::VarY)
                         }
@@ -2015,6 +2231,9 @@ impl Parser<'_> {
                         }
                     };
                     let product = self.push(Node::Bin(Bin::Mul, var, a));
+                    if self.point_increment {
+                        self.lits[product as usize] = Lit::StepProduct(op, var);
+                    }
                     self.coordinate_products.push(product);
                     Ok(product)
                 } else {
@@ -2113,7 +2332,7 @@ impl Parser<'_> {
                         if matches!(kind, Kind::Circle | Kind::Conic | Kind::Segment
                             | Kind::Line | Kind::Ray | Kind::Function))
             });
-            if let ([index], true) = (indexes.as_slice(), objects) {
+            if let ([index], true) = (indexes.as_slice(), objects || self.point_increment) {
                 return self.element_command(obj as usize, obj, *index, true);
             }
             if let Some(node) = super::element_of::parse(self, obj, &indexes) {
@@ -2746,6 +2965,16 @@ impl Parser<'_> {
                 .charge_visits((eval::work_done() - before) as usize)?;
         }
         let kind = result.map_err(|()| "Element classification exceeds the evaluation budget")?;
+        let bindings = self.step_paths.element_classes;
+        let kind = if self.point_increment && !bindings.is_empty() {
+            bindings
+                .binary_search_by_key(&root, |&(i, _)| i)
+                .ok()
+                .map(|pos| bindings[pos].1)
+                .or(kind)
+        } else {
+            kind
+        };
         self.nodes[root as usize] = Node::ListOp(op(kind), list, index);
         // An Element used in a function body reads its declared arguments,
         // just like a named function occurring as an arithmetic operand.
@@ -2994,7 +3223,7 @@ impl Parser<'_> {
     /// folded with `bin`: `Sum` and `Product` read their arguments this way
     /// when they are expressions (`CmdSum` wraps them in a list and folds
     /// it). `None`, and nothing read, for any other shape.
-    pub(super) fn folded_arguments(&mut self, bin: Bin, empty: f64) -> Result<Option<u32>, String> {
+    pub(super) fn folded_arguments(&mut self, bin: Bin) -> Result<Option<u32>, String> {
         let saved = self.saved();
         if !self.eat(&Tok::LParen) {
             return Ok(None);
@@ -3021,12 +3250,15 @@ impl Parser<'_> {
             self.reset(saved);
             return Ok(None);
         }
-        let mut folded = match items.first() {
-            Some(&first) => first,
-            None => self.push(Node::Num(empty)),
-        };
-        for item in items.into_iter().skip(1) {
+        let mut folded = items[0];
+        for &item in items.iter().skip(1) {
             folded = self.push(Node::Bin(bin, folded, item));
+            if self.point_increment {
+                self.lits[folded as usize] = Lit::StepFoldPart;
+            }
+        }
+        if self.point_increment {
+            self.lits[folded as usize] = Lit::StepFold(items.into());
         }
         Ok(Some(folded))
     }
@@ -3102,9 +3334,56 @@ impl Parser<'_> {
     /// A command call such as `Distance(A, B)`, read by the script parser.
     /// Its result is computed inside the expression: no helper object is
     /// created.
-    fn command(&mut self) -> Result<u32, String> {
-        let name = &self.toks[self.pos - 1];
-        let start = name.start;
+    // A coordinate or measure can read anonymous geometry, for example
+    // y(Intersect(FitLine(S), x=n)). The private objects live only as
+    // long as this read. Record the original inputs for file operations.
+    fn step_geometry(&mut self, name: &str) -> Option<u32> {
+        if self.c.id(name).is_some() {
+            return None;
+        }
+        let end = self.call_end()?;
+        let arguments = &self.toks[self.pos..end];
+        let geometry = |t: &Token| {
+            let Tok::Name { text, call: true } = &t.tok else {
+                return matches!(t.tok, Tok::Assign);
+            };
+            matches!(
+                text.as_str(),
+                "Intersect"
+                    | "ClosestPoint"
+                    | "Point"
+                    | "PointIn"
+                    | "Segment"
+                    | "Ray"
+                    | "Vector"
+                    | "Line"
+                    | "FitLine"
+                    | "FitLineX"
+                    | "FitLineY"
+                    | "PerpendicularLine"
+                    | "OrthogonalLine"
+                    | "Midpoint"
+                    | "Circle"
+            )
+        };
+        if !matches!(name, "Segment" | "Polygon") && !arguments.iter().any(geometry) {
+            return None;
+        }
+        // An inline calculation inside a Sequence or Zip can only be
+        // evaluated once when it is independent of every local.
+        if !self.locals.is_empty() && arguments.iter().any(|token| {
+            matches!(&token.tok,Tok::Name{text,..} if self.locals.iter().any(|(local,_)| local==text))
+        }) {return None;}
+        let source = &self.src[self.toks[self.pos - 1].start..self.toks[end].end];
+        let (inputs, value) = self.step_paths.measurement(self.c, source)?;
+        for id in inputs {
+            self.read(id, true);
+        }
+        self.pos = end + 1;
+        Some(self.push(value))
+    }
+
+    fn call_end(&self) -> Option<usize> {
         let mut depth = 0usize;
         let mut end = None;
         for (j, t) in self.toks.iter().enumerate().skip(self.pos) {
@@ -3124,7 +3403,12 @@ impl Parser<'_> {
                 _ => {}
             }
         }
-        let end = end.ok_or("missing closing `)`")?;
+        end
+    }
+
+    fn command(&mut self) -> Result<u32, String> {
+        let start = self.toks[self.pos - 1].start;
+        let end = self.call_end().ok_or("missing closing `)`")?;
         let text = &self.src[start..self.toks[end].end];
         let nested = self.toks[self.pos..end]
             .iter()

@@ -1096,7 +1096,8 @@ impl Workbench {
             } else {
                 // the colour it has, chosen now, counts (`setObjColor`)
                 self.property_value(id, field) != raw
-                    || (field == StartPoint && self.construction.has_start_point_placement(id))
+                    || (matches!(field, StartPoint | VerticalIncrement)
+                        && self.construction.has_path_placement(id))
                     || (field == Color
                         && (self.construction.keeps_template_color(id)
                             || self.has_uncoloured_slider(id)))
@@ -1368,6 +1369,9 @@ impl Workbench {
         };
         match change {
             Change::Saved(property) => property.apply(&mut self.construction).map(|_| {
+                if field == VerticalIncrement {
+                    self.detached_steps.remove(label);
+                }
                 let appearance = self.construction.appearance(id);
                 let mark = match (&property, field) {
                     (Property::DrawingStyle { .. }, Layer) if !appearance.edited_layer => {
@@ -1872,7 +1876,7 @@ impl Workbench {
             // StartPointModel.applyChanges evaluates a point expression.
             // Keep its source so that edits of the inputs move the anchor.
             StartPoint => {
-                if c.has_start_point_placement(id) {
+                if c.has_path_placement(id) {
                     let revision = appearance.start_point_revision.unwrap_or_default();
                     appearance.start_point_revision = Some(revision.wrapping_add(1));
                 }
@@ -1902,10 +1906,14 @@ impl Workbench {
             }
             // none moves by the increment
             VerticalIncrement => {
+                if c.has_path_placement(id) {
+                    let revision = appearance.start_point_revision.unwrap_or_default();
+                    appearance.start_point_revision = Some(revision.wrapping_add(1));
+                }
                 if raw.is_empty() {
                     set_tag("incrementY", &[]);
                 } else {
-                    c.numeric_value(raw)
+                    geo_kernel::expr::point_increment_value(c, raw)
                         .filter(|step| step.is_finite())
                         .ok_or(invalid)?;
                     set_tag("incrementY", &[("val", raw.to_owned())]);
