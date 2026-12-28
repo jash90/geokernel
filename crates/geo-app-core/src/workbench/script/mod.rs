@@ -65,7 +65,7 @@ use args::Arg;
 use geo_kernel::kernel::control::{ControlScript, CHANGE, CLICK, DRAG_END, GGBSCRIPT, UPDATE};
 use geo_kernel::kernel::text::ValueTemplate;
 use geo_kernel::script::saved::Property;
-use geo_kernel::script::{find_top_level, split_comment};
+use geo_kernel::script::split_comment;
 use geo_kernel::{Id, Kind, Value};
 use std::collections::{BTreeSet, HashSet};
 
@@ -1336,7 +1336,7 @@ impl Workbench {
 
     /// Runs `line`, with a label when it has none.
     fn run_labeled_definition(&mut self, line: String) -> Result<(), String> {
-        let bare = find_top_level(&line, '=').is_none();
+        let bare = self.is_bare(&line);
         let line = self.with_label(line);
         // GgbScript submits each definition through the algebra processor.
         // As in the input bar, a change of algorithm can require rebuilding

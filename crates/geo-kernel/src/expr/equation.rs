@@ -619,7 +619,40 @@ fn build_normal(
 /// form `y = <rhs>` whose right side reads no `y`, the form that makes a
 /// function.
 fn is_function_form(lhs_text: &str, rhs_uses_y: bool) -> bool {
-    lhs_text.trim() == "y" && !rhs_uses_y
+    lone_coordinate(lhs_text) == Some("y") && !rhs_uses_y
+}
+
+/// The coordinate a side consists of: `y` for `y` and `(y)`.
+pub(crate) fn lone_coordinate(side: &str) -> Option<&str> {
+    let mut side = side.trim();
+    while let Some(inner) = side.strip_prefix('(').and_then(|s| s.strip_suffix(')')) {
+        side = inner.trim();
+    }
+    matches!(side, "x" | "y").then_some(side)
+}
+
+/// What stands beside a lone coordinate.
+pub(crate) enum Beside {
+    /// A side of an equation, `true` when it reads `y`.
+    Side(bool),
+    /// A point, a list, a text or an object: no side of an equation.
+    Value,
+}
+
+/// Reads the side of an equation beside a lone coordinate. `None` when it
+/// cannot be read.
+pub(crate) fn beside_coordinate(c: &Construction, text: &str) -> Option<Beside> {
+    // a list stays one even when its elements read `x` (`y = {x, 2x}`)
+    if side_elements(text).is_some() {
+        return Some(Beside::Value);
+    }
+    let side = parse::parse_equation(c, text).ok()?;
+    let number = matches!(side.root_operand(c), Ty::Num(_) | Ty::Bool | Ty::Function);
+    Some(if number || side.uses_var || side.uses_y {
+        Beside::Side(side.uses_y)
+    } else {
+        Beside::Value
+    })
 }
 
 /// Non-polynomial equations of the form `y = <rhs in x>` make functions.

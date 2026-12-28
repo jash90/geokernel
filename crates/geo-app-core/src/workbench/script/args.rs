@@ -272,7 +272,8 @@ impl Workbench {
         let at = self.construction.checkpoint();
         let defined = geo_kernel::expr::with_evaluation_budget(budget, || {
             // an equation takes its label with a colon (`x + y = 17`)
-            let sign = if is_equation(text) { ':' } else { '=' };
+            let equation = geo_kernel::script::find_equals(text).is_some();
+            let sign = if equation { ':' } else { '=' };
             geo_kernel::script::exec(&mut self.construction, &format!("{label} {sign} {text}"))
         });
         let argument = match defined {
@@ -322,24 +323,4 @@ impl Workbench {
 /// The elements of a list written in an argument.
 fn split_elements(inner: &str) -> Option<Vec<&str>> {
     super::split_arguments(inner)
-}
-
-/// Whether `text` is an equation: an `=` outside brackets and strings that
-/// is not part of `==`, `!=`, `<=`, `>=` or `:=`.
-fn is_equation(text: &str) -> bool {
-    let chars: Vec<(usize, char)> = geo_kernel::script::unquoted(text).collect();
-    let mut depth = 0usize;
-    chars.iter().enumerate().any(|(k, &(_, ch))| {
-        match ch {
-            '(' | '[' | '{' => depth += 1,
-            ')' | ']' | '}' => depth = depth.saturating_sub(1),
-            _ => {}
-        }
-        let before = k.checked_sub(1).map(|j| chars[j].1);
-        let after = chars.get(k + 1).map(|&(_, c)| c);
-        ch == '='
-            && depth == 0
-            && !matches!(before, Some('=' | '!' | '<' | '>' | ':'))
-            && after != Some('=')
-    })
 }
