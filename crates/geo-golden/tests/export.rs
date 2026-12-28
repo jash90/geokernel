@@ -521,9 +521,8 @@ fn round_trip(name: &str, wb: &Workbench, view: Option<FileView>) -> (Vec<u8>, W
                 "{name}: {label}"
             );
         }
-        // A free number without bounds gets no `<show>` tag, and the
-        // reference reader hides a number that its element tag creates; a
-        // free angle without bounds is saved hidden, as it is no slider.
+        // The reference reader hides a free number or angle without
+        // bounds, whether its file had a hidden show tag or no tag.
         let hidden_free_number = original.def(id).free_scalar().is_some()
             && original.slider_bounds(id).iter().all(Option::is_none)
             && !again.is_visible(new_id);
@@ -582,6 +581,8 @@ fn round_trip(name: &str, wb: &Workbench, view: Option<FileView>) -> (Vec<u8>, W
                 }
                 if expected.animation.is_none()
                     && matches!(original.def(id), Def::Number(_))
+                    && !expected.literal_expression
+                    && original.construction_source(id).is_none()
                     && original
                         .slider_bound_sources(id)
                         .iter()
@@ -1257,9 +1258,11 @@ fn without_saved_canvas_styles(wb: &Workbench, view: Option<FileView>) -> String
                 .object_styles
                 .get(label)
                 .is_some_and(|saved| saved.slider.is_some());
-        if !chart && !slider {
+        if !chart {
+            // Strip the live slider thickness too. A simple free number
+            // has no lineStyle to distinguish it from the control.
             style.line_thickness = DrawingStyle::default().line_thickness;
-            if !matches!(c.def(id), Def::Boolean(_) | Def::InputBox(_)) {
+            if !slider && !matches!(c.def(id), Def::Boolean(_) | Def::InputBox(_)) {
                 style.show_label = DrawingStyle::default().show_label;
             }
         }
@@ -1432,8 +1435,6 @@ const WITNESSES: &[(&str, &[(&str, &str)])] = &[
         &[
             ("saved-styles-003", "a"),
             ("saved-styles-003", "a2"),
-            // The journal retains slider thickness. The free number's
-            // thickness still differs from its stripped export.
             ("saved-styles-003", "n"),
         ],
     ),

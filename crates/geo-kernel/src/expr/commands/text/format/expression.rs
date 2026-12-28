@@ -212,7 +212,7 @@ impl Format {
             Node::Num(x)
                 if x == std::f64::consts::PI
                     && !(self.slider_step
-                        && matches!(&ctx.e.lits[i as usize], Lit::Special(_, Some(s)) if self.style_xml || s.contains('E'))) =>
+                        && matches!(&ctx.e.lits[i as usize], Lit::Special(_, Some(s)) if self.style_xml || self.edit_definition || s.contains('E'))) =>
             {
                 if self.latex {
                     r"\pi ".into()

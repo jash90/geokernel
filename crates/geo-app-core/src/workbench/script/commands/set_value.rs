@@ -286,14 +286,16 @@ impl Workbench {
                         v.to_string()
                     };
                     self.define(&format!("{label} = {number}"))?;
-                    // An independent expression such as '?' may have
-                    // become a free number. Its decimal is for replay,
-                    // not a freshly typed definition.
+                    // Defining an independent expression such as '?' as a
+                    // free number initially records a typed decimal. A set
+                    // must consume it before readers use it again. The
+                    // definition may itself have run a newer update script.
                     if let Some(new_id) = self.construction.id(&label) {
-                        if self.construction.is_free_scalar(new_id)
+                        if v.is_finite()
+                            && self.construction.has_exact_scalar_definition(new_id)
                             && self.log.rhs_of(&label) == Some(number.as_str())
                         {
-                            self.record_same_numeric_set(new_id, v);
+                            self.put_number(new_id, v, false);
                         }
                     }
                     return Ok(());
@@ -301,13 +303,7 @@ impl Workbench {
                 if self.has_immediate_root_update(id) {
                     self.put_number_with_root_update(id, v, true);
                 } else {
-                    self.changed(&[id], |w| {
-                        let changed = w.set_number(id, v);
-                        if !changed {
-                            w.record_same_numeric_set(id, v);
-                        }
-                        changed
-                    });
+                    self.changed(&[id], |w| w.set_number(id, v));
                 }
                 Ok(())
             }

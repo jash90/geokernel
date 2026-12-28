@@ -1432,10 +1432,23 @@ fn a_typed_free_number_is_hidden_until_it_is_shown_as_a_slider() {
     let text = geo_import::archive::extract_xml(&saved)
         .unwrap()
         .into_owned();
-    // no `<show>` for a number that is no slider, as `XMLBuilder` writes
-    let element = &text[text.find("label=\"a\"").unwrap()..];
+    // Desktop 112919f. A simple independent decimal writes a hidden
+    // show tag. It has no slider, layer or animation until edited.
+    let element = &text[text.find(r#"<element type="numeric" label="a">"#).unwrap()..];
     let element = &element[..element.find("</element>").unwrap()];
-    assert!(!element.contains("<show"), "{element}");
+    assert!(
+        element.contains(r#"<show object="false" label="true"/>"#),
+        "{element}"
+    );
+    for tag in [
+        "<slider ",
+        "<layer ",
+        "<labelMode ",
+        "<animation ",
+        "<lineStyle ",
+    ] {
+        assert!(!element.contains(tag), "{element}");
+    }
     let mut again = Workbench::default();
     again.load_bytes(&saved, "saved.ggb").unwrap();
     assert!(!again.is_drawn(id(&again, "a")));

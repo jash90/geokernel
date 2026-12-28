@@ -189,11 +189,13 @@ fn move_entry(
                 Some((name, rest)) => {
                     format!("{}:{}", moved(name.trim(), to), move_references(rest, to)?)
                 }
-                // An imported $slider stores only three numeric
-                // literals. Its cell references live in the separate
-                // bounds, increment and animation properties.
-                None if entry.rhs().starts_with("$slider(") => {
-                    let (name, literal) = body.split_once('=').ok_or("missing slider label")?;
+                // Imported $double and $slider definitions contain
+                // only literals. Slider cell references live in the
+                // separate bounds, increment and animation properties.
+                None if entry.rhs().starts_with("$slider(")
+                    || entry.rhs().starts_with("$double(") =>
+                {
+                    let (name, literal) = body.split_once('=').ok_or("missing number label")?;
                     format!("{} ={}", moved(name.trim(), to), literal)
                 }
                 None => move_references(body, to)?,

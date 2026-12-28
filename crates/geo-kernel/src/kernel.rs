@@ -5255,6 +5255,14 @@ impl Construction {
         expr::expression(self, id)
     }
 
+    /// A free scalar may retain the input decimal or fraction even if
+    /// its definition is not an expression tree. GeoNumeric.setValue
+    /// clears both; the number then has only its current double.
+    pub fn has_exact_scalar_definition(&self, id: Id) -> bool {
+        self.is_free_scalar(id)
+            && (expr::free_decimal(self, id).is_some() || expr::free_fraction(self, id).is_some())
+    }
+
     /// Adds the expression `e` as `label`, checking its tree against this
     /// construction; see [`expr::Expression`].
     pub fn add_expression(&mut self, label: &str, e: &expr::Expression) -> Result<Id, Error> {

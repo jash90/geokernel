@@ -280,6 +280,16 @@ impl Construction {
         if clipped_first || active && (undefined || raw.to_bits() != value.to_bits()) {
             self.remove_construction_source(id);
             crate::expr::forget_decimal(self, id);
+        } else if active {
+            // GeoNumeric.resolveMinMax sets the double even when it
+            // restores the unchanged expression afterwards.
+            crate::expr::forget_decimal(self, id);
+        } else if kind_changed && !angle && !undefined {
+            // With no active bounds, a newly read number keeps its
+            // exact decimal even if the previous object was an angle.
+            if let Some(text) = self.construction_source(id).map(str::to_owned) {
+                crate::expr::record_slider_literal(self, id, &text);
+            }
         }
         if value.to_bits() != old.to_bits() {
             self.defs[id.0] = free_scalar(self.def(id), value);
@@ -401,7 +411,9 @@ impl Construction {
         Ok(())
     }
 
-    pub(super) fn clamp_slider(&self, id: Id, value: f64) -> f64 {
+    /// The value a numeric set would use given the active slider ends.
+    /// A single active end can still restrict a set.
+    pub fn clamp_slider(&self, id: Id, value: f64) -> f64 {
         clamp(value, self.slider_bounds(id))
     }
 

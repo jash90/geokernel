@@ -391,7 +391,7 @@ fn older_expression_spellings_and_invalid_expressions() {
     assert_eq!(
         r.script,
         [
-            "n = 2",
+            "n = $double(2)",
             "f(x) = If(x ≥ 0, n * x² + π)",
             "text = \"[text]\"",
             "after = f(n)"
@@ -907,7 +907,7 @@ fn a_saved_infinite_number_is_a_value_to_compare() {
         ))
     };
     let agreeing = saved("Infinity");
-    assert_eq!(agreeing.script, ["a = 0", "c = 1 / a"]);
+    assert_eq!(agreeing.script, ["a = $double(0)", "c = 1 / a"]);
     assert!(agreeing.skipped.is_empty());
     assert!(agreeing.mismatched.is_empty(), "{:?}", agreeing.mismatched);
     // the other infinity, a finite value and an undefined one all differ
@@ -1776,7 +1776,7 @@ fn dependent_function_bodies_keep_comparisons_with_an_equals_sign() {
         assert!(r.skipped.is_empty(), "{exp}: {:?}", r.skipped);
         assert!(r.notes.is_empty(), "{exp}: {:?}", r.notes);
         assert!(r.mismatched.is_empty(), "{exp}: {:?}", r.mismatched);
-        assert_eq!(r.script, ["a = 1", line], "{exp}");
+        assert_eq!(r.script, ["a = $double(1)", line], "{exp}");
     }
 }
 

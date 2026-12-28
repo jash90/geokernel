@@ -552,10 +552,20 @@ impl Workbench {
     pub fn shown_definition(&self, label: &str) -> Option<String> {
         let c = &self.construction;
         let id = c.id(label)?;
-        if let Some(text) = self.numeric_definition_value(id) {
-            return Some(text);
-        }
-        let source = rows::shown_definition(&self.log, c, id)?;
+        let source = if c.is_free_scalar(id) {
+            if let Some(source) = c.construction_source(id) {
+                if source == "NaN" {
+                    return Some("?".to_owned());
+                }
+                rows::public_definition(c, id, source).into_owned()
+            } else if c.has_exact_scalar_definition(id) {
+                rows::shown_definition(&self.log, c, id)?
+            } else {
+                return Some(self.numeric_definition_value(id));
+            }
+        } else {
+            rows::shown_definition(&self.log, c, id)?
+        };
         if c.kind(id).is_number() {
             if let Some(text) = c.edit_scalar_definition(&source) {
                 return Some(text);
@@ -566,30 +576,10 @@ impl Workbench {
 
     /// When GeoElement.getDefinitionForInputBar has no expression,
     /// its edit template formats the current value of the object.
-    fn numeric_definition_value(&self, id: Id) -> Option<String> {
+    fn numeric_definition_value(&self, id: Id) -> String {
         let c = &self.construction;
-        if !c.is_free_scalar(id) {
-            return None;
-        }
-        let label = c.label(id);
-        if !self.log.number_was_set(label) {
-            let rhs = self.log.rhs_of(label)?;
-            let slider = matches!(
-                geo_kernel::script::split_call(rhs),
-                Some(("Slider" | "$slider", _))
-            );
-            let literal = rhs.strip_suffix('°').unwrap_or(rhs).trim();
-            let from_value = self
-                .file_object_styles
-                .get(label)
-                .is_some_and(|style| !style.literal_expression)
-                && geo_kernel::expr::plain_number(literal).is_some();
-            if !slider && !from_value {
-                return None;
-            }
-        }
         let Value::Number(value) = c.value(id) else {
-            return Some("?".to_owned());
+            return "?".to_owned();
         };
         let edit = c.number_rounding().for_editing();
         if c.kind(id) == Kind::Angle && value.is_finite() {
@@ -597,25 +587,10 @@ impl Workbench {
                 rounding: edit,
                 ..self.number_format()
             });
-            Some(crate::describe::degrees(value))
+            crate::describe::degrees(value)
         } else {
-            Some(edit.text(value))
+            edit.text(value)
         }
-    }
-
-    /// An equal SetValue can still remove a formula such as 15°+15°.
-    /// No numerical change is needed for this undo step.
-    fn record_same_numeric_set(&mut self, id: Id, value: f64) {
-        if !value.is_finite()
-            || !self.construction.is_free_scalar(id)
-            || self.numeric_definition_value(id).is_some()
-        {
-            return;
-        }
-        let label = self.construction.label(id).to_owned();
-        self.note_change();
-        self.log.record_set(&label, Setting::Number(value));
-        self.version += 1;
     }
 
     /// See the field of the same name.
@@ -3478,6 +3453,38 @@ impl Workbench {
     }
 
     /// Sets a number; `fire` runs the update scripts.
+    /// The original literal no longer describes the value in the file.
+    /// Keep a previous checkpoint's copy for undo.
+    fn discard_number_literal(&mut self, id: Id, label: &str) {
+        let c = &self.construction;
+        let scalar = !c.has_slider_track(id) && !c.number_off_drawing(id);
+        let Some(old) = self.file_object_styles.get(label) else {
+            return;
+        };
+        if !old.literal_expression
+            && !old.bare_undefined_number
+            && (!scalar || (!old.untagged && old.layer.is_some() && old.label_mode.is_some()))
+        {
+            return;
+        }
+        let styles = Arc::make_mut(&mut self.file_object_styles);
+        let style = Arc::make_mut(styles.get_mut(label).expect("existing number style"));
+        style.literal_expression = false;
+        style.bare_undefined_number = false;
+        // A numeric definition can suppress these tags. A set makes
+        // the number simple again, with its current drawing defaults.
+        if scalar {
+            let drawing = c.drawing_style(id);
+            style.untagged = false;
+            style.show_label.get_or_insert(drawing.show_label);
+            style.views.get_or_insert(0);
+            style.layer.get_or_insert(drawing.layer);
+            style
+                .label_mode
+                .get_or_insert(geo_kernel::kernel::appearance::default_label_mode(c, id));
+        }
+    }
+
     fn put_number(&mut self, id: Id, v: f64, fire: bool) -> bool {
         if id.index() >= self.construction.len() {
             return false;
@@ -3495,6 +3502,9 @@ impl Workbench {
         let same = matches!(self.construction.value(id), Value::Number(old) if old.to_bits() == v.to_bits())
             && self.construction.expression(id).is_none()
             && self.construction.construction_source(id).is_none()
+            // The XML reader can leave the number past a lone bound.
+            // A subsequent set has to clamp it, even at the same value.
+            && self.construction.clamp_slider(id, v).to_bits() == v.to_bits()
             && !self.construction.same_value_update_recomputes(id);
         if same {
             self.construction.update_again(&[id]);
@@ -3521,6 +3531,7 @@ impl Workbench {
         let at = self.log.len();
         let group = self.note_geometry_change(order);
         let label = self.construction.label(id).to_owned();
+        self.discard_number_literal(id, &label);
         self.log.before_new_draws(at, |log| {
             log.record_update(&self.construction, &label, Setting::Number(v))
         });
@@ -3551,12 +3562,10 @@ impl Workbench {
         let label = self.construction.label(id).to_owned();
         if changed {
             self.note_change();
+            self.discard_number_literal(id, &label);
             self.log.record_set(&label, Setting::Number(value));
             self.version += 1;
             self.trace_moved = Some(label.clone());
-        }
-        if !changed && notify_unchanged {
-            self.record_same_numeric_set(id, value);
         }
         self.run_root_update(&label);
         // The script may rebuild the construction. Find the root again.
