@@ -1461,11 +1461,16 @@ impl Workbench {
             Change::View(view, member) => {
                 let fresh = self.fresh_in_first_view.remove(label);
                 self.log.set_in_view(label, view, member, fresh);
+                if member && self.shows_view(view) {
+                    self.initialise_slider_drawing(id);
+                }
                 Ok(())
             }
             Change::Condition(source) => {
                 self.log
-                    .edit_condition(&mut self.construction, label, source)
+                    .edit_condition(&mut self.construction, label, source)?;
+                self.initialise_slider_drawing(id);
+                Ok(())
             }
         }
     }

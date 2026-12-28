@@ -255,6 +255,9 @@ impl Workbench {
             let fresh = self.fresh_in_first_view.remove(&label);
             if self.log.set_in_view(&label, view, member, fresh) {
                 self.update_density_plot_membership(id, view, member);
+                if member && self.shows_view(view) {
+                    self.initialise_slider_drawing(id);
+                }
                 changed = true;
             }
         }

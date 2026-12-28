@@ -1058,7 +1058,7 @@ impl Workbench {
                         w.log.hidden.remove(target);
                         // A free scalar in a script can lack both the hidden
                         // flag and slider bounds. Showing it supplies the bounds.
-                        w.give_slider_interval(target);
+                        w.show_slider(target);
                     }
                 } else if !w.hide_shown(target) {
                     w.log.hidden.insert(target.to_owned());

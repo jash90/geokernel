@@ -454,8 +454,12 @@ impl Workbench {
                 .is_some_and(|style| style.color.is_none())
     }
 
+    pub(super) fn needs_slider_drawing(&self, id: Id) -> bool {
+        self.has_uncoloured_slider(id) && self.is_seen(id) && self.is_euclidian_showable(id)
+    }
+
     pub(super) fn initialise_slider_drawing(&mut self, id: Id) {
-        if !self.has_uncoloured_slider(id) || !self.is_euclidian_visible(id) {
+        if !self.needs_slider_drawing(id) {
             return;
         }
         let color = Self::slider_drawing_colour(&self.defaults);
@@ -465,6 +469,23 @@ impl Workbench {
             look.line_opacity = Some(100);
             look.line_type = Some(0);
         });
+    }
+
+    /// GeoBoolean updates the objects whose visibility it controls
+    /// even when the document has no update scripts.
+    pub(super) fn draw_conditioned_sliders(&mut self) {
+        if self.file_object_styles.is_empty() {
+            return;
+        }
+        let ids: Vec<_> = self
+            .log
+            .condition_booleans()
+            .filter_map(|(label, _)| self.construction.id(label))
+            .filter(|&id| self.has_uncoloured_slider(id))
+            .collect();
+        for id in ids {
+            self.initialise_slider_drawing(id);
+        }
     }
 
     fn slider_drawing_colour(styles: &Defaults) -> String {
@@ -478,10 +499,13 @@ impl Workbench {
     /// drawing. MyXMLioJre reads the construction before the archive's
     /// default styles. A slider first shown later sees the new defaults.
     pub(super) fn draw_imported_sliders(&mut self, opening: &Defaults) {
+        if self.file_object_styles.is_empty() {
+            return;
+        }
         let ids: Vec<_> = self
             .construction
             .ids()
-            .filter(|&id| self.has_uncoloured_slider(id) && self.is_euclidian_visible(id))
+            .filter(|&id| self.needs_slider_drawing(id))
             .collect();
         if ids.is_empty() {
             return;
