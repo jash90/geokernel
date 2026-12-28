@@ -184,6 +184,20 @@ fn the_input_bar_moves_and_hides() {
 }
 
 #[test]
+fn a_typed_equation_needs_no_name() {
+    let mut h = harness("A = (1, 1)");
+    let field = input(&h).unwrap();
+    click(&mut h, field.center());
+    h.run();
+    for (text, made) in [("y=x^2", "f"), ("x^2+y^2=9", "eq1"), ("y<=x^2", "a")] {
+        submit(&mut h, text);
+        assert_eq!(h.state().input_error, None, "{text}");
+        assert_eq!(h.state().input, "", "{text}");
+        assert_eq!(labels(&h).last().map(String::as_str), Some(made), "{text}");
+    }
+}
+
+#[test]
 fn the_list_puts_a_command_into_the_input_bar() {
     let mut h = harness("A = (1, 1)\nB = (2, 1)");
     set(&mut h, Bar::InputPlace, "2");

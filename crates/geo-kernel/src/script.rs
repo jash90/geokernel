@@ -142,8 +142,12 @@ pub mod saved;
 mod single_image;
 pub mod text;
 pub mod tools;
+mod unlabelled;
 
 pub use same_line::{reads_again, writes_again, writes_other_constants};
+pub use unlabelled::{
+    find_equals, is_unlabelled_comparison, unlabelled_equation, EquationNames, Unlabelled,
+};
 
 /// A journal equation that came from assigning a value with `SetValue`.
 pub const EQUATION_VALUE: &str = "# equation value";
