@@ -17,10 +17,11 @@
 //!   changed. Telling which values changed is one comparison of plain
 //!   values per object, without formatting or allocating. A conic's value
 //!   holds only its type, so its matrix is compared as well;
-//! - an object given another definition in place (a line typed over it) gets
-//!   a new row, whether its value changed or not. The kernel counts these
-//!   definitions (`Construction::redefinition_count`), so the moves of a
-//!   drag compare one more number per object.
+//! - an object given another definition in place (a line typed over it, a
+//!   rigid polygon made on it) gets a new row, whether its value changed or
+//!   not. The kernel counts these definitions
+//!   (`Construction::redefinition_count`), so the moves of a drag compare
+//!   one more number per object.
 
 use super::{Row, Workbench};
 use crate::describe;
@@ -86,40 +87,36 @@ pub(crate) fn same_value(a: Value, b: Value) -> bool {
     }
 }
 
-/// A row's value, conic matrix or coordinate style, equation display
-/// revision and number of redefinitions.
+/// A row's value, conic matrix, coordinate style or inputs of a function
+/// ([`function_key`]), equation display revision and number of
+/// redefinitions.
 pub(crate) type RowKey = (Value, [u64; 6], Option<u64>, u64);
 
-/// A function value is a marker. Retain the variables and the scalar inputs
-/// of a small formula alongside the checkbox, reformatting other dependent
-/// trees conservatively when the construction changes.
+/// The key of a formula to make again whenever the construction changes.
+const REMAKE: [u64; 6] = [u64::MAX; 6];
+
+/// The value of a function says nothing about its formula. Take the
+/// variables, the numbers that it reads and the checkbox instead, and make
+/// the formula of any other tree again.
 fn function_key(c: &Construction, id: Id) -> [u64; 6] {
-    let mut key = [0; 6];
-    let Some(inputs) = c
-        .function_text_inputs(id)
-        .filter(|inputs| inputs.len() < key.len())
-    else {
-        return [u64::MAX; 6];
+    let Some(inputs) = c.function_text_inputs(id) else {
+        return REMAKE;
     };
-    let mut angles = 0;
-    for (at, (&input, slot)) in inputs.iter().zip(&mut key[1..]).enumerate() {
-        let Value::Number(number) = c.value(input) else {
-            return [u64::MAX; 6];
-        };
-        *slot = number.to_bits();
-        // shown in degrees
-        angles |= u64::from(c.kind(input) == Kind::Angle) << at;
-    }
     let mut look = DefaultHasher::new();
-    (
-        c.simplifies_coefficients(id),
-        angles,
-        c.function_variable(id),
-    )
-        .hash(&mut look);
+    (c.simplifies_coefficients(id), c.function_variable(id)).hash(&mut look);
+    for &input in inputs {
+        let kind = c.kind(input);
+        let number = match c.value(input) {
+            Value::Number(number) => number,
+            // shown as `?`
+            Value::Undefined if kind.is_number() => f64::NAN,
+            _ => return REMAKE,
+        };
+        // an angle is shown in degrees
+        (number.to_bits(), kind == Kind::Angle).hash(&mut look);
+    }
     // never the mark of a formula to make again
-    key[0] = look.finish() >> 1;
-    key
+    [look.finish() >> 1; 6]
 }
 
 fn formula(c: &Construction, id: Id) -> Option<Box<str>> {
@@ -131,6 +128,8 @@ fn formula(c: &Construction, id: Id) -> Option<Box<str>> {
 fn row_key(c: &Construction, id: Id) -> RowKey {
     let value = c.value(id);
     let matrix = match value {
+        // also an undefined one, whose formula shows its other inputs
+        _ if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) => function_key(c, id),
         Value::Conic { .. } => c
             .conic(id)
             .map_or([u64::MAX; 6], |d| d.matrix.map(f64::to_bits)),
@@ -139,7 +138,6 @@ fn row_key(c: &Construction, id: Id) -> RowKey {
             .map_or([0; 6], |mode| [mode as u64 + 1; 6]),
         // a number in symbolic mode shows a fraction or a surd
         Value::Number(_) => [c.symbolic_key(id); 6],
-        Value::Function | Value::FunctionNVar => function_key(c, id),
         _ => [0; 6],
     };
     let display = match value {
@@ -160,9 +158,9 @@ fn same_key(a: RowKey, b: RowKey) -> bool {
         return false;
     }
     match (a.0, b.0) {
-        (Value::Function, Value::Function) | (Value::FunctionNVar, Value::FunctionNVar) => {
-            a.1[0] != u64::MAX && a.1 == b.1
-        }
+        (Value::Function, Value::Function)
+        | (Value::FunctionNVar, Value::FunctionNVar)
+        | (Value::Undefined, Value::Undefined) => a.1 != REMAKE && a.1 == b.1,
         (Value::Conic { ty }, Value::Conic { ty: ty2 }) => ty == ty2 && a.1 == b.1,
         _ => a.1 == b.1 && same_value(a.0, b.0),
     }
@@ -709,6 +707,11 @@ impl Workbench {
         // Rows of new objects.
         let from = self.rows.last().map_or(0, |row| row.id.index() + 1);
         if from < c.len() {
+            // A rigid polygon removes the objects made together with a
+            // point that it takes over.
+            let mut stays = self.rows.iter().map(|row| c.exists(row.id));
+            self.row_values.retain(|_| stays.next().unwrap_or(true));
+            self.rows.retain(|row| c.exists(row.id));
             let grown = self.log.grown_groups();
             let sources = sources(c, &self.log, &grown, from);
             for (id, src) in c.ids().skip(from).zip(sources) {

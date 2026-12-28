@@ -300,6 +300,8 @@ fn a_function_follows_the_inputs_that_its_formula_names() {
         // the terms are written out, also where `n` keeps its name
         ("n = 3\nk(x) = Sum(x^j, j, 1, n)\n", "n = 4"),
         ("n = 3\nk(x, y) = Sum(x^j, j, 1, n) + y\n", "n = 4"),
+        // the exponent follows the name of the function when it is whole
+        ("n = 3\nk(x, y) = sin(x)^n + y\n", "n = 2.5"),
         // the same number of the other kind
         ("a = 30°\nf(x) = a x\n", "a = pi / 6"),
         // a product that becomes a call
@@ -337,6 +339,57 @@ fn every_kind_redefined_in_place_shows_its_new_definition() {
     ] {
         assert_redefined_in_place(script, line);
     }
+}
+
+#[test]
+fn an_undefined_function_follows_its_other_inputs() {
+    let script = |a: &str, b: i32| {
+        format!("a = {a}\nb = {b}\nk(x, y) = a x + Sum(y^j, j, 1, b)\nf(x) = a x + b\n")
+    };
+    for style in STYLES {
+        let mut wb = Workbench::from_script(&script("?", 1)).unwrap();
+        wb.set_option(Opt::AlgebraStyle, style).unwrap();
+        wb.rows();
+        for line in ["b = 2", "a = 1", "a = ?", "b = 3"] {
+            wb.run_line(line).unwrap();
+            assert_fresh(&mut wb, style, line);
+        }
+        rows_of_drag(&mut wb, "b");
+        for _ in 0..3 {
+            assert!(wb.undo());
+            assert_fresh(&mut wb, style, "undo");
+        }
+        for _ in 0..3 {
+            assert!(wb.redo());
+            assert_fresh(&mut wb, style, "redo");
+        }
+        wb.load_script(&script("?", 9)).unwrap();
+        assert_fresh(&mut wb, style, "another file");
+    }
+    let mut wb = Workbench::from_script(&script("?", 1)).unwrap();
+    wb.rows();
+    wb.run_line("b = 2").unwrap();
+    let formula = wb.rows().last().unwrap().formula.clone().unwrap();
+    assert_eq!(formula.split_once(" = ").unwrap().1, r"? \; x + 2");
+}
+
+#[test]
+fn a_rigid_polygon_changes_the_rows_of_the_points_it_takes_over() {
+    let points = "A = (0, 0)\nB = (1, 0)\nC = (1, 1)\n";
+    let line = "p = RigidPolygon(A, B, C)";
+    assert_redefined_in_place(points, line);
+    let mut wb = Workbench::from_script(points).unwrap();
+    assert!(wb.rows().iter().all(|row| row.free));
+    wb.run_line(line).unwrap();
+    let free: Vec<bool> = wb.rows()[..3].iter().map(|row| row.free).collect();
+    assert_eq!(free, [true, false, false]);
+    assert_eq!(wb.rows()[1].value.as_deref(), Some("(1, 0)"));
+    // It also removes the other point of the intersection and its reader.
+    assert_redefined_in_place(
+        "g: y = 0\nk: x^2 + y^2 = 4\nA = (0, 0)\nB = (0, 3)\nI = Intersect(g, k)\n\
+         D = I_{1} + (0, 1)\nE = (5, 5)\n",
+        "p = RigidPolygon(A, I_{2}, B)",
+    );
 }
 
 #[test]
@@ -447,7 +500,9 @@ fn a_drag_makes_no_row_of_a_function_that_does_not_read_what_moves() {
     for style in STYLES {
         let mut wb = Workbench::from_script(
             "a = 1\nP = (7, 7)\nf(x) = x\nh(x) = x^3 + 1\nk(x, y) = x y\nm(x) = a x\n\
-             n(x, y) = a x + y\nb = a + 1\n",
+             n(x, y) = a x + y\nb = a + 1\nu = ?\nq(x) = u x\n\
+             c_1 = 1\nc_2 = 2\nc_3 = 3\nc_4 = 4\nc_5 = 5\nc_6 = 6\n\
+             r(x, y) = c_1 x^2 + c_2 x y + c_3 y^2 + c_4 x + c_5 y + c_6\n",
         )
         .unwrap();
         wb.set_option(Opt::AlgebraStyle, style).unwrap();
@@ -465,8 +520,9 @@ fn a_drag_makes_no_row_of_a_function_that_does_not_read_what_moves() {
             assert_eq!(rows_of_drag(&mut wb, "a"), [4; 5], "after {line:?}");
         }
         // Undo and redo rebuild the construction and keep the other rows,
-        // but the values alone do not tell that `b` has its definition still.
-        let made = if style == "0" { 2 } else { 1 };
+        // but the values alone do not tell that `b` and `u` have their
+        // definitions still.
+        let made = if style == "0" { 3 } else { 1 };
         wb.run_line("f(x) = 5").unwrap();
         assert_eq!(rows_made(&mut wb), 1);
         assert!(wb.undo());

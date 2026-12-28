@@ -3591,7 +3591,8 @@ impl Construction {
             .unwrap_or_else(|e| e.into_inner()) = Weak::new();
     }
 
-    /// How many times the object was given another definition in place. A
+    /// How many times the object was given another definition in place: by a
+    /// line typed over it, or by a rigid polygon that took the point over. A
     /// cache key for the texts made from it within this construction: neither
     /// the handle in a [`Def`] (an equation keeps it) nor the [`Value`] (a
     /// function has only one) tells two definitions apart.
@@ -3607,8 +3608,12 @@ impl Construction {
         define: impl FnOnce(&mut Self) -> Result<Option<Id>, String>,
     ) -> Result<Option<Id>, String> {
         let replaced = self.replace_definition(id, assign_equation_value, define)?;
-        *self.redefinitions.entry(id).or_default() += 1;
+        self.count_redefinition(id);
         Ok(replaced)
+    }
+
+    fn count_redefinition(&mut self, id: Id) {
+        *self.redefinitions.entry(id).or_default() += 1;
     }
 
     fn replace_definition(
@@ -5152,6 +5157,7 @@ impl Construction {
                 self.paths.remove(slot);
             }
             self.defs[id.0] = record.definition;
+            self.count_redefinition(id);
             if let Some(path) = record.path {
                 let slot = self.paths.partition_point(|&(other, _)| other < id.0);
                 self.paths.insert(slot, (id.0, path));
@@ -5232,6 +5238,7 @@ impl Construction {
                 path,
             });
             self.defs[id.0] = def;
+            self.count_redefinition(id);
             for parent in def.parents().as_slice() {
                 let children = &mut self.children[parent.0];
                 children.insert(id);
