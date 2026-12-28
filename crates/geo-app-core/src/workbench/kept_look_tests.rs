@@ -426,6 +426,52 @@ fn slider_track(wb: &Workbench) -> (bool, i32, i32) {
     )
 }
 
+/// EuclidianViewCompanion.attachView notifies the new drawing of
+/// existing objects. Only members shown in that view get a track.
+#[test]
+fn opening_a_second_view_creates_its_visible_slider_tracks_once() {
+    for (shown, ev, condition, join, draws) in [
+        (true, 3, false, false, true),
+        (false, 3, false, false, false),
+        (true, 1, false, false, false),
+        (true, 3, true, false, false),
+        (false, 1, false, true, true),
+        (false, 3, false, true, true),
+    ] {
+        let mut wb = slider_with_unpainted_track(shown, ev, condition);
+        if join {
+            wb.set_scripts_allowed(true);
+            wb.run_command("SetVisibleInView(a,2,true)").unwrap();
+        }
+        let case = format!("shown={shown}, ev={ev}, condition={condition}, join={join}");
+        assert_eq!(slider_track(&wb), (false, 4, 204), "before {case}");
+        wb.set_perspective("GD").unwrap();
+        let id = wb.construction.id("a").unwrap();
+        let expected = if draws {
+            (true, 10, 100)
+        } else {
+            (false, 4, 204)
+        };
+        assert_eq!(slider_track(&wb), expected, "open {case}");
+        if draws {
+            assert_eq!(wb.property_value(id, Field::Color), "#0A6E3C");
+        }
+        wb.set_perspective("G").unwrap();
+        wb.set_default(crate::defaults::NUMBER, Field::Color, "#123456")
+            .unwrap();
+        wb.set_perspective("GD").unwrap();
+        assert_eq!(slider_track(&wb), expected, "again {case}");
+        if draws {
+            assert_eq!(wb.property_value(id, Field::Color), "#0A6E3C");
+        }
+    }
+    let mut wb = slider_with_unpainted_track(true, 0, false);
+    wb.set_perspective("GD").unwrap();
+    let id = wb.construction.id("a").unwrap();
+    assert_eq!(slider_track(&wb), (true, 10, 100));
+    assert_eq!(wb.property_value(id, Field::Color), "#1C1C1F");
+}
+
 /// Desktop 112919f. A slider's show flag, its membership of the
 /// graphics views and the creation of a drawing are separate events.
 /// The second view has not been opened in these sessions.
