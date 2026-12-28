@@ -5662,6 +5662,38 @@ fn moving_an_endpoint_reapplies_the_angle_style_before_limiting_the_value() {
 
 #[test]
 #[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_the_decimal_definition_before_the_cached_double() {
+    // The two adjacent doubles also occur in the importer's free_objects test.
+    let xml = br#"<geogebra format="5.0"><construction>
+        <expression label="r" exp="0.3"/>
+        <element type="numeric" label="r"><value val="0.30000000000000004"/></element>
+        <element type="numeric" label="s"><value val="0.30000000000000004"/></element>
+        <expression label="u" type="numeric" exp="0.20"/>
+        <element type="numeric" label="u"><value val="0.3"/></element>
+    </construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml, "decimals.xml").unwrap();
+    let exported = wb.export_ggb(None).unwrap();
+    let (a, b) = review_oracle(xml, &exported);
+    for snap in [a, b] {
+        assert_eq!(snap["reported"], json!([]));
+        for (label, expected) in [("r", 0.3), ("s", 0.1 + 0.2), ("u", 0.2)] {
+            assert_eq!(
+                snap["objects"][label]["value"].as_f64(),
+                Some(expected),
+                "{label}"
+            );
+            assert_eq!(
+                wb.construction().numeric_value(label),
+                Some(expected),
+                "{label}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
 fn geogebra_reads_the_saved_definition_of_a_reassigned_slider_before_its_interval() {
     let mut w=Workbench::from_script("k=2\na=Slider(0,k,0.1)\nd=2a\nb=Slider(0°,k,5°)\np=2b\nh=Slider(0,k,0.2)\nq=2h\nj=Slider(0,k,0.2)\nr=2j\ns=2k\nt=2s").unwrap();
     for line in ["a=9", "b=-9", "h=9°", "j=?", "s=Slider(0,k,0.1)"] {

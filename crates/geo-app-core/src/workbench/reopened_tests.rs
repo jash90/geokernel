@@ -87,6 +87,7 @@ fn setting_a_scalar_uses_the_edit_precision_without_changing_the_number() {
 fn even_an_equal_set_value_can_discard_a_definition() {
     for (formula, original, new) in [
         ("15°+15°", "15° + 15°", "30°"),
+        ("0.10", "0.10", "0.1"),
         ("1.234567890123", "1.234567890123", "1.23457"),
         ("1.234567890123°", "1.234567890123°", "1.23457°"),
         ("1E-8", "1*10^(-8)", "0"),
@@ -126,6 +127,26 @@ fn a_new_name_follows_the_set_number_and_its_replacement_has_its_own_formula() {
 }
 
 #[test]
+fn setting_an_undefined_number_consumes_one_random_draw() {
+    // Desktop 112919f with SetSeed(7). The first two draws are 237,165.
+    for initial in ["?", "0/0", "sqrt(-1)", "1", "2/3"] {
+        let mut wb = Workbench::default();
+        wb.run_line(&format!("a={initial}")).unwrap();
+        for line in [
+            "b=RandomBetween(1,a)",
+            "SetSeed(7)",
+            "SetValue(a,1000)",
+            "u=RandomBetween(1,1000)",
+        ] {
+            wb.run_line(line).unwrap();
+        }
+        let c = wb.construction();
+        assert_eq!(c.numeric_value("b"), Some(237.), "{initial}");
+        assert_eq!(c.numeric_value("u"), Some(165.), "{initial}");
+    }
+}
+
+#[test]
 fn a_double_from_set_value_is_not_a_typed_decimal_after_replay() {
     // At the reference revision 3 * 0.1 is exactly 0.3 for a typed
     // decimal. With the same double from SetValue it is one ulp higher.
@@ -151,6 +172,112 @@ fn a_double_from_set_value_is_not_a_typed_decimal_after_replay() {
         assert!(wb.redo());
         check(&wb);
         check(&reopened(&wb));
+    }
+}
+
+#[test]
+fn a_cell_keeps_all_typed_digits_until_it_is_set() {
+    for source in ["1.50", "0.1000000000000000055", "0.10"] {
+        let wb = Workbench::from_script(&format!("A1 = {source}")).unwrap();
+        let mut wb = reopened(&reopened(&wb));
+        let definition = |w: &Workbench| property(w, "A1", Field::Definition);
+        assert_eq!(definition(&wb), source);
+        wb.run_line("SetValue(A1,0.1)").unwrap();
+        assert_eq!(definition(&reopened(&wb)), "0.1");
+        assert!(wb.undo());
+        assert_eq!(definition(&reopened(&wb)), source);
+    }
+}
+
+#[test]
+fn numeric_drawing_follows_the_definition_replacing_a_formula() {
+    // Desktop 112919f. A hidden number writes its own style again
+    // after a set, even if the previous definition replaced a formula.
+    let tags = |wb: &Workbench| {
+        let bytes = wb.export_ggb(None).unwrap();
+        let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+        let el = xml
+            .split_once(r#"<element type="numeric" label="a">"#)
+            .unwrap()
+            .1
+            .split_once("</element>")
+            .unwrap()
+            .0;
+        [
+            "<show ",
+            "<layer ",
+            "<labelMode ",
+            "<slider ",
+            "<lineStyle ",
+            "<animation ",
+        ]
+        .map(|tag| el.contains(tag))
+    };
+    for formula in ["?", "infinity"] {
+        let mut wb = reopened(&Workbench::from_script(&format!("a={formula}")).unwrap());
+        wb.run_line("SetValue(a,2)").unwrap();
+        assert_eq!(
+            tags(&wb),
+            [true, true, true, false, false, true],
+            "{formula}"
+        );
+    }
+    for (formula, simple) in [("1+1", false), ("2", true), ("pi", false), ("1.50", true)] {
+        let mut wb = Workbench::from_script("k=2\na=2k").unwrap();
+        wb.run_line(&format!("a={formula}")).unwrap();
+        assert_eq!(
+            tags(&wb),
+            [simple, false, false, false, false, false],
+            "{formula}"
+        );
+        wb.run_line("SetValue(a,2)").unwrap();
+        assert_eq!(tags(&wb), [true, true, true, false, false, true]);
+    }
+    let mut wb = Workbench::from_script("a=Slider(0,5)").unwrap();
+    wb.run_line("a=1+1").unwrap();
+    let mut wb = reopened(&wb);
+    assert_eq!(tags(&wb), [true, false, false, true, true, true]);
+    wb.run_line("SetValue(a,2)").unwrap();
+    assert_eq!(tags(&wb), [true; 6]);
+    assert_eq!(tags(&reopened(&wb)), [true; 6]);
+}
+
+#[test]
+fn a_reopened_constant_uses_the_layout_of_its_new_numeric_class() {
+    for (first, second, kind) in [
+        ("30°", "1.50", Kind::Number),
+        ("1+2", "30°", Kind::Angle),
+        ("3", "15°+15°", Kind::Angle),
+    ] {
+        let mut wb = Workbench::from_script(&format!("a={first}")).unwrap();
+        wb.run_line(&format!("a={second}")).unwrap();
+        let mut wb = reopened(&wb);
+        for stage in 0..3 {
+            let c = wb.construction();
+            assert_eq!(c.kind(c.id("a").unwrap()), kind);
+            let bytes = wb.export_ggb(None).unwrap();
+            let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+            let el = xml
+                .split_once(r#" label="a">"#)
+                .unwrap()
+                .1
+                .split_once("</element>")
+                .unwrap()
+                .0;
+            assert!(el.contains("<show "), "{first} {second} {stage} {el}");
+            for tag in ["<lineStyle ", "<slider "] {
+                assert_eq!(
+                    el.contains(tag),
+                    kind == Kind::Angle,
+                    "{first} {second} {stage} {el}"
+                );
+            }
+            if stage == 0 {
+                wb.run_line("SetValue(a,2)").unwrap();
+            } else {
+                wb = reopened(&wb);
+            }
+        }
     }
 }
 

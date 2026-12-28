@@ -3488,12 +3488,11 @@ impl Workbench {
         self.put_number(id, v, true)
     }
 
-    /// Sets a number; `fire` runs the update scripts.
     /// The original literal no longer describes the value in the file.
     /// Keep a previous checkpoint's copy for undo.
     fn discard_number_literal(&mut self, id: Id, label: &str) {
         let c = &self.construction;
-        let scalar = !c.has_slider_track(id) && !c.number_off_drawing(id);
+        let scalar = c.is_free_scalar(id) && !c.number_off_drawing(id);
         let Some(old) = self.file_object_styles.get(label) else {
             return;
         };
@@ -3521,6 +3520,7 @@ impl Workbench {
         }
     }
 
+    /// Sets a number. The `fire` flag runs its update scripts.
     fn put_number(&mut self, id: Id, v: f64, fire: bool) -> bool {
         if id.index() >= self.construction.len() {
             return false;

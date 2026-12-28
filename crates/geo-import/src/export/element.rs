@@ -285,7 +285,11 @@ impl<'a> Writer<'a> {
             && object_kind == Kind::Angle
             && c.def(id).free_scalar().is_some();
         let numeric_definition = is_number && self.defined_by_expression.contains(&id);
-        let complex_number = free_number && numeric_definition && !simple_numeric_definition(line);
+        let complex_number = !bounded
+            && c.inherited_scalar_drawing(id) != Some(true)
+            && matches!(c.def(id), Def::Number(_))
+            && numeric_definition
+            && !simple_numeric_definition(line, c.construction_source(id));
         let reader_decides = match saved {
             // The file had no tag and the reader gives the object the
             // visibility it has: it hides one that its element tag creates
@@ -747,7 +751,8 @@ impl<'a> Writer<'a> {
             && c.copied_slider_bounds(id)
             && c.construction_source(id).is_none();
         if c.omit_slider_animation(id)
-            || ((free_number || free_angle)
+            || (!bounded
+                && c.is_free_scalar(id)
                 && numeric_definition
                 && animation.is_none_or(|a| a.speed.is_none())
                 && speed_object.is_none())
@@ -1729,19 +1734,21 @@ impl<'a> Writer<'a> {
     }
 }
 
-/// `GeoElement.isDrawable` as far as the kernel knows it: a free number,
-/// an angle of the `Angle` command and a number that was `shown` are
-/// drawable (`GeoNumeric.isDrawable`, `GeoAngle.isDrawable`). A list
-/// checks the drawability of each member (`GeoList.updateDrawableFlag`).
 // GeoElement.isSimple excludes compound expressions and both
 // mathematical constants even when they were written as decimals.
-fn simple_numeric_definition(line: &str) -> bool {
+fn simple_numeric_definition(line: &str, source: Option<&str>) -> bool {
     let Some((_, rhs)) = script::split_comment(line).0.split_once('=') else {
         return false;
     };
-    let mut token = script::saved_definition(rhs.trim()).unwrap_or(rhs.trim());
+    let mut token = source
+        .or_else(|| script::saved_definition(rhs.trim()))
+        .unwrap_or(rhs.trim());
     while let Some(inner) = token.strip_prefix('(').and_then(|s| s.strip_suffix(')')) {
         token = inner.trim();
+    }
+    // A numeric can retain its class until reload after typing degrees.
+    if let Some(degrees) = token.strip_suffix('°') {
+        return geo_kernel::expr::plain_number(degrees.trim()).is_some_and(f64::is_finite);
     }
     geo_kernel::expr::plain_number(token).is_some_and(|v| {
         v.is_finite()
@@ -1751,6 +1758,10 @@ fn simple_numeric_definition(line: &str) -> bool {
     })
 }
 
+/// `GeoElement.isDrawable` as far as the kernel knows it: a free number,
+/// an angle of the `Angle` command and a number that was `shown` are
+/// drawable (`GeoNumeric.isDrawable`, `GeoAngle.isDrawable`). A list
+/// checks the drawability of each member (`GeoList.updateDrawableFlag`).
 fn is_drawable(c: &geo_kernel::Construction, id: Id, shown: bool) -> bool {
     match c.kind(id) {
         Kind::Number | Kind::Angle => {

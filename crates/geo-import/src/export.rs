@@ -1196,6 +1196,12 @@ impl Writer<'_> {
         {
             return Ok(());
         }
+        // The journal gives a CAS constant its own numeric line for
+        // replay. In reference_order the integral or ODE creates it first,
+        // so only the value element belongs here, even after a rename.
+        if c.arbitrary_constant_creator(id).is_some() {
+            return Ok(());
+        }
         // The first read of a slider consumes its pending class
         // change but can leave the original decimal in place.
         if let Some(expression) = c.typed_slider_source(id).or_else(|| {
@@ -1242,6 +1248,14 @@ impl Writer<'_> {
                     && c.has_exact_scalar_definition(id)
                     && saved_style.is_some_and(|style| style.literal_expression)
                 {
+                    // A cell has a separate input string. Once the file
+                    // has been read the journal need not contain that spelling.
+                    if let Some(source) = c.construction_source(id).filter(|s| {
+                        geo_kernel::expr::plain_number(s)
+                            .is_some_and(|v| v.to_bits() == value.to_bits())
+                    }) {
+                        return self.expression(id, syntax(source)?);
+                    }
                     return self.expression(id, &number(value));
                 }
                 return Ok(());

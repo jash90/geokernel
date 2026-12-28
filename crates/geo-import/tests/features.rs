@@ -20,6 +20,19 @@ fn ok(body: &str) -> Imported {
 }
 
 #[test]
+fn a_typed_decimal_wins_over_a_stale_cache_but_reports_the_mismatch() {
+    // Desktop 112919f. Replace just the value tag on a saved literal.
+    let imported = ok(r#"<expression label="a" exp="0.20" type="numeric"/>
+        <element type="numeric" label="a"><value val="0.3"/></element>"#);
+    assert!(imported.skipped.is_empty());
+    assert_eq!(imported.mismatched.len(), 1);
+    assert_eq!(imported.mismatched[0].label, "a");
+    let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    assert_eq!(c.numeric_value("a"), Some(0.2));
+    assert!(imported.script.iter().any(|line| line == "a = 0.20"));
+}
+
+#[test]
 fn legacy_function_formula_retains_zero_terms_through_save() {
     let imported = ok(
         r#"<element type="numeric" label="a"><value val="0"/></element>

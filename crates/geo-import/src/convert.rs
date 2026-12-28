@@ -474,6 +474,33 @@ pub(crate) fn convert_tool(
         }
         saved_style.show_label = el.label_shown;
         saved_style.untagged = el.shown.is_none();
+        // An independent typed constant can change numeric class on
+        // read. Use the new class defaults even when the file only
+        // contains the previous class's empty slider layout.
+        if c.changed_scalar_classes.contains_key(&id)
+            && c.kernel.is_free_scalar(id)
+            && el.shown != Some(true)
+            && !c.kernel.has_slider_bounds(id)
+        {
+            if c.kernel.kind(id) == Kind::Angle {
+                saved_style.untagged = false;
+                if saved_style.line.is_none() {
+                    style.line_thickness = DrawingStyle::GRAPHICS_THICKNESS;
+                    saved_style.line = Some(crate::export::LineStyle {
+                        thickness: Some(style.line_thickness),
+                        ..Default::default()
+                    });
+                }
+            } else if el.kind == "angle"
+                && el
+                    .slider
+                    .as_ref()
+                    .is_none_or(|ends| ends.iter().all(Option::is_none))
+            {
+                saved_style.slider = None;
+                saved_style.line = None;
+            }
+        }
         // The reader opens every element at line opacity 255. At the end of
         // a number with a `<slider>` tag and no line opacity it moves the
         // alpha of the background into the line opacity, or takes 100 without
@@ -4371,9 +4398,9 @@ impl Converter {
                 // again on read but leave the definition in place.
                 Ok(
                     if let Some(token) = expression.map(str::trim).filter(|token| {
-                        v.is_finite()
-                            && geo_kernel::expr::plain_number(token)
-                                .is_some_and(|n| n.to_bits() == v.to_bits())
+                        // ConsElementXMLHandler.needsValuesFromXML leaves a
+                        // typed number alone even if the cached value is stale.
+                        geo_kernel::expr::plain_number(token).is_some_and(f64::is_finite)
                     }) {
                         if bounds
                             .is_some_and(|[lo, hi]| lo.is_finite() && hi.is_finite() && lo <= hi)
@@ -4391,12 +4418,10 @@ impl Converter {
                         format!("{label} = ?")
                     } else if v.is_infinite() {
                         format!("{label} = {}infinity", if v < 0.0 { "-" } else { "" })
-                    } else if expression.is_none() {
+                    } else {
                         // A cached value is not a typed decimal, even when
                         // the shortest string for the double is an integer.
                         format!("{label} = $double({v})")
-                    } else {
-                        format!("{label} = {v}")
                     },
                 )
             }

@@ -285,17 +285,20 @@ impl Workbench {
                     } else {
                         v.to_string()
                     };
-                    self.define(&format!("{label} = {number}"))?;
-                    // Defining an independent expression such as '?' as a
-                    // free number initially records a typed decimal. A set
-                    // must consume it before readers use it again. The
-                    // definition may itself have run a newer update script.
+                    // Define the double directly. Passing through a typed
+                    // decimal first would run the dependents twice, including
+                    // random draws and scripts that read the new value.
+                    if !v.is_finite() {
+                        return self.define(&format!("{label} = {number}"));
+                    }
+                    let rhs = format!("$double({number})");
+                    self.define(&format!("{label} = {rhs}"))?;
+                    // A loaded formula can suppress the layer and label
+                    // mode. Restore them unless an update script has
+                    // already installed another definition.
                     if let Some(new_id) = self.construction.id(&label) {
-                        if v.is_finite()
-                            && self.construction.has_exact_scalar_definition(new_id)
-                            && self.log.rhs_of(&label) == Some(number.as_str())
-                        {
-                            self.put_number(new_id, v, false);
+                        if self.log.rhs_of(&label) == Some(rhs.as_str()) {
+                            self.discard_number_literal(new_id, &label);
                         }
                     }
                     return Ok(());
