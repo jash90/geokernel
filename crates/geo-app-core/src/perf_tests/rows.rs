@@ -1,7 +1,8 @@
 //! The cached algebra rows are those made from scratch, and a change makes
-//! only the rows whose value changed.
+//! only the rows whose value or definition changed.
 
 use super::{session, Rng};
+use crate::options::Opt;
 use crate::workbench::Workbench;
 use geo_kernel::kernel::Value;
 
@@ -185,4 +186,292 @@ fn conic_rows_show_the_equation_and_change_only_with_the_conic() {
     assert!(wb.move_point(a, -2.0, 1.0));
     assert_eq!(wb.rows().to_vec(), wb.rows_reference());
     assert_eq!(wb.rows_formatted() - made, 3);
+}
+
+/// The styles of the algebra view (`Opt::AlgebraStyle`), the one that shows
+/// definitions and values first.
+const STYLES: [&str; 4] = ["3", "0", "1", "2"];
+
+/// The rows are those made from scratch, in the style of the algebra view.
+fn assert_fresh(wb: &mut Workbench, style: &str, what: &str) {
+    let rows = wb.rows().to_vec();
+    assert_eq!(rows, wb.rows_anew(), "style {style}, {what}");
+    // the oracle knows this style alone
+    if style == STYLES[0] {
+        assert_eq!(rows, wb.rows_reference(), "{what}");
+    }
+}
+
+/// `line` typed over an object of `script`: the rows after it, its undo and
+/// its redo, in every style of the algebra view. Whether it was redefined in
+/// place, without a rebuild.
+fn follows_edit(script: &str, line: &str) -> bool {
+    let mut in_place = true;
+    for style in STYLES {
+        let mut wb = Workbench::from_script(script).unwrap();
+        wb.set_option(Opt::AlgebraStyle, style).unwrap();
+        wb.rows();
+        let rebuilds = wb.rebuilds();
+        wb.run_line(line).unwrap();
+        in_place &= wb.rebuilds() == rebuilds;
+        assert_fresh(&mut wb, style, &format!("{script:?}, then {line:?}"));
+        assert!(wb.undo());
+        assert_fresh(&mut wb, style, &format!("{script:?}, undo of {line:?}"));
+        assert!(wb.redo());
+        assert_fresh(&mut wb, style, &format!("{script:?}, redo of {line:?}"));
+    }
+    in_place
+}
+
+fn assert_redefined_in_place(script: &str, line: &str) {
+    assert!(follows_edit(script, line), "{line:?} is not in place");
+}
+
+#[test]
+fn a_redefined_function_shows_its_new_formula_at_once() {
+    // The script, the line typed over `f`, and what the last row shows
+    // before and after it.
+    let cases = [
+        ("f(x) = x\n", "f(x) = 0x", ["x", "0"]),
+        ("f(x) = x\n", "f(x) = x^2", ["x", "x^{2}"]),
+        ("f(x) = 3\n", "f(x) = 5", ["3", "5"]),
+        ("f(x) = x > 2\n", "f(x) = x > 3", ["x > 2", "x > 3"]),
+        ("f(x, y) = x + y\n", "f(x, y) = x y", ["x + y", r"x \; y"]),
+        ("f(x, y) = 3\n", "f(x, y) = 5", ["3", "5"]),
+        ("f: x > y\n", "f: x > 2y", ["x > y", r"x > 2 \; y"]),
+        (
+            "f(x) = x\ng = Derivative(f)\n",
+            "f(x) = x^2",
+            ["1", r"2 \; x"],
+        ),
+        (
+            "f(x, y) = x y\ng = Derivative(f, x)\n",
+            "f(x, y) = x^2 y",
+            ["y", r"2 \; x \; y"],
+        ),
+    ];
+    for (script, line, [before, after]) in cases {
+        let mut wb = Workbench::from_script(script).unwrap();
+        let assert_shows = |wb: &mut Workbench, body: &str| {
+            assert_eq!(wb.rows().to_vec(), wb.rows_reference(), "{line:?}");
+            let formula = wb.rows().last().unwrap().formula.clone().unwrap();
+            let shown = formula.split_once(" = ").unwrap().1;
+            assert_eq!(shown, body, "{line:?}");
+        };
+        assert_shows(&mut wb, before);
+        wb.run_line(line).unwrap();
+        assert_shows(&mut wb, after);
+        assert!(wb.undo());
+        assert_shows(&mut wb, before);
+        assert!(wb.redo());
+        assert_shows(&mut wb, after);
+        assert_redefined_in_place(script, line);
+    }
+}
+
+#[test]
+fn functions_that_read_a_redefined_function_show_what_it_became() {
+    for (script, line) in [
+        ("f(x) = x\ng(x) = f(x) + 1\n", "f(x) = x^2"),
+        ("f(x) = x\ng(x) = f(2x)\nh(x) = g(x + 1)\n", "f(x) = x^3"),
+        ("f(x, y) = x y\ng(x, y) = f(x, y) + 1\n", "f(x, y) = x + y"),
+        ("f(x) = x\nL = {f, 2f}\ng = Element(L, 1)\n", "f(x) = x^3"),
+        ("f(x) = x\nt = FormulaText(f)\n", "f(x) = 0x"),
+        ("a = 1\nf(x) = a x\n", "f(x) = a x^2"),
+        ("a = 1\nf(x, y) = a x y\n", "f(x, y) = a x + y"),
+        ("f(x) = x\ng = f\n", "g = 2f"),
+    ] {
+        assert_redefined_in_place(script, line);
+    }
+}
+
+#[test]
+fn a_function_with_another_variable_is_another_row() {
+    // Only the head of the line tells them apart, also after the rebuild
+    // of an undo.
+    for (script, line) in [("f(x) = 3\n", "f(t) = 3"), ("f(x, y) = 3\n", "f(u, v) = 3")] {
+        assert_redefined_in_place(script, line);
+    }
+}
+
+#[test]
+fn a_function_follows_the_inputs_that_its_formula_names() {
+    for (script, line) in [
+        // the terms are written out, also where `n` keeps its name
+        ("n = 3\nk(x) = Sum(x^j, j, 1, n)\n", "n = 4"),
+        ("n = 3\nk(x, y) = Sum(x^j, j, 1, n) + y\n", "n = 4"),
+        // the same number of the other kind
+        ("a = 30°\nf(x) = a x\n", "a = pi / 6"),
+        // a product that becomes a call
+        ("a = 2\nk(x) = a (x + 1)\n", "a(x) = x^2"),
+        ("a = 2\nk(x, y) = a (x + 1) + y\n", "a(x) = x^2"),
+        ("f(x) = x\ng = f\n", "f(t) = t^2"),
+    ] {
+        follows_edit(script, line);
+    }
+}
+
+#[test]
+fn every_kind_redefined_in_place_shows_its_new_definition() {
+    for (script, line) in [
+        // the same value from another definition
+        ("a = 1\nb = a + 1\n", "b = 2a"),
+        ("a = 1\nP = (a, 2)\n", "P = (1, 2a)"),
+        ("a = 1\nv = Vector((1, a))\n", "v = Vector((a, 1))"),
+        ("a = 1\nb = a < 2\n", "b = a < 3"),
+        ("a = 1\nL = {a, 2}\n", "L = {2 - a, 2}"),
+        ("a = 1\nM = {{a, 2}, {3, 4}}\n", "M = {{1, 2a}, {3, 4}}"),
+        ("a = 30°\nb = a + 10°\n", "b = a * 4 / 3"),
+        ("A1 = 1\nB1 = A1 + 1\n", "B1 = 2 A1"),
+        // another value
+        ("a = 1\nb = a + 1\n", "b = 5a"),
+        ("a = 1\nt = \"v\" + a\n", "t = \"w\" + a"),
+        ("c: x^2 + y^2 = 1\n", "c: x^2 + y^2 = 4"),
+        ("L = {x, x^2}\n", "L = {x, 0x}"),
+        // a free object from a dependent one and back
+        ("a = 1\nb = a + 1\n", "b = 3"),
+        ("a = 1\nb = 3\n", "b = a + 1"),
+        ("a = 1\nP = (1, 2a)\n", "P = (1, 2)"),
+        // a reader becomes a number
+        ("d = 5°\na = d + 0°\nb = 2a\n", "a = Slider(0, 5, 1)"),
+    ] {
+        assert_redefined_in_place(script, line);
+    }
+}
+
+#[test]
+fn a_function_given_another_value_shows_it() {
+    for style in STYLES {
+        let mut wb =
+            Workbench::from_script("a = 1\nb = 2\nf(x) = a x\ng(x) = f(x) + 1\nh(x) = a sin(x)\n")
+                .unwrap();
+        wb.set_option(Opt::AlgebraStyle, style).unwrap();
+        wb.rows();
+        for line in [
+            // The definition stays, and `h` computes it again when `a`
+            // changes: here to the number that its value read from `b`.
+            "ParseToFunction(h, \"b x^2\")",
+            "a = 2",
+            "ParseToFunction(f, \"b x^2\")",
+            "b = 3",
+            "ParseToFunction(g, \"x^3\")",
+            "ParseToFunction(g, \"x^4\")",
+            "a = 4",
+            "ParseToFunction(f, \"x\")",
+        ] {
+            wb.run_line(line).unwrap();
+            assert_fresh(&mut wb, style, line);
+        }
+        while wb.undo() {
+            assert_fresh(&mut wb, style, "undo");
+        }
+    }
+}
+
+#[test]
+fn redefinitions_in_any_order_never_leave_an_old_row() {
+    let lines = [
+        "f(x) = x",
+        "f(x) = 0x",
+        "f(x) = a x",
+        "f(t) = 3",
+        "f(x) = 3",
+        "g(x) = f(x) + 1",
+        "g(x) = x^2",
+        "k(x, y) = x y",
+        "k(x, y) = b x + y",
+        "a = 1",
+        "a = 2",
+        "b = a + 1",
+        "b = 2a",
+        "b = 2",
+        // these fail and leave nothing behind
+        "f(x) = g(x)",
+        "g(x) = x + missing",
+    ];
+    for seed in 1..=12u64 {
+        let mut rng = Rng(seed * 7919);
+        let mut wb = Workbench::from_script(
+            "a = 1\nb = a + 1\nf(x) = x\ng(x) = f(x) + 1\nk(x, y) = x y\nd = Derivative(k, x)\n",
+        )
+        .unwrap();
+        for step in 0..60 {
+            match rng.below(6) {
+                0 => {
+                    wb.undo();
+                }
+                1 => {
+                    wb.redo();
+                }
+                _ => {
+                    let _ = wb.run_line(lines[rng.below(lines.len())]);
+                }
+            }
+            // Sometimes several edits come between two frames.
+            if rng.below(3) != 0 {
+                assert_fresh(&mut wb, "3", &format!("seed {seed}, step {step}"));
+            }
+        }
+    }
+}
+
+/// Drags the point or the number `label` in five steps: how many rows each
+/// step makes.
+fn rows_of_drag(wb: &mut Workbench, label: &str) -> Vec<u64> {
+    let id = wb.construction().id(label).unwrap();
+    wb.begin_gesture();
+    let made = (1..=5)
+        .map(|step| {
+            let to = 7.0 + f64::from(step);
+            assert!(if label == "P" {
+                wb.move_point(id, to, 7.5)
+            } else {
+                wb.set_number(id, to)
+            });
+            rows_made(wb)
+        })
+        .collect();
+    wb.end_gesture();
+    made
+}
+
+/// How many rows the next refresh makes; they are those made from scratch.
+fn rows_made(wb: &mut Workbench) -> u64 {
+    let made = wb.rows_formatted();
+    assert_eq!(wb.rows().to_vec(), wb.rows_anew());
+    wb.rows_formatted() - made
+}
+
+#[test]
+fn a_drag_makes_no_row_of_a_function_that_does_not_read_what_moves() {
+    for style in STYLES {
+        let mut wb = Workbench::from_script(
+            "a = 1\nP = (7, 7)\nf(x) = x\nh(x) = x^3 + 1\nk(x, y) = x y\nm(x) = a x\n\
+             n(x, y) = a x + y\nb = a + 1\n",
+        )
+        .unwrap();
+        wb.set_option(Opt::AlgebraStyle, style).unwrap();
+        wb.rows();
+        // The point alone; the number with its three readers.
+        assert_eq!(rows_of_drag(&mut wb, "P"), [1; 5]);
+        assert_eq!(rows_of_drag(&mut wb, "a"), [4; 5]);
+        // A redefinition makes one row, and the drags after it make those
+        // they made before.
+        for line in ["f(x) = 0x", "f(x) = x^2", "k(x, y) = x + y", "b = 2a"] {
+            wb.run_line(line).unwrap();
+            assert_eq!(rows_made(&mut wb), 1, "{line:?}");
+            assert_eq!(rows_made(&mut wb), 0, "{line:?}");
+            assert_eq!(rows_of_drag(&mut wb, "P"), [1; 5], "after {line:?}");
+            assert_eq!(rows_of_drag(&mut wb, "a"), [4; 5], "after {line:?}");
+        }
+        // Undo and redo rebuild the construction and keep the other rows,
+        // but the values alone do not tell that `b` has its definition still.
+        let made = if style == "0" { 2 } else { 1 };
+        wb.run_line("f(x) = 5").unwrap();
+        assert_eq!(rows_made(&mut wb), 1);
+        assert!(wb.undo());
+        assert_eq!(rows_made(&mut wb), made, "style {style}");
+        assert!(wb.redo());
+        assert_eq!(rows_made(&mut wb), made, "style {style}");
+    }
 }
