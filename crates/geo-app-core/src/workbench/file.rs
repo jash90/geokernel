@@ -27,10 +27,19 @@ pub(super) const APPEARANCE_LIMIT: usize = 32_768;
 const LOST_ROOT: &str =
     "pominięte obiekty mogą zależeć od miejsca zerowego lub ekstremum, które zniknęło";
 
+/// Why a chart that names a retained entry of its source file as a missing
+/// picture is not saved over that file.
+const TAKEN_PICTURE: &str =
+    "brakujący obraz wykresu ma taką samą nazwę jak plik w archiwum źródłowym";
+
 pub(super) struct PartialSource {
     original: Vec<u8>,
     /// The export of the document as it was read, or why the file takes no changes.
     baseline: Result<Vec<u8>, String>,
+    /// The names of the archive entries of `original`, read from its
+    /// directory once, when the file is opened. Empty for a file that is no
+    /// archive or takes no changes anyway.
+    entries: std::collections::BTreeSet<String>,
 }
 
 impl Workbench {
@@ -188,16 +197,19 @@ impl Workbench {
                 self.partial_source = Some(PartialSource {
                     original: bytes.to_vec(),
                     baseline: Err(LOST_ROOT.into()),
+                    entries: Default::default(),
                 });
                 // An undo builds the document again from its lines and would forget a lost root.
                 if !export::has_lost_root(self.construction()) {
-                    let baseline = export::check_native_file(bytes)
-                        .and_then(|()| self.export_ggb(None))
+                    let checked = export::checked_native_entries(bytes)
+                        .and_then(|names| self.export_ggb(None).map(|file| (names, file)));
+                    let source = self.partial_source.as_mut().expect("original document");
+                    source.baseline = checked
+                        .map(|(names, file)| {
+                            source.entries = names;
+                            file
+                        })
                         .map_err(|e| e.to_string());
-                    self.partial_source
-                        .as_mut()
-                        .expect("original document")
-                        .baseline = baseline;
                 }
             }
             return Ok(());
@@ -484,7 +496,40 @@ impl Workbench {
 
     /// Why the current native document cannot be saved over its source file.
     pub fn native_save_refusal(&self) -> Option<&str> {
-        self.save_baseline(self.partial_source.as_ref()?).err()
+        let source = self.partial_source.as_ref()?;
+        let refused = self.save_baseline(source).err();
+        refused.or_else(|| self.retained_chart_picture(source).map(|_| TAKEN_PICTURE))
+    }
+
+    /// The name a chart keeps for a picture it lacks that is, byte for byte,
+    /// the name of an entry the source file retains.
+    ///
+    /// `ChartStyle.setBarImage` keeps such a name without a picture and
+    /// `ChartStyle.barXML` writes it back, so a reader of the saved file would
+    /// find the retained entry under it and show it as the picture of the bar.
+    /// `preserve_native_file` refuses that save; this is the same rule on the
+    /// live document, so that the refusal is known before the save. The export
+    /// gives no entry of its own a name it writes for a missing picture
+    /// (`reserved_images`), and the import keeps no such name for an entry its
+    /// own file holds: only an object from elsewhere, as a pasted chart, can
+    /// have one. A built-in icon is no missing picture, and a name of another
+    /// spelling or directory is the one of no entry.
+    ///
+    /// A lookup in the names read when the file was opened for each name a
+    /// part keeps: no archive is read and nothing is exported.
+    fn retained_chart_picture<'a>(&self, source: &'a PartialSource) -> Option<&'a str> {
+        if source.entries.is_empty() {
+            return None;
+        }
+        let c = self.construction();
+        c.charts().find_map(|(id, chart)| {
+            let parts = crate::chart_parts::Parts::of(c, self.saved_style(c.label(id)), id);
+            let taken = parts
+                .missing_images(chart.parts())
+                .filter(|name| geo_import::widget_icons::find(name).is_none())
+                .find_map(|name| source.entries.get(name));
+            taken.map(String::as_str)
+        })
     }
 
     /// What the import could not read may read a root that was lost: it would
@@ -534,6 +579,10 @@ impl Workbench {
             return Ok(edited);
         };
         let baseline = self.save_baseline(source)?;
+        if let Some(name) = self.retained_chart_picture(source) {
+            return Err(format!("{TAKEN_PICTURE}: „{name}”"));
+        }
+        // The merge checks the written document once more.
         export::preserve_native_file(&source.original, baseline, &edited, &self.log.origins)
             .map_err(|e| e.to_string())
     }
