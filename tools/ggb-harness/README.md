@@ -705,7 +705,10 @@ GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh clipboard
 compiles the desktop's `CopyPasteD` from the checkout and records what copy, cut,
 paste, duplicate and the commands of the Edit menu leave of each document to
 `crates/geo-golden/tests/fixtures/clipboard.json`. `crates/geo-golden/tests/clipboard.rs`
-compares the workbench with it. The step `insert` runs `CopyPasteD.insertFrom` with the
+compares the workbench with it. For independent numbers each state records
+the finite ends of the interval (`min` and `max`). The test compares these
+and the value with the same numerical tolerance as the golden cases.
+The step `insert` runs `CopyPasteD.insertFrom` with the
 duplicate labels `AppD.insertFile` collects; the question and the message of the window
 are not part of it. The steps `scripts` and `click` set and run the scripts of an object.
 
