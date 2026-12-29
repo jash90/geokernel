@@ -67,7 +67,7 @@ pub(super) fn part_distance(part: &ArcData, point: (f64, f64)) -> f64 {
         part.start + part.extent
     };
     let [a, b] = conic.half_axes;
-    let (x, y) = (a * angle.cos(), b * angle.sin());
+    let (x, y) = (a * libm::cos(angle), b * libm::sin(angle));
     let [[ex, ey], [fx, fy]] = conic.eigenvec;
     let [mx, my] = conic.midpoint;
     let foot = (x * ex + y * fx + mx, x * ey + y * fy + my);
@@ -83,8 +83,8 @@ fn project_curved(conic: &ConicData, x: f64, y: f64) -> (f64, f64) {
     let [a, b] = conic.half_axes;
     match conic.ty {
         ConicType::Circle => {
-            let t = (a * y).atan2(b * x);
-            (a * t.cos(), b * t.sin())
+            let t = libm::atan2(a * y, b * x);
+            (a * libm::cos(t), b * libm::sin(t))
         }
         ConicType::Ellipse => {
             let t = ellipse_parameter([a, b], x, y);

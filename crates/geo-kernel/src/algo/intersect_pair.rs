@@ -2,12 +2,15 @@
 
 use super::{
     circle_points,
-    conics::{on_part_with_precision, part_incident, Intersection, Parts, SavedSlots},
+    conics::{
+        equal_quadratic_parts, on_part_with_precision, part_incident, Intersection, Parts,
+        SavedSlots,
+    },
     general_conic_points, on_circle_by_construction, on_general_conic_by_construction, other_point,
-    shared_point_case, Conic, Pt,
+    touching_point, Conic, Pt,
 };
 use crate::algo::{
-    arc::{ArcData, ArcDef},
+    arc::ArcData,
     conic_nd::{ConicData, ConicType},
     Group, Parents, CONIC_OBJECTS, POINT,
 };
@@ -118,29 +121,29 @@ impl PairDef {
             .find(|&id| matches!(c.def(id), Def::IntersectConics(d) if self.matches(d)))
     }
 
-    pub(crate) fn common_points(self, c: &Construction) -> impl Iterator<Item = Id> + '_ {
+    /// The point of each conic that is on the other one by construction. Only
+    /// the first of a conic counts, also where it is not on a part
+    /// (`AlgoIntersectConics.getPointFrom1on2` ends its search there).
+    pub(crate) fn common_points(self, c: &Construction) -> [Option<Id>; 2] {
         let shared = |a, b| {
             let points = if c.kind(a) == Kind::Circle {
                 let [p, q, r] = circle_points(c, a);
                 [p, q, r, None, None]
-            } else if let Def::Arc(part) = c.def(a) {
-                part.points()
             } else {
                 general_conic_points(c, a)
             };
-            points.into_iter().flatten().filter(move |&p| {
+            points.into_iter().flatten().find(|&p| {
                 if c.kind(b) == Kind::Circle {
                     on_circle_by_construction(c, p, b)
                 } else {
-                    // the ends of a semicircle do not say that they are on it
-                    let on_part = matches!(c.def(b), Def::Arc(part)
-                        if !matches!(part, ArcDef::Semicircle { .. })
-                            && part.points().contains(&Some(p)));
-                    on_part || on_general_conic_by_construction(c, p, b)
+                    on_general_conic_by_construction(c, p, b)
                 }
             })
         };
-        shared(self.first, self.second).chain(shared(self.second, self.first))
+        [
+            shared(self.first, self.second),
+            shared(self.second, self.first),
+        ]
     }
 
     pub(crate) fn create(
@@ -155,7 +158,7 @@ impl PairDef {
             let mut state = PairState {
                 special: saved.special,
                 nearest: usize::from(saved.nearest),
-                common: self.common_array(c),
+                common: self.common_points(c),
                 ..PairState::default()
             };
             state.intersection.restore_slots(saved.slots);
@@ -172,7 +175,7 @@ impl PairDef {
         }
         state.refresh(self, c, continuous);
         if previous.is_none() {
-            state.common = self.common_array(c);
+            state.common = self.common_points(c);
             state.special = state.circle_intersections(c).is_some();
         }
         if let Output::Slot(slot) = self.output {
@@ -182,14 +185,6 @@ impl PairDef {
             state.recompute(continuous);
         }
         state
-    }
-
-    fn common_array(self, c: &Construction) -> [Option<Id>; 10] {
-        let mut common = [None; 10];
-        for (slot, id) in common.iter_mut().zip(self.common_points(c)) {
-            *slot = Some(id);
-        }
-        common
     }
 
     fn plain_circles(self, c: &Construction) -> bool {
@@ -337,7 +332,7 @@ pub(crate) struct PairState {
     operands: [Option<Operand>; 2],
     intersection: Intersection,
     nearest: usize,
-    common: [Option<Id>; 10],
+    common: [Option<Id>; 2],
     special: bool,
 }
 
@@ -355,7 +350,7 @@ impl PairState {
     }
 
     pub(crate) fn refresh_definition(&mut self, def: PairDef, c: &Construction) {
-        self.common = def.common_array(c);
+        self.common = def.common_points(c);
         self.special = self.circle_intersections(c).is_some();
     }
 
@@ -430,7 +425,13 @@ impl PairState {
         });
         let common = Some(common?);
         let circle = |d: &ConicData| Conic::new(d.midpoint[0], d.midpoint[1], d.half_axes[0]);
-        let other = other_point(&shared_point_case(&circle(a), &circle(b)), common);
+        let parts = Parts::new(first.part(), second.part());
+        let found = touching_point(&circle(a), &circle(b)).unwrap_or_else(|| {
+            let mut points = [None; 4];
+            let [p, q, ..] = equal_quadratic_parts(a, b, parts, &mut points, STANDARD_PRECISION);
+            [p, q]
+        });
+        let other = other_point(&found, common);
         let on_both = |p: Pt| p.filter(|&p| first.contains(p) && second.contains(p));
         Some([on_both(common), on_both(other), None, None])
     }
@@ -473,6 +474,52 @@ mod tests {
         assert_eq!(c.value(c.id("P").unwrap()), shared);
         assert_eq!(c.value(c.id("Q").unwrap()), Value::Undefined);
         assert_eq!(c.value(c.id("R").unwrap()), shared);
+    }
+
+    /// `getPointFrom1on2` looks no further than the first shared point, and
+    /// the other intersection is rounded to a decimal fraction as near to the
+    /// part (`testPoints`: `GeoConicPart.distance`); all recorded.
+    #[test]
+    fn two_parts_of_circles_meet_where_both_end() {
+        for (points, first, second, wanted) in [
+            (
+                "A = (2, 0)\nB = (-5, -3)\nC = (5, 3)",
+                "Semicircle(B, A)",
+                "CircumcircularArc(C, A, B)",
+                [(-5.0, -3.0), (2.0, 0.0)],
+            ),
+            (
+                "A = (0, -2)\nB = (-1, 1)\nC = (-2, 2)",
+                "Semicircle(A, B)",
+                "CircumcircularSector(A, C, B)",
+                [(0.0, -2.0), (-1.0, 1.0)],
+            ),
+            (
+                "A = (-4, 3)\nB = (4, 1)\nC = (2, 3)\nD = (2, 2)",
+                "CircumcircularArc(A, B, C)",
+                "CircumcircularSector(D, A, B)",
+                [(-4.0, 3.0), (4.0, 1.0)],
+            ),
+            (
+                "A = (-4, 3)\nB = (4, 1)\nC = (1, 3)\nD = (2, 2)",
+                "CircumcircularArc(A, B, C)",
+                "CircumcircularSector(D, A, B)",
+                [(4.0, 1.0), (f64::NAN, f64::NAN)],
+            ),
+        ] {
+            let source = format!(
+                "{points}\nc = {first}\nd = {second}\nP = Intersect(c, d, 1)\nQ = Intersect(c, d, 2)"
+            );
+            let c = script::load(&source).unwrap();
+            for (label, (x, y)) in ["P", "Q"].into_iter().zip(wanted) {
+                let found = c.point(c.id(label).unwrap());
+                let right = match found {
+                    Some((u, v)) => (u - x).hypot(v - y) < 1e-9,
+                    None => x.is_nan(),
+                };
+                assert!(right, "{label} of {first} and {second}: {found:?}");
+            }
+        }
     }
 
     #[test]

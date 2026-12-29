@@ -104,7 +104,7 @@ pub(crate) fn point_changed(d: &ConicData, p: &mut PathState) {
             let (x, y, z) = p.coords();
             let (px, py) = (x / z, y / z);
             let [ha, hb] = d.half_axes;
-            p.set_t((ha * py).atan2(hb * px));
+            p.set_t(libm::atan2(ha * py, hb * px));
             let t = p.parameter();
             p.set_coords_2d(ha * t.cos(), hb * t.sin(), 1.0);
             ev_to_rw(d, p);

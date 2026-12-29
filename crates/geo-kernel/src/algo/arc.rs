@@ -686,7 +686,7 @@ impl ArcDef {
                 if !a.conic.defined {
                     return undefined_part();
                 }
-                let alpha = (pb.1 - pa.1).atan2(pb.0 - pa.0);
+                let alpha = libm::atan2(pb.1 - pa.1, pb.0 - pa.0);
                 a.set_parameters(true, alpha, alpha + PI, true);
             }
             ArcDef::Circum {
@@ -1368,10 +1368,12 @@ pub(crate) fn inverted_ray(ray: Value, k: &ConicData) -> ArcData {
 fn circum_circle(a: &mut ArcData, pa: (f64, f64), pb: (f64, f64), pc: (f64, f64)) {
     match a.conic.ty {
         ConicType::Circle => {
-            // `computeCircle`: start angle from MA, end angle from MC
+            // `computeCircle`: start angle from MA, end angle from MC, with
+            // the rounding of `Math.atan2`, which decides whether an end is
+            // on the part
             let [mx, my] = a.conic.midpoint;
-            let alpha = (pa.1 - my).atan2(pa.0 - mx);
-            let beta = (pc.1 - my).atan2(pc.0 - mx);
+            let alpha = libm::atan2(pa.1 - my, pa.0 - mx);
+            let beta = libm::atan2(pc.1 - my, pc.0 - mx);
             // the orientation of the triangle decides the direction
             let det = (pb.0 - pa.0) * (pc.1 - pa.1) - (pb.1 - pa.1) * (pc.0 - pa.0);
             let defined = a.conic.defined;

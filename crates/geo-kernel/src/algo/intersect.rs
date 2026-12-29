@@ -34,6 +34,7 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
+use crate::algo::arc::ArcDef;
 use crate::algo::conic_nd::{ConicData, ConicType};
 use crate::algo::conic_parts::ConicPartDef;
 use crate::algo::general_conic::GeneralConicDef;
@@ -484,7 +485,7 @@ pub(crate) fn hidden_parents(c: &Construction, def: &Def) -> Vec<Id> {
         }
     };
     match *def {
-        Def::IntersectConics(d) => return d.common_points(c).collect(),
+        Def::IntersectConics(d) => return d.common_points(c).into_iter().flatten().collect(),
         Def::IntersectLineConic(d) => return d.hidden_parents(c),
         Def::IntersectBoundary(d) => return d.hidden_parents(c),
         Def::IntersectLineCircle { line, circle, .. } => {
@@ -770,7 +771,10 @@ fn raw_helper_candidates(g: [f64; 3], conic: &ConicData) -> [Pt; 2] {
 /// Whether the point `s` lies on the general conic `conic` by construction
 /// (it is in the conic's incidence list).
 pub(crate) fn on_general_conic_by_construction(c: &Construction, s: Id, conic: Id) -> bool {
-    general_conic_points(c, conic).contains(&Some(s)) || intersection_on_general_conic(c, s, conic)
+    // the ends of a semicircle do not say that they are on it
+    let semicircle = matches!(c.def(conic), Def::Arc(ArcDef::Semicircle { .. }));
+    !semicircle && general_conic_points(c, conic).contains(&Some(s))
+        || intersection_on_general_conic(c, s, conic)
 }
 
 /// `AlgoIntersectLineConic.intersect` for a general conic: retries with a
@@ -1031,8 +1035,8 @@ impl Conic {
         let px = x - self.cx;
         let py = y - self.cy;
         let (ex, ey) = (px * 1.0 + py * 0.0, px * -0.0 + py * 1.0);
-        let t = (self.r * ey).atan2(self.r * ex);
-        let (qx, qy) = (self.r * t.cos(), self.r * t.sin());
+        let t = libm::atan2(self.r * ey, self.r * ex);
+        let (qx, qy) = (self.r * libm::cos(t), self.r * libm::sin(t));
         let rx = qx * 1.0 + qy * -0.0 + self.cx;
         let ry = qx * 0.0 + qy * 1.0 + self.cy;
         my_length(x - rx, y - ry)
@@ -1198,26 +1202,28 @@ fn intersect_conics(a: &Conic, b: &Conic) -> [Pt; 2] {
 /// The intersection of two circles through a common point, computed by
 /// `AlgoIntersectConics.handleSpecialCase` without that point.
 fn shared_point_case(a: &Conic, b: &Conic) -> [Pt; 2] {
-    let (r1, x1, y1) = (a.r, a.cx, a.cy);
-    let (r2, x2, y2) = (b.r, b.cx, b.cy);
-    let dist = (x1 - x2).hypot(y1 - y2);
-    if is_zero(r1 + r2 - dist) {
-        // touching from outside
-        [
-            hom_point(r1 * x2 + r2 * x1, r1 * y2 + r2 * y1, r1 + r2),
-            None,
-        ]
-    } else if is_zero((r1 - r2).abs() - dist) {
-        // touching from inside
-        [
-            hom_point(r1 * x2 - r2 * x1, r1 * y2 - r2 * y1, r1 - r2),
-            None,
-        ]
-    } else {
+    touching_point(a, b).unwrap_or_else(|| {
         let mut q = [None, None];
         intersect_equal_submatrix(a, b, &mut q, STANDARD_PRECISION);
         q
-    }
+    })
+}
+
+/// The one intersection of [`shared_point_case`] where the circles touch.
+fn touching_point(a: &Conic, b: &Conic) -> Option<[Pt; 2]> {
+    let (r1, x1, y1) = (a.r, a.cx, a.cy);
+    let (r2, x2, y2) = (b.r, b.cx, b.cy);
+    let dist = (x1 - x2).hypot(y1 - y2);
+    let point = if is_zero(r1 + r2 - dist) {
+        // from outside
+        hom_point(r1 * x2 + r2 * x1, r1 * y2 + r2 * y1, r1 + r2)
+    } else if is_zero((r1 - r2).abs() - dist) {
+        // from inside
+        hom_point(r1 * x2 - r2 * x1, r1 * y2 - r2 * y1, r1 - r2)
+    } else {
+        return None;
+    };
+    Some([point, None])
 }
 
 /// `AlgoIntersectConics.matchExistingIntersections`: a computed point that
@@ -1347,9 +1353,10 @@ fn intersection_on_general_conic(c: &Construction, s: Id, conic: Id) -> bool {
     }
 }
 
-/// The points a general conic was drawn through, in the order in which
-/// GeoGebra adds them to its points on the conic (`AlgoConicFivePoints`,
-/// `AlgoEllipseHyperbolaFociPointND`). The other conics add none.
+/// The points a general conic or a part of one was drawn through, in the
+/// order in which GeoGebra adds them to its points on the conic
+/// (`AlgoConicFivePoints`, `AlgoEllipseHyperbolaFociPointND`,
+/// `AlgoConicPartCircumcircleND`). The other conics add none.
 fn general_conic_points(c: &Construction, conic: Id) -> [Option<Id>; 5] {
     let mut out = [None; 5];
     match c.def(conic) {
@@ -1363,6 +1370,7 @@ fn general_conic_points(c: &Construction, conic: Id) -> [Option<Id>; 5] {
             }
         }
         Def::GeneralConic(GeneralConicDef::FociPoint { through, .. }) => out[0] = Some(through),
+        Def::Arc(part) => return part.points(),
         _ => {}
     }
     out
@@ -1384,8 +1392,7 @@ fn existing_line_conic_point(c: &Construction, line: Id, line_def: Def, conic: I
         (p, q) => p.or(q),
     };
     drawn_through.or_else(|| {
-        start_point(line_def)
-            .filter(|&s| drawn.contains(&Some(s)) || intersection_on_general_conic(c, s, conic))
+        start_point(line_def).filter(|&s| on_general_conic_by_construction(c, s, conic))
     })
 }
 

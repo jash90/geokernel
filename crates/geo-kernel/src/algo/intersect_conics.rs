@@ -359,7 +359,8 @@ fn intersect(
     }
 }
 
-fn equal_quadratic_parts(
+/// `AlgoIntersectConics.intersectConicsWithEqualSubmatrixS`.
+pub(super) fn equal_quadratic_parts(
     a: &ConicData,
     b: &ConicData,
     parts: Parts,

@@ -2791,7 +2791,7 @@ pub(crate) fn part_contains(a: &ArcData, p: (f64, f64)) -> bool {
                 t
             }
         };
-        let t = positive((ha * state.y).atan2(hb * state.x));
+        let t = positive(libm::atan2(ha * state.y, hb * state.x));
         positive(t - a.start) <= a.extent + STANDARD_PRECISION
     } else {
         let [u, v] = a.conic.eigenvec;
