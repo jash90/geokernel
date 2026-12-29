@@ -60,7 +60,21 @@ impl Workbench {
             return self.delete(id);
         }
         let version = self.version;
-        self.remove_or_set_undefined(id).is_ok() && self.version != version
+        let changed = self.remove_or_set_undefined(id).is_ok() && self.version != version;
+        if changed {
+            self.rubbed_out();
+        }
+        changed
+    }
+
+    /// The Delete tool took the fixed cell `id`, which stays: a step that
+    /// changes nothing (`DefaultDeletionExecutor` counts every object it is
+    /// given, and `storeUndoAction` stores the document for any count).
+    pub fn keep_fixed_cell(&mut self, id: Id) {
+        if id.index() < self.construction.len() && self.protected(id) {
+            self.note_change();
+            self.rubbed_out();
+        }
     }
 
     /// Whether a fixed cell depends on `id` (`preventsAncestorRemoval`).
@@ -106,7 +120,8 @@ impl Workbench {
                 return Ok(());
             }
             // Until it is computed or defined again: the journal keeps its
-            // definition.
+            // definition. The step holds the document all the same.
+            self.note_change();
             if self.construction.set_undefined_until_computed(id).is_some() {
                 self.version += 1;
                 self.fire_update(&[id]);

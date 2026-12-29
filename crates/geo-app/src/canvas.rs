@@ -1,3 +1,15 @@
+// Parts of this file (the sampling, smoothing and scaling of the pen) are
+// translated from GeoGebra (https://github.com/geogebra/geogebra),
+// commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/EuclidianPen.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/EuclidianView.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoLocusStroke.java
+//   source/shared/common/src/main/java/org/geogebra/common/util/Smoothing.java
+//   source/shared/common/src/main/java/org/geogebra/common/util/DoubleUtil.java
+//   source/shared/canvas-base/src/main/java/org/geogebra/common/awt/GPoint2D.java
+// Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
+// Licensed by GeoGebra GmbH under the EUPL 1.2.
+
 //! The graphics view: camera, pointer interaction, tools, the buttons over it.
 
 use crate::app::{App, ViewRequest};
@@ -156,6 +168,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             .is_some_and(|i| owned[i])
     };
     let mut gesture = app.gesture;
+    // The pen's eraser takes the moves of the first 100 ms after its press
+    // too: the reference asks for no dragging delay in a pen mode
+    // (`Gesture::set_pen_mode`).
+    gesture.set_pen_mode(app.tool.tool() == Tool::PenStroke);
     let fed = ui.input(|i| {
         gesture.begin_frame(i.time);
         feed(&mut gesture, &i.events, rect, owns)
@@ -1162,16 +1178,41 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // The eraser deletes what it meets once the pointer went beyond the
     // click threshold (`draggingBeyondThreshold`), at each position the
     // frame delivers.
+    //
+    // The pen's eraser (the secondary button) does not wait for the
+    // threshold and takes pen strokes only: `wrapMouseDragged` hands every
+    // drag event of a pen mode to `EuclidianPen.handleMouseDraggedForPenMode`
+    // and returns before `draggingBeyondThreshold` is looked at, and that
+    // calls `handleMouseDraggedForDelete(e, true)` (`forceOnlyStrokes`). So
+    // its first accepted move already erases, which is not a move that only
+    // switches to a temporary move mode as in the other tools.
     if let (Some(pos), true) = (intents.drag_to, app.erasing) {
-        if app.gesture.beyond_threshold() {
+        let pen = pen_erasing(app);
+        if pen || app.gesture.beyond_threshold() {
             let radius = f64::from(draw::FREE_POINT_RADIUS);
-            if app.erase_at(&t, to_local(pos.egui()), radius) {
+            let at = to_local(pos.egui());
+            // The pen goes on with its last stroke unless that one is
+            // gone (`EuclidianPen.remove`), whatever else was deleted.
+            let group = app
+                .pen_group
+                .filter(|group| group.2 == app.wb.rebuilds())
+                .map(|group| (group, app.wb.construction().label(group.0).to_owned()));
+            let took = if pen {
+                app.erase_strokes_at(&t, at, radius)
+            } else {
+                app.erase_at(&t, at, radius)
+            };
+            if took {
                 // The eraser holds no ids, so its own deletions leave the
                 // stroke going (unlike a rebuild under a drag).
                 app.seen_rebuilds = app.wb.rebuilds();
                 app.label_rects.borrow_mut().clear();
                 app.text_rects.borrow_mut().clear();
                 app.hovered = None;
+                app.pen_group = group.and_then(|((_, view, _, released), label)| {
+                    let id = app.wb.construction().id(&label)?;
+                    Some((id, view, app.wb.rebuilds(), released))
+                });
             }
         }
     }
@@ -1518,7 +1559,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         }
     }
 
+    let erasing = app.eraser_square.filter(|_| app.erasing);
     let cursor = match tool {
+        // the square of the eraser takes the place of the pointer
+        _ if erasing.is_some() => Some(egui::CursorIcon::None),
         _ if app.drag.is_some() || app.gesture.panning() => Some(egui::CursorIcon::Grabbing),
         Tool::MoveView => Some(egui::CursorIcon::Grab),
         Tool::ZoomIn => Some(egui::CursorIcon::ZoomIn),
@@ -1631,15 +1675,24 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     }
     app.selection_buffer = also_selected;
     if app.pen_samples.len() >= 2 {
+        // the points of the pen are in pixels (`penPreviewLine.drawPolyline`
+        // of `penPoints`), the samples of the freehand tools are not
+        let pixels = app.tool.tool() == Tool::PenStroke;
         let samples = app
             .pen_samples
             .iter()
             .map(|&(x, y)| {
-                let (x, y) = t.world_to_screen(x, y);
+                let (x, y) = if pixels {
+                    (x, y)
+                } else {
+                    t.world_to_screen(x, y)
+                };
                 rect.min + vec2(x as f32, y as f32)
             })
             .collect();
-        painter.add(egui::Shape::line(samples, Stroke::new(2.0, theme::TEXT)));
+        // `EuclidianPen.setStyleAndRepaint`: as thick as the stroke it makes
+        let width = geo_app_core::workbench::PEN_SIZE as f32 / 2.0;
+        painter.add(egui::Shape::line(samples, Stroke::new(width, theme::CURVE)));
     }
     paint_inspector(app, &painter, rect, &t);
     preview(app, &painter, rect, &t, response.hover_pos());
@@ -1680,6 +1733,16 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             2.0,
             Stroke::new(1.5, theme::CURVE),
             egui::StrokeKind::Outside,
+        );
+    }
+    // `EuclidianView.colDeletionSquare`, a line of one pixel
+    if let Some((x, y)) = erasing {
+        let corner = rect.min + vec2(x as f32, y as f32);
+        painter.rect_stroke(
+            Rect::from_min_size(corner, egui::Vec2::splat(app.wb.eraser_size() as f32)),
+            0.0,
+            Stroke::new(1.0, egui::Color32::from_rgb(128, 0, 0)),
+            egui::StrokeKind::Middle,
         );
     }
     construction_buttons(app, ui, rect, &t, true);
@@ -2263,6 +2326,15 @@ fn temporarily_moving_button(app: &App) -> bool {
         })
 }
 
+/// Whether the eraser's drag in progress is the pen's, with the secondary
+/// button (`EuclidianPen.isErasingEvent`), and not the delete tool's. An
+/// eraser's drag starts only in these two tools and a change of the tool
+/// ends it (`App::reset_tool`), so the tool tells them apart for as long as
+/// `erasing` is set.
+fn pen_erasing(app: &App) -> bool {
+    app.erasing && app.tool.tool() == Tool::PenStroke
+}
+
 fn end_drag(app: &mut App, intents: &Intents) {
     if intents.cancel_drag {
         app.cancel_drag();
@@ -2270,6 +2342,7 @@ fn end_drag(app: &mut App, intents: &Intents) {
             app.wb.cancel_gesture();
         }
         app.erasing = false;
+        app.eraser_square = None;
     }
     if intents.end_drag {
         let held = |wanted: fn(Hold) -> bool| app.drag.is_some_and(|drag| wanted(drag.hold()));
@@ -2285,7 +2358,12 @@ fn end_drag(app: &mut App, intents: &Intents) {
         // A rotation sets no moved object, so its release stores no step
         // (`labeledGeoMoved` in `wrapMouseReleasedND`) and runs no script.
         let rotation = held(|hold| matches!(hold, Hold::Rotation { .. }));
-        let keep_step = !(short || rotation) || app.rules.every_drag_is_a_step;
+        // The pen's eraser took strokes from its first move on, so its
+        // release stores them whatever the distance: `wrapMouseReleasedND`
+        // calls `storeUndoAfterDrag` whenever the deletion rectangle is set,
+        // before it reaches the pen and without asking for the threshold.
+        // A drag that took nothing has no change and stores no step.
+        let keep_step = !(short || rotation) || app.rules.every_drag_is_a_step || pen_erasing(app);
         let dragged = app
             .drag
             .filter(|drag| !matches!(drag.hold(), Hold::Label { .. }) && !rotation)
@@ -2298,6 +2376,7 @@ fn end_drag(app: &mut App, intents: &Intents) {
         app.wb.end_drag(dragged, keep_step);
         app.drag = None;
         app.erasing = false;
+        app.eraser_square = None;
         app.axis = None;
         app.rectangle = None;
     }
@@ -2567,35 +2646,685 @@ fn add_pen_sample(samples: &mut Vec<(f64, f64)>, t: &ViewTransform, (x, y): (f64
     }
 }
 
+/// The pen ignores a point this close, in pixels, to the one before it
+/// (`EuclidianPen.MIN_POINT_DIST`).
+const MIN_PEN_POINT_DIST: f64 = 3.0;
+/// A step of the pen longer than this is never smoothed away
+/// (`EuclidianPen.MAX_POINT_DIST`).
+const MAX_PEN_POINT_DIST: f64 = 30.0;
+/// The most angles one sample of the pen compares while it looks for the
+/// start of its tail. The reference has no such bound and compares up to a
+/// square of the points that lie within 60 px; an ordinary stroke needs two
+/// comparisons, and a scribble that needs more than these gets a point of
+/// its own, as it does where the reference finds no tail.
+const MAX_PEN_TAIL_WORK: usize = 4096;
+
+/// `GPoint2D.distance` of two pen points, in pixels (`Math.hypot`).
+fn pen_distance(a: (f64, f64), b: (f64, f64)) -> f64 {
+    (a.0 - b.0).hypot(a.1 - b.1)
+}
+
+/// `EuclidianPen.angle`: whether `a` and `c` are not on one line with `b`
+/// within 5 degrees (`MAX_POINT_COS`); points that coincide are not.
+fn pen_turns(a: (f64, f64), b: (f64, f64), c: (f64, f64)) -> bool {
+    let (dx1, dy1) = (a.0 - b.0, a.1 - b.1);
+    let (dx2, dy2) = (c.0 - b.0, c.1 - b.1);
+    let cos = (dx1 * dx2 + dy1 * dy2).abs() / dx1.hypot(dy1) / dx2.hypot(dy2);
+    cos.is_nan() || cos < (std::f64::consts::PI / 36.0).cos()
+}
+
+/// `EuclidianPen.tailStart`: whether an earlier point, from the third last
+/// back to the second, starts a straight tail that ends at `new`. The search
+/// ends without one at the first point further than 60 px from `new`.
+fn pen_has_tail(points: &[(f64, f64)], new: (f64, f64)) -> bool {
+    let n = points.len();
+    let mut work = MAX_PEN_TAIL_WORK;
+    for i in 3..n {
+        let current = points[n - i];
+        if pen_distance(current, new) > 2.0 * MAX_PEN_POINT_DIST {
+            return false;
+        }
+        let mut straight = true;
+        for j in 1..i {
+            let Some(left) = work.checked_sub(1) else {
+                return false;
+            };
+            work = left;
+            // the reference tests the rest too, with the same outcome
+            if pen_turns(new, points[n - j], current) {
+                straight = false;
+                break;
+            }
+        }
+        if straight {
+            return true;
+        }
+    }
+    false
+}
+
+/// Adds the position of the pointer, in pixels of the drawing, to the points
+/// of the pen as `EuclidianPen.addPointPenMode` does. The points stay in
+/// pixels until the release, as in the reference, so that the halving below
+/// is exact and its result does not depend on the scale of the view:
+/// - a position within 3 px of the last point is ignored;
+/// - a step of more than 30 px, the second point, and a position that no
+///   straight tail leads to add a point;
+/// - otherwise the last point moves to the position, and the one before it
+///   to the middle between itself and the old last point.
+///
+/// Not more than `MAX_PEN_SAMPLES` points are kept: later positions are
+/// ignored, as by `add_pen_sample`.
+fn add_pen_point(points: &mut Vec<(f64, f64)>, new: (f64, f64)) {
+    let n = points.len();
+    let Some(&last) = points.last() else {
+        points.push(new);
+        return;
+    };
+    if n >= MAX_PEN_SAMPLES {
+        return;
+    }
+    let dist = pen_distance(last, new);
+    if dist > MIN_PEN_POINT_DIST {
+        if dist > MAX_PEN_POINT_DIST || n < 2 || !pen_has_tail(points, new) {
+            points.push(new);
+        } else {
+            let before = points[n - 2];
+            points[n - 2] = ((last.0 + before.0) / 2.0, (last.1 + before.1) / 2.0);
+            points[n - 1] = new;
+        }
+    }
+}
+
+/// The points of the pen in the coordinates of the drawing
+/// (`GeoLocusStroke.scalePoints`): the terms of
+/// `EuclidianView.toRealWorldCoordX` and `toRealWorldCoordY`, in their
+/// order, with the origin of the camera (`xZero`, `yZero`) and the inverse
+/// scales (`invXscale`, `invYscale`), and each coordinate cleaned as the
+/// reference cleans it (`DoubleUtil.checkDecimalFraction`).
+fn pen_world_points(points: &mut [(f64, f64)], t: &ViewTransform) {
+    use geo_app_core::snap::check_decimal_fraction;
+    let (x_zero, y_zero) = t.origin();
+    let (inv_x_scale, inv_y_scale) = (t.xscale().recip(), t.yscale().recip());
+    for point in points {
+        let x = (point.0 - x_zero) * inv_x_scale;
+        let y = (y_zero - point.1) * inv_y_scale;
+        *point = (check_decimal_fraction(x), check_decimal_fraction(y));
+    }
+}
+
+/// `Smoothing.SCALE`: the lengths below are pixels.
+const PEN_SMOOTHING_SCALE: f64 = 1.0;
+/// The `streamline` of `Smoothing.getStrokePoints`.
+const PEN_STREAMLINE: f64 = 0.0;
+
+/// `Smoothing.transform` of the points of one gesture of the pen, in pixels,
+/// which `GeoLocusStroke.appendPointArray` applies before it scales them.
+/// `None` stands for the empty list the reference returns for fewer than
+/// three points: the caller then keeps the points as they are, as the
+/// reference does (`addSegment` of the unchanged points).
+///
+/// First (`getStrokePoints`) every point but the last is replaced by the
+/// interpolation from the point kept before it, with a weight that is 1 at
+/// this streamline, and gets the unit vector back to that point and the
+/// length drawn so far; the points before 3 px of length are left out. The
+/// length counts the steps to such left out points too, as in the reference.
+/// The reference compares the points there with `Objects.equals`, which is
+/// the identity for `GPoint2D` and never holds for two points of the pen, so
+/// equal coordinates are not skipped here either: their vector is NaN, which
+/// every comparison below takes for no corner.
+///
+/// Then (`getStrokeOutlinePoints`) the points within 3 px of length of the
+/// end but the last are left out, a point where the vectors turn by more
+/// than a right angle is a corner, written twice after the point kept before
+/// it (twice more where the turn is only found behind the corner), and of
+/// the other points, but the first two and the last, only those further than
+/// 2 px from the point written last are kept.
+///
+/// The work is linear and the lists are bounded: an input of more than
+/// `MAX_PEN_SAMPLES` points is not smoothed, and neither is a scribble whose
+/// corners would make more than that many points (the reference has no such
+/// bound); both keep the unchanged points, as `None` says.
+fn pen_smooth(points: &[(f64, f64)]) -> Option<Vec<(f64, f64)>> {
+    /// A point with its unit vector to the point before and its length.
+    struct Smooth {
+        at: (f64, f64),
+        direction: (f64, f64),
+        length: f64,
+    }
+    // `dpr`
+    let dot = |a: (f64, f64), b: (f64, f64)| a.0 * b.0 + a.1 * b.1;
+    if !(3..=MAX_PEN_SAMPLES).contains(&points.len()) {
+        return None;
+    }
+    let min_length = 3.0 / PEN_SMOOTHING_SCALE;
+    let weight = 0.15 + (1.0 - PEN_STREAMLINE) * 0.85;
+    let max = points.len() - 1;
+    let mut stroke = Vec::with_capacity(points.len());
+    stroke.push(Smooth {
+        at: points[0],
+        direction: (1.0, 1.0),
+        length: 0.0,
+    });
+    let mut reached_min_length = false;
+    let mut length = 0.0;
+    let mut previous = points[0];
+    for (i, &input) in points.iter().enumerate().skip(1) {
+        let at = if i == max {
+            input
+        } else {
+            // `lrp`: `add(A, mul(sub(B, A), t))`
+            (
+                previous.0 + (input.0 - previous.0) * weight,
+                previous.1 + (input.1 - previous.1) * weight,
+            )
+        };
+        length += pen_distance(previous, at);
+        if i < max && !reached_min_length {
+            if length < min_length {
+                continue;
+            }
+            reached_min_length = true;
+        }
+        // `uni(sub(prev.point, point))`
+        let (dx, dy) = (previous.0 - at.0, previous.1 - at.1);
+        let norm = dx.hypot(dy);
+        stroke.push(Smooth {
+            at,
+            direction: (dx / norm, dy / norm),
+            length,
+        });
+        previous = at;
+    }
+    // the last point is always kept, so that there are two
+    stroke[0].direction = stroke[1].direction;
+
+    let last = stroke.len() - 1;
+    let total = stroke[last].length;
+    // one step adds three points at most
+    let mut outline = Vec::with_capacity(MAX_PEN_SAMPLES + 3);
+    let mut previous_direction = stroke[0].direction;
+    let mut written = stroke[0].at;
+    let mut kept = written;
+    let mut previous_is_corner = false;
+    for (i, point) in stroke.iter().enumerate() {
+        if i < last && total - point.length < min_length {
+            continue;
+        }
+        let next_dot = if i < last {
+            dot(point.direction, stroke[i + 1].direction)
+        } else {
+            1.0
+        };
+        let is_corner = dot(point.direction, previous_direction) < 0.0 && !previous_is_corner;
+        let next_is_corner = next_dot.is_finite() && next_dot < 0.0;
+        if is_corner || next_is_corner {
+            outline.push(kept);
+            written = kept;
+            if next_is_corner {
+                outline.extend([point.at, point.at]);
+                previous_is_corner = true;
+            } else {
+                outline.push(kept);
+            }
+        } else {
+            previous_is_corner = false;
+            if i == last {
+                outline.push(point.at);
+            } else {
+                kept = point.at;
+                let (dx, dy) = (kept.0 - written.0, kept.1 - written.1);
+                if i <= 1 || dx * dx + dy * dy > (2.0 / PEN_SMOOTHING_SCALE).powi(2) {
+                    outline.push(kept);
+                    written = kept;
+                }
+                previous_direction = point.direction;
+            }
+        }
+        if outline.len() > MAX_PEN_SAMPLES {
+            return None;
+        }
+    }
+    Some(outline)
+}
+
+/// The points `GeoLocusStroke.appendPointArray` adds to a stroke for one
+/// gesture of the pen, already in the coordinates of the drawing; `scale` is
+/// the width of a pixel (`getInvXscale`).
+///
+/// Fewer than three points are a move to the first and a line to the last,
+/// which is the same point for a click (`addSegment`), and nothing else: the
+/// reference goes on past the `ensureTrailingNaN` that ends a longer gesture.
+/// Otherwise (`processContinuous`) the points but the first and the last are
+/// control points of quadratic pieces that meet in the middle between two of
+/// them, written as cubic pieces; a piece whose control point is on the line
+/// of its ends is a line. The stroke ends with a line to the last point and a
+/// break. The terms are combined in the order of the reference, which decides
+/// the last bits.
+///
+/// The points are those `pen_smooth` (`Smoothing.transform`) leaves, which
+/// the reference applies first: a corner comes twice among them, and makes
+/// the pieces meet in it.
+fn pen_path(points: &[(f64, f64)], scale: f64) -> Vec<geo_kernel::algo::stroke::StrokePoint> {
+    use geo_kernel::algo::stroke::{Segment, StrokePoint};
+    let at = |(x, y): (f64, f64), segment| StrokePoint { x, y, segment };
+    // `MyPoint.barycenter(1 / 3.0, to)`
+    let third = |from: (f64, f64), to: (f64, f64)| {
+        let t = 1.0 / 3.0;
+        ((1.0 - t) * from.0 + t * to.0, (1.0 - t) * from.1 + t * to.1)
+    };
+    let (Some(&start), Some(&end)) = (points.first(), points.last()) else {
+        return Vec::new();
+    };
+    if points.len() < 3 {
+        return vec![at(start, Segment::Move), at(end, Segment::Line)];
+    }
+    let mut path = Vec::with_capacity(3 * points.len());
+    let mut control = points[1];
+    let mut last = (
+        (points[1].0 + points[2].0) / 2.0,
+        (points[1].1 + points[2].1) / 2.0,
+    );
+    path.extend([
+        at(start, Segment::Move),
+        at(third(control, start), Segment::Control),
+        at(third(control, last), Segment::Control),
+        at(last, Segment::Curve),
+    ]);
+    for pair in points[2..].windows(2) {
+        let (a, b) = (pair[0], pair[1]);
+        control = (2.0 * last.0 - control.0, 2.0 * last.1 - control.1);
+        let next = (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1));
+        // `areCollinear`
+        let cross =
+            (last.0 - control.0) * (last.1 - next.1) - (last.0 - next.0) * (last.1 - control.1);
+        if -(scale * scale) < cross && cross < scale * scale {
+            path.push(at(next, Segment::Line));
+            last = next;
+            continue;
+        }
+        path.push(at(third(control, last), Segment::Control));
+        last = next;
+        path.push(at(third(control, last), Segment::Control));
+        path.push(at(last, Segment::Curve));
+    }
+    path.push(at(end, Segment::Line));
+    path.push(at((f64::NAN, f64::NAN), Segment::Line));
+    path
+}
+
+/// Measured in the reference at 112919f (desktop, 50 px a unit, the origin
+/// at (506, 424)): a press at (-3, 2), ten evenly spaced drags to (-1, 2)
+/// and the release there.
+#[cfg(test)]
+#[test]
+fn pen_input_is_sampled_and_curved_as_the_reference_does() {
+    use geo_kernel::algo::stroke::Segment::{Control, Curve, Line, Move};
+    // the same view, whose origin is not at a whole pixel to the last bit
+    let t = ViewTransform::new(
+        geo_kernel::svg::View {
+            xmin: -10.12,
+            ymin: -8.48,
+            xmax: 10.12,
+            ymax: 8.48,
+        },
+        1012.0,
+        848.0,
+    );
+    let pointer = |x: f32, pressed| egui::Event::PointerButton {
+        pos: pos2(x, 324.0),
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let mut events = vec![pointer(356.0, true)];
+    events.extend(
+        (1..=10u8).map(|i| egui::Event::PointerMoved(pos2(356.0 + 10.0 * f32::from(i), 324.0))),
+    );
+    let pen = |events: &[egui::Event], samples: &mut PenSamples| {
+        feed_pen(
+            (samples, &mut 0.0),
+            &t,
+            (events, 0.0),
+            false,
+            |_| true,
+            |pos| (f64::from(pos.x), f64::from(pos.y)),
+        )
+    };
+    // before the release: the points of the pen in pixels, which the
+    // preview joins, to the last bit
+    let mut samples = Vec::new();
+    assert!(pen(&events, &mut samples).is_empty());
+    let pixels = [356.0, 366.0, 406.625, 438.5, 456.0].map(|x| (x, 324.0));
+    assert_eq!(samples, pixels);
+    // the release at the last position adds nothing
+    let strokes = pen(&[pointer(456.0, false)], &mut samples);
+    assert!(samples.is_empty());
+    assert_eq!(strokes.len(), 1);
+    let world = &strokes[0].0;
+    let near = |a: f64, b: f64| (a - b).abs() <= 1e-9;
+    let wanted = [-3.0, -2.8, -1.9875, -1.35, -1.0];
+    assert_eq!(world.len(), wanted.len(), "{world:?}");
+    for (point, x) in world.iter().zip(wanted) {
+        assert!(near(point.0, x) && near(point.1, 2.0), "{world:?}");
+    }
+
+    let path = pen_path(world, 1.0 / t.xscale());
+    let expected = [
+        (Move, -3.0),
+        (Control, -2.866_666_666_666_666_7),
+        (Control, -2.664_583_333_333_333_3),
+        (Curve, -2.393_75),
+        (Line, -1.668_750_000_000_000_2),
+        (Line, -1.175),
+        (Line, -1.0),
+    ];
+    assert_eq!(path.len(), expected.len() + 1, "{path:?}");
+    for (point, (segment, x)) in path.iter().zip(expected) {
+        assert!(
+            point.segment == segment && near(point.x, x) && near(point.y, 2.0),
+            "{point:?}, expected {segment:?} at {x}"
+        );
+    }
+    assert!(!path[expected.len()].is_defined(), "the break that ends it");
+    // points that are exact decimal fractions give the bits of the reference
+    let exact = pen_path(&wanted.map(|x| (x, 2.0)), 0.02);
+    for (point, (_, x)) in exact.iter().zip(expected) {
+        assert_eq!((point.x.to_bits(), point.y), (x.to_bits(), 2.0));
+    }
+
+    // a point, and a segment (`addSegment`)
+    for points in [&[(1.0, 2.0)][..], &[(1.0, 2.0), (3.0, 4.0)][..]] {
+        let path = pen_path(points, 0.02);
+        let end = points[points.len() - 1];
+        assert_eq!(path.len(), 2);
+        assert_eq!((path[0].segment, path[0].x, path[0].y), (Move, 1.0, 2.0));
+        assert_eq!(
+            (path[1].segment, path[1].x, path[1].y),
+            (Line, end.0, end.1)
+        );
+    }
+    assert!(pen_path(&[], 0.02).is_empty());
+
+    // a corner is kept: a step back is no straight tail
+    let mut corner = Vec::new();
+    for at in [
+        (0.0, 0.0),
+        (10.0, 0.0),
+        (20.0, 0.0),
+        (30.0, 0.0),
+        (30.0, 10.0),
+    ] {
+        add_pen_point(&mut corner, at);
+    }
+    assert_eq!(corner.len(), 5);
+    // within 3 px nothing changes; a step of more than 30 px adds a point
+    add_pen_point(&mut corner, (30.0, 13.0));
+    assert_eq!(corner.len(), 5);
+    add_pen_point(&mut corner, (30.0, 41.0));
+    assert_eq!(corner.last(), Some(&(30.0, 41.0)));
+    assert_eq!(corner.len(), 6);
+}
+
+/// `Smoothing.transform` at 112919f, followed by hand for each input: short
+/// gestures, a sampled line, noise at the ends and sharp turns.
+#[cfg(test)]
+#[test]
+fn pen_points_are_smoothed_as_the_reference_does() {
+    // fewer than three points: the empty list, the points stay as they are
+    assert_eq!(pen_smooth(&[]), None);
+    assert_eq!(pen_smooth(&[(1.0, 2.0)]), None);
+    assert_eq!(pen_smooth(&[(1.0, 2.0), (30.0, 40.0)]), None);
+
+    // three points on 3 px: the middle one is before the least length, and
+    // the two that are left make a segment (`addSegment`)
+    assert_eq!(
+        pen_smooth(&[(0.0, 0.0), (1.0, 0.0), (2.0, 0.0)]),
+        Some(vec![(0.0, 0.0), (2.0, 0.0)])
+    );
+    // less than 3 px in all: the start is within the noise of the end too
+    assert_eq!(
+        pen_smooth(&[(0.0, 0.0), (1.0, 0.0), (1.5, 0.0)]),
+        Some(vec![(1.5, 0.0)])
+    );
+
+    // the sampled line of the stroke measured in the reference is unchanged,
+    // to the last bit: the weight of the interpolation is 1
+    let line = [356.0, 366.0, 406.625, 438.5, 456.0].map(|x| (x, 324.0));
+    assert_eq!(pen_smooth(&line), Some(line.to_vec()));
+
+    // a point within 3 px of length of the end, and one within 2 px of the
+    // point written last, are left out
+    let on_x = |xs: &[f64]| xs.iter().map(|&x| (x, 0.0)).collect::<Vec<_>>();
+    assert_eq!(
+        pen_smooth(&on_x(&[0.0, 10.0, 20.0, 28.0, 30.0])),
+        Some(on_x(&[0.0, 10.0, 20.0, 30.0]))
+    );
+    assert_eq!(
+        pen_smooth(&on_x(&[0.0, 10.0, 11.5, 20.0, 30.0])),
+        Some(on_x(&[0.0, 10.0, 20.0, 30.0]))
+    );
+
+    // a sharp turn (the vectors of the steps have a negative product): the
+    // point kept before the corner once more, then the corner twice
+    let (a, b, c, d, e) = (
+        (0.0, 0.0),
+        (10.0, 0.0),
+        (20.0, 0.0),
+        (14.0, 8.0),
+        (8.0, 16.0),
+    );
+    assert_eq!(
+        pen_smooth(&[a, b, c, d, e]),
+        Some(vec![a, b, b, c, c, d, e])
+    );
+    // a right angle is no corner
+    let (up, far) = ((20.0, 10.0), (20.0, 20.0));
+    assert_eq!(
+        pen_smooth(&[a, b, c, up, far]),
+        Some(vec![a, b, c, up, far])
+    );
+    // a hook of less than 3 px back at the end: the point before the end is
+    // left out as noise, so the turn is only found at the end, which the
+    // reference replaces by the point kept last, twice
+    assert_eq!(
+        pen_smooth(&on_x(&[0.0, 10.0, 20.0, 18.0])),
+        Some(on_x(&[0.0, 10.0, 10.0, 10.0]))
+    );
+    // equal points are not skipped (`Objects.equals` is the identity there)
+    // and their undefined vector makes no corner
+    assert_eq!(
+        pen_smooth(&on_x(&[0.0, 10.0, 10.0, 20.0, 30.0])),
+        Some(on_x(&[0.0, 10.0, 20.0, 30.0]))
+    );
+
+    // the bounds: no more points than the pen keeps go in or come out
+    let long = vec![(0.0, 0.0); MAX_PEN_SAMPLES + 1];
+    assert_eq!(pen_smooth(&long), None);
+    let zigzag: Vec<_> = (0..MAX_PEN_SAMPLES)
+        .map(|i| (40.0 * (i % 2) as f64, 0.0))
+        .collect();
+    assert_eq!(pen_smooth(&zigzag), None);
+    let straight: Vec<_> = (0..MAX_PEN_SAMPLES)
+        .map(|i| (4.0 * i as f64, 0.0))
+        .collect();
+    let smoothed = pen_smooth(&straight);
+    assert_eq!(smoothed, Some(straight));
+}
+
+/// A gesture with a corner, from the events to the path: the points of the
+/// pen are smoothed in pixels and then scaled, and the release adds no point
+/// (`EuclidianPen.handleMouseReleasedForPenMode`), while a move of the frame
+/// of the release is kept.
+#[cfg(test)]
+#[test]
+fn pen_gesture_is_smoothed_before_it_is_scaled_and_ends_at_the_last_move() {
+    use geo_kernel::algo::stroke::Segment::{Curve, Line, Move};
+    // 50 px a unit, the origin at (506, 424)
+    let t = ViewTransform::new(
+        geo_kernel::svg::View {
+            xmin: -10.12,
+            ymin: -8.48,
+            xmax: 10.12,
+            ymax: 8.48,
+        },
+        1012.0,
+        848.0,
+    );
+    let button = |x: f32, y: f32, pressed| egui::Event::PointerButton {
+        pos: pos2(x, y),
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let moved = |x: f32, y: f32| egui::Event::PointerMoved(pos2(x, y));
+    let pen = |events: &[egui::Event], samples: &mut PenSamples| {
+        feed_pen(
+            (samples, &mut 0.0),
+            &t,
+            (events, 0.0),
+            false,
+            |_| true,
+            |pos| (f64::from(pos.x), f64::from(pos.y)),
+        )
+    };
+    let near = |a: f64, b: f64| (a - b).abs() <= 1e-9;
+    let same = |points: &[(f64, f64)], wanted: &[(f64, f64)]| {
+        points.len() == wanted.len()
+            && points
+                .iter()
+                .zip(wanted)
+                .all(|(a, b)| near(a.0, b.0) && near(a.1, b.1))
+    };
+
+    // steps of more than 30 px, each a point of the pen; the last move
+    // comes in the frame of the release, which is at another position
+    let mut samples = Vec::new();
+    let first = [
+        button(100.0, 100.0, true),
+        moved(140.0, 100.0),
+        moved(180.0, 100.0),
+        moved(148.0, 140.0),
+    ];
+    assert!(pen(&first, &mut samples).is_empty());
+    assert_eq!(samples.len(), 4);
+    let strokes = pen(
+        &[moved(116.0, 180.0), button(300.0, 300.0, false)],
+        &mut samples,
+    );
+    assert!(samples.is_empty());
+    assert_eq!(strokes.len(), 1);
+    let world = &strokes[0].0;
+    // the corner at (180, 100) twice, after the point before it once more
+    let (a, b, c, d, e) = (
+        (-8.12, 6.48),
+        (-7.32, 6.48),
+        (-6.52, 6.48),
+        (-7.16, 5.68),
+        (-7.8, 4.88),
+    );
+    assert!(same(world, &[a, b, b, c, c, d, e]), "{world:?}");
+
+    // the pieces meet in the corner (`processContinuous`)
+    let path = pen_path(world, 1.0 / t.xscale());
+    assert_eq!(path[0].segment, Move);
+    assert!(near(path[0].x, a.0) && near(path[0].y, a.1), "{path:?}");
+    assert!(
+        path.iter()
+            .any(|p| p.segment != Move && near(p.x, c.0) && near(p.y, c.1)),
+        "{path:?}"
+    );
+    let end = &path[path.len() - 2];
+    assert_eq!(end.segment, Line);
+    assert!(near(end.x, e.0) && near(end.y, e.1), "{path:?}");
+    assert!(!path[path.len() - 1].is_defined());
+    assert!(path.iter().any(|p| p.segment == Curve), "{path:?}");
+
+    // a short gesture is the segment of its two points; the release alone
+    // adds none, and a press with a release is a single point
+    let strokes = pen(
+        &[
+            button(100.0, 100.0, true),
+            moved(140.0, 100.0),
+            button(180.0, 100.0, false),
+            button(100.0, 100.0, true),
+            button(180.0, 100.0, false),
+        ],
+        &mut samples,
+    );
+    assert_eq!(strokes.len(), 2);
+    assert!(same(&strokes[0].0, &[a, b]), "{strokes:?}");
+    assert!(same(&strokes[1].0, &[a]), "{strokes:?}");
+
+    // the freehand tools still take the release as a sample
+    let events: &[egui::Event] = &[button(100.0, 100.0, true), button(180.0, 100.0, false)];
+    let strokes = feed_pen(
+        (&mut samples, &mut 0.0),
+        &t,
+        (events, 0.0),
+        true,
+        |_| true,
+        |pos| (f64::from(pos.x), f64::from(pos.y)),
+    );
+    assert_eq!(strokes.len(), 1);
+    assert_eq!(strokes[0].0.len(), 2);
+}
+
+/// The points of the pen are bounded as the samples of the other tools.
+#[cfg(test)]
+#[test]
+fn pen_point_count_is_bounded() {
+    let mut points = Vec::new();
+    for i in 0..(MAX_PEN_SAMPLES * 3) {
+        // steps of 40 px: every one adds a point
+        add_pen_point(&mut points, (40.0 * (i % 2) as f64, 0.0));
+    }
+    assert_eq!(points.len(), MAX_PEN_SAMPLES);
+    // a full list is left as it is
+    let full = points.clone();
+    add_pen_point(&mut points, (40.0, 7.0));
+    assert_eq!(points, full);
+    // points that coincide start no tail (`angle` is undefined there)
+    assert!(!pen_has_tail(&[(10.0, 10.0); 8], (14.0, 10.0)));
+}
+
 #[cfg(test)]
 #[test]
 fn closing_pen_frame_limits_repeated_presses_at_one_position() {
     let start = pos2(100.0, 100.0);
     let end = pos2(120.0, 100.0);
-    let mut events = Vec::new();
-    for _ in 0..20 {
-        for (pos, pressed) in [(start, true), (end, false)] {
-            events.push(egui::Event::PointerButton {
-                pos,
-                button: egui::PointerButton::Primary,
-                pressed,
-                modifiers: egui::Modifiers::NONE,
-            });
+    // A press followed by a release without a pointer move is one dot.
+    for (moved, length) in [(false, 1), (true, 2)] {
+        let mut events = Vec::new();
+        for _ in 0..20 {
+            for (pos, pressed) in [(start, true), (end, false)] {
+                if moved && !pressed {
+                    // the pen ends where it was moved to: the release adds no
+                    // point (`handleMouseReleasedForPenMode`)
+                    events.push(egui::Event::PointerMoved(pos));
+                }
+                events.push(egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: egui::Modifiers::NONE,
+                });
+            }
         }
+        let mut samples = Vec::new();
+        let t = Camera::STANDARD.transform(400.0, 300.0);
+        let strokes = feed_pen(
+            (&mut samples, &mut 0.0),
+            &t,
+            (&events, 0.0),
+            false,
+            |_| true,
+            |pos| (f64::from(pos.x), f64::from(pos.y)),
+        );
+        assert_eq!(strokes.len(), STARTS + 1);
+        assert!(strokes.iter().all(|(stroke, _)| stroke.len() == length));
+        assert!(samples.is_empty());
     }
-    let mut samples = Vec::new();
-    let t = Camera::STANDARD.transform(400.0, 300.0);
-    let strokes = feed_pen(
-        (&mut samples, &mut 0.0),
-        &t,
-        (&events, 0.0),
-        false,
-        |_| true,
-        |pos| (f64::from(pos.x), f64::from(pos.y)),
-    );
-    assert_eq!(strokes.len(), STARTS + 1);
-    assert!(strokes.iter().all(|(stroke, _)| stroke.len() == 2));
-    assert!(samples.is_empty());
 }
 
 type PenSamples = Vec<(f64, f64)>;
@@ -2608,6 +3337,16 @@ fn feed_pen(
     owns: impl Fn(egui::Pos2) -> bool,
     local: impl Fn(egui::Pos2) -> (f64, f64),
 ) -> Vec<(PenSamples, f64)> {
+    // The pen (the tool that does not draw with the secondary button) keeps
+    // its points in pixels and samples them as `EuclidianPen` does; the
+    // freehand tools keep their samples in the coordinates of the drawing.
+    let sample = |samples: &mut PenSamples, at: (f64, f64)| {
+        if secondary {
+            add_pen_sample(samples, t, at);
+        } else {
+            add_pen_point(samples, at);
+        }
+    };
     // One stroke may already be in flight, in addition to the frame's starts.
     let mut completed = Vec::new();
     for event in events {
@@ -2620,10 +3359,10 @@ fn feed_pen(
             } if owns(pos) && pen_button(button, secondary) => {
                 samples.clear();
                 *started = time;
-                add_pen_sample(samples, t, local(pos));
+                sample(samples, local(pos));
             }
             egui::Event::PointerMoved(pos) if !samples.is_empty() => {
-                add_pen_sample(samples, t, local(pos));
+                sample(samples, local(pos));
             }
             egui::Event::PointerButton {
                 pos,
@@ -2631,8 +3370,25 @@ fn feed_pen(
                 pressed: false,
                 ..
             } if !samples.is_empty() && pen_button(button, secondary) => {
-                add_pen_sample(samples, t, local(pos));
-                completed.push((std::mem::take(samples), *started));
+                // The release is no point of the pen
+                // (`handleMouseReleasedForPenMode` does not read its
+                // position): the stroke ends at the last move, and a move
+                // of the frame of the release comes before it among the
+                // events and is taken above. The freehand tools take the
+                // release as before.
+                if secondary {
+                    add_pen_sample(samples, t, local(pos));
+                }
+                let mut stroke = std::mem::take(samples);
+                if !secondary {
+                    // `GeoLocusStroke.appendPointArray`: smoothed in pixels,
+                    // then scaled; too few points are scaled as they are
+                    if let Some(smoothed) = pen_smooth(&stroke) {
+                        stroke = smoothed;
+                    }
+                    pen_world_points(&mut stroke, t);
+                }
+                completed.push((stroke, *started));
                 if completed.len() == STARTS + 1 {
                     break;
                 }
@@ -2650,15 +3406,23 @@ fn pen_button(button: egui::PointerButton, secondary: bool) -> bool {
 }
 
 pub(crate) fn finish_pen_stroke(app: &mut App, samples: PenSamples, started: f64, released: f64) {
-    use std::fmt::Write as _;
     let view = app.view_at();
     let revision = app.wb.rebuilds();
+    // The points of a gesture, smoothed by `feed_pen`, are not the vertices
+    // that the command `PenStroke` smooths, and get no break that the
+    // reference does not add: the stroke, its journal line and the file hold
+    // what those of the reference do.
+    let x_scale = match app.view {
+        Some((_, t)) => t.xscale(),
+        None => app.wb.construction().view()[4],
+    };
+    let path = pen_path(&samples, x_scale.recip());
     // EuclidianPen stops the timer on press and restarts it on release.
     if let Some((id, previous_view, previous_revision, previous_time)) = app.pen_group.take() {
         if (0.0..1.5).contains(&(started - previous_time))
             && view == previous_view
             && revision == previous_revision
-            && app.wb.extend_pen_stroke(id, &samples)
+            && app.wb.extend_pen_path(id, &path)
         {
             app.pen_group = Some((id, view, revision, released));
             app.select_only(Some(id));
@@ -2667,14 +3431,13 @@ pub(crate) fn finish_pen_stroke(app: &mut App, samples: PenSamples, started: f64
     }
     let c = app.wb.construction();
     let label = geo_app_core::labels::next_label(Kind::PenStroke, |label| c.id(label).is_some());
-    let mut line = format!("{label} = PenStroke(");
-    for (i, (x, y)) in samples.into_iter().enumerate() {
-        if i != 0 {
-            line.push_str(", ");
-        }
-        let _ = write!(line, "({x}, {y})");
-    }
-    line.push(')');
+    // the frozen points, as the journal keeps a stroke that was added to
+    let stroke = geo_kernel::algo::stroke::StrokeData {
+        points: std::sync::Arc::new(path),
+        defined: true,
+    };
+    let definition = geo_kernel::algo::stroke::saved_definition(&stroke);
+    let line = format!("{label} = {definition}");
     app.apply_outcome(crate::tools::Outcome::Run(vec![line]));
     if let Some(id) = app.wb.construction().id(&label) {
         app.wb.store_new_stroke(id);
@@ -3449,6 +4212,9 @@ fn overlay(app: &mut App, ui: &mut Ui, rect: Rect, w: f64, h: f64, cam: &mut Cam
     }
 }
 
+/// `Small`, `Medium` and `Large` of the reference's Polish texts.
+pub(crate) const ERASER_SIZE_NAMES: [&str; 3] = ["Mały", "Średnia", "duży"];
+
 /// The toggle in the top right corner and, when open, the bar with the view
 /// settings to its left.
 fn style_bar(app: &mut App, ui: &mut Ui, rect: Rect, cam: &mut Camera) {
@@ -3503,6 +4269,26 @@ fn style_bar(app: &mut App, ui: &mut Ui, rect: Rect, cam: &mut Camera) {
         if response.on_hover_text(crate::properties::TITLE).clicked() {
             crate::properties::open(app, id);
         }
+    }
+    // `EuclidianStyleBarD`: the delete tool has the sizes of its square
+    // (`btnDeleteSize`) in the place of the buttons of the view.
+    if app.tool.tool() == Tool::Delete {
+        let icons = [Icon::EraserSmall, Icon::EraserMedium, Icon::EraserLarge];
+        let sizes = icons
+            .into_iter()
+            .zip(ERASER_SIZE_NAMES)
+            .zip(geo_app_core::toolpress::ERASER_SIZES);
+        for (i, ((icon, tip), size)) in sizes.enumerate() {
+            let left = toggle.left() - 44.0 * (3 - i) as f32 - 6.0;
+            let r = Rect::from_min_size(pos2(left, rect.top()), vec2(44.0, 40.0));
+            let on = app.wb.eraser_size() == f64::from(size);
+            let response = floating::square_button(ui, &mut app.overlays, tip, r, icon, on);
+            response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, tip));
+            if response.on_hover_text(tip).clicked() {
+                app.wb.set_eraser_size(size);
+            }
+        }
+        return;
     }
     let items = [
         (Icon::Axes, text::label(Label::Axes), app.decor.axes),

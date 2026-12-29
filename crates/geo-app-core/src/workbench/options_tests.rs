@@ -81,3 +81,27 @@ fn point_capturing_and_path_parameters_are_written_as_set() {
     assert!(xml.contains(r#"pointCapturing="1""#), "{xml}");
     assert!(xml.contains(r#"<usePathAndRegionParameters val="false"/>"#));
 }
+
+/// `EuclidianView.getXML` writes `deleteToolSize` to the preferences alone.
+/// The size a document states goes with a pick, also after an undo.
+#[test]
+fn the_size_of_the_eraser_is_kept_by_the_program_and_by_no_document() {
+    let mut wb = Workbench::default();
+    assert_eq!(wb.eraser_size(), 20.0);
+    wb.set_eraser_size(40);
+    assert_eq!(wb.eraser_size(), 40.0);
+    assert!(!wb.can_undo());
+    assert!(!saved(&wb).contains("deleteToolSize"));
+    let mut next = Workbench::default();
+    next.set_preferences(wb.preferences());
+    assert_eq!(next.eraser_size(), 40.0);
+
+    let file = r#"<geogebra format="5.0"><euclidianView><eraserSize val="15"/></euclidianView>
+        <construction/></geogebra>"#;
+    next.load_bytes(file.as_bytes(), "notes.xml").unwrap();
+    assert_eq!(next.eraser_size(), 15.0);
+    next.run_line("A = (1, 1)").unwrap();
+    next.set_eraser_size(80);
+    assert!(next.undo());
+    assert_eq!(next.eraser_size(), 80.0);
+}

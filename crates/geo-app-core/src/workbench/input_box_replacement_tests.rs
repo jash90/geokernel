@@ -209,8 +209,8 @@ fn what_reads_an_undefined_conic_is_undefined() {
         let all = defined(&w);
         assert!(all.len() >= 9, "{all:?}");
         assert!(enter(&mut w, "x^2 +").is_err());
-        // `AlgoRadius` asks for the type only
-        assert_eq!(defined(&w), ["R"]);
+        // recorded: also the radius, `setUndefined` leaves the conic no type
+        assert_eq!(defined(&w), Vec::<String>::new());
         enter(&mut w, "x^2 + y^2 = 4").unwrap();
         assert_eq!(defined(&w), all);
     }

@@ -22,7 +22,8 @@ mod roots;
 mod state;
 
 use self::distance::{distance, part_distance};
-use self::roots::cubic;
+// The pen stroke eraser solves its edge crossings with the same solver.
+pub(in crate::algo) use self::roots::cubic;
 pub(crate) use self::roots::polynomial_roots;
 pub(in crate::algo) use self::roots::{
     bounded_complex_roots, bracketed_root, complex_roots, graph_roots, newton as polynomial_newton,

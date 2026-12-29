@@ -1,5 +1,6 @@
 use std::borrow::Cow;
 
+use geo_kernel::algo::stroke::saved_coords;
 use geo_kernel::script::{split_call, unquoted};
 use geo_kernel::{Construction, Id};
 
@@ -106,7 +107,18 @@ fn public_call<'a>(c: &Construction, id: Id, call: &'a str, depth: usize) -> Cow
             None => "Textfield()".into(),
         },
         ("$checkBox" | "$homogeneousPoint" | "$implicitCoefficients", _) => object_value(c, id),
-        ("$button" | "$image" | "$penStroke", _) => c.label(id).to_owned().into(),
+        // The unnamed stroke that a copy reads is an argument of its
+        // command (`AlgoLocusStroke.getDefinition`).
+        ("$penStroke" | "$penStrokeRaw", _) => c
+            .attached_stroke_source(id)
+            .filter(|&source| c.label(source).starts_with('\0'))
+            .and_then(|source| c.stroke(source))
+            .map_or_else(
+                || c.label(id).to_owned(),
+                |stroke| format!("PenStrokeBezier[{}]", saved_coords(stroke)),
+            )
+            .into(),
+        ("$button" | "$image", _) => c.label(id).to_owned().into(),
         ("$cell", _) => geo_kernel::spreadsheet::stored_input(call)
             .map(|input| {
                 rewrite(c, id, input.strip_prefix('=').unwrap_or(&input), depth).into_owned()
@@ -184,6 +196,7 @@ mod tests {
             ("$inputBox()", "Textfield()"),
             ("$invertVector(v, P)", "Mirror(v, P)"),
             ("$penStroke()", "P"),
+            ("$penStrokeRaw()", "P"),
             ("$point(1, 2)", "(1, 2)"),
             ("$pointInRegion(r, 1, 2)", "PointIn(r)"),
             ("$pointOnPath(c, 1, 2)", "Point(c)"),

@@ -294,6 +294,9 @@ pub struct App {
     pub(crate) style_source: Option<String>,
     pub rotation_center: Option<String>,
     pub press_rotation: Option<Drag>,
+    /// The stroke being drawn: the points of the pen in pixels of the
+    /// drawing (`EuclidianPen.penPoints`), or the samples of a freehand tool
+    /// in the coordinates of the drawing.
     pub pen_samples: Vec<(f64, f64)>,
     pub pen_started: f64,
     /// The last pen object, its view, document revision and completion time.
@@ -319,6 +322,9 @@ pub struct App {
     pub tool_press: Option<crate::toolpress::ToolPress>,
     /// The delete tool's drag is erasing (spec E11).
     pub erasing: bool,
+    /// The top left corner of the eraser's square in the area, once the drag
+    /// erased (`EuclidianView.deletionRectangle`).
+    pub eraser_square: Option<(f64, f64)>,
     /// The view change in progress, for its undo step
     /// (`OwnerRules::view_changes_are_steps`).
     pub view_gesture: crate::camera::ViewGesture,
@@ -593,6 +599,7 @@ impl App {
             press_slider: None,
             tool_press: None,
             erasing: false,
+            eraser_square: None,
             view_gesture: crate::camera::ViewGesture::default(),
             pinching: false,
             pointer_on_canvas: false,
@@ -1098,6 +1105,7 @@ impl App {
         // (`storeUndoAfterDrag` runs at the release whatever the mode).
         if self.erasing {
             self.erasing = false;
+            self.eraser_square = None;
             self.wb.end_gesture();
         }
     }
@@ -1434,7 +1442,9 @@ impl App {
             }
             Outcome::Delete(label) => {
                 if let Some(id) = self.wb.construction().id(&label) {
-                    self.delete_object(id);
+                    if !self.delete_object(id) {
+                        self.wb.keep_fixed_cell(id);
+                    }
                 }
                 self.tool_error = None;
             }

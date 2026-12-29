@@ -2903,6 +2903,7 @@ fn inline_arguments(c: &Construction, rhs: &str) -> Option<String> {
                     || command == crate::algo::attach::NAME
                         // The stroke reader needs the raw triplets, including NaN breaks.
                         && !arg.starts_with("$penStroke(")
+                        && !arg.starts_with("$penStrokeRaw(")
                         && (arg.starts_with('(') || split_call(arg).is_some())
                     || distribution_segment
                     || conic_reader.is_some() && split_call(arg).is_some()
@@ -3175,7 +3176,11 @@ fn lower_argument(
     let args = args
         .into_iter()
         .map(|arg| -> Result<String, String> {
-            if arg.is_empty() || !optimize && crate::expr::plain_number(arg).is_some() {
+            // `CmdPenStroke` reads its points as they are written
+            if arg.is_empty()
+                || command == "PenStroke"
+                || !optimize && crate::expr::plain_number(arg).is_some()
+            {
                 Ok(arg.to_owned())
             } else {
                 if c.id(arg).is_none() && reads_local(&bound, source, arg) {
@@ -3577,6 +3582,7 @@ fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id
         && !rhs.starts_with("$homogeneousPoint(")
         && !rhs.starts_with("$slider(")
         && !rhs.starts_with("$penStroke(")
+        && !rhs.starts_with("$penStrokeRaw(")
     {
         return None;
     }
@@ -3601,9 +3607,12 @@ fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id
                     parse_saved_number(max)?,
                 )
                 .map_err(|e| e.to_string()),
-            ("$saved", [literal, _definition]) if literal.starts_with("$penStroke(") => {
+            ("$saved", [literal, _definition])
+                if literal.starts_with("$penStroke(") || literal.starts_with("$penStrokeRaw(") =>
+            {
                 match split_call(literal) {
                     Some(("$penStroke", coords)) => c.add_saved_stroke(name, &coords),
+                    Some(("$penStrokeRaw", coords)) => c.add_raw_saved_stroke(name, &coords),
                     _ => Err("invalid saved stroke".into()),
                 }
             }
@@ -3637,6 +3646,10 @@ fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id
                 )
                 .map_err(|e| e.to_string()),
             ("$penStroke", coords) => c.add_saved_stroke(name, coords),
+            // The live points of a stroke of the pen (`GeoLocusStroke
+            // .addSegment` at 112919f ends a short gesture with no break):
+            // read as they are, without the breaks of the file reader.
+            ("$penStrokeRaw", coords) => c.add_raw_saved_stroke(name, coords),
             ("$pointInRegion", [region, values @ ..]) => {
                 let region = object(c, region)?;
                 let state = match values {
@@ -3699,9 +3712,25 @@ fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id
 /// The journal line that keeps the points of the pen stroke `id` made by
 /// `line`: `label = $saved($penStroke(...), definition)`, so that replaying
 /// it restores the frozen points whatever the view, and the definition
-/// stays as typed. `None` for any other object or a line already saved.
+/// stays as typed. A copy of a stroke that is typed in the command gets the
+/// points in the place of that argument: `AlgoLocusStroke` smooths them once
+/// too, and the file has them as `PenStrokeBezier`. `None` for any other
+/// object or a line already saved.
 pub fn frozen_stroke_line(c: &Construction, id: Id, line: &str) -> Option<String> {
-    if c.def(id) != Def::PenStroke || split_comment(line).1.is_some() {
+    if split_comment(line).1.is_some() {
+        return None;
+    }
+    if let Some(source) = c.attached_stroke_source(id) {
+        let (_, rhs) = line.split_at(line.find([':', '='])? + 1);
+        let (command, args) = split_call(rhs.trim())?;
+        let typed = c.label(source).starts_with('\0')
+            && c.def(source) == Def::PenStroke
+            && command == crate::algo::attach::NAME
+            && !args.first()?.starts_with('$');
+        let stroke = c.stroke(source).filter(|stroke| typed && stroke.defined)?;
+        return with_stroke(line, stroke);
+    }
+    if c.def(id) != Def::PenStroke {
         return None;
     }
     let separator = line.find([':', '='])?;
@@ -3713,6 +3742,27 @@ pub fn frozen_stroke_line(c: &Construction, id: Id, line: &str) -> Option<String
     let stroke = c.stroke(id).filter(|stroke| stroke.defined)?;
     let saved = crate::algo::stroke::saved_definition(stroke);
     Some(format!("{lhs} = $saved({saved}, {rhs})"))
+}
+
+/// `line`, which defines a pen stroke or the copy of an unnamed one, with
+/// the points of `stroke`. A line that was typed keeps its definition beside
+/// them, as in [`frozen_stroke_line`].
+pub fn with_stroke(line: &str, stroke: &crate::algo::stroke::StrokeData) -> Option<String> {
+    let points = crate::algo::stroke::saved_definition(stroke);
+    let saved = ["$penStroke(", "$penStrokeRaw("];
+    if let Some(at) = saved.iter().find_map(|form| line.find(form)) {
+        let end = at + line[at..].find(')')?;
+        return Some(format!("{}{points}{}", &line[..at], &line[end + 1..]));
+    }
+    let (head, rhs) = line.split_at(line.find([':', '='])? + 1);
+    let rhs = rhs.trim();
+    match split_call(rhs) {
+        Some((command, args)) if command == crate::algo::attach::NAME => {
+            let args = [&[points.as_str()], args.get(1..)?].concat().join(", ");
+            Some(format!("{head} {command}({args})"))
+        }
+        _ => Some(format!("{head} $saved({points}, {rhs})")),
+    }
 }
 
 /// A line whose one-list statistics read a freehand function, with the

@@ -22,14 +22,27 @@ pub(super) fn construct(
     if !name.eq_ignore_ascii_case(NAME) {
         return None;
     }
+    let stroke = args.first().copied().and_then(bezier_stroke);
     Some(match args {
-        &[object, view] => attach(w, label, object, view),
-        _ if args.len() == 6 => {
-            let line = line(label, &args.join(", "));
+        &[object, view] => attach(w, label, stroke.as_deref().unwrap_or(object), view),
+        [object, rest @ ..] if rest.len() == 5 => {
+            let object = stroke.as_deref().unwrap_or(object);
+            let line = line(label, &[&[object], rest].concat().join(", "));
             w.run_definition(line)
         }
         _ => Err(count_error(NAME, "2 or 6")),
     })
+}
+
+/// The points of `PenStrokeBezier[x, y, code, ...]`, as the definition of a
+/// copy shows the stroke that its command holds (`CmdPenStroke`).
+fn bezier_stroke(object: &str) -> Option<String> {
+    let coords = object.strip_prefix("PenStrokeBezier")?;
+    let coords = coords
+        .strip_prefix('[')
+        .and_then(|coords| coords.strip_suffix(']'))
+        .or_else(|| coords.strip_prefix('(')?.strip_suffix(')'))?;
+    Some(format!("$penStroke({coords})"))
 }
 
 fn line(label: Option<&str>, args: &str) -> String {

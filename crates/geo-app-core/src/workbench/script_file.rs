@@ -250,6 +250,12 @@ fn same_object(a: &Construction, x: Id, b: &Construction, y: Id) -> bool {
         (Value::Undefined, Value::Undefined) => true,
         (Value::Undefined, _) | (_, Value::Undefined) => false,
         (Value::Bool(v), Value::Bool(w)) => v == w,
+        // The eraser cuts the copy of a stroke, and its command does not. A
+        // cut at an end leaves as many points as there were.
+        (Value::PenStroke { .. }, Value::PenStroke { .. }) => a
+            .stroke(x)
+            .zip(b.stroke(y))
+            .is_some_and(|(x, y)| x.has_lines_of(y, close)),
         // The other kinds have their numbers outside the value, and what
         // decides them is compared above.
         _ => true,

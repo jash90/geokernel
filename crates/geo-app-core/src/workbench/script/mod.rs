@@ -67,7 +67,8 @@ use geo_kernel::kernel::text::ValueTemplate;
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::split_comment;
 use geo_kernel::{Id, Kind, Value};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::sync::Arc;
 
 /// The longest script text that runs.
 pub const MAX_SCRIPT_BYTES: usize = 64 * 1024;
@@ -82,6 +83,10 @@ pub const MAX_DEPTH: usize = 32;
 pub const MAX_WORK: u64 = geo_kernel::expr::MAX_EVALUATION_WORK;
 /// The dependencies a change may follow to find the objects to update.
 const MAX_DEPENDENTS: usize = 1 << 20;
+/// The dependencies that one update follows for the cascades of the copies
+/// of `AttachCopyToView`, and how deep copies of copies go: each doubles them.
+const MAX_COPY_DEPENDENTS: usize = 1 << 14;
+const MAX_COPY_DEPTH: usize = 32;
 
 /// An object edit in the input bar stores an undo step even when it
 /// leaves the object as it was (Desktop 112919f, AlgebraProcessor and
@@ -233,6 +238,10 @@ enum Deferred {
     DragEnd(Option<String>, bool),
     /// An animation frame moved these objects.
     Frame(Vec<String>),
+    /// The eraser hit a stroke: the names of the objects that this updates,
+    /// which may be gone by then, with their update scripts. One that is
+    /// updated often is there as often, with one text.
+    Scripts(Vec<Arc<(String, String)>>),
 }
 
 /// The events one frame keeps.
@@ -664,8 +673,58 @@ impl Workbench {
         self.dispatch(Event::Update, label, None, false);
     }
 
+    /// The update events of `id` as a part of the step that the change of it
+    /// just stored.
+    pub(super) fn fire_update_in_last_step(&mut self, id: Id) {
+        if self.scripts_wait() {
+            self.fire_update(&[id]);
+        } else {
+            self.in_last_step(true, |wb| wb.fire_update(&[id]));
+        }
+    }
+
+    /// The update events of `root` and of everything that depends on it, one
+    /// each, as the reader of its XML sends them while it loads.
+    pub(super) fn run_loaded_updates(&mut self, root: Id) {
+        let mut labels = self.dependents(&[root]);
+        labels.insert(0, self.construction.label(root).to_owned());
+        for label in labels {
+            self.run_root_update(&label);
+        }
+    }
+
     pub(super) fn fire_dependent_updates(&mut self, root: Id) {
         self.update_events(&[root], true);
+    }
+
+    /// The update events of the stroke `id`, which the eraser hit
+    /// (`GeoLocusStroke.deletePart` ends with `updateCascade`). Every hit has
+    /// its own, also when one frame has several of them, and the last one may
+    /// delete the stroke before the scripts of the frame run.
+    pub(super) fn fire_stroke_hit(&mut self, id: Id) {
+        if self.scripting.deferred.is_none() {
+            self.fire_update(&[id]);
+            return;
+        }
+        self.refresh_script_bounds();
+        self.draw_conditioned_sliders();
+        if !self.scripts_run() || self.tool_use.is_some() {
+            return;
+        }
+        let mut known = BTreeMap::new();
+        let mut scripts = Vec::new();
+        for label in self.update_targets(&[id], false) {
+            let script = known.entry(label).or_insert_with_key(|label| {
+                let script = self.construction.ggbscript(label, Event::Update.name())?;
+                Some(Arc::new((label.clone(), script.text.clone())))
+            });
+            scripts.extend(script.clone());
+        }
+        if let Some(deferred) = &mut self.scripting.deferred {
+            if !scripts.is_empty() && deferred.len() < MAX_DEFERRED {
+                deferred.push(Deferred::Scripts(scripts));
+            }
+        }
     }
 
     fn update_events(&mut self, roots: &[Id], skip_roots: bool) {
@@ -677,9 +736,9 @@ impl Workbench {
         {
             return;
         }
-        let label = |id: Id| self.construction.label(id).to_owned();
-        let changed: Vec<String> = roots.iter().copied().map(label).collect();
         if let Some(deferred) = &mut self.scripting.deferred {
+            let label = |id: Id| self.construction.label(id).to_owned();
+            let changed: Vec<String> = roots.iter().copied().map(label).collect();
             let waits = deferred
                 .iter()
                 .any(|event| matches!(event, Deferred::Update(labels) if *labels == changed));
@@ -688,6 +747,13 @@ impl Workbench {
             }
             return;
         }
+        for target in self.update_targets(roots, skip_roots) {
+            self.dispatch(Event::Update, &target, None, false);
+        }
+    }
+
+    /// The names of the objects that an update of `roots` tells, in order.
+    fn update_targets(&self, roots: &[Id], skip_roots: bool) -> Vec<String> {
         // An object whose visibility condition was updated is told after the
         // boolean (`GeoBoolean.update`).
         let conditioned: Vec<(String, String)> = self
@@ -700,20 +766,37 @@ impl Workbench {
             })
             .map(|(label, boolean)| (label.to_owned(), boolean.to_owned()))
             .collect();
-        let dependents = self.dependents(roots);
-        for target in changed
-            .iter()
-            .chain(dependents.iter().filter(|label| !changed.contains(label)))
-        {
-            if !skip_roots || !changed.contains(target) {
-                self.dispatch(Event::Update, target, None, false);
+        let mut told = roots.to_vec();
+        let mut work = MAX_COPY_DEPENDENTS;
+        for id in self.dependent_ids(roots, &mut { MAX_DEPENDENTS }) {
+            self.push_update(id, &mut work, 0, &mut told);
+        }
+        let mut targets = Vec::new();
+        for id in told {
+            let target = self.construction.label(id);
+            if !skip_roots || !roots.contains(&id) {
+                targets.push(target.to_owned());
             }
             for (label, boolean) in &conditioned {
                 if boolean == target {
-                    self.dispatch(Event::Update, label, None, false);
+                    targets.push(label.clone());
                 }
             }
         }
+        targets
+    }
+
+    /// The update of the algorithm of `id`, as a part of a cascade. A copy
+    /// that `AttachCopyToView` keeps on the screen has a cascade of its own
+    /// before that (`AlgoAttachCopyToView.compute`).
+    fn push_update(&self, id: Id, work: &mut usize, depth: usize, told: &mut Vec<Id>) {
+        if depth < MAX_COPY_DEPTH && *work > 0 && self.construction.copy_updates_itself(id) {
+            told.push(id);
+            for child in self.dependent_ids(&[id], work) {
+                self.push_update(child, work, depth + 1, told);
+            }
+        }
+        told.push(id);
     }
 
     /// The update event of the free object `id` set again to the value it
@@ -888,6 +971,11 @@ impl Workbench {
         self.scripting.deferred.get_or_insert_with(Vec::new);
     }
 
+    /// Whether events wait for the end of the frame.
+    pub fn scripts_wait(&self) -> bool {
+        self.scripting.deferred.is_some()
+    }
+
     /// The changes that fired the waiting events are taken back.
     pub(crate) fn forget_deferred_scripts(&mut self) {
         if let Some(deferred) = &mut self.scripting.deferred {
@@ -913,7 +1001,7 @@ impl Workbench {
             let stepped = if has(|e| matches!(e, Deferred::DragEnd(..))) {
                 !has(|e| matches!(e, Deferred::Click(..)))
             } else {
-                matches!(events[0], Deferred::Update(_))
+                matches!(events[0], Deferred::Update(_) | Deferred::Scripts(_))
             };
             let group = if stepped {
                 self.in_script_group = true;
@@ -936,6 +1024,12 @@ impl Workbench {
                     }
                     Deferred::DragEnd(label, places) => {
                         self.finish_drag(label.as_deref(), places);
+                    }
+                    Deferred::Scripts(scripts) => {
+                        for script in scripts {
+                            let (label, text) = &*script;
+                            self.deliver(Event::Update, label, text, None, false);
+                        }
                     }
                 }
             }
@@ -961,25 +1055,27 @@ impl Workbench {
 
     /// The labels of the objects that depend on `roots`, in creation order.
     fn dependents(&self, roots: &[Id]) -> Vec<String> {
+        let label = |id| self.construction.label(id).to_owned();
+        let dependents = self.dependent_ids(roots, &mut { MAX_DEPENDENTS });
+        dependents.into_iter().map(label).collect()
+    }
+
+    fn dependent_ids(&self, roots: &[Id], work: &mut usize) -> Vec<Id> {
         let c = &self.construction;
         let mut seen: BTreeSet<Id> = roots.iter().copied().collect();
         let mut pending = roots.to_vec();
-        let mut work = MAX_DEPENDENTS;
         while let Some(id) = pending.pop() {
             for child in c.direct_dependents(id) {
-                if work == 0 {
+                if *work == 0 {
                     return Vec::new();
                 }
-                work -= 1;
+                *work -= 1;
                 if seen.insert(child) {
                     pending.push(child);
                 }
             }
         }
-        seen.into_iter()
-            .filter(|id| !roots.contains(id))
-            .map(|id| c.label(id).to_owned())
-            .collect()
+        seen.into_iter().filter(|id| !roots.contains(id)).collect()
     }
 
     /// Delivers an event to the script of `target` (`GeoScriptRunner.sendEvent`).
@@ -1000,6 +1096,21 @@ impl Workbench {
         else {
             return;
         };
+        self.deliver(event, target, &text, argument, always);
+    }
+
+    /// Runs the script `text` of `target` unless `event` runs none now.
+    fn deliver(
+        &mut self,
+        event: Event,
+        target: &str,
+        text: &str,
+        argument: Option<&str>,
+        always: bool,
+    ) {
+        if self.scripting.consent != Consent::Allowed || self.scripting.disabled {
+            return;
+        }
         if event.blocked() && self.scripting.block_updates && !always {
             return;
         }
@@ -1008,12 +1119,12 @@ impl Workbench {
             let before = state(self);
             // a step here would start before the drag and take it back
             let last = self.scripting.frame_step || self.unstored_before.is_some();
-            self.in_last_step(last, |wb| wb.run_event(event, target, &text, argument));
+            self.in_last_step(last, |wb| wb.run_event(event, target, text, argument));
             // within a drag the step is the one of the drag, which a cancel
             // takes back
             self.scripting.frame_step |= self.gesture.is_none() && state(self) != before;
         } else {
-            self.run_event(event, target, &text, argument);
+            self.run_event(event, target, text, argument);
         }
     }
 
