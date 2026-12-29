@@ -694,13 +694,6 @@ mod tests {
         out
     }
 
-    /// Where a case goes another way from some action on, and why.
-    const DIFFERENT: [(&str, usize); 2] = [
-        // A command of another kind is no new definition of the object here.
-        ("redefine-parent", 6),
-        ("redefine-later-input", 6),
-    ];
-
     /// A construction with everything of the protocol that a file holds.
     fn saved_workbench() -> Workbench {
         use geo_import::protocol::{NavigationBar, ProtocolOptions};
@@ -769,7 +762,6 @@ mod tests {
         for case in recording().as_array().unwrap() {
             let mut wb = Workbench::default();
             let mut rows = ProtocolRows::default();
-            let different = DIFFERENT.iter().find(|(id, _)| case["id"] == *id);
             for (i, step) in case["steps"].as_array().unwrap().iter().enumerate() {
                 let action = &step["action"];
                 act(&mut wb, &mut rows, action);
@@ -780,10 +772,6 @@ mod tests {
                     assert_eq!(step["result"]["only_breakpoints"], wb.only_breakpoints());
                 }
                 let (seen, expected) = (seen(&wb, &mut rows), expected(&step["after"]));
-                if different.is_some_and(|&(_, at)| at == i) {
-                    assert_ne!(seen, expected, "{} {action} agrees now", case["id"]);
-                    break;
-                }
                 if seen != expected {
                     differences.push(format!(
                         "{} {i} {action}\n   expected {expected}\n   seen     {seen}",

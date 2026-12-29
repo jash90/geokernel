@@ -234,7 +234,9 @@ impl Log {
             previous: c,
             affected: delayed,
         };
-        let (mut copy, mut journal) = log.replayed_with(Some(c), false, Some(&read)).ok()?;
+        let (mut copy, mut journal) = log
+            .replayed_with(Some(c), false, Some(&read), &mut 0)
+            .ok()?;
         if !folds
             .iter()
             .any(|&id| read.changed(&copy, c.label(id)).is_some())

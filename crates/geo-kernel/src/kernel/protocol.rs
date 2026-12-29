@@ -3,7 +3,9 @@
 //! the construction is shown and stepped through; nothing is recomputed in
 //! another order because of it.
 
-use super::{Construction, Id, Kind, ProtocolEntry, TangentDef};
+use super::{Construction, Def, Id, Kind, ProtocolEntry, TangentDef};
+use crate::algo::lines::LineDef;
+use std::collections::BTreeSet;
 
 impl Construction {
     /// The objects that open the construction elements (`ceList`), in
@@ -63,22 +65,53 @@ impl Construction {
                 max = max.min(index.saturating_sub(1));
             }
             for child in self.children(member) {
-                if self.defs[child.0].is_free() || self.element_of(child) == index as i32 {
-                    continue;
+                if !self.defs[child.0].is_free() {
+                    max = max.min(self.last_before(member, index, child));
                 }
-                // AlgoTangentPoint and AlgoTangentLine register an unlisted
-                // intersection of the conic with an anonymous line. Its
-                // construction index is the conic's own index, so the
-                // conic's row cannot move to a later position.
-                if TangentDef::of(self.defs[child.0]).is_some_and(|tangent| tangent.conic == member)
-                {
-                    max = max.min(index);
-                }
-                let at = self.position_of_reader(child);
-                max = max.min(usize::try_from(at - 1).unwrap_or(0));
             }
         }
         Some((min, max))
+    }
+
+    /// The last position of `member`, whose element is at `index`, that its
+    /// reader `child` allows.
+    fn last_before(&self, member: Id, index: usize, child: Id) -> usize {
+        if self.element_of(child) == index as i32 {
+            return usize::MAX;
+        }
+        // `AlgoTangentFunctionPoint` reads a line itself, where the kernel has
+        // a function of it between them.
+        if self.kind(member) == Kind::Line && self.is_tangent_function(child) {
+            return self
+                .children(child)
+                .map(|tangent| self.last_before(child, index, tangent))
+                .min()
+                .unwrap_or(usize::MAX);
+        }
+        let at = self.position_of_reader(child);
+        let last = usize::try_from(at - 1).unwrap_or(0);
+        // AlgoTangentPoint and AlgoTangentLine register an unlisted
+        // intersection of the conic with an anonymous line. Its
+        // construction index is the conic's own index, so the conic's row
+        // cannot move to a later position.
+        if TangentDef::of(self.defs[child.0]).is_some_and(|tangent| tangent.conic == member) {
+            return last.min(index);
+        }
+        last
+    }
+
+    /// Whether `id` is a function in no element that only tangents read.
+    fn is_tangent_function(&self, id: Id) -> bool {
+        let is_tangent = |reader: Id| {
+            matches!(self.defs[reader.0],
+                Def::Lines(
+                    LineDef::TangentFunctionPoint { function, .. }
+                    | LineDef::TangentFunctionNumber { function, .. },
+                ) if function == id)
+        };
+        self.element_of(id) == -1
+            && self.kind(id) == Kind::Function
+            && self.children(id).all(is_tangent)
     }
 
     /// The outputs of the element `owner` opens, `owner` first. An output
@@ -97,12 +130,13 @@ impl Construction {
     }
 
     /// What must come before `id`. A slider only listens to its ends
-    /// (`GeoNumeric.minMaxListeners`), which bind no place.
+    /// (`GeoNumeric.minMaxListeners`), which bind no place. An axis has no
+    /// definition.
     fn predecessors(&self, id: Id) -> Vec<Id> {
-        if self.defs[id.0].is_free() {
-            return Vec::new();
+        match self.defs.get(id.0) {
+            Some(def) if !def.is_free() => self.reads(id),
+            _ => Vec::new(),
         }
-        self.reads(id)
     }
 
     /// One more than the largest position of what `id` reads, at least 1.
@@ -131,9 +165,12 @@ impl Construction {
     /// The largest position among what `id` reads, looking through helpers
     /// and leaving out the element `own` itself.
     fn largest_read_index(&self, id: Id, own: i32) -> i32 {
+        self.largest_index(self.predecessors(id), own)
+    }
+
+    fn largest_index(&self, mut pending: Vec<Id>, own: i32) -> i32 {
         let mut largest = -1;
         let mut seen = std::collections::HashSet::new();
-        let mut pending = self.predecessors(id);
         while let Some(read) = pending.pop() {
             if !seen.insert(read) {
                 continue;
@@ -169,17 +206,37 @@ impl Construction {
         if self.algorithm_dependents(id).next().is_none() {
             return from < self.step && self.place_protocol_element(from, self.step - 1);
         }
-        let latest = self.largest_read_index(id, from as i32);
-        let Ok(latest) = usize::try_from(latest) else {
+        self.place_behind_inputs(id, self.predecessors(id), &BTreeSet::new())
+    }
+
+    /// `Construction.updateConstructionOrder`: puts the element of `id`,
+    /// which has readers, as far behind as they allow when its new
+    /// definition reads `inputs`, and those of them that still follow before
+    /// it. A definition that reads nothing counts as the newest element. The
+    /// objects of `gone` go with the old definition: they hold no place.
+    pub fn place_behind_inputs(&mut self, id: Id, inputs: Vec<Id>, gone: &BTreeSet<Id>) -> bool {
+        let Some(from) = self.protocol_index(id) else {
             return false;
         };
+        let latest = self.largest_index(inputs.clone(), from as i32);
+        let latest = usize::try_from(latest).unwrap_or(self.elements.len());
         if from > latest {
             return false;
         }
-        let max = self.protocol_range(from).map_or(from, |(_, max)| max);
-        self.place_protocol_element(from, max.max(from).min(latest));
-        let mut seen = std::collections::BTreeSet::new();
-        let mut pending = self.predecessors(id);
+        // The sides of a polygon stand in its element and hold it there, also
+        // when they go with the old definition.
+        let mut max = match self.kind(id) {
+            Kind::Polygon => from,
+            _ => self.elements.len() - 1,
+        };
+        for child in self.children(id) {
+            if !self.defs[child.0].is_free() && !gone.contains(&child) {
+                max = max.min(self.last_before(id, from, child));
+            }
+        }
+        let mut moved = self.place_protocol_element(from, max.max(from).min(latest));
+        let mut seen = BTreeSet::new();
+        let mut pending = inputs;
         while let Some(read) = pending.pop() {
             if seen.insert(read) {
                 pending.extend(self.predecessors(read));
@@ -194,10 +251,10 @@ impl Construction {
             };
             if at > own {
                 let min = self.protocol_range(at).map_or(0, |(min, _)| min);
-                self.place_protocol_element(at, min.max(own));
+                moved |= self.place_protocol_element(at, min.max(own));
             }
         }
-        true
+        moved
     }
 
     /// Moves an element without looking at its range. The step goes along

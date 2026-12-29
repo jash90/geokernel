@@ -136,7 +136,8 @@ pub mod equation;
 mod free_variables;
 pub mod image;
 mod named_operands;
-mod parametric;
+pub(crate) mod parametric;
+pub use parametric::parametric_definition;
 mod same_line;
 pub mod saved;
 mod single_image;
@@ -5659,6 +5660,13 @@ pub fn multi_output_count(c: &Construction, rhs: &str) -> Option<Result<usize, S
     parse_multi(c, rhs.trim()).map(|r| r.map(|defs| defs.len()))
 }
 
+/// Whether the intersection `rhs` keeps a point for each of `count` names of a
+/// file, also when it has fewer now.
+pub fn keeps_named_points(c: &Construction, rhs: &str, count: usize) -> bool {
+    split_call(rhs.trim())
+        .is_some_and(|(name, args)| intersect::named_points(c, name, &args, count).is_some())
+}
+
 /// Which slots would receive a label in a multi-output command at creation.
 /// When all outputs are undefined, the first slot still gets a label.
 pub fn initial_output_slots(c: &Construction, rhs: &str) -> Option<Vec<bool>> {
@@ -6026,6 +6034,9 @@ fn exec_geometry_slots(
                 slots.len(),
             )
             .expect("validated polygonal intersection");
+            return add_named_outputs(c, slots, defs);
+        }
+        if let Some(defs) = intersect::named_points(c, name, &args, slots.len()) {
             return add_named_outputs(c, slots, defs);
         }
         let checkpoint = c.checkpoint();

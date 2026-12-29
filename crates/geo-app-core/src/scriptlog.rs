@@ -63,6 +63,8 @@ use geo_kernel::script::{
 };
 pub(crate) use late::last_names;
 use late::{LineLabels, LoadedLabels, Written};
+pub(crate) use protocol::Protocol;
+pub(crate) use refit::Unfitted;
 use shared::Chain;
 pub use shared::Labels;
 use std::borrow::Cow;
@@ -73,7 +75,9 @@ pub(crate) mod clip;
 mod folds;
 pub(crate) mod late;
 mod protocol;
+mod refit;
 pub(crate) mod rename;
+mod reorder;
 mod shared;
 mod slider;
 pub(crate) mod views;
@@ -1061,24 +1065,6 @@ fn definition_outputs<'a>(
         .into_iter()
         // a cell only read by the line may be there already in a replay
         .chain(outputs(c, from).filter(|&id| !c.is_blank_cell(id)))
-}
-
-/// A free boolean or finite decimal assigned as a literal. Leave expressions,
-/// commands, units and journal directives to the full redefinition path.
-fn literal_class(entry: &Entry) -> Option<Kind> {
-    let (body, comment) = split_comment(&entry.line);
-    if comment.is_some() {
-        return None;
-    }
-    let (_, rhs) = body.split_once('=')?;
-    let rhs = rhs.trim();
-    if matches!(rhs, "true" | "false") {
-        return Some(Kind::Boolean);
-    }
-    let decimal = rhs
-        .bytes()
-        .all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'-'));
-    (decimal && rhs.parse::<f64>().is_ok_and(f64::is_finite)).then_some(Kind::Number)
 }
 
 /// Whether a replayed line made the labels of its entry and, beside them,
@@ -3217,26 +3203,12 @@ impl Log {
                 .position(|op| matches!(op, Op::Define(e) if reads(&e.line)))?,
             None => return None,
         };
-        // Only edits of the cell alone may follow; another entry that
-        // redefines the object keeps it from moving.
-        // The new value of an equation goes with its old definition.
-        // So does a plain value typed again for a free number or boolean
-        // (`k = false` twice, then `k = 4`): AlgebraProcessor (112919f) sets
-        // such a value in place, both objects being independent and of one
-        // class, so the construction that Construction.replace builds again
-        // has the object once, where it was made. Only literals of the class
-        // of the first entry count: a line that changed the class or reads
-        // an object is a redefinition and keeps the object from moving.
-        let class = match &ops[at] {
-            Op::Define(e) if made.is_some() && e.labels.len() == 1 => literal_class(e),
-            _ => None,
-        };
-        let edit = |op: &Op| {
-            matches!(op, Op::Define(e) if e.labels.len() == 1
-                && (cell
-                    || e.line.ends_with(EQUATION_VALUE)
-                    || class.is_some() && literal_class(e) == class))
-        };
+        // The later lines that define the object alone go with its old
+        // definition (`Construction.replace` reads each object once, and
+        // what the new line reads has to be there already), and so does the
+        // value of an equation. Another entry with more outputs keeps the
+        // object from moving.
+        let edit = |op: &Op| matches!(op, Op::Define(e) if e.labels.len() == 1);
         if ops[at + 1..].iter().any(|op| defines(op) && !edit(op)) {
             return None;
         }
@@ -3300,17 +3272,8 @@ impl Log {
                         && matches!(property.as_ref(),
                             Property::EquationForm { label: owner, .. } if owner == label) => {}
                 Op::SavedProperty(property)
-                    if matches!(property.as_ref(),
-                        Property::RandomValues { label: owner, .. }
-                        | Property::FunctionValue { label: owner, .. }
-                        | Property::CellInput { label: owner, .. }
-                        | Property::ReadFrequencyTable { label: owner }
-                        | Property::EquationType { label: owner, .. }
-                        | Property::ReadSliderDefinition {label:owner}
-                        | Property::RetainedSliderDefinition { label:owner,.. }
-                        | Property::RetainedSliderValue { label: owner, .. }
-                        | Property::UndefinedValue { label: owner }
-                        if owner == label) => {}
+                    if reorder::goes_with_definition(property)
+                        && property.label() == Some(label) => {}
                 // A new vector has the start point of its command only
                 // (`Construction.copyStyleForRedefine`).
                 Op::SavedProperty(property)
@@ -3672,21 +3635,24 @@ impl Log {
     /// [`Self::rebuild_with_text_anchors`] before the lines take the labels
     /// that outputs got in the replay.
     fn replayed(&self, previous: Option<&Construction>) -> Result<(Construction, Log), String> {
-        let replayed = self.replayed_with(previous, false, None);
+        let replayed = self.replayed_with(previous, false, None, &mut 0);
         if replayed.is_ok() || previous.is_none() || self.removed.is_empty() {
             return replayed;
         }
         // An earlier end of a slider can have let a line make more outputs
         // than the last one does (the vertices of a polygon).
-        self.replayed_with(previous, true, None).or(replayed)
+        self.replayed_with(previous, true, None, &mut 0)
+            .or(replayed)
     }
 
-    /// [`Self::replayed`]; `open` is for [`slider::outliving`].
+    /// [`Self::replayed`]; `open` is for [`slider::outliving`], and `at` ends
+    /// at the operation that failed.
     fn replayed_with(
         &self,
         previous: Option<&Construction>,
         open: bool,
         folds: Option<&folds::Read<'_>>,
+        at: &mut usize,
     ) -> Result<(Construction, Log), String> {
         // A live rebuild starts with the application's random stream, just
         // as a reload from the construction XML does.
@@ -3726,6 +3692,7 @@ impl Log {
             }
         };
         for (i, op) in ops.iter().enumerate() {
+            *at = i;
             let deferring = i < defer_until;
             groups.set_deferred(deferring);
             let outliving = slider::outliving(op, &gone, previous, open);

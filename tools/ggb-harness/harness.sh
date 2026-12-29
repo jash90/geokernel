@@ -44,6 +44,7 @@
 #          (the supplementary pairs of cases/make_xmlnumbers.py).
 # `editor-tools` records the Classic pointer editor-tool replay fixture.
 # `protocol` records the rows and steps of the construction protocol.
+# `redefinitions` records what a new definition of an object does to the objects that read it.
 # `clipboard` records the desktop object clipboard and the selection commands.
 # `slots` records the output slots of root commands through save, reopen, undo and redo;
 #          GGB_SLOTS_CASES and GGB_SLOTS_OUT name other files.
@@ -432,6 +433,18 @@ case "$cmd" in
     java "${java_opts[@]}" -Djava.io.tmpdir="$probe" -cp "$probe:$cp" geokernel.harness.ProtocolRows \
       "$here/cases/protocol/inputs.json" "$repo/crates/geo-app-core/tests/fixtures/protocol.json"
     ;;
+  redefinitions)
+    probe="$(mktemp -d)"
+    trap 'rm -rf "$probe"' EXIT
+    cp="$build/classes:$(classpath)"
+    src="$here/src/main/java/geokernel/harness"
+    javac --release 17 -encoding UTF-8 -cp "$cp" -d "$probe" "$src/Json.java" "$src/Redefinitions.java" \
+      "$src/HistoryApp.java" "$here/src/desktop/java/geokernel/harness/DesktopHistory.java" \
+      "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/main/undo/FileAppState.java"
+    java "${java_opts[@]}" -Djava.io.tmpdir="$probe" -cp "$probe:$cp" geokernel.harness.Redefinitions \
+      "${1:-$here/cases/redefinitions/inputs.json}" \
+      "${2:-$repo/crates/geo-golden/tests/fixtures/redefinitions.json}"
+    ;;
   clipboard)
     commit="${GEOGEBRA_REV:-$(git -C "$ggb" rev-parse HEAD)}"
     probe="$(mktemp -d)"
@@ -544,7 +557,7 @@ case "$cmd" in
     echo "$giac_dir/$giac_member"
     ;;
   *)
-    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|gif-export|chart-pixels|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|clipboard|slots|two-views|window|macros|text-canvas|kind-hits|real-files|cas-smoke|fetch-giac" >&2
+    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|gif-export|chart-pixels|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|redefinitions|clipboard|slots|two-views|window|macros|text-canvas|kind-hits|real-files|cas-smoke|fetch-giac" >&2
     exit 2
     ;;
 esac

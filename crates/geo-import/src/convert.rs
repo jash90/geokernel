@@ -2351,10 +2351,10 @@ impl Converter {
             if (!swapped || swapped_line_conic)
                 && outputs[..2].iter().all(|label| !label.is_empty())
                 && !args.iter().any(|arg| arg.starts_with("$arg("))
-                && matches!(
+                && (matches!(
                     multi_output_count(&self.kernel, &call),
                     Some(Ok(count)) if count == outputs.len()
-                )
+                ) || geo_kernel::script::keeps_named_points(&self.kernel, &call, outputs.len()))
             {
                 let call = if swapped_line_conic {
                     format!("$swappedLineConic({}, {})", args[0], args[1])

@@ -172,6 +172,12 @@ fn define_equation(c: &mut Construction, name: &str, text: &str) -> Result<Id, S
         if let Some(result) = parametric_line(c, Some(name), rhs_text.trim()) {
             return result;
         }
+        if let Some(result) = super::parametric_conic::define(c, name, rhs_text.trim()) {
+            return result;
+        }
+        if let Some(id) = crate::script::parametric::equation_curve(c, name, rhs_text.trim()) {
+            return Ok(id);
+        }
     }
     let lhs = parse::parse_equation_left(c, lhs_text)?;
     let rhs = parse::parse_equation(c, rhs_text)?;
@@ -272,21 +278,12 @@ fn define_equation(c: &mut Construction, name: &str, text: &str) -> Result<Id, S
     }
 }
 
-/// ParametricProcessor.processParametricFunction: X=(x0+dx*s,y0+dy*s)
-/// has equation dx*y - dy*x = dx*y0 - x0*dy. Keep the two coordinates
-/// for the user form, while the three coefficients read live objects.
-pub(crate) fn parametric_line(
-    c: &mut Construction,
-    label: Option<&str>,
-    rhs: &str,
-) -> Option<Result<Id, String>> {
+/// The only name in `source` that no object has: it binds the parameter. A
+/// pair of numbers (including labelled ones) still defines a point.
+pub(crate) fn free_parameter(c: &Construction, source: &str) -> Option<String> {
     use super::lex::{tokens, Tok};
-    let args = crate::script::split_arguments(rhs.strip_prefix('(')?.strip_suffix(')')?)?;
-    let [x, y] = args.as_slice() else { return None };
-    // Only a genuinely free name binds a parameter. A pair of numbers
-    // (including labelled ones) still defines the ordinary point X.
     let mut parameter = None;
-    for token in tokens(rhs).ok()? {
+    for token in tokens(source).ok()? {
         let Tok::Name { text, call: false } = token.tok else {
             continue;
         };
@@ -301,7 +298,77 @@ pub(crate) fn parametric_line(
         }
         parameter = Some(text);
     }
-    let parameter = parameter?;
+    parameter
+}
+
+/// `VectorArithmetic.computeCoord`: the trees of the two coordinates of a sum
+/// of points and multiples of vectors.
+pub(super) fn vector_coordinates(
+    c: &Construction,
+    b: &mut Builder,
+    tys: &[Ty],
+    i: u32,
+) -> Option<[u32; 2]> {
+    let vector = |i: u32| tys[i as usize] == Ty::Vec;
+    let number = |i: u32| matches!(tys[i as usize], Ty::Num(_));
+    match b.node(i) {
+        Node::Tuple(x, y) => Some([x, y]),
+        Node::Bin(op @ (Bin::Add | Bin::Sub), p, q) if vector(p) && vector(q) => {
+            let p = vector_coordinates(c, b, tys, p)?;
+            let q = vector_coordinates(c, b, tys, q)?;
+            Some([0, 1].map(|k| b.push(Node::Bin(op, p[k], q[k]))))
+        }
+        Node::Bin(Bin::Mul, p, q) if number(p) && vector(q) => {
+            let q = vector_coordinates(c, b, tys, q)?;
+            Some(q.map(|q| b.push(Node::Bin(Bin::Mul, p, q))))
+        }
+        // the reference takes no quotient apart: `v t / 2` makes a curve
+        Node::Bin(Bin::Mul, p, q) if vector(p) && number(q) => {
+            let p = vector_coordinates(c, b, tys, p)?;
+            Some(p.map(|p| b.push(Node::Bin(Bin::Mul, p, q))))
+        }
+        _ if vector(i) && !b.contains_var(c, i) => {
+            Some([Un::X, Un::Y].map(|coordinate| b.push(Node::Un(coordinate, i))))
+        }
+        _ => None,
+    }
+}
+
+/// `X = P + t v`: the line keeps the whole right side for its user form.
+fn vector_line(
+    c: &mut Construction,
+    label: Option<&str>,
+    rhs: &str,
+    parameter: &str,
+) -> Option<Result<Id, String>> {
+    let side = parse::parse_variable(c, rhs, parameter).ok()?;
+    if !side.uses_var || side.tys[side.root as usize] != Ty::Vec {
+        return None;
+    }
+    let mut b = line_builder();
+    for (node, lit) in side.nodes.iter().copied().zip(&side.lits) {
+        b.push_lit(node, lit.clone());
+    }
+    let coordinates = vector_coordinates(c, &mut b, &side.tys, side.root)?;
+    add_parametric(c, label, b, coordinates, [side.clone(), side], parameter)
+}
+
+/// ParametricProcessor.processParametricFunction: X=(x0+dx*s,y0+dy*s)
+/// has equation dx*y - dy*x = dx*y0 - x0*dy. Keep the two coordinates
+/// for the user form, while the three coefficients read live objects.
+pub(crate) fn parametric_line(
+    c: &mut Construction,
+    label: Option<&str>,
+    rhs: &str,
+) -> Option<Result<Id, String>> {
+    let parameter = free_parameter(c, rhs)?;
+    let pair = rhs
+        .strip_prefix('(')
+        .and_then(|rhs| rhs.strip_suffix(')'))
+        .and_then(crate::script::split_arguments);
+    let Some([x, y]) = pair.as_deref() else {
+        return vector_line(c, label, rhs, &parameter);
+    };
     let coordinates = [
         parse::parse_variable(c, x, &parameter).ok()?,
         parse::parse_variable(c, y, &parameter).ok()?,
@@ -309,11 +376,9 @@ pub(crate) fn parametric_line(
     if !coordinates.iter().any(|side| side.uses_var) {
         return None;
     }
-    let mut b = Builder::empty();
-    b.powers = Powers::Reject;
-    b.max_degree = 1;
-    b.limit_expansion(MAX_FUNCTION_NODES as u64);
-    let mut affine = |side: &parse::Parsed| {
+    let mut b = line_builder();
+    let mut roots = [0; 2];
+    for (root, side) in roots.iter_mut().zip(&coordinates) {
         if !matches!(side.tys[side.root as usize], Ty::Num(_)) {
             return None;
         }
@@ -322,7 +387,38 @@ pub(crate) fn parametric_line(
             shift_children(&mut node, offset);
             b.push_lit(node, lit.clone());
         }
-        let poly = b.expand(c, side.root + offset).ok()?;
+        *root = side.root + offset;
+    }
+    add_parametric(c, label, b, roots, coordinates, &parameter)
+}
+
+fn line_builder() -> Builder {
+    let mut b = Builder::empty();
+    b.powers = Powers::Reject;
+    b.max_degree = 1;
+    b.limit_expansion(MAX_FUNCTION_NODES as u64);
+    b
+}
+
+/// Adds the line whose coordinates are the trees `roots` in `b`.
+fn add_parametric(
+    c: &mut Construction,
+    label: Option<&str>,
+    mut b: Builder,
+    roots: [u32; 2],
+    coordinates: [parse::Parsed; 2],
+    parameter: &str,
+) -> Option<Result<Id, String>> {
+    // `getPolyCoeffs` takes no quotient of the parameter apart: `(t / 2, t)`
+    // is a curve.
+    if roots
+        .into_iter()
+        .any(|root| super::parametric_conic::degree(c, &mut b, root).is_none_or(|n| n > 1))
+    {
+        return None;
+    }
+    let mut affine = |root: u32| {
+        let poly = b.expand(c, root).ok()?;
         if poly.degree() > 1 {
             return None;
         }
@@ -333,8 +429,8 @@ pub(crate) fn parametric_line(
             roots.get(1).copied().flatten().unwrap_or(zero),
         ])
     };
-    let [x0, dx] = affine(&coordinates[0])?;
-    let [y0, dy] = affine(&coordinates[1])?;
+    let [x0, dx] = affine(roots[0])?;
+    let [y0, dy] = affine(roots[1])?;
     let minus = b.push(Node::Num(-1.0));
     let a = b.multiply(minus, dy);
     let first = b.multiply(dx, y0);
@@ -370,7 +466,7 @@ pub(crate) fn parametric_line(
     };
     Some(
         coefficients(c, &mut b, &poly, &[(1, 0), (0, 1), (0, 0)]).and_then(|coeffs| {
-            add(c, name, false, coeffs, coordinates, Some(&parameter)).map_err(|e| e.to_string())
+            add(c, name, false, coeffs, coordinates, Some(parameter)).map_err(|e| e.to_string())
         }),
     )
 }
@@ -378,8 +474,16 @@ pub(crate) fn parametric_line(
 impl Construction {
     /// Whether a line was entered as a pair of affine parameter expressions.
     pub fn is_parametric_line(&self, id: Id) -> bool {
-        matches!(self.def(id), Def::Equation(_))
-            && user_side_entry(self, id, true).is_some_and(|e| e.curve_parameter.is_some())
+        matches!(
+            self.def(id),
+            Def::Equation(EquationDef { conic: false, .. })
+        ) && user_side_entry(self, id, true).is_some_and(|e| e.curve_parameter.is_some())
+    }
+
+    /// Whether a parametric line was entered as one vector expression.
+    pub(crate) fn is_vector_line(&self, id: Id) -> bool {
+        self.is_parametric_line(id)
+            && user_side_entry(self, id, true).is_some_and(|e| e.tys[e.root as usize] == Ty::Vec)
     }
 }
 
@@ -673,7 +777,7 @@ fn function_or_refuse(
 /// The coefficient trees of the monomials `vars` of the polynomial
 /// (`Polynomial.getCoefficient` sums the terms of one monomial), one
 /// expression per coefficient.
-fn coefficients(
+pub(super) fn coefficients(
     c: &Construction,
     builder: &mut Builder,
     poly: &Poly,
@@ -925,6 +1029,26 @@ impl Builder {
             fold_nodes: MAX_FOLD_NODES,
             fold_numbers: Vec::new(),
         }
+    }
+
+    /// The trees of `side`, whose indices they keep.
+    pub(super) fn of_sides(side: &parse::Parsed) -> Self {
+        let mut b = Self::empty();
+        for (node, lit) in side.nodes.iter().copied().zip(&side.lits) {
+            b.push_lit(node, lit.clone());
+        }
+        b.powers = Powers::Reject;
+        b.limit_expansion(MAX_FUNCTION_NODES as u64);
+        b
+    }
+
+    /// The normal form of the equation of two trees.
+    pub(super) fn normal(
+        &mut self,
+        c: &Construction,
+        [left, right]: [u32; 2],
+    ) -> Result<Poly, NotPolynomial> {
+        build_normal(c, self, left, right)
     }
 
     pub(crate) fn limit_expansion(&mut self, work: u64) {
@@ -2251,7 +2375,7 @@ impl Poly {
 /// Adds the equation object: one expression entry per coefficient, then
 /// the object, whose definition names the record of this equation. A
 /// rejected object takes the entries and the record with it.
-fn add(
+pub(super) fn add(
     c: &mut Construction,
     name: &str,
     conic: bool,
@@ -2855,13 +2979,23 @@ mod tests {
     }
 
     #[test]
-    fn parametric_line_does_not_capture_known_coordinates_or_nonlinear_operands() {
-        let mut c = load("s=4\nX=(s,2s)").unwrap();
+    fn parametric_line_does_not_capture_known_coordinates() {
+        let c = load("s=4\nX=(s,2s)").unwrap();
         assert_eq!(c.value(c.id("X").unwrap()), Value::Point { x: 4.0, y: 8.0 });
-        let before = c.len();
-        assert!(exec(&mut c, "A=Intersect(X=(u,u^2),x+y=2)").is_err());
-        assert_eq!(c.len(), before);
-        assert!(c.id("eq1").is_none());
+    }
+
+    /// `other-inline-parabola` in the recording of the redefinitions.
+    #[test]
+    fn a_quadratic_operand_in_one_free_name_is_a_parabola() {
+        let mut c = load("q = 1").unwrap();
+        exec(&mut c, "A=Intersect(X=(u,u^2),x+y=2)").unwrap();
+        let points = ["A_{1}", "A_{2}"].map(|label| match c.value(c.id(label).unwrap()) {
+            Value::Point { x, y } => (x, y),
+            other => panic!("{other:?}"),
+        });
+        for ((x, y), (a, b)) in points.into_iter().zip([(1.0, 1.0), (-2.0, 4.0)]) {
+            assert!((x - a).abs() < 1e-9 && (y - b).abs() < 1e-9, "{points:?}");
+        }
     }
 
     #[test]

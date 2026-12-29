@@ -153,7 +153,8 @@ impl Workbench {
         let label = c.label(target).to_owned();
         let same_algorithm = self.keeps_algorithm(target, line);
         let is_locus = c.kind(target) == Kind::Locus;
-        let was_line = c.kind(target) == Kind::Line;
+        let old_kind = c.kind(target);
+        let was_line = old_kind == Kind::Line;
         let old = self.log.rhs_of(&label);
         let same = old.is_some_and(|old| writes_again(c, &format!("{label} = {old}"), line));
         let change = self.redefined_chart(target, line);
@@ -181,11 +182,15 @@ impl Workbench {
                 return Err(refused);
             }
             // A line keeps the form of its equation in another line and a
-            // conic in another conic, but the two share none.
+            // conic in another conic, but the two share none, and neither
+            // does an implicit curve.
             if let Some(id) = c.id(&label).filter(|&id| {
-                matches!(c.def(id), Def::Equation(_))
-                    && (c.kind(id) == Kind::Line) != was_line
-                    && c.equation_form(id) != Some(&EquationForm::User)
+                let changed = match c.def(id) {
+                    Def::Equation(_) => (c.kind(id) == Kind::Line) != was_line,
+                    Def::ImplicitCurve(_) => old_kind != Kind::ImplicitCurve,
+                    _ => false,
+                };
+                changed && c.equation_form(id) != Some(&EquationForm::User)
             }) {
                 let property = Property::EquationForm {
                     label: c.label(id).to_owned(),
