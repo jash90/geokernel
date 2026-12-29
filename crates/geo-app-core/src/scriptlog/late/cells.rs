@@ -23,7 +23,7 @@ pub(super) fn definition(entry: &Entry) -> Cow<'_, str> {
 }
 
 /// [`Entry::rhs`], or what was typed into the cell.
-pub(super) fn command(entry: &Entry) -> Cow<'_, str> {
+pub(in crate::scriptlog) fn command(entry: &Entry) -> Cow<'_, str> {
     match definition(entry) {
         Cow::Borrowed(_) => Cow::Borrowed(entry.rhs()),
         Cow::Owned(typed) => Cow::Owned(split_comment(&typed).0.trim().to_owned()),

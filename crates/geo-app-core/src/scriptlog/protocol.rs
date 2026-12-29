@@ -41,6 +41,28 @@ impl Protocol {
         }
     }
 
+    /// Puts the elements `new` in the place of the one that had the labels
+    /// `old`.
+    pub fn exchange(&mut self, old: &[String], new: &[String]) {
+        let Some(order) = &self.order else {
+            return;
+        };
+        let is_old = |label: &str| old.iter().any(|old| old == label);
+        let Some(at) = order.iter().position(|label| is_old(label)) else {
+            return;
+        };
+        let kept = |label: &str| !is_old(label) && !new.iter().any(|new| new == label);
+        self.order = Some(
+            order[..at]
+                .iter()
+                .filter(|label| kept(label))
+                .cloned()
+                .chain(new.iter().map(|label| Box::from(label.as_str())))
+                .chain(order[at..].iter().filter(|label| kept(label)).cloned())
+                .collect(),
+        );
+    }
+
     /// Takes the order of a file line.
     pub fn read_order(&mut self, c: &mut Construction, labels: &[&str]) {
         self.order = Some(labels.iter().map(|&label| Box::from(label)).collect());

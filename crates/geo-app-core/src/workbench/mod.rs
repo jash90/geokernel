@@ -850,6 +850,8 @@ impl Workbench {
             return Ok(());
         }
         let line = self.with_time(line)?;
+        let line = geo_kernel::script::parametric_definition(&mut self.construction, &line)
+            .unwrap_or(line);
         if let Some(result) = self.typed_command(&line) {
             result?;
             self.history.push(input.trim());
@@ -879,6 +881,9 @@ impl Workbench {
                     w.version += 1;
                 }
                 return Err("a custom tool cannot be assigned to a list of cells".into());
+            }
+            if let Some(taken) = w.type_own_value(&line) {
+                return taken.map(|()| line);
             }
             let bare = w.is_bare(&line);
             let line = w.with_label(line);
@@ -1491,6 +1496,12 @@ impl Workbench {
             let assigns_slider = slider.is_some();
             let redefinition = self.redefinition(target);
             let rebuilds = self.replaced_with_dependents(&line);
+            // whether the object only takes the value of the new one
+            let mut sets = false;
+            let form = target.and_then(|id| self.construction.equation_form(id).cloned());
+            let path_points = target
+                .filter(|_| rebuilds.is_some())
+                .map(|target| self.path_points_over(target));
             let tangents = target
                 .filter(|_| !in_tool)
                 .filter(|_| {
@@ -1644,6 +1655,9 @@ impl Workbench {
                             self.replace_slider_inputs(inputs);
                         }
                         if let Some(before) = redefinition.filter(|_| replaced) {
+                            sets = self.sets_value(&before);
+                            let label = self.construction.label(before.target).to_owned();
+                            self.carry_equation_form(&label, before.kind, form);
                             self.order_redefinition(&before);
                         }
                         if let Some(first) = first.filter(|_| replaced) {
@@ -1662,6 +1676,9 @@ impl Workbench {
                     redefined |= replaced;
                     if replaced && self.after_replace(rebuilds) {
                         self.lose_commands(&lost.unwrap_or_default());
+                        if !sets {
+                            self.keep_path_points(path_points.unwrap_or_default());
+                        }
                     }
                 }
                 Err(e) => {
@@ -2238,16 +2255,26 @@ impl Workbench {
             self.end_group(group);
             return Ok(());
         }
-        if !Self::requires_redefinition_replay(&error) {
-            return Err(error);
-        }
         let Some(target) = geo_kernel::script::assignment_target(&self.construction, line) else {
             return Err(error);
         };
+        if let Some(refusal) = self.circular_refusal(target, line, &error) {
+            return Err(refusal);
+        }
+        if !Self::requires_redefinition_replay(&error) {
+            return Err(error);
+        }
         let label = self.construction.label(target).to_owned();
         // Asked of the document as it is before the replay is tried.
         let detached = self.root_detached_by_refusal(target, line);
         let copied = self.root_copied_by_refusal(target);
+        let inputs = self.new_inputs(target, line);
+        if self.is_read_side(target) || self.regular_polygon_of(target).is_some() {
+            return Err(self.fail_redefinition(target, &inputs));
+        }
+        let points = self.path_points();
+        let form = self.construction.equation_form(target).cloned();
+        let kind = self.construction.kind(target);
         let line = geo_kernel::script::frozen_freehand_line(&self.construction, line)
             .unwrap_or(line.into());
         let line = self
@@ -2267,50 +2294,20 @@ impl Workbench {
         };
         let gathered = self.without_points_of(&snapshot, target, slots.is_some());
         let source = gathered.as_ref().unwrap_or(&snapshot);
-        let Some(mut next) = source.replaced(&label, &line).or_else(|| {
-            let (_, rhs) = line.split_once('=')?;
-            let rhs = rhs.trim();
-            // The interval command can be left with just one named point
-            // after an XML read, e.g. <output a0="" a1="" a2="C"/>. It may
-            // still be replaced by an expression reading a later input.
-            let group = matches!(self.construction.def(target),
-                Def::Analysis(def) if def.removable_slot().is_some())
-                || source
-                    .define_entry(&label)
-                    .is_some_and(|(_, outputs)| outputs.len() > 1)
-                || line.starts_with('{')
-                || geo_kernel::script::multi_output_count(&self.construction, rhs)
-                    .is_some_and(|count| count.is_ok_and(|count| count > 1));
-            if !group {
-                return None;
-            }
-            // `Construction.replace` builds the whole construction again from
-            // its XML, where the new definition stands behind every object it
-            // reads, however it reads it. A call names its inputs as
-            // arguments; anything else (a coordinate pair such as `(k, 2)` or
-            // `(k + 1, 2)`) names them inside the expression, so they are
-            // taken from the tokens of the parser's own lexer: a text literal
-            // is no name there, and only names of existing objects are kept.
-            // `replaced_after_inputs` still refuses a line whose input reads
-            // the replaced command (a circular definition).
-            let arguments = match geo_kernel::script::split_call(rhs) {
-                Some((_, arguments)) => arguments,
-                None => geo_kernel::expr::expression_names(rhs),
-            };
-            let named: Vec<_> = arguments
-                .into_iter()
-                .filter_map(|arg| self.construction.resolve_label(arg))
-                .map(|id| self.construction.label(id))
-                .collect();
-            source.replaced_after_inputs(&label, &line, &named)
-        }) else {
-            return Err(error);
+        // What the new definition reads goes before the object in the protocol.
+        let kept = self.log.rhs_of(&label) == line.split_once('=').map(|(_, rhs)| rhs.trim())
+            || self.keeps_algorithm(target, &line);
+        let is_read = !kept && self.has_children(target);
+        let order = is_read
+            .then(|| self.order_with_inputs(target, &inputs))
+            .flatten();
+        // Editing only constants keeps the algorithm and its input order.
+        // Moving earlier sets ahead of it loses the counts a spline remembers.
+        let unchanged = BTreeSet::new();
+        let to_move = if kept { &unchanged } else { &inputs };
+        let Some(nexts) = self.replacements(source, target, &line, to_move, order) else {
+            return Err(self.fail_redefinition(target, &inputs));
         };
-        // A new definition is a new algorithm with a registry of its own: it
-        // makes its own constant and the old one stays a plain number.
-        if let Some(constant) = self.construction.arbitrary_constant_of(target) {
-            next.release_arbitrary_constant(self.construction.label(constant));
-        }
         // Construction.replace (112919f) builds the construction again from
         // XML when the object has an algorithm child. A slider that names the
         // object at an end is read there with the value it has, and the ends
@@ -2342,9 +2339,7 @@ impl Workbench {
         let group = self.begin_event_group();
         let before = self.state(snapshot);
         let mut by_slider = false;
-        if let Err(refused) =
-            self.restore_redefined_noting(next, target, &line, true, &mut by_slider)
-        {
+        if let Err(refused) = self.restore_replaced(nexts, target, &line, true, &mut by_slider) {
             self.abandon_group(group);
             // The line is refused as before. Desktop 112919f restores the XML
             // it took after `prepareReplace` moved the root command behind
@@ -2365,6 +2360,8 @@ impl Workbench {
                 let old = self.state(self.copy(&self.log));
                 let _ = self.step_back(old, true);
                 self.notice = notice;
+            } else {
+                return Err(refused.unwrap_or_else(|| self.fail_redefinition(target, &inputs)));
             }
             return Err(refused.unwrap_or(error));
         }
@@ -2373,11 +2370,21 @@ impl Workbench {
         let had_children = redefinition
             .as_ref()
             .is_some_and(protocol::Redefinition::had_children);
-        self.order_replayed(redefinition, &label);
+        if is_read {
+            // The input order is already in the replayed journal. Finish the
+            // construction read just as place_redefinition does after a rebuild.
+            self.view_ids = None;
+            self.construction.read_slider_speed_inputs();
+            self.end_read_of_roots(false);
+        } else {
+            self.order_replayed(redefinition, &label);
+        }
         if let Some(later) = slots.filter(|_| !had_children) {
             self.boundary_outputs
                 .replace_slots(&self.construction, &label, later);
         }
+        self.keep_path_points(points);
+        self.carry_equation_form(&label, kind, form);
         let class_changed = self
             .construction
             .id(&label)
@@ -4668,6 +4675,8 @@ mod output_slot_tests;
 mod pen_trace;
 mod properties;
 mod protocol;
+mod redefine;
+pub(crate) use redefine::frozen_object;
 mod relation_proof;
 pub use relation_proof::RelationProof;
 mod rows;

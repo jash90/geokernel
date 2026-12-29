@@ -559,7 +559,7 @@ impl Workbench {
     /// in the input bar (see `typed_command`). It is still one step, so a
     /// change is not recorded twice; an inner group (`None`) is left to
     /// the outer one, and an open drag to the step of the drag.
-    fn end_group_storing(&mut self, group: Option<Group>, store: bool) {
+    pub(super) fn end_group_storing(&mut self, group: Option<Group>, store: bool) {
         let replaced = self.construction.take_replaced_tool_conditions();
         self.log
             .forget_tool_conditions(replaced.map(|id| self.construction.label(id)));
@@ -1154,7 +1154,7 @@ impl Workbench {
         dependents.into_iter().map(label).collect()
     }
 
-    fn dependent_ids(&self, roots: &[Id], work: &mut usize) -> Vec<Id> {
+    pub(super) fn dependent_ids(&self, roots: &[Id], work: &mut usize) -> Vec<Id> {
         let c = &self.construction;
         let mut seen: BTreeSet<Id> = roots.iter().copied().collect();
         let mut pending = roots.to_vec();
@@ -1601,30 +1601,11 @@ impl Workbench {
 
     /// A construction line that the kernel makes.
     fn run_definition(&mut self, line: String) -> Result<(), String> {
-        if let Some((name, rhs)) = line
-            .split_once('=')
-            .filter(|(_, rhs)| !rhs.starts_with('='))
-        {
-            let name = name.trim();
-            let rhs = rhs.trim();
-            let c = &self.construction;
-            if let Some(id) = c.resolve_label(name).filter(|&id| {
-                matches!(
-                    c.kind(id),
-                    geo_kernel::Kind::Number | geo_kernel::Kind::Angle | geo_kernel::Kind::Boolean
-                ) && (c.def(id).is_free() || c.reads(id).is_empty())
-                    && !matches!(geo_kernel::script::split_call(rhs), Some(("Slider", _)))
-            }) {
-                if geo_kernel::expr::expression_names(rhs)
-                    .into_iter()
-                    .any(|dependency| c.resolve_label(dependency) == Some(id))
-                {
-                    // `Construction.replace` assigns the computed value to an
-                    // independent number or Boolean the new definition reads.
-                    let label = c.label(id).to_owned();
-                    return self.set_value(&label, rhs);
-                }
-            }
+        let line = geo_kernel::script::parametric_definition(&mut self.construction, &line)
+            .unwrap_or(line);
+        if let Some(taken) = self.own_value(&line) {
+            let (label, value) = taken?;
+            return self.take_own_value(&label, value);
         }
         self.run_labeled_definition(line)
     }
@@ -2145,7 +2126,10 @@ fn copy_number(value: f64) -> String {
     }
 }
 
-fn frozen_geometry(c: &geo_kernel::Construction, id: Id) -> Result<(&'static str, String), String> {
+pub(super) fn frozen_geometry(
+    c: &geo_kernel::Construction,
+    id: Id,
+) -> Result<(&'static str, String), String> {
     let kind = c.kind(id);
     let out = match c.value(id) {
         Value::Point { x, y } => format!("$point({x}, {y})"),

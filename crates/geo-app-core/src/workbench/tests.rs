@@ -219,33 +219,34 @@ fn a_slider_end_follows_two_redefinitions_of_its_number() {
 }
 
 /// Only a literal of the class of the first entry is a value set in place.
-/// A later entry that changes the class or reads an object is a definition
-/// of its own, and the journal still refuses to move the object over it.
+/// `Construction.replace` reads each object once, with its last definition:
+/// the earlier ones go, also those of another class and those that read
+/// something (`other-interval-*` in the recording of the redefinitions).
 #[test]
-fn a_later_definition_still_keeps_an_object_from_moving() {
+fn earlier_definitions_of_an_object_go_with_its_first_line() {
     let w = Workbench::from_script("k=false\nw=Slider(k,k+10)").unwrap();
-    let journal = |line: &str| {
+    for line in [
+        "k = true",
+        "k = 2",
+        "k = w > 3",
+        "k = !false",
+        "k = true # note",
+    ] {
         let mut log = w.log.clone();
         log.push_definition(vec!["k".to_owned()], line.to_owned());
-        log
-    };
-    let moved = journal("k = true").replaced("k", "k = 4").expect("moved");
-    assert_eq!(moved.rhs_of("k"), Some("4"));
-    assert_eq!(moved.definitions().filter(|(l, _)| *l == "k").count(), 1);
-    // The class changed in between: the ends of w can have been cut there.
-    assert!(journal("k = 2").replaced("k", "k = 4").is_none());
-    // A new dependency: the object cannot run before what it reads.
-    assert!(journal("k = w > 3").replaced("k", "k = 4").is_none());
-    assert!(journal("k = !false").replaced("k", "k = 4").is_none());
-    // A marker of the journal is not a plain value.
-    assert!(journal("k = true # note").replaced("k", "k = 4").is_none());
-
-    let numbers = Workbench::from_script("k=2\nw=Slider(k,k+10)").unwrap();
-    let mut log = numbers.log.clone();
-    log.push_definition(vec!["k".to_owned()], "k = 3".to_owned());
-    assert!(log.replaced("k", "k = false").is_some());
-    log.push_definition(vec!["k".to_owned()], "k = w + 1".to_owned());
-    assert!(log.replaced("k", "k = false").is_none());
+        let moved = log.replaced("k", "k = 4").expect(line);
+        assert_eq!(moved.rhs_of("k"), Some("4"), "{line}");
+        let lines: Vec<_> = moved.definitions().map(|(label, _)| label).collect();
+        assert_eq!(lines, ["k", "w"], "{line}");
+    }
+    // The other outputs of a command would lose their line.
+    let pair = Workbench::from_script("c: x^2 + y^2 = 4\nl: y = 0\nP = Intersect(c, l)").unwrap();
+    let mut log = pair.log.clone();
+    log.push_definition(
+        vec!["P_{1}".to_owned(), "P_{2}".to_owned()],
+        "{P_{1}, P_{2}} = Intersect(l, c)".to_owned(),
+    );
+    assert!(log.replaced("P_{1}", "P_{1} = (1, 1)").is_none());
 }
 
 /// Types `line` and returns whether it stored an undo step. A line that
@@ -804,7 +805,36 @@ fn failed_line_changes_nothing() {
     assert_eq!(w.version(), v);
     assert_eq!(w.history.len(), 0);
     assert!(!w.can_undo());
-    assert!(w.run_line("A = A + (9, 9)").is_err());
+    // a dependent object cannot take the value of a definition that reads it
+    let before = w.snapshot_text();
+    assert_eq!(
+        w.run_line("Mc = Translate(Mc, (9, 9))"),
+        Err("Circular definition".to_owned())
+    );
+    assert_eq!(w.snapshot_text(), before);
+}
+
+/// A free object takes the value once (`itself-point-02-*` in the recording
+/// of the redefinitions).
+#[test]
+fn a_free_point_takes_the_value_of_a_definition_that_reads_it() {
+    let mut w = triangle();
+    let a = w.construction().id("A").unwrap();
+    let Value::Point { x, y } = w.construction().value(a) else {
+        panic!("a point");
+    };
+    w.run_line("A = A + (9, 9)").unwrap();
+    let c = w.construction();
+    assert_eq!(
+        c.value(a),
+        Value::Point {
+            x: x + 9.0,
+            y: y + 9.0
+        }
+    );
+    assert!(c.is_independent(a));
+    assert!(w.undo());
+    assert_eq!(w.construction().value(a), Value::Point { x, y });
 }
 
 #[test]

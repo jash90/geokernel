@@ -96,6 +96,40 @@ pub(crate) fn parse_lines(
     }))
 }
 
+/// The points of two objects, one for every one of `count` labels, where the
+/// command makes fewer: the roots of a function and the points of a curve keep
+/// a point for each name of a file (`OutputHandler.adjustOutputSize`,
+/// `AlgoRootsPolynomial.setLabels`). `None` for any other command.
+pub(crate) fn named_points(
+    c: &Construction,
+    name: &str,
+    args: &[&str],
+    count: usize,
+) -> Option<Vec<Def>> {
+    if args.len() != 2 || count > curves::CurveIntersection::MAX_SAVED_SLOTS {
+        return None;
+    }
+    if let Some(curve) = curves::CurveIntersection::unseeded_pair(c, name, args) {
+        return (curve.root_count(c) <= count).then(|| curve.saved_slots(count));
+    }
+    if let Some(defs) = functions::FunctionIntersection::named(c, name, args, count) {
+        return Some(
+            defs.into_iter()
+                .map(boundary::BoundaryDef::function)
+                .collect(),
+        );
+    }
+    let mut defs = boundary::parse_multi(c, name, args)?;
+    let first = *defs.first().filter(|def| def.is_implicit())?;
+    if defs.len() > count {
+        return None;
+    }
+    for slot in defs.len()..count {
+        defs.push(first.grown_slot(slot)?);
+    }
+    Some(defs.into_iter().map(Def::IntersectBoundary).collect())
+}
+
 /// Output slots for an unindexed line/conic intersection in either order.
 pub(crate) fn parse_multi(c: &Construction, name: &str, args: &[&str]) -> Option<Vec<Def>> {
     if let Some(defs) = common_tangents::parse_multi(c, name, args) {
