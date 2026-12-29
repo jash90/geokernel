@@ -54,10 +54,16 @@ impl App {
         let c = self.wb.construction();
         // `Hits.removeSliders`; an integral is a number that stays
         let mut list = hits.of(|hit| hit.kind != Kind::Point && !hit::is_slider(c, hit.id));
+        let point_tool = matches!(tool, Tool::Point | Tool::ComplexNumber);
         if !on_object {
-            list.retain(|hit| hit.kind != Kind::Polygon);
+            // `Hits.keepOnlyHitsForNewPointMode`: a polygon with a side that
+            // is hit too
+            let sides = list.iter().filter_map(|hit| c.output_owner(hit.id));
+            let owners: Vec<Id> = sides.collect();
+            let stays = |hit: &Hit| !point_tool && owners.contains(&hit.id);
+            list.retain(|hit| hit.kind != Kind::Polygon || stays(hit));
         }
-        if matches!(tool, Tool::Point | Tool::ComplexNumber) {
+        if point_tool {
             // `Hits.removeConicsHitOnFilling`
             list.retain(|hit| !(hit.inside && is_conic(hit.kind)));
         }

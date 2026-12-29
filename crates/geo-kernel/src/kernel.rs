@@ -1575,6 +1575,8 @@ pub struct Construction {
     /// The graphics window of the construction that this one replays: it is
     /// still shown, whatever window the file has.
     pub(crate) replayed_view: Option<[f64; 6]>,
+    /// The window for the next replay, if it is not the shown one.
+    replay_window: Option<[f64; 6]>,
     pub(crate) grid_spacing: algo::measure::GridSpacing,
     /// Dimensions of the application window in logical pixels for Corner(6).
     window_size: [u32; 2],

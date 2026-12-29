@@ -95,7 +95,12 @@ fn priority(c: &geo_kernel::Construction, id: Id) -> u8 {
 
 impl App {
     /// What a press at `pos` hits.
-    fn press_hits(&self, t: &ViewTransform, pos: (f64, f64), reach: &Reach) -> PressHits {
+    pub(super) fn press_hits(
+        &self,
+        t: &ViewTransform,
+        pos: (f64, f64),
+        reach: &Reach,
+    ) -> PressHits {
         let near = self.hits_within(t, pos, reach, reach.threshold);
         match reach.retry {
             Some(retry) if near.list.is_empty() => {

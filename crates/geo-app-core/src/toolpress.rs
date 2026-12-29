@@ -366,6 +366,35 @@ pub struct ToolPress {
     /// A transformation tool's press on empty space: a drag pulls a
     /// selection rectangle, a click acts on its release.
     pub empty: bool,
+    /// Where the pointer was moved last, and how often it was.
+    last: (f64, f64),
+    moves: u8,
+    /// A move started farther from the press than the drag threshold.
+    dragged: bool,
+}
+
+impl ToolPress {
+    /// The pointer moves to `pos`. A move that starts beyond `threshold` makes
+    /// the press a drag: the reference compares the position of the move
+    /// before (`wrapMouseDraggedND`: `isDraggingBeyondThreshold`).
+    fn observe(&mut self, pos: (f64, f64), threshold: f64) {
+        if pos != self.last {
+            self.dragged |= self.moves > 0 && self.is_beyond(self.last, threshold);
+            self.last = pos;
+            self.moves = self.moves.saturating_add(1);
+        }
+    }
+
+    /// Whether the release at `pos` ends a drag. One jump of the pointer is
+    /// all that is left of the moves of a quick one.
+    fn is_drag(mut self, pos: (f64, f64), threshold: f64) -> bool {
+        self.observe(pos, threshold);
+        self.dragged || self.moves == 1 && self.is_beyond(pos, threshold)
+    }
+
+    fn is_beyond(&self, pos: (f64, f64), threshold: f64) -> bool {
+        (pos.0 - self.at.0).abs().max((pos.1 - self.at.1).abs()) > threshold
+    }
 }
 
 /// When the tool sees a click.
@@ -1154,6 +1183,9 @@ impl App {
             beside: None,
             radius_center: None,
             empty: false,
+            last: pos,
+            moves: 0,
+            dragged: false,
         };
         if self.tool.takes_selection_rectangle() && self.tool_hits(t, pos, reach).list.is_empty() {
             press.empty = true;
@@ -1186,10 +1218,10 @@ impl App {
             let hits = self.tool_hits(t, pos, reach);
             let movable = |hit: &Hit| hit.kind == Kind::Point && interact::movable(c, hit.id);
             press.attachment = self.choose(&hits.of(movable));
-            press.acted = press.attachment.is_some();
-            if press.acted {
-                return press;
-            }
+            // anything else is picked at the release
+            press.deferred = press.attachment.is_none();
+            press.acted = !hits.list.is_empty();
+            return press;
         }
         if creates_by_drag(tool) && self.tool.picks().len() == 1 && self.tool.asking().is_none() {
             press.deferred = true;
@@ -1200,7 +1232,7 @@ impl App {
             tool,
             Tool::Point | Tool::PointOnObject | Tool::ComplexNumber
         );
-        if !makes_only && tool != Tool::AttachDetach && !creates_by_drag(tool) {
+        if !makes_only && !creates_by_drag(tool) {
             let hits = self.tool_hits(t, pos, reach);
             if !self.places_point(&hits) {
                 // only a new point is made at once: an object is picked at
@@ -1234,6 +1266,9 @@ impl App {
         if self.tool.tool() == Tool::AttachDetach {
             self.tool.observe_attachment_pointer(pos);
         }
+        if let Some(press) = &mut self.tool_press {
+            press.observe(pos, f64::from(self.metrics.drag_threshold));
+        }
     }
 
     /// The release that ends a construction tool's press, at `pos` in the
@@ -1259,6 +1294,8 @@ impl App {
                     let outcome = self.attach_detach_drag(t, pos, &hits, point);
                     self.apply_outcome(outcome);
                 }
+            } else if press.deferred {
+                self.release_waiting(press, t, pos, reach);
             }
             return;
         }
@@ -1280,11 +1317,75 @@ impl App {
             return;
         }
         let distance = (pos.0 - press.at.0).hypot(pos.1 - press.at.1);
-        let within = distance < reach.threshold + reach.point_min;
-        if press.deferred || !within {
-            let step = if within { Step::Press } else { Step::Drag };
-            self.tool_click(t, pos, reach, step);
+        if distance < reach.threshold + reach.point_min {
+            // on the first point nothing happens, whatever else is hit
+            let mut hits = self.press_hits(t, pos, reach).list.into_iter();
+            if press.deferred && !hits.any(|hit| self.is_picked(hit.id)) {
+                self.tool_click(t, pos, reach, Step::Press);
+            }
+        } else if !press.deferred || !self.draw_to_dragged(press.at, t, pos, reach) {
+            // a polygon stays among the hits here
+            let hits = self.press_hits(t, pos, reach);
+            self.click_on(&hits, t, pos, Step::Drag);
         }
+    }
+
+    /// A drag with one point picked has moved the point that its press at
+    /// `from` made (`movePointWithOffset`); the tool takes what is under the
+    /// pointer now, the new point if that is nothing. Where no point is hit,
+    /// as the new one is held by its path or its crossing, it goes on from
+    /// the first point to another one that it makes there
+    /// (`wrapMouseReleased`). False when the press made none.
+    fn draw_to_dragged(
+        &mut self,
+        from: (f64, f64),
+        t: &ViewTransform,
+        pos: (f64, f64),
+        reach: &Reach,
+    ) -> bool {
+        let hits = self.tool_hits(t, from, reach);
+        if !self.places_point(&hits) {
+            return false;
+        }
+        let mut point = self.new_point(&hits, t, from);
+        let to = self
+            .snap(t.xscale(), t.yscale())
+            .apply(t.screen_to_world(pos.0, pos.1));
+        if let NewPoint::Free(x, y)
+        | NewPoint::OnPath { x, y, .. }
+        | NewPoint::InRegion { x, y, .. } = &mut point
+        {
+            (*x, *y) = to;
+        }
+        let c = self.wb.construction();
+        let before = c.len();
+        let placed = self.tool.place_only(&point, &|label| c.id(label).is_some());
+        self.apply_pick(placed);
+        if !matches!(point, NewPoint::Crossing { .. }) {
+            self.wb.store_tool_drag();
+        }
+        let Some(made) = self.wb.construction().ids_from(before).last() else {
+            return true;
+        };
+        let mut hits = self.tool_hits(t, pos, reach);
+        if hits.list.is_empty() {
+            hits.list.push(Hit {
+                id: made,
+                kind: Kind::Point,
+                inside: false,
+                axis: false,
+            });
+        }
+        let first = self.tool.picks().to_vec();
+        self.click_on(&hits, t, pos, Step::Release);
+        let hits = self.press_hits(t, pos, reach);
+        if !hits.has(Kind::Point) && !matches!(point, NewPoint::Free(..)) {
+            if self.tool.picks().is_empty() {
+                first.into_iter().for_each(|pick| self.tool.add_pick(pick));
+            }
+            self.click_on(&hits, t, pos, Step::Drag);
+        }
+        true
     }
 
     /// The release of a press that waits for it: a click picks what is under
@@ -1299,8 +1400,7 @@ impl App {
         pos: (f64, f64),
         reach: &Reach,
     ) {
-        let (dx, dy) = (pos.0 - press.at.0, pos.1 - press.at.1);
-        let dragged = dx.abs().max(dy.abs()) > f64::from(self.metrics.drag_threshold);
+        let dragged = press.is_drag(pos, f64::from(self.metrics.drag_threshold));
         let transforms = self.tool.takes_selection_rectangle();
         if !press.deferred {
             if let Some(point) = press.beside.filter(|_| dragged) {

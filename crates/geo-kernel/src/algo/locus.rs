@@ -326,9 +326,15 @@ impl Construction {
         self.shown_view().unwrap_or(HEADLESS_VIEW)
     }
 
+    /// Lets the construction that replaces this one be read in `window`, as a
+    /// state that was stored in it, instead of the shown window.
+    pub fn replay_in(&mut self, window: Option<[f64; 6]>) {
+        self.replay_window = window;
+    }
+
     /// The first graphics window. The app publishes the one of the loci only
     /// while there are any.
-    pub(crate) fn shown_view(&self) -> Option<[f64; 6]> {
+    pub fn shown_view(&self) -> Option<[f64; 6]> {
         let (first, second) = if self.has_loci() {
             (self.locus_view, self.view_state)
         } else {

@@ -23,6 +23,7 @@ use eframe::egui::{vec2, Align2, Color32, FontId, Mesh, Painter, Pos2, Rect, Sha
 use geo_app_core::fill::FillImage;
 use geo_app_core::geom;
 use geo_app_core::hatching::Pattern;
+use geo_app_core::slope;
 use geo_kernel::algo::vector;
 use geo_kernel::kernel::appearance::default_label_mode;
 use geo_kernel::kernel::{Construction, DrawingStyle, Id, Kind, Value};
@@ -118,7 +119,6 @@ mod locus_label;
 mod painting_tests;
 mod region;
 mod scan;
-mod slope;
 mod text;
 mod trimmed;
 mod turtle;

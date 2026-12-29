@@ -178,7 +178,13 @@ fn click(app: &mut App, click: &str) {
     let (from, to) = ends.flatten().unwrap_or((click, click));
     let ((pos, touch), (end, _)) = (pixel(from), pixel(to));
     let reach = Reach::of(&app.metrics, touch);
-    let press = app.press_tool(&view(), pos, &reach);
+    app.tool_press = Some(app.press_tool(&view(), pos, &reach));
+    // the recorder moves the pointer half of the way, then to the end
+    let half = ((pos.0 + end.0) / 2.0, (pos.1 + end.1) / 2.0);
+    for at in [half, end] {
+        app.observe_tool_pointer(at);
+    }
+    let press = app.tool_press.take().unwrap();
     app.release_tool(press, &view(), end, &reach);
 }
 

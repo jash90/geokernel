@@ -255,3 +255,47 @@ fn the_shown_window_wins_over_the_one_of_the_file() {
     delete(&mut w, "Z");
     assert_there(&w, "after the deletion");
 }
+
+/// A zoom samples a locus anew and moves the point on it. A deletion leaves
+/// the point there, and an undo puts it where it was when the step was stored
+/// (recorded).
+#[test]
+fn a_point_on_a_locus_keeps_its_place_after_a_zoom() {
+    let script = "$samplingView(-8.92, 8.92, -7.47, 7.47, 50, 50)\nB = (2.05, -0.31)\n\
+         g: y = -0.22x - 0.54\nQ = Point(g)\n\
+         SetCoords(Q, 0.42312094620373897, -0.6330866081648227)\nM = Midpoint(Q, B)\n\
+         h = PerpendicularLine(M, Line(Q, B))\nN = Intersect(h, PerpendicularLine(Q, g))\n\
+         L = Locus(N, Q)\nA = Point(L)\nSetCoords(A, 1.0830791445542305, 0.5400108324656244)\n\
+         d = Circle(B, A)";
+    let assert_at = |w: &Workbench, at: (f64, f64), when: &str| {
+        let c = w.construction();
+        let (x, y) = c.point(c.id("A").unwrap()).unwrap();
+        assert!((x - at.0).hypot(y - at.1) < 0.01, "{when}: ({x}, {y})");
+    };
+    let zoomed = View {
+        xmin: -598.0 / 120.0,
+        xmax: 294.0 / 120.0,
+        ymin: -281.0 / 120.0,
+        ymax: 466.0 / 120.0,
+    };
+    let (file, shown, moved) = ((1.08, 0.54), (0.81, 1.72), (1.07, 1.22));
+    let [mut w, mut other] = [(); 2].map(|()| Workbench::from_script(script).unwrap());
+    for w in [&mut w, &mut other] {
+        assert_at(w, file, "in the file");
+        w.set_view(ViewTransform::new(zoomed, 892.0, 747.0));
+        w.set_locus_view(ViewTransform::new(zoomed, 892.0, 747.0));
+        assert_at(w, shown, "after the zoom");
+    }
+    delete(&mut w, "d");
+    assert_at(&w, shown, "after the deletion");
+    w.undo();
+    assert_at(&w, file, "after its undo");
+    w.redo();
+    assert_at(&w, shown, "after its redo");
+    let b = |w: &Workbench| w.construction().id("B").unwrap();
+    other.move_point(b(&other), 3.0, 1.0);
+    assert_at(&other, moved, "after a move");
+    other.move_point(b(&other), 1.0, -2.0);
+    other.undo();
+    assert_at(&other, moved, "after the undo of the next");
+}

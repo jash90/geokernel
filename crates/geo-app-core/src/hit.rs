@@ -404,6 +404,10 @@ fn hit_with_work(
         }
         return found.then_some(HitType::Filling);
     }
+    let scale = (tr.xscale(), tr.yscale());
+    if let Some(triangle) = crate::slope::triangle(c, id, scale, to_screen) {
+        return area_meets_square(&triangle.corners, p, t).then_some(HitType::Filling);
+    }
     match c.value(id) {
         Value::List { .. } => {
             use std::ops::ControlFlow;
@@ -1436,8 +1440,17 @@ fn function_meets_square(
     let (hx, hy) = (TIE * t / tr.xscale(), TIE * t / tr.yscale());
     let eval = |x: f64| evaluate(x).map_or(f64::NAN, |v| v - y);
     let center = eval(x);
-    if center.abs() <= hy {
+    let values = [eval(x - hx), center, eval(x + hx)];
+    if values.iter().any(|v| v.abs() <= hy) {
         return true;
+    }
+    // the graph is on one side of the square there, or nowhere, and what it
+    // does in between does not count (`DrawParametricCurve.hit`)
+    if values.iter().all(|&v| v < -hy)
+        || values.iter().all(|&v| v > hy)
+        || !values.iter().any(|v| v.is_finite())
+    {
+        return false;
     }
     // Probe the small horizontal interval under the pointer. In a steep
     // crossing, bisect until an actual graph point is inside the square.
