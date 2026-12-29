@@ -67,3 +67,32 @@ fn a_partly_read_file_that_takes_no_changes_is_saved_as_a_copy() {
     open(&mut h, &path.with_file_name("a-kopia.ggb"));
     assert_eq!(labels(&h), ["A", "B", "C"]);
 }
+
+/// The script lacks what was not read, so the file stays protected.
+#[test]
+fn a_script_of_a_partly_read_file_keeps_the_file_protected() {
+    let folder = Folder::new("save-refusal-script");
+    let xml = partly_read(r#"label="B""#, "<caption val=\"a\0b\"/>");
+    let path = folder.file("a.ggb", &xml);
+    let mut h = harness("");
+    open(&mut h, &path);
+    file_row(&mut h, "Zapisz jako skrypt .geo");
+    press_button(&mut h, "Zapisz");
+    assert!(folder_has(&path, "a.geo"));
+    let app = h.state();
+    assert_eq!(app.source_path.as_ref(), Some(&path));
+    assert_ne!(app.wb.file_import_losses(), (0, 0));
+    let notice = app.wb.notice.as_deref().unwrap();
+    assert!(notice.contains("nie odczytano z pliku"), "{notice}");
+    file_row(&mut h, "Zapisz jako .ggb");
+    h.state_mut().save_path = Some(path.to_string_lossy().into_owned());
+    h.run();
+    press_button(&mut h, "Zapisz");
+    press_button(&mut h, "Zastąp (Nadpisz)");
+    assert!(h.state().save_error.is_some());
+    assert_eq!(std::fs::read(&path).unwrap(), xml.as_bytes());
+}
+
+fn folder_has(file: &Path, name: &str) -> bool {
+    file.with_file_name(name).is_file()
+}

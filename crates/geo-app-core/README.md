@@ -18,6 +18,14 @@ call one. Such a line is refused in opened files (`line N: ...`), in
 restored snapshots and in the input bar, which would otherwise turn a typed
 `SetCoords(A, 1, 2)` into `f = SetCoords(A, 1, 2)`.
 
+## Script files
+
+`Workbench::script_file` writes a `.geo` file: the snapshot below, and the
+look an opened archive gave its objects, which the session keeps beside the
+journal. The text is read once before it is returned, so a file that would
+not open is an error of the save. `load_bytes` reads only the snapshot
+version it knows.
+
 ## Snapshots
 
 `Workbench::snapshot_text` writes the document as a script with a first line

@@ -3416,6 +3416,7 @@ fn overlay(app: &mut App, ui: &mut Ui, rect: Rect, w: f64, h: f64, cam: &mut Cam
         return;
     }
     let tip = other_tool || !app.metrics.hover;
+    app.settle_undefined_result_notice();
     if let Some(notice) = app
         .wb
         .notice

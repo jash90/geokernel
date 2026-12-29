@@ -1189,6 +1189,8 @@ impl App {
     /// in the area, in the view `t` the user saw. Picks at once, except the
     /// second point of a drag-creating tool, which waits for the release.
     pub fn press_tool(&mut self, t: &ViewTransform, pos: (f64, f64), reach: &Reach) -> ToolPress {
+        // it was about the use before, whether or not the tool takes the press
+        self.drop_undefined_result_notice();
         let tool = self.tool.tool();
         let mut press = ToolPress {
             at: pos,

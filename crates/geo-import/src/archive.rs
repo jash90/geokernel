@@ -343,6 +343,11 @@ impl<'a> AssetArchive<'a> {
         extract_entry(entry, data).map_err(|e| e.to_string())
     }
 
+    /// Whether the archive lists an entry `name`, whatever state it is in.
+    pub(crate) fn holds(&self, name: &str) -> bool {
+        self.offsets.contains_key(name.as_bytes())
+    }
+
     pub(crate) fn image_entry(&self, name: &str) -> Result<(Entry, &[u8]), String> {
         let offset = self
             .offsets

@@ -91,7 +91,7 @@ cargo test --workspace
 cargo run --release -p geo-cli -- demo out        # triangle before and after moving A
 cargo run --release -p geo-cli -- run examples/triangle.geo out.svg
 cargo run --release -p geo-cli -- run drawing.ggb out.svg   # a file saved by GeoGebra
-cargo run --release -p geo-cli -- export drawing.geo drawing.ggb
+cargo run --release -p geo-cli -- export drawing.geo drawing.ggb   # also from .ggb to .geo
 cargo run --release -p geo-cli -- bench           # 105 thousand objects, dragging a point
 cargo run --release -p geo-app                    # window with the triangle; pick a tool, drag the blue points, type commands
 cargo run --release -p geo-app -- drawing.ggb     # open a script or a file saved by GeoGebra
@@ -100,6 +100,12 @@ cargo run --release -p geo-mcp -- --batch calls.jsonl   # drive the window headl
 ```
 
 ## Script syntax
+
+A `.geo` file is a script: plain text with one command in a line. The app
+saves the document as one with **File → Save as .geo script**. The script
+keeps the objects, their values and their look; the lines that start with `$`
+hold the look. The view, the settings of the document, the traces to the
+spreadsheet and the rows of the CAS view are only in a `.ggb` file.
 
 Commands use GeoGebra's English names and argument order.
 

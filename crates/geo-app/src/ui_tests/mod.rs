@@ -41,6 +41,7 @@ mod recorded_steps;
 mod save_refusal;
 mod spreadsheet;
 mod tangents;
+mod tool_feedback;
 mod tools;
 mod undo_after_drag;
 mod unseen_tangents;
@@ -855,6 +856,37 @@ fn checkbox_caption_hit_rectangle_includes_the_blank_strip() {
     );
     let c = h.state().wb.construction();
     assert_eq!(c.value(c.id("b").unwrap()), Value::Bool(true));
+}
+
+/// `DrawBoolean.update` takes the caption, whatever the label shows elsewhere.
+#[test]
+fn a_checkbox_is_drawn_with_its_caption_in_every_label_mode() {
+    for mode in ["0", "1", "2", "3"] {
+        let caption = geo_kernel::kernel::control::encode_text("Pokaz");
+        let mut h = harness(&format!("b = $checkBox(false, {caption})"));
+        h.state_mut()
+            .wb
+            .edit_property(
+                &["b".to_owned()],
+                geo_app_core::properties::Field::LabelMode,
+                mode,
+                None,
+            )
+            .unwrap();
+        h.run();
+        let drawn = h
+            .output()
+            .shapes
+            .iter()
+            .filter(|clipped| clipped.clip_rect.left() >= ALGEBRA_WIDTH)
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(text) => Some(text.galley.text().to_owned()),
+                _ => None,
+            })
+            .filter(|text| text == "Pokaz" || text.starts_with('b'))
+            .collect::<Vec<_>>();
+        assert_eq!(drawn, ["Pokaz"], "{mode}");
+    }
 }
 
 #[test]

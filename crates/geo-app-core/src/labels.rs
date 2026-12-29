@@ -12,6 +12,7 @@
 //! (spec E9).
 
 use geo_kernel::kernel::Kind;
+use geo_kernel::script::EquationNames;
 
 /// `LabelType.pointLabels`: no `X` and `Y`.
 const POINT_LETTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWZ";
@@ -66,6 +67,16 @@ pub fn next_label(kind: Kind, is_taken: impl Fn(&str) -> bool) -> String {
         return next_numbered(prefix, is_taken);
     }
     next_from(alphabet(kind), is_taken)
+}
+
+/// The name of an equation typed without one (`GeoElement.getDefaultLabel`),
+/// whatever object it makes: `y = x^2` is a conic named `f`, `x = 5` a line
+/// named `eq1`.
+pub fn equation_label(names: EquationNames, is_taken: impl Fn(&str) -> bool) -> String {
+    match names {
+        EquationNames::Functions => next_from(FUNCTION_LETTERS, is_taken),
+        EquationNames::Numbered => next_numbered("eq", is_taken),
+    }
 }
 
 /// The name of an integer slider (`LabelManager.getNextIntegerLabel`):

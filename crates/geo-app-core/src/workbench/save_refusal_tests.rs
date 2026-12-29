@@ -76,6 +76,92 @@ fn a_lost_root_is_the_reason_not_to_save_over() {
     assert!(reason.contains("miejsca zerowego"), "{reason}");
 }
 
+/// The text of the entry `name` of an archive, if it has one.
+fn entry_text(archive: &[u8], name: &str) -> Option<String> {
+    use std::io::Read;
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(archive)).unwrap();
+    let mut text = String::new();
+    zip.by_name(name).ok()?.read_to_string(&mut text).unwrap();
+    Some(text)
+}
+
+/// `ChartStyle.barXML` writes the name a bar keeps for a picture its file
+/// lacked. Pasted into a file that retains an entry of exactly that name, the
+/// bar would show that entry after a save over the file: the save is refused,
+/// and known to be before it is tried.
+#[test]
+fn a_pasted_missing_bar_picture_named_as_a_retained_entry_is_not_saved_over() {
+    use super::chart_parts_tests::{bar_chart, color_tags};
+    use crate::chart_parts::Parts;
+    const NAME: &str = "missing.png";
+    let tags = format!(
+        "{}<tag key=\"barFillType\" barNumber=\"2\" value=\"9\"/>\n\
+         <tag key=\"barImage\" barNumber=\"2\" value=\"{NAME}\"/>\n",
+        color_tags([1, 3].into_iter())
+    );
+    let mut from = Workbench::default();
+    from.load_bytes(bar_chart(3, &tags).as_bytes(), "bars.ggb")
+        .unwrap();
+    let whole = partly_read(B, "");
+    // The partly read file with the entry `entry`, and the chart pasted.
+    let pasted = |entry: &str| {
+        let mut w = opened(&archive_with(&whole, b"two.png", (entry, "opaque")));
+        assert!(w.can_save_native(), "{entry}");
+        let mut copied = from.copy_objects(&["bars".to_owned()]).unwrap().unwrap();
+        let labels = w.paste_objects(&mut copied).unwrap();
+        {
+            let c = w.construction();
+            let chart = labels.iter().find(|label| {
+                let id = c.id(label).unwrap();
+                c.has_chart_parts(id)
+            });
+            let chart = chart.unwrap();
+            let parts = Parts::of(c, w.saved_style(chart), c.id(chart).unwrap());
+            assert_eq!(parts.missing_image(2), Some(NAME), "{entry}");
+        }
+        w
+    };
+    let saved = |w: &Workbench| w.preserve_native_save(w.export_ggb(None).unwrap());
+    let named = format!(r#"value="{NAME}""#);
+
+    let mut w = pasted(NAME);
+    assert!(!w.can_save_native());
+    let reason = w.native_save_refusal().unwrap().to_owned();
+    assert!(reason.contains("brakujący obraz"), "{reason}");
+    assert_eq!(saved(&w), Err(format!("{reason}: „{NAME}”")));
+    // Without the pasted chart the file takes changes again.
+    assert!(w.undo());
+    assert!(w.can_save_native());
+    assert_eq!(w.native_save_refusal(), None);
+    let bytes = saved(&w).unwrap();
+    assert_eq!(entry_text(&bytes, NAME).as_deref(), Some("opaque"));
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    assert!(!xml.contains(&named), "{xml}");
+    assert!(w.redo());
+    assert!(!w.can_save_native());
+    assert!(saved(&w).is_err());
+    // A copy saved apart is a whole file of its own, as after any refusal.
+    w.saved_native_copy();
+    assert!(w.can_save_native());
+    assert_eq!(w.file_import_losses(), (0, 0));
+    let edited = w.export_ggb(None).unwrap();
+    assert_eq!(w.preserve_native_save(edited.clone()), Ok(edited));
+
+    // An entry of another name, spelling or directory is not the one a
+    // reader finds: the chart keeps its name and the entry its data.
+    for entry in ["other.png", "Missing.png", "images/missing.png"] {
+        let w = pasted(entry);
+        assert!(w.can_save_native(), "{entry}");
+        assert_eq!(w.native_save_refusal(), None, "{entry}");
+        let bytes = saved(&w).unwrap();
+        let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+        assert_eq!(xml.matches(&named).count(), 1, "{entry}: {xml}");
+        assert!(xml.contains("NoSuchCommand"), "{entry}: {xml}");
+        assert_eq!(entry_text(&bytes, entry).as_deref(), Some("opaque"));
+        assert_eq!(entry_text(&bytes, NAME), None, "{entry}");
+    }
+}
+
 /// Each file opens, but a change cannot be written into it: the merge refuses
 /// it, or leaves the old state of a section that is not the first one right
 /// under the root.

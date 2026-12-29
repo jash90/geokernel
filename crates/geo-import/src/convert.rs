@@ -582,7 +582,17 @@ pub(crate) fn convert_tool(
                                 ),
                                 format!("Nie udało się wczytać obrazu „{name}” wykresu „{label}”."),
                             );
-                            return false;
+                            // `ChartStyle.setBarImage` keeps the name of a
+                            // picture the archive does not hold and `barXML`
+                            // saves it again, while Desktop reports it missing.
+                            // Only such a name stays, as text: an entry that is
+                            // too large or does not decode leaves nothing, and
+                            // neither does a name that is not plainly relative.
+                            let absent = archive.is_none_or(|archive| !archive.holds(name));
+                            if !absent || !crate::properties::missing_image_name(name) {
+                                return false;
+                            }
+                            tag.set_missing_chart_image();
                         }
                     }
                 }

@@ -116,6 +116,8 @@ public final class TPairs {
         // CommandsTest is; no upstream file has this name.
         PROFILES.put("geokernel/XmlNumbersTest.java", Profile.COMMANDS);
         PROFILES.put("geokernel/SymbolicNumbersTest.java", Profile.SYMBOLIC);
+        // Equations typed without a label (cases/make_unlabelledequations.py).
+        PROFILES.put("geokernel/UnlabelledEquationsTest.java", Profile.COMMANDS);
     }
 
     /** Files whose expected strings come from a mocked CAS, not from GeoGebra. */

@@ -10,7 +10,9 @@ mod helpers;
 mod layout;
 mod live;
 mod lossless;
-pub use lossless::{check_native_file, preserve_native_file, Origin, Origins};
+pub use lossless::{
+    check_native_file, checked_native_entries, preserve_native_file, Origin, Origins,
+};
 pub(crate) mod options;
 mod protocol;
 mod source;
@@ -592,6 +594,20 @@ pub fn ggb<'a>(
         presentation,
         xml: Xml::default(),
         images: BTreeMap::new(),
+        missing_images: std::collections::BTreeSet::new(),
+        // `ChartStyle.barXML` writes the name of a bar picture whether the
+        // picture exists or not, so every such name of the saved tags is set
+        // aside here, before any element chooses the path of a raster: which
+        // of them comes first in the construction makes no difference.
+        reserved_images: presentation
+            .object_styles
+            .values()
+            .filter_map(|style| style.preserved.as_deref())
+            .flat_map(|properties| properties.missing_chart_images())
+            .map(str::to_ascii_lowercase)
+            .collect(),
+        raster_names: HashSet::new(),
+        skipped_raster_numbers: 0,
         seen: HashSet::new(),
         function_paths: construction
             .ids()
@@ -774,6 +790,10 @@ pub fn ggb<'a>(
                 .thumbnail
                 .map(|png| (archive::THUMBNAIL_FILE, png)),
         );
+    // The name of a missing picture is taken, with nothing in it: the icon of
+    // a tool with that name gets another one, and no entry is written for it.
+    let absent = writer.missing_images.iter();
+    let pictures = pictures.chain(absent.map(|&name| (name, &[] as &[u8])));
     let tools = tools::entries(construction.tools(), pictures)?;
     if writer.xml.buffer.len() as u64 > archive::MAX_XML_BYTES
         || writer.images.len()
@@ -873,6 +893,19 @@ struct Writer<'a> {
     presentation: &'a Presentation<'a>,
     xml: Xml,
     images: BTreeMap<u64, RasterEntry<'a>>,
+    /// The names written for pictures the source file lacked. No entry of
+    /// the archive gets one of them, or a reader would show that entry.
+    missing_images: std::collections::BTreeSet<&'a str>,
+    /// The names the saved tags keep for missing pictures, in ASCII lower
+    /// case, collected before the first raster gets a path. A raster never
+    /// takes one of them in any letter case: neither a numbered path, a
+    /// stable hash path nor the path it had in its source file.
+    reserved_images: HashSet<String>,
+    /// The entry names of `images`, to find a taken one without a scan.
+    raster_names: HashSet<String>,
+    /// The numbers of `images/image{n}` passed over as reserved or taken.
+    /// It only grows, so the search for a free number never starts again.
+    skipped_raster_numbers: usize,
     seen: HashSet<Id>,
     function_paths: HashSet<Id>,
     /// The objects saved with an `<expression>`: a number among them has a
@@ -2149,6 +2182,160 @@ mod tests {
         let conic = reopened.conic(selected).unwrap();
         assert_eq!(conic.ty, geo_kernel::ConicType::Ellipse);
         assert_eq!(conic.matrix, [5.0, 9.0, -45.0, 0.0, 0.0, 0.0]);
+    }
+
+    /// `ChartStyle.setBarImage` keeps the name of a bar picture without the
+    /// picture and `ChartStyle.barXML` writes it back. The name can be one
+    /// the writer would give a picture: a numbered path, a stable hash path
+    /// or the path a fill had in its source file. It is reserved before any
+    /// picture gets a path, so the pictures step aside, also the one written
+    /// before the name, and no entry of the archive revives the name.
+    #[test]
+    fn a_missing_bar_picture_keeps_a_name_the_writer_gives_pictures() {
+        use crate::properties::{SavedPart, SavedParts};
+        use geo_kernel::kernel::chart_parts::PartStyle;
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        use std::io::Read;
+        use std::sync::Arc;
+
+        let lines = [
+            "bars = BarChart({1, 2, 3, 4, 5}, {2, 3, 4, 5, 6})",
+            "k = Circle((0, 0), 2)",
+        ];
+        let c = geo_kernel::script::load(&lines.join("\n")).unwrap();
+        let class = element_class(c.kind(c.id("bars").unwrap()));
+        let picture = |shade: u8| {
+            let bytes = geo_kernel::kernel::image::encode_png(1, 1, &[shade; 3]).unwrap();
+            Arc::new(RasterAsset::decode(bytes).unwrap())
+        };
+        let (bar, tile) = (picture(1), picture(2));
+        let stable_path = |asset: &RasterAsset, copy: &str| {
+            let mut hasher = DefaultHasher::new();
+            asset.bytes().hash(&mut hasher);
+            let hash = hasher.finish();
+            format!("images/geokernel-{hash:016x}{copy}.png")
+        };
+        let stable = stable_path(&bar, "");
+        // In another letter case: a reader on some file systems finds it too.
+        let numbered = "Images/Image1.PNG";
+        let absent = [
+            numbered,
+            "tile.png",
+            "geokernel-assets/1/scan.TIFF",
+            stable.as_str(),
+        ];
+        let missing = |name: &str| SavedPart {
+            style: PartStyle {
+                missing_image: Some(name.to_owned()),
+                ..Default::default()
+            },
+            image: None,
+        };
+        // The picture of the first bar is written before every name.
+        let shown = SavedPart {
+            style: PartStyle::default(),
+            image: Some(bar.clone()),
+        };
+        let pictures = SavedParts::from([(1, shown)]);
+        let mut parts = pictures.clone();
+        parts.extend(
+            (2_u32..)
+                .zip(absent)
+                .map(|(bar, name)| (bar, missing(name))),
+        );
+
+        let chart = |parts: &SavedParts| {
+            let mut style = ObjectStyle::default();
+            style.set_chart_parts(class, 5, parts);
+            style
+        };
+        // The fill had the path `tile.png` in the file it came from.
+        let filled = ObjectStyle {
+            color: Some([0, 0, 0]),
+            fill: Some(Box::new(Fill {
+                pattern: Fill::IMAGE_PATTERN,
+                image: Some(FillImage::Raster(tile.clone())),
+                image_name: Some("tile.png".to_owned()),
+                ..Fill::default()
+            })),
+            ..ObjectStyle::default()
+        };
+        let outputs = ["bars", "k"].map(|label| [label.to_owned()]);
+        let export = |bars: &ObjectStyle, stable_raster_paths: bool| {
+            let presentation = Presentation {
+                object_styles: [("bars", bars), ("k", &filled)].into(),
+                stable_raster_paths,
+                ..Presentation::default()
+            };
+            let definitions = lines
+                .iter()
+                .zip(&outputs)
+                .map(|(line, outputs)| Definition { line, outputs });
+            ggb(&c, definitions, &presentation).unwrap()
+        };
+        let entry = |bytes: &[u8], name: &str| {
+            let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+            let mut file = zip.by_name(name).ok()?;
+            let mut data = Vec::new();
+            file.read_to_end(&mut data).unwrap();
+            Some(data)
+        };
+        let entries = |bytes: &[u8]| zip::ZipArchive::new(Cursor::new(bytes)).unwrap().len();
+        let tag = |bar: u32, name: &str| {
+            format!(r#"<tag key="barImage" barNumber="{bar}" value="{name}"/>"#)
+        };
+
+        let (with_names, without) = (chart(&parts), chart(&pictures));
+        for stable_paths in [false, true] {
+            let bytes = export(&with_names, stable_paths);
+            let xml = archive::extract_xml(&bytes).unwrap().into_owned();
+            // Every name is written once, as it was read, and has no entry.
+            for (bar, name) in (2_u32..).zip(absent) {
+                assert_eq!(xml.matches(&tag(bar, name)).count(), 1, "{name}: {xml}");
+                assert_eq!(entry(&bytes, name), None, "{name}");
+                assert_eq!(entry(&bytes, &name.to_ascii_lowercase()), None, "{name}");
+            }
+            assert_eq!(xml.matches(r#"key="barImage""#).count(), 5, "{xml}");
+            // The pictures take the next free paths, in a fixed way.
+            let (bar_path, tile_path) = if stable_paths {
+                (stable_path(&bar, "-1"), stable_path(&tile, ""))
+            } else {
+                // `images/image1.png` is reserved, and so is `tile.png`.
+                (
+                    "images/image2.png".to_owned(),
+                    "images/image3.png".to_owned(),
+                )
+            };
+            assert!(xml.contains(&tag(1, &bar_path)), "{xml}");
+            assert!(xml.contains(&format!(r#"image="{tile_path}""#)), "{xml}");
+            assert_eq!(entry(&bytes, &bar_path).as_deref(), Some(bar.bytes()));
+            assert_eq!(entry(&bytes, &tile_path).as_deref(), Some(tile.bytes()));
+            // A name adds no entry to the archive.
+            assert_eq!(entries(&bytes), entries(&export(&without, stable_paths)));
+            // The same document is saved to the same paths again.
+            let again = export(&with_names, stable_paths);
+            assert_eq!(archive::extract_xml(&again).unwrap(), xml.as_str());
+
+            // The file reads back as it was written: the picture of the
+            // first bar, and the names of the others without a picture.
+            let reopened = crate::import(&bytes).unwrap();
+            assert!(reopened.skipped.is_empty(), "{:?}", reopened.skipped);
+            let read = &reopened.object_styles["bars"];
+            assert!(read.keeps_chart_parts(class, 5, &parts), "{xml}");
+            assert!(!read.keeps_chart_parts(class, 5, &pictures), "{xml}");
+            let read = read.preserved.as_deref().unwrap();
+            let names: Vec<&str> = read.missing_chart_images().collect();
+            assert_eq!(names, absent, "{xml}");
+        }
+
+        // Without the names the pictures have the paths they always had.
+        let bytes = export(&without, false);
+        let xml = archive::extract_xml(&bytes).unwrap().into_owned();
+        assert!(xml.contains(&tag(1, "images/image1.png")), "{xml}");
+        assert!(xml.contains(r#"image="tile.png""#), "{xml}");
+        assert_eq!(entry(&bytes, "tile.png").as_deref(), Some(tile.bytes()));
+        let bytes = export(&without, true);
+        assert_eq!(entry(&bytes, &stable).as_deref(), Some(bar.bytes()));
     }
 
     #[test]

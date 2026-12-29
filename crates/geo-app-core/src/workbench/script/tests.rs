@@ -1868,10 +1868,19 @@ fn execute_shows_the_error_of_a_line_and_stops_there() {
     let mut wb = Workbench::default();
     allowed(&mut wb, "a = 0");
     // `CmdExecute` shows the error and breaks; the command itself succeeds.
-    wb.run_command("Execute({\"42=42-1\", \"SetValue(a, 1)\"})")
+    wb.run_command("Execute({\"x^2 + = 3\", \"SetValue(a, 1)\"})")
         .unwrap();
     assert_eq!(number(&wb, "a"), 0.0);
     assert!(wb.notice.take().is_some());
+    // `42=42-1` is no error: an equation without variables, an undefined line
+    wb.run_command("Execute({\"42=42-1\", \"SetValue(a, 1)\"})")
+        .unwrap();
+    assert_eq!(number(&wb, "a"), 1.0);
+    assert!(wb.notice.is_none());
+    let c = wb.construction();
+    let line = c.id("eq1").unwrap();
+    assert_eq!(c.kind(line), Kind::Line);
+    assert!(!c.value(line).is_defined());
     wb.run_command("Execute({\"SetValue(a, 2)\"})").unwrap();
     assert_eq!(number(&wb, "a"), 2.0);
     assert!(wb.notice.is_none());

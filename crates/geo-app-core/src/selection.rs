@@ -80,8 +80,42 @@ impl App {
             || self.wb.marked_to_hide().next().is_some()
     }
 
-    /// Fills `ids` with the selected objects but the one selected last, in
-    /// the order of their ids: what a frame highlights.
+    /// The objects the active tool has picked so far. They are drawn as
+    /// selected ones, but no command takes them for the selection.
+    fn picked_ids(&self) -> impl Iterator<Item = Id> + '_ {
+        let c = self.wb.construction();
+        self.tool
+            .highlighted_picks()
+            .filter_map(|pick| c.id(pick.label()))
+            .filter(|id| id.index() < c.len())
+    }
+
+    /// Leaves nothing but picks of the active tool selected, once it picked an
+    /// object: what is lit is then what the tool holds. In the reference this
+    /// pick ends the light of the objects just created (`processMode`:
+    /// `clearJustCreatedGeos`), and what was selected before went when the
+    /// tool was chosen (`setMode`: `clearSelectedGeos`).
+    pub(crate) fn deselect_all_but_picks(&mut self) {
+        let picked: BTreeSet<Id> = self.picked_ids().collect();
+        let c = self.wb.construction();
+        self.property_selection
+            .retain(|label| c.id(label).is_some_and(|id| picked.contains(&id)));
+        self.wb.selected = self.wb.selected.filter(|id| picked.contains(id));
+    }
+
+    /// Whether the row of `id` in the Algebra view is drawn as a selected one
+    /// (`AlgebraTreeCellRenderer`: `doHighlighting`).
+    pub fn is_highlighted(&self, id: Id) -> bool {
+        self.wb.selected == Some(id)
+            || self
+                .property_selection
+                .contains(self.wb.construction().label(id))
+            || self.picked_ids().any(|picked| picked == id)
+    }
+
+    /// Fills `ids` with the selected objects but the one selected last and
+    /// with the picks of the active tool, in the order of their ids: what a
+    /// frame highlights.
     pub fn fill_selection(&self, ids: &mut Vec<Id>) {
         let c = self.wb.construction();
         ids.clear();
@@ -92,6 +126,7 @@ impl App {
         ids.extend(others.filter(|&id| id.index() < c.len() && Some(id) != self.wb.selected));
         // what the show/hide tool hides when it is left
         ids.extend(self.wb.marked_to_hide());
+        ids.extend(self.picked_ids().filter(|&id| Some(id) != self.wb.selected));
         ids.sort_unstable();
         ids.dedup();
     }

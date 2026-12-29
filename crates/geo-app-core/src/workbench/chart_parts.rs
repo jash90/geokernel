@@ -3,7 +3,7 @@
 
 use super::file::APPEARANCE_LIMIT;
 use super::Workbench;
-use crate::chart_parts::{in_file, replacement, saved_parts};
+use crate::chart_parts::{in_file, refer_to_file, replacement, saved_parts};
 use crate::scriptlog::Log;
 use geo_import::export::element_class;
 use geo_import::SavedParts;
@@ -26,9 +26,10 @@ fn fits(label: &str, style: &Appearance) -> bool {
 
 impl Workbench {
     /// `$objectAppearance` refuses a style over 32 KiB: drop the opaque tags a
-    /// file saved rather than the whole line, or the styles of bars and slices
-    /// the file still holds. False, with the style as it was, when it still
-    /// does not fit.
+    /// file saved rather than the whole line, then the names of missing
+    /// pictures the file holds for the same bars, which the parts refer to
+    /// instead, or the styles of bars and slices the file still holds. False,
+    /// with the style as it was, when it still does not fit.
     pub(super) fn fit_appearance(&self, label: &str, style: &mut Appearance) -> bool {
         let c = &self.construction;
         let class = c.id(label).map_or("", |id| element_class(c.kind(id)));
@@ -46,16 +47,25 @@ impl Workbench {
             return true;
         }
         let saved = self.saved_style(label);
-        let held = |parts: &mut _| in_file(&self.construction, saved, class, parts);
-        if style.parts.take_if(held).is_some() {
+        // With the opaque tags again, which a shorter record has room for.
+        let fits_shorter = |style: &mut Appearance| {
             style.saved_tags.clone_from(&whole.saved_tags);
-            if fits(label, style) {
-                return true;
+            fits(label, style) || {
+                style.saved_tags = None;
+                fits(label, style)
             }
-            style.saved_tags = None;
-            if fits(label, style) {
-                return true;
-            }
+        };
+        // `ChartStyle.setBarImage` keeps the name of a picture a file lacks
+        // whatever its length, and `barXML` writes it back. Such names can
+        // be longer than the record: the parts then refer to the names the
+        // file holds, and the other styles and later edits keep their room.
+        let parts = style.parts.as_mut();
+        if parts.is_some_and(|parts| refer_to_file(saved, class, parts)) && fits_shorter(style) {
+            return true;
+        }
+        let held = |parts: &mut _| in_file(&self.construction, saved, class, parts);
+        if style.parts.take_if(held).is_some() && fits_shorter(style) {
+            return true;
         }
         *style = whole;
         false

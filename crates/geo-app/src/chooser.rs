@@ -125,8 +125,15 @@ fn system(chooser: Chooser<'_>) -> Chosen {
                 Some(name) => dialog.set_file_name(name.to_string_lossy()),
                 None => dialog,
             };
+            // The first filter names the extension the system adds.
+            let mut filters = [("Pliki GeoGebry", ["ggb"]), ("Skrypty", ["geo"])];
+            if geo_app_core::files::is_script(path) {
+                filters.reverse();
+            }
+            let [(first, extension), (second, other)] = filters;
             dialog
-                .add_filter("Pliki GeoGebry", &["ggb"])
+                .add_filter(first, &extension)
+                .add_filter(second, &other)
                 .save_file()
                 .map(|file| vec![file])
         }

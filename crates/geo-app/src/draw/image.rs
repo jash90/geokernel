@@ -1,9 +1,17 @@
+// Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
+// commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/Drawable.java (drawHighlightRectangle)
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawImage.java
+// Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
+// Licensed by GeoGebra GmbH under the EUPL 1.2.
+
 //! Textured quads for imported rasters.
 
 use crate::interact::ViewTransform;
 use eframe::egui::epaint::Vertex;
 use eframe::egui::{
-    vec2, Color32, ColorImage, Mesh, Painter, Pos2, Rect, Shape, TextureHandle, TextureOptions,
+    vec2, Color32, ColorImage, Mesh, Painter, Pos2, Rect, Shape, Stroke, TextureHandle,
+    TextureOptions, Vec2,
 };
 use geo_kernel::kernel::image::RasterImage;
 use geo_kernel::{Construction, Id, Value};
@@ -85,6 +93,74 @@ pub(crate) fn paint_background(
     paint(painter, rect, c, view, None, visible, ghost);
 }
 
+/// The corners of an image in the window, from its top left one clockwise, or
+/// `None` when nothing of it is in `rect`.
+fn corners(
+    rect: Rect,
+    c: &Construction,
+    view: &ViewTransform,
+    id: Id,
+    image: &RasterImage,
+) -> Option<[Pos2; 4]> {
+    let quad = c.image_quad_with_scales(id, view.xscale(), view.yscale())?;
+    let positions = quad.map(|[x, y]| {
+        let (x, y) = if image.placement.is_screen() {
+            (x, y)
+        } else {
+            view.world_to_screen(x, y)
+        };
+        rect.min + vec2(x as f32, y as f32)
+    });
+    let shows = positions.iter().all(|p| p.x.is_finite() && p.y.is_finite())
+        && Rect::from_points(&positions).intersects(rect);
+    shows.then_some(positions)
+}
+
+/// The frame of a highlighted image that is not in the background
+/// (`DrawImage.drawRealWorldCoordHighlightRectangle`,
+/// `Drawable.drawHighlightRectangle`): purple with white inside.
+pub(crate) fn paint_frame(
+    painter: &Painter,
+    rect: Rect,
+    c: &Construction,
+    view: &ViewTransform,
+    id: Id,
+) {
+    let Some(image) = c.image(id).filter(|image| !image.style.background) else {
+        return;
+    };
+    let Some(corners) = corners(rect, c, view, id, image) else {
+        return;
+    };
+    let [top_left, top_right, bottom_right, bottom_left] = corners;
+    let right = (top_right - top_left).normalized();
+    let down = (bottom_left - top_left).normalized();
+    let [outer, inner] = match image.placement.is_screen() {
+        true => [2.0, 0.5],
+        false => [3.0, 1.5],
+    };
+    let turns = [
+        (top_left, -right, -down),
+        (top_right, -down, right),
+        (bottom_right, right, down),
+        (bottom_left, down, -right),
+    ];
+    for (offset, width, color) in [
+        (outer, 3.0, Color32::from_rgb(0x51, 0x45, 0xa8)),
+        (inner, 2.0, Color32::WHITE),
+    ] {
+        // a quarter turn about each corner
+        let round = |(corner, from, to): (Pos2, Vec2, Vec2)| {
+            (0..=4).map(move |i| {
+                let (sin, cos) = (i as f32 * std::f32::consts::FRAC_PI_8).sin_cos();
+                corner + (from * cos + to * sin) * offset
+            })
+        };
+        let points = turns.into_iter().flat_map(round).collect();
+        painter.add(Shape::closed_line(points, Stroke::new(width, color)));
+    }
+}
+
 /// `None` paints all background images. A layer paints its foreground images.
 pub(crate) fn paint(
     painter: &Painter,
@@ -118,22 +194,9 @@ pub(crate) fn paint(
     let cache = textures(painter);
     let mut cache = cache.lock().unwrap_or_else(|e| e.into_inner());
     for (id, image) in images {
-        let Some(quad) = c.image_quad_with_scales(id, view.xscale(), view.yscale()) else {
+        let Some(positions) = corners(rect, c, view, id, image) else {
             continue;
         };
-        let positions = quad.map(|[x, y]| {
-            let (x, y) = if image.placement.is_screen() {
-                (x, y)
-            } else {
-                view.world_to_screen(x, y)
-            };
-            rect.min + vec2(x as f32, y as f32)
-        });
-        if !positions.iter().all(|p| p.x.is_finite() && p.y.is_finite())
-            || !Rect::from_points(&positions).intersects(rect)
-        {
-            continue;
-        }
         let [w, h] = image.asset.size().map(f64::from);
         let Some([x0, y0, x1, y1]) = image.source_rect() else {
             continue;

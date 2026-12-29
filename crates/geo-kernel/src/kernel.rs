@@ -1308,6 +1308,9 @@ fn armed_visit() {
 pub struct Construction {
     defs: Vec<Def>,
     values: Vec<Value>,
+    /// See [`Construction::redefinition_count`]; an object that kept its
+    /// first definition has no entry.
+    redefinitions: BTreeMap<Id, u64>,
     function_values: BTreeMap<Id, expr::Entry>,
     pub(crate) cas_symbols: BTreeMap<Id, algo::calculus::CasSymbols>,
     pub(crate) cas_nan:
@@ -3420,6 +3423,7 @@ impl Construction {
             .truncate(self.view_readers.partition_point(|&i| i < at.len));
         self.lists.truncate(at.lists.min(self.lists.len()));
         self.exprs.truncate(at.exprs, at.len);
+        self.redefinitions.split_off(&Id(at.len));
         self.function_values.split_off(&Id(at.len));
         self.cas_symbols.split_off(&Id(at.len));
         self.cas_nan.split_off(&Id(at.len));
@@ -3625,8 +3629,32 @@ impl Construction {
             .unwrap_or_else(|e| e.into_inner()) = Weak::new();
     }
 
+    /// How many times the object was given another definition in place: by a
+    /// line typed over it, or by a rigid polygon that took the point over. A
+    /// cache key for the texts made from it within this construction: neither
+    /// the handle in a [`Def`] (an equation keeps it) nor the [`Value`] (a
+    /// function has only one) tells two definitions apart.
+    pub fn redefinition_count(&self, id: Id) -> u64 {
+        self.redefinitions.get(&id).copied().unwrap_or(0)
+    }
+
     /// Stages a single definition and installs it at the existing object ID.
     pub(crate) fn redefine(
+        &mut self,
+        id: Id,
+        assign_equation_value: bool,
+        define: impl FnOnce(&mut Self) -> Result<Option<Id>, String>,
+    ) -> Result<Option<Id>, String> {
+        let replaced = self.replace_definition(id, assign_equation_value, define)?;
+        self.count_redefinition(id);
+        Ok(replaced)
+    }
+
+    fn count_redefinition(&mut self, id: Id) {
+        *self.redefinitions.entry(id).or_default() += 1;
+    }
+
+    fn replace_definition(
         &mut self,
         id: Id,
         assign_equation_value: bool,
@@ -5262,6 +5290,7 @@ impl Construction {
                 self.paths.remove(slot);
             }
             self.defs[id.0] = record.definition;
+            self.count_redefinition(id);
             if let Some(path) = record.path {
                 let slot = self.paths.partition_point(|&(other, _)| other < id.0);
                 self.paths.insert(slot, (id.0, path));
@@ -5342,6 +5371,7 @@ impl Construction {
                 path,
             });
             self.defs[id.0] = def;
+            self.count_redefinition(id);
             for parent in def.parents().as_slice() {
                 let children = &mut self.children[parent.0];
                 children.insert(id);

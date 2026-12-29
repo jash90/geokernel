@@ -5,7 +5,7 @@
 use crate::describe;
 use crate::history::History;
 use crate::interact::TextMove;
-use crate::labels::{next_greek, next_label, next_numbered, polygon_label};
+use crate::labels::{equation_label, next_greek, next_label, next_numbered, polygon_label};
 use crate::properties::Field;
 use crate::scriptlog::{exec_definition, normalize, Log, Setting};
 use crate::snap::check_decimal_fraction;
@@ -19,7 +19,7 @@ use geo_kernel::kernel::text::{TextOverrides, TextPosition};
 use geo_kernel::kernel::{ConicIntersectionOrder, Construction, Def, Id, Kind, Value};
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::text::Properties as TextProperties;
-use geo_kernel::script::{find_top_level, BoundaryOutputs};
+use geo_kernel::script::{find_top_level, BoundaryOutputs, Unlabelled};
 pub use sheet::{SheetChange, SheetLine};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock};
@@ -636,10 +636,13 @@ impl Workbench {
     pub fn load_script(&mut self, src: &str) -> Result<(), String> {
         // A byte order mark (from a Windows editor) is not part of line 1.
         let src = src.strip_prefix('\u{feff}').unwrap_or(src);
+        file::is_readable_snapshot(src)?;
         let (c, log) = Log::load(src)?;
         self.replace(c, log);
         self.settle_kept_views();
         self.sync_density_plot_views();
+        // A saved script states the colours after the tables that show them.
+        self.construction.refresh_table_text_colors();
         // The scripts of another document need their own consent.
         self.scripting = script::Scripting::default();
         Ok(())
@@ -792,7 +795,7 @@ impl Workbench {
                 }
                 return Err("a custom tool cannot be assigned to a list of cells".into());
             }
-            let bare = find_top_level(&line, '=').is_none();
+            let bare = w.is_bare(&line);
             let line = w.with_label(line);
             let replaced = w.replaced_with_dependents(&line);
             match w.exec_lines_for_control(std::slice::from_ref(&line), false, None, bare) {
@@ -919,17 +922,43 @@ impl Workbench {
         rebuilt
     }
 
+    /// Whether `line` defines an object without naming it.
+    fn is_bare(&self, line: &str) -> bool {
+        find_top_level(line, '=').is_none()
+            || geo_kernel::script::is_unlabelled_comparison(line)
+            || geo_kernel::script::unlabelled_equation(&self.construction, line).is_some()
+    }
+
     /// Adds `label = ` to a bare definition such as `Midpoint(A, B)` or
-    /// `(1, 2)`. The label class follows the kind of the result, found by
-    /// running the line on a scratch copy.
+    /// `(1, 2)`. An equation (`y = x^2`) gets `label: `, named by its form.
     fn with_label(&self, line: String) -> String {
+        match geo_kernel::script::unlabelled_equation(&self.construction, &line) {
+            Some(Unlabelled::Equation(names)) => {
+                let is_taken = |label: &str| self.construction.id(label).is_some();
+                return format!("{}: {line}", equation_label(names, is_taken));
+            }
+            // `x` is a lower-case name: coordinates make a vector
+            Some(Unlabelled::Value(value)) => {
+                return self.with_default_label(value.to_owned(), "probe_");
+            }
+            None => {}
+        }
+        let named = find_top_level(&line, '=').is_some()
+            && !geo_kernel::script::is_unlabelled_comparison(&line);
         if line.is_empty()
-            || find_top_level(&line, '=').is_some()
+            || named
             || geo_kernel::script::is_construction_step_command(&line)
             || geo_kernel::spreadsheet::is_fill_line(&line)
         {
             return line;
         }
+        self.with_default_label(line, "Probe_")
+    }
+
+    /// `with_label` for a definition without an `=`. The label class follows
+    /// the kind of the result, found by running the line under the name
+    /// `probe` on a scratch copy.
+    fn with_default_label(&self, line: String, probe: &str) -> String {
         if geo_kernel::script::tools::is_call(&self.construction, &line) {
             return self.with_tool_labels(line);
         }
@@ -937,7 +966,7 @@ impl Workbench {
             self.carry_view(&mut scratch);
             // The journal has no frames of an animation.
             scratch.carry_animations_from(&self.construction);
-            let id = exec_definition(&mut scratch, &format!("Probe_ = {line}")).ok()??;
+            let id = exec_definition(&mut scratch, &format!("{probe} = {line}")).ok()??;
             Some((scratch, id))
         });
         let names = |(c, id): &(Construction, Id)| self.output_names(c, *id, &line);
@@ -945,9 +974,14 @@ impl Workbench {
             return format!("{{{names}}} = {line}");
         }
         let shape = made.map(|(scratch, id)| {
-            let id = scratch.id("Probe_").unwrap_or(id);
+            let id = scratch.id(probe).unwrap_or(id);
             let matrix = scratch.elements(id).is_some_and(|list| list.is_matrix());
-            (scratch.kind(id), matrix, scratch.turtle(id).is_some())
+            // `x > 3` is no `isGeoFunction`: it is named like `y > x`
+            let kind = match scratch.kind(id) {
+                Kind::Function if scratch.is_boolean_function(id) => Kind::FunctionNVar,
+                kind => kind,
+            };
+            (kind, matrix, scratch.turtle(id).is_some())
         });
         let is_taken = |label: &str| self.construction.id(label).is_some();
         let label = match shape {
@@ -3901,6 +3935,9 @@ pub use relation_proof::RelationProof;
 mod rows;
 pub use rows::AlgebraGroup;
 mod script;
+mod script_file;
+#[cfg(test)]
+mod script_file_tests;
 mod sheet;
 mod show_hide;
 pub use script::get_time::set_local_offset;
@@ -3943,6 +3980,8 @@ mod undo_after_drag_tests;
 mod undo_of_dragged_kinds_tests;
 #[cfg(test)]
 mod undo_of_strokes_tests;
+#[cfg(test)]
+mod unlabelled_equation_tests;
 #[cfg(test)]
 mod unseen_group_tests;
 mod vector_polygon;

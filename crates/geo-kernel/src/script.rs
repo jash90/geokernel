@@ -142,8 +142,12 @@ pub mod saved;
 mod single_image;
 pub mod text;
 pub mod tools;
+mod unlabelled;
 
 pub use same_line::{reads_again, writes_again, writes_other_constants};
+pub use unlabelled::{
+    find_equals, is_unlabelled_comparison, unlabelled_equation, EquationNames, Unlabelled,
+};
 
 /// A journal equation that came from assigning a value with `SetValue`.
 pub const EQUATION_VALUE: &str = "# equation value";
@@ -5317,6 +5321,12 @@ fn check_label(name: &str) -> Result<(), String> {
         return Err(format!("`{name}` is a reserved name"));
     }
     Ok(())
+}
+
+/// Whether an object can have this name only because a file gave it: `z` and
+/// the names of functions (`Construction.isFreeLabel` with `isFileLoading`).
+pub fn is_file_label(name: &str) -> bool {
+    name == "z" || crate::expr::is_function_name(name) && !is_command_name(name)
 }
 
 /// Commands among the built-in names: a command of two numbers in any

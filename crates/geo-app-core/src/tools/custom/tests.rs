@@ -465,6 +465,24 @@ fn numbers_and_angles_are_asked_for() {
     assert_eq!(c.value(id), Value::Number(9.0));
 }
 
+/// A custom tool keeps its picks lit until it runs, also while it asks for
+/// a number (`ModeMacro.macroProcess` reads the selection).
+#[test]
+fn a_custom_tool_lights_its_picks_while_it_asks_for_a_number() {
+    let lines = ["A = (0, 0)", "n = 2", "B = A + (n, 0)"];
+    let mut app = app(&lines, &["A", "n"], &["B"], &["P = (1, 1)"]);
+    let lit = |app: &App| {
+        let mut ids = Vec::new();
+        app.fill_selection(&mut ids);
+        ids
+    };
+    click(&mut app, 1.0, 1.0);
+    assert!(app.tool.asking().is_some());
+    assert_eq!(lit(&app), [app.wb.construction().id("P").unwrap()]);
+    answer(&mut app, 1.5);
+    assert!(lit(&app).is_empty());
+}
+
 #[test]
 fn a_dialog_expression_updates_a_custom_tool_output() {
     let lines = ["A = (0, 0)", "n = 2", "B = A + (n, 0)"];
@@ -653,4 +671,31 @@ fn an_undo_after_chained_renames_keeps_each_call_on_its_tool() {
     assert_eq!(c.construction_source(q), Some("Other(A, B)"));
     assert_eq!(c.value(p), Value::Point { x: 2.0, y: 1.0 });
     assert_eq!(c.value(q), Value::Point { x: 8.0, y: 4.0 });
+}
+
+/// The look a tool gives its outputs is in no line of the journal.
+#[test]
+fn a_script_keeps_the_look_a_tool_gave() {
+    use crate::properties::Field;
+    let app = app(
+        &[
+            "A = (1, 1)",
+            "B = (3, 2)",
+            "C = Midpoint(A, B)",
+            "SetColor(C, \"Red\")",
+            "SetPointSize(C, 8)",
+        ],
+        &["A", "B"],
+        &["C"],
+        &["P = (0, 0)", "Q = (2, 0)", "M = Own(P, Q)"],
+    );
+    let script = app.wb.script_file().unwrap();
+    assert!(script.changed.is_empty(), "{:?}", script.changed);
+    let again = Workbench::from_script(&script.text).unwrap();
+    let look = |wb: &Workbench| {
+        let id = wb.construction().id("M").unwrap();
+        [Field::Color, Field::PointSize, Field::Fixed].map(|field| wb.property_value(id, field))
+    };
+    assert_eq!(look(&app.wb)[..2], ["#FF0000", "8"]);
+    assert_eq!(look(&again), look(&app.wb));
 }

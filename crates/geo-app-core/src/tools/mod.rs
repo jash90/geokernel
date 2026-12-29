@@ -527,6 +527,20 @@ impl ToolState {
         &self.picks
     }
 
+    /// The picks to draw as the reference draws selected objects, with the
+    /// others of a selection rectangle (`addToSelectionList`:
+    /// `addSelectedGeo`). None once the dialog for the number is open:
+    /// what opens it has taken them (`getSelectedPoints` and its siblings
+    /// clear as they read). A custom tool keeps them until it runs
+    /// (`ModeMacro.macroProcess`).
+    pub fn highlighted_picks(&self) -> impl Iterator<Item = &Pick> {
+        let collecting = self.asking.is_none() || matches!(self.tool, Tool::Custom(_));
+        self.picks
+            .iter()
+            .chain(&self.group)
+            .filter(move |_| collecting)
+    }
+
     /// Leaves `pick` alone picked, as a selection rectangle that selected
     /// one object of what it enclosed does (`addToSelectionList` with too
     /// many objects: `chooseGeo`); the tool waits for the rest.
@@ -995,6 +1009,10 @@ impl ToolState {
             if !self.closes_on(label) && !compass_center {
                 if let Some(i) = self.picks.iter().position(|pick| pick.label() == label) {
                     self.picks.remove(i);
+                    // the others of a selection rectangle stay picked
+                    if i == 0 && !self.group.is_empty() {
+                        self.picks.insert(0, self.group.remove(0));
+                    }
                     return Outcome::SelectionChanged;
                 }
             }

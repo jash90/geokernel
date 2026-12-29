@@ -457,3 +457,279 @@ fn the_selection_keeps_the_order_of_selecting() {
     app.select_algebra_object(a, true);
     assert_eq!(app.selected_labels(), ["C", "B"]);
 }
+
+mod picks {
+    //! The picks of a construction tool are drawn as selected objects are,
+    //! and are no selection.
+
+    use super::*;
+    use crate::hit::Reach;
+    use crate::interact::ViewTransform;
+    use crate::view::Camera;
+
+    const POINTS_AND_LINE: &str =
+        "A = (4, 2)\nB = (-4, 2)\nC = (0, -3)\nf: y = 1\nc = Circle((0, 0), 5)";
+
+    fn t() -> ViewTransform {
+        Camera {
+            cx: 0.0,
+            cy: 0.0,
+            xscale: 50.0,
+            yscale: 50.0,
+        }
+        .transform(800.0, 600.0)
+    }
+
+    fn with_tool(tool: Tool) -> App {
+        let mut app = app(POINTS_AND_LINE);
+        app.select_tool(tool);
+        app
+    }
+
+    fn tap(app: &mut App, x: f64, y: f64) {
+        let reach = Reach::of(&app.metrics, false);
+        let at = t().world_to_screen(x, y);
+        let press = app.press_tool(&t(), at, &reach);
+        app.release_tool(press, &t(), at, &reach);
+    }
+
+    /// What a frame draws highlighted, beside the object selected last.
+    fn lit(app: &App) -> Vec<String> {
+        let mut ids = Vec::new();
+        app.fill_selection(&mut ids);
+        let c = app.wb.construction();
+        ids.iter().map(|&id| c.label(id).to_owned()).collect()
+    }
+
+    /// Everything a frame draws highlighted.
+    fn all_lit(app: &App) -> Vec<String> {
+        let mut labels = lit(app);
+        let c = app.wb.construction();
+        labels.extend(app.wb.selected.map(|id| c.label(id).to_owned()));
+        labels.sort();
+        labels
+    }
+
+    /// The object of the use before is lit until the next pick, and no longer
+    /// (`memorizeJustCreatedGeosAfterProcessMode`).
+    #[test]
+    fn a_pick_ends_the_light_of_the_result_before_it() {
+        let made_g = || {
+            let mut app = with_tool(Tool::Parallel);
+            tap(&mut app, 4.0, 2.0);
+            tap(&mut app, 0.0, 1.0);
+            assert_eq!(all_lit(&app), ["g"]);
+            app
+        };
+        let mut app = made_g();
+        tap(&mut app, -4.0, 2.0);
+        assert_eq!(app.tool.picks().len(), 1);
+        assert_eq!(all_lit(&app), ["B"]);
+        assert!(!app.is_highlighted(id(&app, "g")));
+        // no command finds the line that is lit no more
+        assert!(!app.delete_selection());
+        assert!(app.wb.construction().id("g").is_some());
+        tap(&mut app, 0.0, 1.0);
+        assert_eq!(all_lit(&app), ["h"]);
+        // the result itself as the next pick
+        let mut app = made_g();
+        tap(&mut app, 1.0, 2.0);
+        assert_eq!(app.tool.picks()[0].label(), "g");
+        assert_eq!(all_lit(&app), ["g"]);
+        // a tap that picks nothing changes nothing
+        let mut app = with_tool(Tool::Intersect);
+        app.select_only(Some(id(&app, "C")));
+        tap(&mut app, 7.0, -5.0);
+        assert!(app.tool.picks().is_empty());
+        assert_eq!(all_lit(&app), ["C"]);
+        // a pick that opens the dialog for the number
+        let mut app = with_tool(Tool::CircleRadius);
+        app.select_only(Some(id(&app, "C")));
+        tap(&mut app, 4.0, 2.0);
+        assert!(app.tool.asking().is_some());
+        assert!(all_lit(&app).is_empty());
+    }
+
+    #[test]
+    fn a_pick_is_lit_until_the_tool_made_its_object() {
+        let (point, line) = ((4.0, 2.0), (0.0, 1.0));
+        for (first, second, picked) in [(point, line, "A"), (line, point, "f")] {
+            let mut app = with_tool(Tool::Parallel);
+            assert!(lit(&app).is_empty());
+            tap(&mut app, first.0, first.1);
+            assert_eq!(lit(&app), [picked]);
+            assert!(app.is_highlighted(id(&app, picked)));
+            assert!(!app.is_highlighted(id(&app, "C")));
+            tap(&mut app, second.0, second.1);
+            assert!(app.tool.picks().is_empty(), "the tool is done");
+            assert!(lit(&app).is_empty(), "{picked}");
+            assert!(!app.is_highlighted(id(&app, picked)));
+            assert_eq!(app.wb.selected, Some(id(&app, "g")));
+        }
+    }
+
+    #[test]
+    fn a_tool_with_three_picks_lights_each_of_them() {
+        let mut app = with_tool(Tool::Circle3);
+        tap(&mut app, 4.0, 2.0);
+        assert_eq!(lit(&app), ["A"]);
+        tap(&mut app, -4.0, 2.0);
+        assert_eq!(lit(&app), ["A", "B"]);
+        // a point the tool places is selected, as before, and lit once
+        let mut placed = with_tool(Tool::Circle3);
+        tap(&mut placed, 4.0, 2.0);
+        tap(&mut placed, 1.0, -1.0);
+        assert_eq!(placed.selected_labels(), ["D"]);
+        assert_eq!(lit(&placed), ["A"]);
+        tap(&mut placed, -4.0, 2.0);
+        assert_eq!(placed.tool.picks().len(), 0);
+        assert!(lit(&placed).is_empty());
+        tap(&mut app, 0.0, -3.0);
+        assert!(lit(&app).is_empty());
+    }
+
+    #[test]
+    fn a_second_tap_takes_the_light_of_that_pick_alone() {
+        let mut app = with_tool(Tool::Circle3);
+        tap(&mut app, 4.0, 2.0);
+        tap(&mut app, -4.0, 2.0);
+        tap(&mut app, 4.0, 2.0);
+        assert_eq!(lit(&app), ["B"]);
+        tap(&mut app, -4.0, 2.0);
+        assert!(lit(&app).is_empty());
+    }
+
+    #[test]
+    fn the_light_goes_with_the_tool_use() {
+        type End = fn(&mut App);
+        let ends: [(&str, End); 6] = [
+            ("another tool", |app| app.select_tool(Tool::Line)),
+            ("the same tool", |app| app.select_tool(Tool::Circle3)),
+            ("Escape", App::leave_tool),
+            ("a cancelled use", App::reset_tool),
+            ("undo", |app| assert!(app.undo())),
+            ("a typed line", |app| {
+                app.set_input_draft("n = 2".into());
+                app.submit_input();
+            }),
+        ];
+        for (what, end) in ends {
+            let mut app = with_tool(Tool::Circle3);
+            tap(&mut app, 4.0, 2.0);
+            tap(&mut app, -4.0, 2.0);
+            assert_eq!(lit(&app), ["A", "B"], "{what}");
+            end(&mut app);
+            assert!(lit(&app).is_empty(), "{what}");
+            let c = app.wb.construction();
+            assert!(c.id("A").is_some() && c.id("B").is_some(), "{what}");
+        }
+    }
+
+    #[test]
+    fn undo_in_the_middle_takes_the_placed_point_and_every_light() {
+        let mut app = with_tool(Tool::Circle3);
+        tap(&mut app, 4.0, 2.0);
+        tap(&mut app, 1.0, -1.0);
+        assert!(app.undo());
+        assert!(lit(&app).is_empty());
+        assert!(app.wb.construction().id("D").is_none());
+        assert_eq!(app.wb.undo_depth(), (0, 0));
+        // a new use starts with nothing lit
+        tap(&mut app, -4.0, 2.0);
+        assert_eq!(lit(&app), ["B"]);
+    }
+
+    #[test]
+    fn a_deleted_pick_is_lit_no_more() {
+        let mut app = with_tool(Tool::Circle3);
+        tap(&mut app, 4.0, 2.0);
+        tap(&mut app, -4.0, 2.0);
+        let a = id(&app, "A");
+        assert!(app.delete_object(a));
+        assert_eq!(lit(&app), ["B"]);
+    }
+
+    /// What the commands on the selection take, what is copied and what is
+    /// saved are the same with a pick and without one.
+    #[test]
+    fn a_pick_is_no_selection() {
+        let mut app = with_tool(Tool::Parallel);
+        let saved = app.wb.snapshot_text();
+        let depth = app.wb.undo_depth();
+        tap(&mut app, 0.0, 1.0);
+        assert_eq!(lit(&app), ["f"]);
+        assert!(!app.has_selection());
+        assert!(app.selected_ids().is_empty());
+        assert_eq!(app.wb.snapshot_text(), saved);
+        assert_eq!(app.wb.undo_depth(), depth);
+        assert!(!app.delete_selection());
+        assert!(app.wb.construction().id("f").is_some());
+        assert!(!app.copy_selection(), "nothing is selected");
+        // an object selected before the tool is selected until the first pick
+        let mut app = with_tool(Tool::Move);
+        let c = id(&app, "C");
+        app.select_only(Some(c));
+        app.select_tool(Tool::Parallel);
+        assert_eq!(app.selected_labels(), ["C"]);
+        tap(&mut app, 0.0, 1.0);
+        assert!(!app.has_selection());
+        assert_eq!(all_lit(&app), ["f"]);
+    }
+
+    /// The dialog for the number has taken the picks (`getSelectedPoints`).
+    #[test]
+    fn the_dialog_for_the_number_ends_the_light() {
+        let mut app = with_tool(Tool::Dilate);
+        tap(&mut app, 0.0, 1.0);
+        assert_eq!(lit(&app), ["f"]);
+        tap(&mut app, 4.0, 2.0);
+        assert!(app.tool.asking().is_some());
+        assert!(lit(&app).is_empty());
+    }
+
+    /// The objects of a selection rectangle are transformed together and
+    /// wait lit for the mirror.
+    #[test]
+    fn the_objects_of_a_rectangle_are_lit_together() {
+        let mut app = with_tool(Tool::ReflectLine);
+        rectangle_around_a_and_b(&mut app);
+        assert_eq!(all_lit(&app), ["A", "B"]);
+        tap(&mut app, 0.0, 1.0);
+        assert!(app.wb.construction().id("A'").is_some());
+        assert!(lit(&app).is_empty());
+    }
+
+    fn rectangle_around_a_and_b(app: &mut App) {
+        let corner = |x, y| t().world_to_screen(x, y);
+        let mut selection = crate::rectangle::Selection::start(corner(-4.5, 3.0));
+        selection.drag_to(corner(4.5, 1.5));
+        app.transform_rectangle(&t(), &selection);
+        app.select_only(None);
+        assert_eq!(lit(app), ["A", "B"]);
+    }
+
+    /// A tap that gives the first object of the rectangle back leaves the
+    /// others picked (`addToSelectionList` takes that one alone out).
+    #[test]
+    fn the_others_of_a_rectangle_stay_picked_without_the_first() {
+        let given_back = || {
+            let mut app = with_tool(Tool::Move);
+            app.wb.run_line("n = 5").unwrap();
+            app.select_tool(Tool::ReflectLine);
+            rectangle_around_a_and_b(&mut app);
+            tap(&mut app, 4.0, 2.0);
+            assert_eq!(all_lit(&app), ["B"]);
+            assert_eq!(app.tool.picks()[0].label(), "B");
+            app
+        };
+        let mut app = given_back();
+        tap(&mut app, 0.0, 1.0);
+        let made = |app: &App, label| app.wb.construction().id(label).is_some();
+        assert!(made(&app, "B'") && !made(&app, "A'") && !made(&app, "f'"));
+        // undo takes the use back, and nothing more
+        let mut app = given_back();
+        assert!(app.undo());
+        assert!(all_lit(&app).is_empty());
+        assert!(made(&app, "n"));
+    }
+}

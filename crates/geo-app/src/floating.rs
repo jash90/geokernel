@@ -12,6 +12,9 @@ use geo_app_core::layout::Overlays;
 use geo_app_core::text::{self, Label};
 
 const RADIUS: f32 = 19.0;
+/// The strip at the right edge that the round buttons over the drawing take
+/// (`canvas::overlay`: centred 35 px from the edge), with a gap beside it.
+const BUTTON_COLUMN: f32 = 35.0 + RADIUS + 8.0;
 
 /// Paints a soft shadow under `rect` by stacking faint rounded rectangles.
 pub fn soft_shadow(painter: &Painter, rect: Rect, rounding: f32) {
@@ -110,7 +113,8 @@ pub fn snackbar(ui: &mut Ui, overlays: &mut Overlays, area: Rect, text: &str, li
     let close_galley = ui
         .painter()
         .layout_no_wrap(CLOSE.to_owned(), font.clone(), theme::WHITE);
-    let width = (area.width() - 32.0).clamp(120.0, 600.0);
+    // Centred, it stays clear of the round buttons however narrow the area.
+    let width = (area.width() - 2.0 * BUTTON_COLUMN).clamp(120.0, 600.0);
     let text_width = (width - 3.0 * PAD - close_galley.size().x).max(40.0);
     let galley = ui
         .painter()
@@ -137,6 +141,10 @@ pub fn snackbar(ui: &mut Ui, overlays: &mut Overlays, area: Rect, text: &str, li
         Sense::click_and_drag(),
     );
     notice.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
+    // A screen reader says it when it appears.
+    ui.ctx().accesskit_node_builder(notice.id, |node| {
+        node.set_live(egui::accesskit::Live::Polite);
+    });
     let close = ui
         .interact(
             close_rect,

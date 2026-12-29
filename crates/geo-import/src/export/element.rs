@@ -1123,6 +1123,18 @@ impl<'a> Writer<'a> {
             }
             return Ok(());
         }
+        if let Some(name) = tag.missing_chart_image() {
+            // `ChartStyle.barXML` writes the name of a picture that is
+            // missing as it read it. It stays a name without an entry: the
+            // export reserved it before the first raster got a path, so
+            // `raster_name_with_source` gave no picture this name, wherever
+            // the picture stands in the construction. A name that was not
+            // reserved could be the one of an entry and is left out.
+            if !self.reserved_images.contains(&name.to_ascii_lowercase()) {
+                return Ok(());
+            }
+            self.missing_images.insert(name);
+        }
         self.xml.charge_items(1)?;
         let label = self.c.label(id);
         let image_name = tag.chart_image().map(|asset| {
@@ -1624,7 +1636,16 @@ impl<'a> Writer<'a> {
         read_order: RasterReadOrder<'a>,
         source: Option<&str>,
     ) -> String {
-        let next = self.images.len() + 1;
+        if let Some(entry) = self.images.get_mut(&asset.id()) {
+            entry.read_order = entry.read_order.min(read_order);
+            return entry.name.clone();
+        }
+        // `ChartStyle.barXML` saves the name of a missing bar picture, and a
+        // reader must find no entry under it. Those names were reserved
+        // before the first path was chosen, so a picture steps aside here,
+        // in the same way wherever it stands in the construction.
+        let reserved = &self.reserved_images;
+        let is_reserved = |name: &str| reserved.contains(&name.to_ascii_lowercase());
         let extension = asset.extension();
         let source = source.filter(|name| {
             !name.starts_with("images/")
@@ -1637,26 +1658,50 @@ impl<'a> Writer<'a> {
                     ext.eq_ignore_ascii_case(extension)
                         || extension == "jpg" && ext.eq_ignore_ascii_case("jpeg")
                 })
-                && !self.images.values().any(|entry| entry.name == *name)
+                && !self.raster_names.contains(*name)
+                // A picture never takes the name written for a missing one.
+                && !is_reserved(name)
         });
-        let entry = self
-            .images
-            .entry(asset.id())
-            .or_insert_with(|| RasterEntry {
-                name: if self.presentation.stable_raster_paths {
-                    let mut hasher = DefaultHasher::new();
-                    asset.bytes().hash(&mut hasher);
-                    format!("images/geokernel-{:016x}.{extension}", hasher.finish())
-                } else if let Some(name) = source {
-                    name.to_owned()
-                } else {
-                    format!("images/image{next}.{extension}")
-                },
+        let name = if self.presentation.stable_raster_paths {
+            let mut hasher = DefaultHasher::new();
+            asset.bytes().hash(&mut hasher);
+            let hash = hasher.finish();
+            // The first free copy of the path, which depends on the bytes
+            // and the reserved names alone. Each step meets another
+            // reserved name, so all pictures together take no more steps
+            // than there are such names.
+            let mut name = format!("images/geokernel-{hash:016x}.{extension}");
+            let mut copy = 0_usize;
+            while is_reserved(&name) {
+                copy += 1;
+                name = format!("images/geokernel-{hash:016x}-{copy}.{extension}");
+            }
+            name
+        } else if let Some(name) = source {
+            name.to_owned()
+        } else {
+            // The number after the pictures so far, as before, past every
+            // number that is reserved. The count of the passed ones only
+            // grows, so the numbers tried only rise over the whole export.
+            loop {
+                let next = self.images.len() + 1 + self.skipped_raster_numbers;
+                let name = format!("images/image{next}.{extension}");
+                if !is_reserved(&name) && !self.raster_names.contains(&name) {
+                    break name;
+                }
+                self.skipped_raster_numbers += 1;
+            }
+        };
+        self.raster_names.insert(name.clone());
+        self.images.insert(
+            asset.id(),
+            RasterEntry {
+                name: name.clone(),
                 asset,
                 read_order,
-            });
-        entry.read_order = entry.read_order.min(read_order);
-        entry.name.clone()
+            },
+        );
+        name
     }
 
     fn image(&mut self, id: Id) -> Result<(), ExportError> {
