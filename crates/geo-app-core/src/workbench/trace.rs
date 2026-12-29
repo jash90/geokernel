@@ -168,15 +168,19 @@ impl Workbench {
         last: Address,
         whole_columns: bool,
     ) -> Result<(), String> {
-        self.sheet_step(|w| w.delete_cell_block(first, last, whole_columns))
+        self.sheet_step(|w| {
+            w.delete_cell_block(first, last, whole_columns)?;
+            Ok(())
+        })
     }
 
+    /// The cells that a fixed cell reads: they lost their value and stay.
     pub(super) fn delete_cell_block(
         &mut self,
         first: Address,
         last: Address,
         whole_columns: bool,
-    ) -> Result<(), String> {
+    ) -> Result<Vec<Address>, String> {
         let block = Block {
             columns: (i32::from(first.column) - 1, i32::from(last.column) - 1),
             rows: (i32::from(first.row) - 1, i32::from(last.row) - 1),
@@ -358,25 +362,74 @@ impl Workbench {
             columns: (trace.column1, trace.column2),
             rows: (row, i32::from(MAX_ROWS)),
         };
-        self.delete_block(block, false)
+        self.delete_block(block, false).map(drop)
     }
 
-    fn delete_block(&mut self, block: Block, whole_columns: bool) -> Result<(), String> {
-        let cells: Vec<Address> = self
-            .construction
-            .spreadsheet_cells()
-            .filter(|&(address, id)| {
-                let column = i32::from(address.column) - 1;
-                let row = i32::from(address.row) - 1;
-                (block.columns.0..=block.columns.1).contains(&column)
-                    && (block.rows.0..=block.rows.1).contains(&row)
-                    && !self.is_fixed(id)
-            })
-            .map(|(address, _)| address)
-            .collect();
+    fn delete_block(&mut self, block: Block, whole_columns: bool) -> Result<Vec<Address>, String> {
+        let mut cells = Vec::new();
+        let mut held = Vec::new();
+        let locked = |(_, id)| self.protected(id);
+        let locked = self.construction.spreadsheet_cells().any(locked);
+        for (address, id) in self.construction.spreadsheet_cells() {
+            let column = i32::from(address.column) - 1;
+            let row = i32::from(address.row) - 1;
+            if !(block.columns.0..=block.columns.1).contains(&column)
+                || !(block.rows.0..=block.rows.1).contains(&row)
+                || self.protected(id)
+            {
+                continue;
+            }
+            if locked && self.holds_fixed_cell(id) {
+                held.push(address);
+            } else {
+                cells.push(address);
+            }
+        }
         let emptied = self.clear_cells(&cells)?;
         self.exec_lines(&emptied, true)?;
-        self.traces_after_delete(block, whole_columns)
+        self.empty_held_cells(&held)?;
+        self.traces_after_delete(block, whole_columns)?;
+        Ok(held)
+    }
+
+    /// The cells that a fixed cell reads lose their value and stay
+    /// (`removeOrSetUndefinedIfHasFixedDescendent`). A number keeps the
+    /// definition that was typed, which brings it back when the construction
+    /// is built again; one that was set to a value and a point have nothing
+    /// but their value (`spreadsheet-heldcells`).
+    pub(super) fn empty_held_cells(&mut self, cells: &[Address]) -> Result<(), String> {
+        for &address in cells {
+            let c = &self.construction;
+            let Some(id) = c.spreadsheet_cell(address) else {
+                continue;
+            };
+            let value = c.value(id);
+            if !value.is_defined() {
+                continue;
+            }
+            let typed = c.construction_source(id).is_some_and(
+                |source| matches!(value, Value::Number(n) if c.numeric_value(source) == Some(n)),
+            );
+            let undefined = match value {
+                _ if !c.def(id).is_free() => None,
+                Value::Number(_) if !typed => Some("?"),
+                Value::Point { .. } => Some("$point(?, ?)"),
+                _ => None,
+            };
+            if let Some(value) = undefined {
+                self.exec_lines(&[format!("{} = {value}", address.label())], true)?;
+            } else if typed && c.def(id).is_free() {
+                self.construction.set_undefined_until_computed(id);
+                self.version += 1;
+                self.fire_update(&[id]);
+            } else {
+                self.remove_or_set_undefined(id)?;
+            }
+            if let Some(tool_use) = &mut self.tool_use {
+                tool_use.changed = true;
+            }
+        }
+        Ok(())
     }
 
     /// `handleColumnDelete`.

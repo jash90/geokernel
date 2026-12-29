@@ -1,0 +1,3550 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-deletedcopy-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1" },
+          "shown": {},
+          "clipboard": "5",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A3": "B3 + 1" },
+          "shown": {},
+          "cells": { "A3": "17", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=$B$1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "$B$1 + 1" },
+          "shown": {},
+          "clipboard": "5",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A3": "$B$1 + 1" },
+          "shown": {},
+          "cells": { "A3": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A3": "$B$1 + 1", "A2": "$B$1 + 1" },
+          "shown": {},
+          "cells": { "A2": "5", "A3": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "cut",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "clipboard": "5",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A3": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1" },
+          "shown": {},
+          "clipboard": "5\u00094",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "B1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B2": "9", "B3": "16", "C1": "5", "D1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1" },
+          "shown": {},
+          "clipboard": "5\u00094",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "B1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A3": "5", "B2": "9", "B3": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+B2",
+          "cells": { "A1": "13", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "B1 + B2" },
+          "shown": {},
+          "clipboard": "13\u00094",
+          "cells": { "A1": "13", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "B1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "4 + D2" },
+          "shown": {},
+          "cells": { "B2": "9", "B3": "16", "C1": "?", "D1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1" },
+          "shown": {},
+          "clipboard": "5",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "7",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "7", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A3": "B3 + 1" },
+          "shown": {},
+          "cells": { "A1": "7", "A3": "17", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1" },
+          "shown": {},
+          "clipboard": "5",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B2*2",
+          "labels": [],
+          "definitions": { "A1": "B2 * 2" },
+          "shown": {},
+          "cells": { "A1": "18", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "A1": "B2 * 2", "C1": "D1 + 1" },
+          "shown": {},
+          "cells": { "A1": "18", "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "3",
+          "cells": { "A1": "3", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "clipboard": "3",
+          "cells": { "A1": "3", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B2*2",
+          "labels": [],
+          "definitions": { "A1": "B2 * 2" },
+          "shown": {},
+          "cells": { "A1": "18", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "A1": "B2 * 2" },
+          "shown": {},
+          "cells": { "A1": "18", "B1": "4", "B2": "9", "B3": "16", "C1": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "3",
+          "cells": { "A1": "3", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "clipboard": "3",
+          "cells": { "A1": "3", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "abc", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "abc", "B1": "4", "B2": "9", "B3": "16", "C1": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=\"t\" + B2",
+          "cells": { "A1": "t9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "abc",
+          "cells": { "A1": "t9", "A2": "abc", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "={B1,3}",
+          "cells": { "A1": "t9", "A2": "abc", "A3": "{4, 3}", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "\"t\" + B2", "A3": "{B1, 3}" },
+          "shown": {},
+          "clipboard": "t9\u000aabc\u000a{4, 3}",
+          "cells": { "A1": "t9", "A2": "abc", "A3": "{4, 3}", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C3": "{D1, 3}", "C1": "\"t\" + D2" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "t?", "C2": "abc", "C3": "{?, 3}" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1" },
+          "shown": {},
+          "clipboard": "5",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A3": "B3 + 1" },
+          "shown": {},
+          "cells": { "A3": "17", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1" },
+          "shown": {},
+          "clipboard": "5",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B1, 7)",
+          "observe": [],
+          "labels": [],
+          "definitions": { "A1": "B1 + 1" },
+          "shown": {},
+          "cells": { "A1": "8", "B1": "7", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "7", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "D1 + 1" },
+          "shown": {},
+          "cells": { "B1": "7", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1" },
+          "shown": {},
+          "clipboard": "5",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "B2",
+          "target": "B2",
+          "labels": [],
+          "definitions": { "B2": "C2 + 1" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "?", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=A1*2",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16", "C1": "10" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "C1": "A1 * 2" },
+          "shown": {},
+          "clipboard": "5\u00094\u000910",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16", "C1": "10" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A3": "B3 + 1", "C3": "B3 + 1 * 2" },
+          "shown": {},
+          "cells": { "A3": "5", "B1": "4", "B2": "9", "B3": "4", "C3": "6" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=k B1",
+          "cells": { "A1": "16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [
+            "k"
+          ],
+          "definitions": { "A1": "k B1" },
+          "shown": { "k": false },
+          "clipboard": "16",
+          "cells": { "A1": "16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "k": { "type": "number", "defined": true, "value": 4.0 }
+          }
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [
+            "k"
+          ],
+          "definitions": {},
+          "shown": { "k": false },
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "k": { "type": "number", "defined": true, "value": 4.0 }
+          }
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [
+            "k"
+          ],
+          "definitions": { "C1": "k D1" },
+          "shown": { "k": false },
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {
+            "k": { "type": "number", "defined": true, "value": 4.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=k B1",
+          "cells": { "A1": "16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [
+            "k"
+          ],
+          "definitions": { "A1": "k B1" },
+          "shown": { "k": false },
+          "clipboard": "16",
+          "cells": { "A1": "16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "k": { "type": "number", "defined": true, "value": 4.0 }
+          }
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [
+            "k"
+          ],
+          "definitions": {},
+          "shown": { "k": false },
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "k": { "type": "number", "defined": true, "value": 4.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "Delete(k)",
+          "observe": [],
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A2": "4B2" },
+          "shown": {},
+          "cells": { "A2": "36", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Sum(B1:B2)",
+          "cells": { "A1": "13", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "Sum(B1:B2)" },
+          "shown": {},
+          "clipboard": "13",
+          "cells": { "A1": "13", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A2": "Sum(B2:B3)" },
+          "shown": {},
+          "cells": { "A2": "25", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Sum(B1:B2)",
+          "cells": { "A1": "13", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "Sum(B1:B2)" },
+          "shown": {},
+          "clipboard": "13",
+          "cells": { "A1": "13", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A2": "Sum(B2:B3)" },
+          "shown": {},
+          "cells": { "A2": "25", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1*2",
+          "cells": { "A1": "5", "A2": "10", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "A1 * 2" },
+          "shown": {},
+          "clipboard": "10",
+          "cells": { "A1": "5", "A2": "10", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "D1 + 1 * 2" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-021",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=2A1",
+          "cells": { "A1": "5", "A2": "10", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "2A1" },
+          "shown": {},
+          "clipboard": "10",
+          "cells": { "A1": "5", "A2": "10", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "2D1 + 1" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-022",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1^2",
+          "cells": { "A1": "5", "A2": "25", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "A1²" },
+          "shown": {},
+          "clipboard": "25",
+          "cells": { "A1": "5", "A2": "25", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "D1 + 1²" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-023",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=-A1",
+          "cells": { "A1": "5", "A2": "-5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "-A1" },
+          "shown": {},
+          "clipboard": "-5",
+          "cells": { "A1": "5", "A2": "-5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "-D1 + 1" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-024",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=10-A1",
+          "cells": { "A1": "5", "A2": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "10 - A1" },
+          "shown": {},
+          "clipboard": "5",
+          "cells": { "A1": "5", "A2": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "10 - D1 + 1" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-025",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=10/A1",
+          "cells": { "A1": "5", "A2": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "10 / A1" },
+          "shown": {},
+          "clipboard": "2",
+          "cells": { "A1": "5", "A2": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "10 / D1 + 1" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-026",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1 B1",
+          "cells": { "A1": "5", "A2": "20", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "A1 B1" },
+          "shown": {},
+          "clipboard": "20",
+          "cells": { "A1": "5", "A2": "20", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "D1 + 1D1" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-027",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=sqrt(A1)",
+          "cells": { "A1": "5", "A2": "2.24", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "sqrt(A1)" },
+          "shown": {},
+          "clipboard": "2.23606797749979",
+          "cells": { "A1": "5", "A2": "2.24", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "sqrt(D1 + 1)" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-028",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+B2",
+          "cells": { "A1": "5", "A2": "14", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "A1 + B2" },
+          "shown": {},
+          "clipboard": "14",
+          "cells": { "A1": "5", "A2": "14", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "D1 + 1 + D1" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-029",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=\"t\"+A1",
+          "cells": { "A1": "5", "A2": "t5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "\"t\" + A1" },
+          "shown": {},
+          "clipboard": "t5",
+          "cells": { "A1": "5", "A2": "t5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "\"t\" + (D1 + 1)" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "t?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-030",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=Sum({A1,B1})",
+          "cells": { "A1": "5", "A2": "9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "Sum({A1, B1})" },
+          "shown": {},
+          "clipboard": "9",
+          "cells": { "A1": "5", "A2": "9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "Sum({D1 + 1, D1})" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-031",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=$A$1+1",
+          "cells": { "A1": "5", "A2": "6", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "$A$1 + 1" },
+          "shown": {},
+          "clipboard": "6",
+          "cells": { "A1": "5", "A2": "6", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "$A$1 + 1" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-032",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=If(A1>2,1,0)",
+          "cells": { "A1": "5", "A2": "1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "If(A1 > 2, 1, 0)" },
+          "shown": {},
+          "clipboard": "1",
+          "cells": { "A1": "5", "A2": "1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "If(D1 + 1 > 2, 1, 0)" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "0" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-033",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1B1",
+          "cells": { "A1": "5", "A2": "20", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "A1 B1" },
+          "shown": {},
+          "clipboard": "20",
+          "cells": { "A1": "5", "A2": "20", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "D1 + 1D1" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-034",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "-3",
+          "cells": { "A1": "-3", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1^2",
+          "cells": { "A1": "-3", "A2": "9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A2": "A1²" },
+          "shown": {},
+          "clipboard": "9",
+          "cells": { "A1": "-3", "A2": "9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "9" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-035",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "-3",
+          "cells": { "A1": "-3", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=10-A1",
+          "cells": { "A1": "-3", "A2": "13", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A2": "10 - A1" },
+          "shown": {},
+          "clipboard": "13",
+          "cells": { "A1": "-3", "A2": "13", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-036",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=(1,2)",
+          "cells": { "A1": "(1, 2)", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+(1,1)",
+          "cells": { "A1": "(1, 2)", "A2": "(2, 3)", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A2": "A1 + (1, 1)" },
+          "shown": {},
+          "clipboard": "(2.00000000000000, 3.00000000000000)",
+          "cells": { "A1": "(1, 2)", "A2": "(2, 3)", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "(2, 3)" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-037",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=(B1,2)",
+          "cells": { "A1": "(4, 2)", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=x(A1)",
+          "cells": { "A1": "(4, 2)", "A2": "4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "(B1, 2)", "A2": "x(A1)" },
+          "shown": {},
+          "clipboard": "4",
+          "cells": { "A1": "(4, 2)", "A2": "4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "x((D1, 2))" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-038",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "={1,2}",
+          "cells": { "A1": "{1, 2}", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=Sum(A1)",
+          "cells": { "A1": "{1, 2}", "A2": "3", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A2": "Sum(A1)" },
+          "shown": {},
+          "clipboard": "3",
+          "cells": { "A1": "{1, 2}", "A2": "3", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "Sum({1, 2})" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-039",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc",
+          "cells": { "A1": "abc", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+\"x\"",
+          "cells": { "A1": "abc", "A2": "abcx", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A2": "A1 + \"x\"" },
+          "shown": {},
+          "clipboard": "abcx",
+          "cells": { "A1": "abc", "A2": "abcx", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "abcx" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-040",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "0.1",
+          "cells": { "A1": "0.1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+B1",
+          "cells": { "A1": "0.1", "A2": "4.1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A2": "A1 + B1" },
+          "shown": {},
+          "clipboard": "4.1",
+          "cells": { "A1": "0.1", "A2": "4.1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "0.1 + D1" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-041",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "45°",
+          "cells": { "A1": "45°", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1*2",
+          "cells": { "A1": "45°", "A2": "90°", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A2": "A1 * 2" },
+          "shown": {},
+          "clipboard": "90.0000000000000°",
+          "cells": { "A1": "45°", "A2": "90°", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "90°" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-042",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=1/3",
+          "cells": { "A1": "0.33", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1*3",
+          "cells": { "A1": "0.33", "A2": "1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A2": "A1 * 3" },
+          "shown": {},
+          "clipboard": "1",
+          "cells": { "A1": "0.33", "A2": "1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "1" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-043",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=2+3",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1*2",
+          "cells": { "A1": "5", "A2": "10", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A2": "A1 * 2" },
+          "shown": {},
+          "clipboard": "10",
+          "cells": { "A1": "5", "A2": "10", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "8" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-044",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+B1",
+          "cells": { "A1": "5", "A2": "9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "A1 + B1" },
+          "shown": {},
+          "clipboard": "5\u000a9",
+          "cells": { "A1": "5", "A2": "9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A3": "B3 + 1", "A4": "B3 + 1 + B3" },
+          "shown": {},
+          "cells": { "A3": "17", "A4": "33", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-deletedcopy-045",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+B1",
+          "cells": { "A1": "5", "A2": "9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "B1 + 1", "A2": "A1 + B1" },
+          "shown": {},
+          "clipboard": "9",
+          "cells": { "A1": "5", "A2": "9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A3": "B2 + 1 + B2" },
+          "shown": {},
+          "cells": { "A3": "19", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5150 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-splitfunctions-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=sinB1",
+          "cells": { "A1": "0.91", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.91", "A2": "1", "A3": "0.48", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.91", "A2": "1", "A3": "0.48", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.9092974268256817 },
+            "A2": { "type": "number", "defined": true, "value": 0.9974949866040544 },
+            "A3": { "type": "number", "defined": true, "value": 0.479425538604203 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=sqrtB1",
+          "cells": { "A1": "1.41", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "1.41", "A2": "1.22", "A3": "0.71", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "1.41", "A2": "1.22", "A3": "0.71", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 1.4142135623730951 },
+            "A2": { "type": "number", "defined": true, "value": 1.224744871391589 },
+            "A3": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=lnB1",
+          "cells": { "A1": "0.69", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.69", "A2": "0.41", "A3": "-0.69", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.69", "A2": "0.41", "A3": "-0.69", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.6931471805599453 },
+            "A2": { "type": "number", "defined": true, "value": 0.4054651081081644 },
+            "A3": { "type": "number", "defined": true, "value": -0.6931471805599453 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=sinB1C1",
+          "cells": { "A1": "-0.28", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "-0.28", "A2": "-0.57", "A3": "0.59", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "-0.28", "A2": "-0.57", "A3": "0.59", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": -0.27941549819892586 },
+            "A2": { "type": "number", "defined": true, "value": -0.5715613187423437 },
+            "A3": { "type": "number", "defined": true, "value": 0.5850972729404622 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=ksinB1",
+          "cells": { "A1": "3.64", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "3.64", "A2": "3.99", "A3": "1.92", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "3.64", "A2": "3.99", "A3": "1.92", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.637189707302727 },
+            "A2": { "type": "number", "defined": true, "value": 3.989979946416218 },
+            "A3": { "type": "number", "defined": true, "value": 1.917702154416812 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1sinC1",
+          "cells": { "A1": "0.28", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.28", "A2": "0.9", "A3": "0.47", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.28", "A2": "0.9", "A3": "0.47", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.2822400161197344 },
+            "A2": { "type": "number", "defined": true, "value": 0.8977082161559347 },
+            "A3": { "type": "number", "defined": true, "value": 0.4744923096777931 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=cosB1sinC1",
+          "cells": { "A1": "0.96", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.96", "A2": "0.62", "A3": "0.89", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.96", "A2": "0.62", "A3": "0.89", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.9604339865913208 },
+            "A2": { "type": "number", "defined": true, "value": 0.6234035502233063 },
+            "A3": { "type": "number", "defined": true, "value": 0.8895247933094415 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=sin2B1",
+          "cells": { "A1": "-0.76", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "-0.76", "A2": "0.14", "A3": "0.84", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "-0.76", "A2": "0.14", "A3": "0.84", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": -0.7568024953079282 },
+            "A2": { "type": "number", "defined": true, "value": 0.1411200080598672 },
+            "A3": { "type": "number", "defined": true, "value": 0.8414709848078965 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=sinB1^2",
+          "cells": { "A1": "-0.76", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "-0.76", "A2": "0.78", "A3": "0.25", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "-0.76", "A2": "0.78", "A3": "0.25", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": -0.7568024953079282 },
+            "A2": { "type": "number", "defined": true, "value": 0.7780731968879212 },
+            "A3": { "type": "number", "defined": true, "value": 0.24740395925452294 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=sinB1C1^2",
+          "cells": { "A1": "-0.75", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "-0.75", "A2": "0.05", "A3": "0.7", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "-0.75", "A2": "0.05", "A3": "0.7", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": -0.750987246771676 },
+            "A2": { "type": "number", "defined": true, "value": 0.04975740630107862 },
+            "A3": { "type": "number", "defined": true, "value": 0.7041675114545337 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=sinB1!",
+          "cells": { "A1": "0.91", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.91", "A2": "0.97", "A3": "0.77", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.91", "A2": "0.97", "A3": "0.77", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.9092974268256817 },
+            "A2": { "type": "number", "defined": true, "value": 0.9709908650412379 },
+            "A3": { "type": "number", "defined": true, "value": 0.7746914034386124 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=60/sinB1^2",
+          "cells": { "A1": "-79.28", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "-79.28", "A2": "77.11", "A3": "242.52", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "-79.28", "A2": "77.11", "A3": "242.52", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": -79.28092252865414 },
+            "A2": { "type": "number", "defined": true, "value": 77.11356751522028 },
+            "A3": { "type": "number", "defined": true, "value": 242.51835007326426 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=e^sinB1",
+          "cells": { "A1": "2.48", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "2.48", "A2": "2.71", "A3": "1.62", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "2.48", "A2": "2.71", "A3": "1.62", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 2.4825777280150008 },
+            "A2": { "type": "number", "defined": true, "value": 2.711481017682159 },
+            "A3": { "type": "number", "defined": true, "value": 1.6151462964420837 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=2sinB1°",
+          "cells": { "A1": "0.07", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.07", "A2": "0.05", "A3": "0.02", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.07", "A2": "0.05", "A3": "0.02", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.06979899340500194 },
+            "A2": { "type": "number", "defined": true, "value": 0.052353896615746305 },
+            "A3": { "type": "number", "defined": true, "value": 0.01745307099674787 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=60/sinB1°",
+          "cells": { "A1": "65.99°", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "65.99°", "A2": "60.15°", "A3": "125.15°", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "65.99°", "A2": "60.15°", "A3": "125.15°", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "angle", "defined": true, "value": 1.1516556852605637 },
+            "A2": { "type": "angle", "defined": true, "value": 1.0498273828540776 },
+            "A3": { "type": "angle", "defined": true, "value": 2.184275694293223 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=sinB1C1°",
+          "cells": { "A1": "0.1", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.1", "A2": "0.07", "A3": "0.01", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.1", "A2": "0.07", "A3": "0.01", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.10452846326765347 },
+            "A2": { "type": "number", "defined": true, "value": 0.06540312923014308 },
+            "A3": { "type": "number", "defined": true, "value": 0.010908091494182374 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1sin(C1)",
+          "cells": { "A1": "0.28", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.28", "A2": "0.9", "A3": "0.47", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.28", "A2": "0.9", "A3": "0.47", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.2822400161197344 },
+            "A2": { "type": "number", "defined": true, "value": 0.8977082161559347 },
+            "A3": { "type": "number", "defined": true, "value": 0.4744923096777931 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=$B$1sin(C1)",
+          "cells": { "A1": "0.28", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.28", "A2": "0.9", "A3": "0.47", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.28", "A2": "0.9", "A3": "0.47", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.2822400161197344 },
+            "A2": { "type": "number", "defined": true, "value": 0.8977082161559347 },
+            "A3": { "type": "number", "defined": true, "value": 0.4744923096777931 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1sin(C1)^2",
+          "cells": { "A1": "0.04", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.04", "A2": "0.54", "A3": "0.45", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.04", "A2": "0.54", "A3": "0.45", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.03982971334963398 },
+            "A2": { "type": "number", "defined": true, "value": 0.5372533609025802 },
+            "A3": { "type": "number", "defined": true, "value": 0.4502859038867334 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=60/B1sin(C1)",
+          "cells": { "A1": "212.59", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "212.59", "A2": "66.84", "A3": "126.45", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "212.59", "A2": "66.84", "A3": "126.45", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 212.5850218721156 },
+            "A2": { "type": "number", "defined": true, "value": 66.8368618223472 },
+            "A3": { "type": "number", "defined": true, "value": 126.45094298945196 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-021",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=2^-B1sin(C1)^2",
+          "cells": { "A1": "1.06", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "1.06", "A2": "1.75", "A3": "1.17", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "1.06", "A2": "1.75", "A3": "1.17", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 1.0567685424866364 },
+            "A2": { "type": "number", "defined": true, "value": 1.7482118727128548 },
+            "A3": { "type": "number", "defined": true, "value": 1.1688930646223241 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-022",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1sin(C1)/2",
+          "cells": { "A1": "0.14", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.14", "A2": "0.45", "A3": "0.24", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.14", "A2": "0.45", "A3": "0.24", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.1411200080598672 },
+            "A2": { "type": "number", "defined": true, "value": 0.44885410807796733 },
+            "A3": { "type": "number", "defined": true, "value": 0.23724615483889655 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-023",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=√B1C1sin(C1)",
+          "cells": { "A1": "0.35", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.35", "A2": "1.16", "A3": "0.75", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.35", "A2": "1.16", "A3": "0.75", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.34567201224412414 },
+            "A2": { "type": "number", "defined": true, "value": 1.1589363236418344 },
+            "A3": { "type": "number", "defined": true, "value": 0.7502382154078908 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-024",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=√B1sinC1",
+          "cells": { "A1": "0.2", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.2", "A2": "0.73", "A3": "0.67", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.2", "A2": "0.73", "A3": "0.67", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.19957382932046472 },
+            "A2": { "type": "number", "defined": true, "value": 0.7329756891620486 },
+            "A3": { "type": "number", "defined": true, "value": 0.6710334595880696 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-025",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=sin B1sin(C1)",
+          "cells": { "A1": "0.28", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.28", "A2": "0.78", "A3": "0.46", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.28", "A2": "0.78", "A3": "0.46", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.27850773310682503 },
+            "A2": { "type": "number", "defined": true, "value": 0.7819002580693893 },
+            "A3": { "type": "number", "defined": true, "value": 0.456886902950605 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-026",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1sin C1B1",
+          "cells": { "A1": "-0.56", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "-0.56", "A2": "-0.86", "A3": "0.29", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "-0.56", "A2": "-0.86", "A3": "0.29", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": -0.5588309963978517 },
+            "A2": { "type": "number", "defined": true, "value": -0.8573419781135156 },
+            "A3": { "type": "number", "defined": true, "value": 0.2925486364702311 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-027",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1sin^2 C1",
+          "cells": { "A1": "0.04", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.04", "A2": "0.54", "A3": "0.45", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.04", "A2": "0.54", "A3": "0.45", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.03982971334963398 },
+            "A2": { "type": "number", "defined": true, "value": 0.5372533609025802 },
+            "A3": { "type": "number", "defined": true, "value": 0.4502859038867334 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-028",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1sinC1 k",
+          "cells": { "A1": "-1.07", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "-1.07", "A2": "-0.82", "A3": "-0.48", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "-1.07", "A2": "-0.82", "A3": "-0.48", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": -1.0731458360008699 },
+            "A2": { "type": "number", "defined": true, "value": -0.8160316663340547 },
+            "A3": { "type": "number", "defined": true, "value": -0.4794621373315692 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-029",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1sinC1 k/C1",
+          "cells": { "A1": "-1.51", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "-1.51", "A2": "-1.14", "A3": "-0.38", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "-1.51", "A2": "-1.14", "A3": "-0.38", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": -1.5136049906158564 },
+            "A2": { "type": "number", "defined": true, "value": -1.1352037429618922 },
+            "A3": { "type": "number", "defined": true, "value": -0.3784012476539641 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-030",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1sinC1^2 k",
+          "cells": { "A1": "0.58", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.58", "A2": "0.44", "A3": "0.46", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.58", "A2": "0.44", "A3": "0.46", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.5758209926630029 },
+            "A2": { "type": "number", "defined": true, "value": 0.443938453639956 },
+            "A3": { "type": "number", "defined": true, "value": 0.4597678822691131 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-031",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1sinC1(k)",
+          "cells": { "A1": "-1.07", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "-1.07", "A2": "-0.82", "A3": "-0.48", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "-1.07", "A2": "-0.82", "A3": "-0.48", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": -1.0731458360008699 },
+            "A2": { "type": "number", "defined": true, "value": -0.8160316663340547 },
+            "A3": { "type": "number", "defined": true, "value": -0.4794621373315692 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-032",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1sinC1(B1)^2",
+          "cells": { "A1": "0.16", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.16", "A2": "0.49", "A3": "0.17", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.16", "A2": "0.49", "A3": "0.17", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.1561460412675079 },
+            "A2": { "type": "number", "defined": true, "value": 0.4900235116237306 },
+            "A3": { "type": "number", "defined": true, "value": 0.17116940940118286 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-033",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=60/B1sinC1 k",
+          "cells": { "A1": "850.34", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "850.34", "A2": "267.35", "A3": "505.8", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "850.34", "A2": "267.35", "A3": "505.8", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 850.3400874884624 },
+            "A2": { "type": "number", "defined": true, "value": 267.3474472893888 },
+            "A3": { "type": "number", "defined": true, "value": 505.80377195780784 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-034",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=2^ksinB1 k",
+          "cells": { "A1": "49.77", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "49.77", "A2": "63.56", "A3": "15.11", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "49.77", "A2": "63.56", "A3": "15.11", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 49.76949030943172 },
+            "A2": { "type": "number", "defined": true, "value": 63.55703625362026 },
+            "A3": { "type": "number", "defined": true, "value": 15.112832277153712 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-035",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=√ksinB1 k",
+          "cells": { "A1": "7.27", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "7.27", "A2": "7.98", "A3": "3.84", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "7.27", "A2": "7.98", "A3": "3.84", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 7.274379414605454 },
+            "A2": { "type": "number", "defined": true, "value": 7.979959892832436 },
+            "A3": { "type": "number", "defined": true, "value": 3.835404308833624 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-036",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=-ksinB1 k",
+          "cells": { "A1": "-3.96", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "-3.96", "A2": "1.12", "A3": "-3.64", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "-3.96", "A2": "1.12", "A3": "-3.64", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": -3.957432986493527 },
+            "A2": { "type": "number", "defined": true, "value": 1.1176619927957034 },
+            "A3": { "type": "number", "defined": true, "value": -3.637189707302727 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-037",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=ksincosB1 C1",
+          "cells": { "A1": "3.28", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "3.28", "A2": "-2.93", "A3": "2.9", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "3.28", "A2": "-2.93", "A3": "2.9", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.277156876882404 },
+            "A2": { "type": "number", "defined": true, "value": -2.9261092830632585 },
+            "A3": { "type": "number", "defined": true, "value": 2.899803630932006 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-038",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=ksinB1 sinC1",
+          "cells": { "A1": "1.11", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "1.11", "A2": "3.13", "A3": "1.83", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "1.11", "A2": "3.13", "A3": "1.83", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 1.1140309324273001 },
+            "A2": { "type": "number", "defined": true, "value": 3.1276010322775574 },
+            "A3": { "type": "number", "defined": true, "value": 1.82754761180242 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-039",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1sinC1°",
+          "cells": { "A1": "0.1", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.1", "A2": "0.07", "A3": "0.01", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.1", "A2": "0.07", "A3": "0.01", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.10467191248588767 },
+            "A2": { "type": "number", "defined": true, "value": 0.065429081048004 },
+            "A3": { "type": "number", "defined": true, "value": 0.01090744251728056 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-040",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1sinC1 B1C1/C1 k",
+          "cells": { "A1": "-2.24", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "-2.24", "A2": "-3.43", "A3": "1.17", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "-2.24", "A2": "-3.43", "A3": "1.17", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": -2.235323985591407 },
+            "A2": { "type": "number", "defined": true, "value": -3.4293679124540626 },
+            "A3": { "type": "number", "defined": true, "value": 1.1701945458809244 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-041",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=ksinB1 60/-B1C1^2",
+          "cells": { "A1": "-1.5", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "-1.5", "A2": "0.7", "A3": "-2.58", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "-1.5", "A2": "0.7", "A3": "-2.58", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": -1.4966049222848798 },
+            "A2": { "type": "number", "defined": true, "value": 0.6973071248919256 },
+            "A3": { "type": "number", "defined": true, "value": -2.579586931779469 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-042",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1C1sin(x)",
+          "cells": { "A1": "2 * 3 sin(x)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "2 * 3 sin(x)", "A2": "1.5 * 2.5 sin(x)", "A3": "0.5 * 1.25 sin(x)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "2 * 3 sin(x)", "A2": "1.5 * 2.5 sin(x)", "A3": "0.5 * 1.25 sin(x)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -5.9361494797402905],
+                [-4.0, 4.540814971847569],
+                [-2.0, -5.45578456095409],
+                [-1.0, -5.048825908847379],
+                [-0.5, -2.876553231625218],
+                [0.0, 0.0],
+                [0.5, 2.876553231625218],
+                [1.0, 5.048825908847379],
+                [2.0, 5.45578456095409],
+                [4.0, -4.540814971847569],
+                [8.0, 5.9361494797402905]
+              ]
+            },
+            "A2": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -3.7100934248376816],
+                [-4.0, 2.8380093574047307],
+                [-2.0, -3.4098653505963066],
+                [-1.0, -3.155516193029612],
+                [-0.5, -1.7978457697657613],
+                [0.0, 0.0],
+                [0.5, 1.7978457697657613],
+                [1.0, 3.155516193029612],
+                [2.0, 3.4098653505963066],
+                [4.0, -2.8380093574047307],
+                [8.0, 3.7100934248376816]
+              ]
+            },
+            "A3": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -0.6183489041396136],
+                [-4.0, 0.47300155956745515],
+                [-2.0, -0.5683108917660511],
+                [-1.0, -0.5259193655049353],
+                [-0.5, -0.2996409616276269],
+                [0.0, 0.0],
+                [0.5, 0.2996409616276269],
+                [1.0, 0.5259193655049353],
+                [2.0, 0.5683108917660511],
+                [4.0, -0.47300155956745515],
+                [8.0, 0.6183489041396136]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-043",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1sinx C1",
+          "cells": { "A1": "2 sin(x * 3)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "2 sin(x * 3)", "A2": "1.5 sin(x * 2.5)", "A3": "0.5 sin(x * 1.25)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "2 sin(x * 3)", "A2": "1.5 sin(x * 2.5)", "A3": "0.5 sin(x * 1.25)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 1.8111567240132478],
+                [-4.0, 1.0731458360008699],
+                [-2.0, 0.5588309963978517],
+                [-1.0, -0.2822400161197344],
+                [-0.5, -1.994989973208109],
+                [0.0, 0.0],
+                [0.5, 1.994989973208109],
+                [1.0, 0.2822400161197344],
+                [2.0, -0.5588309963978517],
+                [4.0, -1.0731458360008699],
+                [8.0, -1.8111567240132478]
+              ]
+            },
+            "A2": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -1.3694178760914415],
+                [-4.0, 0.8160316663340547],
+                [-2.0, 1.4383864119947076],
+                [-1.0, -0.8977082161559347],
+                [-0.5, -1.4234769290333793],
+                [0.0, 0.0],
+                [0.5, 1.4234769290333793],
+                [1.0, 0.8977082161559347],
+                [2.0, -1.4383864119947076],
+                [4.0, -0.8160316663340547],
+                [8.0, 1.3694178760914415]
+              ]
+            },
+            "A3": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 0.2720105554446849],
+                [-4.0, 0.4794621373315692],
+                [-2.0, -0.2992360720519782],
+                [-1.0, -0.4744923096777931],
+                [-0.5, -0.2925486364702311],
+                [0.0, 0.0],
+                [0.5, 0.2925486364702311],
+                [1.0, 0.4744923096777931],
+                [2.0, 0.2992360720519782],
+                [4.0, -0.4794621373315692],
+                [8.0, -0.2720105554446849]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-044",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1sin(C1)y^2=25",
+          "cells": { "A1": "x² + 2 sin(3) y² = 25", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 sin(3) y² = 25", "A2": "x² + 1.5 sin(2.5) y² = 25", "A3": "x² + 0.5 sin(1.25) y² = 25", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + 2 sin(3) y² = 25", "A2": "x² + 1.5 sin(2.5) y² = 25", "A3": "x² + 0.5 sin(1.25) y² = 25", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 0.2822400161197344, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [9.411540386499695, 5.0],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 0.8977082161559347, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.277186032913564, 5.0],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 0.4744923096777931, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [7.258642635663478, 5.0],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-045",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+sinB1y^2=9",
+          "cells": { "A1": "x² + sin(2 y²) = 9", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + sin(2 y²) = 9", "A2": "x² + sin(1.5 y²) = 9", "A3": "x² + sin(0.5 y²) = 9", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + sin(2 y²) = 9", "A2": "x² + sin(1.5 y²) = 9", "A3": "x² + sin(0.5 y²) = 9", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "implicit",
+              "defined": true,
+              "residual": [-8.0, -9.0, -7.090702573174318, -3.028202573174318, 7.989358246623382],
+              "equation": "x^(2) + sin((2 * y^(2))) = 9",
+              "input_form": true
+            },
+            "A2": {
+              "type": "implicit",
+              "defined": true,
+              "residual": [-8.0, -9.0, -7.002505013395945, -2.940005013395946, 6.720584501801074],
+              "equation": "x^(2) + sin((1.5 * y^(2))) = 9",
+              "input_form": true
+            },
+            "A3": {
+              "type": "implicit",
+              "defined": true,
+              "residual": [-8.0, -9.0, -7.520574461395797, -3.458074461395797, 7.909297426825681],
+              "equation": "x^(2) + sin((0.5 * y^(2))) = 9",
+              "input_form": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-046",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=sin²(B1)/2",
+          "cells": { "A1": "0.41", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.41", "A2": "0.5", "A3": "0.11", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.41", "A2": "0.5", "A3": "0.11", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.413410905215903 },
+            "A2": { "type": "number", "defined": true, "value": 0.49749812415011135 },
+            "A3": { "type": "number", "defined": true, "value": 0.11492442353296507 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-047",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=sin²(B1C1)/2",
+          "cells": { "A1": "0.04", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.04", "A2": "0.16", "A3": "0.17", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.04", "A2": "0.16", "A3": "0.17", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.03903651031687697 },
+            "A2": { "type": "number", "defined": true, "value": 0.16334117054124353 },
+            "A3": { "type": "number", "defined": true, "value": 0.17116940940118286 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-048",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=sin² (B1)/2",
+          "cells": { "A1": "0.71", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "0.71", "A2": "0.46", "A3": "0.06", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "0.71", "A2": "0.46", "A3": "0.06", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 0.7080734182735712 },
+            "A2": { "type": "number", "defined": true, "value": 0.4646313991661485 },
+            "A3": { "type": "number", "defined": true, "value": 0.06120871905481365 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-049",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=hB1",
+          "cells": { "A1": "x² * 2", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² * 2", "A2": "x² * 1.5", "A3": "x² * 0.5", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² * 2", "A2": "x² * 1.5", "A3": "x² * 0.5", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 128.0],
+                [-4.0, 32.0],
+                [-2.0, 8.0],
+                [-1.0, 2.0],
+                [-0.5, 0.5],
+                [0.0, 0.0],
+                [0.5, 0.5],
+                [1.0, 2.0],
+                [2.0, 8.0],
+                [4.0, 32.0],
+                [8.0, 128.0]
+              ]
+            },
+            "A2": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 96.0],
+                [-4.0, 24.0],
+                [-2.0, 6.0],
+                [-1.0, 1.5],
+                [-0.5, 0.375],
+                [0.0, 0.0],
+                [0.5, 0.375],
+                [1.0, 1.5],
+                [2.0, 6.0],
+                [4.0, 24.0],
+                [8.0, 96.0]
+              ]
+            },
+            "A3": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 32.0],
+                [-4.0, 8.0],
+                [-2.0, 2.0],
+                [-1.0, 0.5],
+                [-0.5, 0.125],
+                [0.0, 0.0],
+                [0.5, 0.125],
+                [1.0, 0.5],
+                [2.0, 2.0],
+                [4.0, 8.0],
+                [8.0, 32.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitfunctions-050",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1h",
+          "cells": { "A1": "2 x²", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "2 x²", "A2": "1.5 x²", "A3": "0.5 x²", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "2 x²", "A2": "1.5 x²", "A3": "0.5 x²", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 128.0],
+                [-4.0, 32.0],
+                [-2.0, 8.0],
+                [-1.0, 2.0],
+                [-0.5, 0.5],
+                [0.0, 0.0],
+                [0.5, 0.5],
+                [1.0, 2.0],
+                [2.0, 8.0],
+                [4.0, 32.0],
+                [8.0, 128.0]
+              ]
+            },
+            "A2": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 96.0],
+                [-4.0, 24.0],
+                [-2.0, 6.0],
+                [-1.0, 1.5],
+                [-0.5, 0.375],
+                [0.0, 0.0],
+                [0.5, 0.375],
+                [1.0, 1.5],
+                [2.0, 6.0],
+                [4.0, 24.0],
+                [8.0, 96.0]
+              ]
+            },
+            "A3": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 32.0],
+                [-4.0, 8.0],
+                [-2.0, 2.0],
+                [-1.0, 0.5],
+                [-0.5, 0.125],
+                [0.0, 0.0],
+                [0.5, 0.125],
+                [1.0, 0.5],
+                [2.0, 2.0],
+                [4.0, 8.0],
+                [8.0, 32.0]
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -3006,8 +3006,8 @@ mod tests {
             ),
             ("p = Polygon(A, B, 5000)", "at most 1000"),
             ("p = Polygon(A, B, 2^20)", "at most 1000"),
-            // `1e3` is `1 e 3`: an object `e3` that does not exist
-            ("p = Polygon(A, B, 1e3)", "unknown object `1e3`"),
+            // `1f3` is `1 f3`, and no object has that name
+            ("p = Polygon(A, B, 1f3)", "unknown object `1f3`"),
         ] {
             let e = run(&mut c, line).unwrap_err();
             assert!(e.contains(text), "{line}: {e}");

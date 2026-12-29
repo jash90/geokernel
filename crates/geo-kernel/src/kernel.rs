@@ -2025,12 +2025,22 @@ impl Construction {
     /// An empty cell that an expression names: the reference made it with
     /// `createSpreadsheetGeoElement`. A cell kept only for a range or a
     /// `Cell` lookup does not exist there.
+    ///
+    /// The equation of a line or conic names its cells the same way: the
+    /// copy `A3: x^2 + y^2 = B2` of `CmdFillCells` (`RelativeCopy`
+    /// evaluates the shifted definition through `AlgebraProcessor`) finds
+    /// `B2` with `lookupLabel` and `autoCreate`, so `B2` is an object of
+    /// the construction that the file saves, also with the value a later
+    /// `SetValue(B2, 1)` sets in place. The kernel keeps the text of such
+    /// an equation as the line of its cell and not as a construction
+    /// source, so it is read from there.
     pub fn is_named_blank_cell(&self, id: Id) -> bool {
         let label = self.label(id);
         self.is_blank_cell(id)
             && self.children(id).any(|child| {
                 self.construction_source(child)
                     .is_some_and(|source| crate::spreadsheet::names_cell(source, label))
+                    || self.equation_names_cell(child, label)
             })
     }
 
@@ -5673,6 +5683,10 @@ impl Construction {
             self.conics[slot].1.set_undefined();
         }
         self.forget_circle_record(id.0);
+        // Another expression reads the number from the entry of its formula.
+        if let (Def::Expr(d), Kind::Number | Kind::Angle) = (self.def(id), self.kind(id)) {
+            expr::set_slider_result(self, d, Value::Undefined, false);
+        }
         Some(self.propagate(id))
     }
 

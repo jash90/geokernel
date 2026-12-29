@@ -752,6 +752,14 @@ impl Workbench {
     /// Runs what the user typed: `f = Line(A, B)`, `f: Line(A, B)`, or just a
     /// definition, which gets the next free label of its kind.
     pub fn run_line(&mut self, input: &str) -> Result<(), String> {
+        // A colon between cell names starts a range even when the first
+        // cell already exists. The redefine dialog instead supplies a
+        // label after parsing the equation (AlgebraProcessor.changeGeoElement).
+        if let Some(cell) = geo_kernel::script::typed_cell_range_start(input) {
+            return Err(format!(
+                "a cell range starts at {cell}. Put the next cell name in parentheses to define {cell}"
+            ));
+        }
         if geo_kernel::script::is_construction_step_command(&normalize(input)) {
             // `SetConstructionStep` stores no undo checkpoint in the
             // reference: an undo right after it takes back the step before
@@ -837,6 +845,19 @@ impl Workbench {
     pub fn run_input_line(&mut self, input: &str) -> Result<(), String> {
         let first_new = self.construction.len();
         self.run_line(input)?;
+        self.mark_symbolic_outputs(input, first_new);
+        Ok(())
+    }
+
+    /// The dialog has already supplied the object's label.
+    pub(crate) fn run_redefinition(&mut self, input: &str) -> Result<(), String> {
+        let first_new = self.construction.len();
+        self.run_typed_line(input)?;
+        self.mark_symbolic_outputs(input, first_new);
+        Ok(())
+    }
+
+    fn mark_symbolic_outputs(&mut self, input: &str, first_new: usize) {
         let line = normalize(input);
         let symbolic =
             geo_kernel::script::init_symbolic_outputs(&mut self.construction, &line, first_new);
@@ -848,7 +869,6 @@ impl Workbench {
         if !symbolic.is_empty() {
             self.version += 1;
         }
-        Ok(())
     }
 
     // The existing object's type is supplied by the redefine dialog and
@@ -1862,8 +1882,18 @@ impl Workbench {
             let Some(id) = self.construction.spreadsheet_cell(address) else {
                 return Ok(());
             };
-            if self.is_fixed(id) {
+            if self.protected(id) {
                 return Ok(());
+            }
+            if self.holds_fixed_cell(id) {
+                // The editor of an emptied cell stores no undo point.
+                return self.sheet_step(|w| {
+                    w.empty_held_cells(&[address])?;
+                    if let Some(tool_use) = &mut w.tool_use {
+                        tool_use.changed = false;
+                    }
+                    Ok(())
+                });
             }
             return self.change_sheet(&SheetChange {
                 clear: vec![address],
@@ -1894,7 +1924,17 @@ impl Workbench {
                 }
             }
         }
-        self.run_line(&geo_kernel::spreadsheet::edit_line(address, input))
+        let lock = self.cell_lock(address);
+        let plain_line = self.holds_plain_line(address);
+        self.run_line(&geo_kernel::spreadsheet::edit_line(address, input))?;
+        // The line stored the undo step, which these belong to.
+        if let Some(locked) = lock {
+            self.keep_lock(address, locked);
+        }
+        if plain_line {
+            self.keep_plain_form(address);
+        }
+        Ok(())
     }
 
     /// Deletes an object and everything that depends on it, as one undo step.
@@ -1941,7 +1981,7 @@ impl Workbench {
         let Some(next) = snapshot.replaced(&label, line) else {
             return Err(error);
         };
-        if self.restore_redefined(next, target, line).is_err() {
+        if self.restore_redefined(next, target, line, true).is_err() {
             let _ = self.restore(snapshot);
             return Err(error);
         }
@@ -2038,7 +2078,7 @@ impl Workbench {
         let redefinition = self.redefinition(Some(target));
         let group = self.begin_event_group();
         let before = self.state(snapshot);
-        if let Err(refused) = self.restore_redefined(next, target, &line) {
+        if let Err(refused) = self.restore_redefined(next, target, &line, true) {
             self.abandon_group(group);
             return Err(refused.unwrap_or(error));
         }
@@ -3917,6 +3957,8 @@ mod animation_tests;
 #[cfg(test)]
 mod bare_group_tests;
 #[cfg(test)]
+mod cell_lock_tests;
+#[cfg(test)]
 mod chart_argument_tests;
 #[cfg(test)]
 mod chart_copy_tests;
@@ -3947,6 +3989,8 @@ mod detached_slider_tests;
 mod detached_steps;
 mod drag;
 mod editor;
+#[cfg(test)]
+mod equation_cell_tests;
 mod file;
 #[cfg(test)]
 mod file_tests;

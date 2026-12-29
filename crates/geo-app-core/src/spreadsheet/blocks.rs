@@ -5,7 +5,9 @@
 //! Edits of blocks of cells: the fill handle, the clipboard, inserted and
 //! deleted rows and columns, and imported tables.
 
-use geo_kernel::spreadsheet::{edit_line, Address, MAX_COLUMNS, MAX_ROWS};
+use std::collections::BTreeMap;
+
+use geo_kernel::spreadsheet::{edit_line, Address, CopiedCells, MAX_COLUMNS, MAX_ROWS};
 use geo_kernel::{Construction, Id, Kind, Value};
 
 use super::modes::{bounds, cells, is_protected, size, used};
@@ -38,16 +40,13 @@ pub struct Clip {
     first: Address,
     columns: u16,
     rows: u16,
-    cells: Vec<ClipCell>,
+    cells: Vec<Address>,
+    /// The objects of the cells, for those that are deleted or defined anew
+    /// before they are pasted.
+    copied: CopiedCells,
+    locked: Vec<bool>,
     /// Cut cells are pasted as their text.
     cut: bool,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-struct ClipCell {
-    address: Address,
-    /// The value, for a cell that is deleted before it is pasted.
-    literal: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -161,11 +160,27 @@ fn copy(c: &Construction, id: Id, from: Address, to: Address) -> Option<SheetLin
         i32::from(to.column) - i32::from(from.column),
         i32::from(to.row) - i32::from(from.row),
     )?;
-    Some(SheetLine {
-        line: format!("{} = {source}", to.label()),
-        fallback: None,
+    // The copy of a conic is the line of its equation (`A2: x² + y² = B2`).
+    Some(copied_line(
+        geo_kernel::spreadsheet::copy_line(c, id, to, &source),
+        to,
+    ))
+}
+
+/// The line that writes a copy into the cell `to`. A free number that the
+/// copy reads itself takes the value of the formula, as it does in the cell
+/// editor (`spreadsheet-equationfill-014`).
+fn copied_line(line: String, to: Address) -> SheetLine {
+    let fallback = line
+        .split_once('=')
+        .filter(|(label, _)| label.trim() == to.label())
+        .filter(|(_, formula)| geo_kernel::spreadsheet::names_cell(formula, &to.label()))
+        .map(|(_, formula)| edit_line(to, &format!("={}", formula.trim())));
+    SheetLine {
+        line,
+        fallback,
         optional: true,
-    })
+    }
 }
 
 /// The cells in the order of the construction.
@@ -185,7 +200,10 @@ pub(crate) fn fill_change(
 ) -> Result<SheetChange, BlockError> {
     block_size(source.0, source.1)?;
     block_size(target.0, target.1)?;
-    let mut change = SheetChange::default();
+    let mut change = SheetChange {
+        collects: true,
+        ..Default::default()
+    };
     let vertical = source.0.column == target.0.column && source.1.column == target.1.column;
     let horizontal = source.0.row == target.0.row && source.1.row == target.1.row;
     // Along the direction of the fill: the source, and the cells to fill in
@@ -276,9 +294,14 @@ fn series(
     // a function enters by its body, as the expression of the copy does
     let body = |address: Address| {
         let id = c.spreadsheet_cell(address)?;
-        (c.kind(id) == Kind::Function)
+        let source = (c.kind(id) == Kind::Function)
             .then(|| c.relative_source(id, 0, 0))
-            .flatten()
+            .flatten()?;
+        // `y = x^3`
+        Some(match geo_kernel::script::find_equals(&source) {
+            Some(at) => source[at + 1..].trim().to_owned(),
+            None => source,
+        })
     };
     let mut bodies = (body(first), body(second));
     for n in order {
@@ -364,20 +387,16 @@ pub fn copy_cells(wb: &Workbench, selection: Selection) -> Result<Option<Clip>, 
             text.push('\n');
         }
     }
-    let cells = in_order(c, cells(first, last, false).into_iter())
-        .into_iter()
-        .map(|(id, address)| ClipCell {
-            address,
-            literal: c.object_literal(id, false),
-        })
-        .collect();
+    let cells = in_order(c, cells(first, last, false).into_iter());
     let (columns, rows) = size((first, last));
     Ok(Some(Clip {
         text,
         first,
         columns: columns as u16,
         rows: rows as u16,
-        cells,
+        copied: c.copied_cells(cells.iter().map(|&(id, _)| id)),
+        locked: cells.iter().map(|&(id, _)| wb.is_fixed(id)).collect(),
+        cells: cells.into_iter().map(|(_, address)| address).collect(),
         cut: false,
     }))
 }
@@ -419,13 +438,17 @@ fn paste_clip(
         (clip.first.column..clip.first.column + clip.columns).contains(&address.column)
             && (clip.first.row..clip.first.row + clip.rows).contains(&address.row)
     };
-    let mut change = SheetChange::default();
+    let mut change = SheetChange {
+        collects: true,
+        ..Default::default()
+    };
+    let mut paste = c.paste(&clip.copied);
     for column in (start.column..=last.column).step_by(usize::from(clip.columns)) {
         for row in (start.row..=last.row).step_by(usize::from(clip.rows)) {
-            for cell in &clip.cells {
+            for (index, &from) in clip.cells.iter().enumerate() {
                 let to = Address::new(
-                    column + (cell.address.column - clip.first.column),
-                    row + (cell.address.row - clip.first.row),
+                    column + (from.column - clip.first.column),
+                    row + (from.row - clip.first.row),
                 )
                 .ok_or(BlockError::TooLarge)?;
                 let cropped = end.is_some_and(|end| to.column > end.column || to.row > end.row);
@@ -435,17 +458,11 @@ fn paste_clip(
                 if change.lines.len() >= MAX_BLOCK_CELLS {
                     return Err(BlockError::TooLarge);
                 }
-                let line = match c.spreadsheet_cell(cell.address) {
-                    Some(id) => copy(c, id, cell.address, to),
-                    None => cell.literal.as_ref().map(|literal| SheetLine {
-                        line: format!("{} = {literal}", to.label()),
-                        fallback: None,
-                        optional: true,
-                    }),
-                };
-                if let Some(line) = line {
-                    change.lines.push(line);
-                    change.looks.push((cell.address, to));
+                let line = paste.line(index, from, to);
+                if let Some(line) = line.map_err(|_| BlockError::TooLarge)? {
+                    change.lines.push(copied_line(line, to));
+                    change.looks.push((from, to));
+                    change.locks.push((to, clip.locked[index]));
                 }
             }
         }
@@ -574,7 +591,14 @@ impl Workbench {
         source: Selection,
         target: (Address, Address),
     ) -> Result<(), BlockError> {
-        let change = fill_change(self, source.bounds(), target)?;
+        let mut change = fill_change(self, source.bounds(), target)?;
+        // A series copies the look of the cell before.
+        let mut locks = BTreeMap::new();
+        for &(from, to) in &change.looks {
+            let locked = locks.get(&from).copied().or_else(|| self.cell_lock(from));
+            locks.extend(locked.map(|locked| (to, locked)));
+        }
+        change.locks = locks.into_iter().collect();
         self.change_sheet(&change).map_err(BlockError::Line)
     }
 
@@ -609,7 +633,7 @@ impl Workbench {
         change.clear = self
             .construction()
             .spreadsheet_cells()
-            .filter(|&(_, id)| !self.is_fixed(id))
+            .filter(|&(_, id)| !self.protected(id))
             .map(|(address, _)| address)
             .collect();
         self.change_sheet(&change).map_err(BlockError::Line)

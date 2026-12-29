@@ -1,0 +1,2971 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-gluedcells-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1C1^2=25y",
+          "cells": { "A1": "x² + 2 * 3² = 25y", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 * 3² = 25y", "A2": "x² + 5 * 7² = 25y", "A3": "x² + 11 * 13² = 25y", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+k$B$1y^2=25",
+          "cells": { "A1": "x² + 4 * 2 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 4 * 2 y² = 25", "A2": "x² + 4 * 5 y² = 25", "A3": "x² + 4 * 11 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+2$B$1y^2=25",
+          "cells": { "A1": "x² + 2 * 2 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 * 2 y² = 25", "A2": "x² + 2 * 5 y² = 25", "A3": "x² + 2 * 11 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+2B1C1y^2=25",
+          "cells": { "A1": "x² + 2 * 2 * 3 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 * 2 * 3 y² = 25", "A2": "x² + 2 * 5 * 7 y² = 25", "A3": "x² + 2 * 11 * 13 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B$1xy+y^2=9",
+          "cells": { "A1": "x² + 2 x y + y² = 9", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 x y + y² = 9", "A2": "x² + 5 x y + y² = 9", "A3": "x² + 11 x y + y² = 9", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1^2y^2=25",
+          "cells": { "A1": "x² + 2² y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2² y² = 25", "A2": "x² + 5² y² = 25", "A3": "x² + 11² y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1^2C1y^2=25",
+          "cells": { "A1": "x² + 2² * 3 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2² * 3 y² = 25", "A2": "x² + 5² * 7 y² = 25", "A3": "x² + 11² * 13 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1x^2y^2=25",
+          "cells": { "A1": "x² + B1 x² y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + B1 x² y² = 25", "A2": "x² + B2 x² y² = 25", "A3": "x² + B3 x² y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1 C1y^2=25",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 5 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+(B1)y^2=25",
+          "cells": { "A1": "x² + 2 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 y² = 25", "A2": "x² + 5 y² = 25", "A3": "x² + 11 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+kky^2=25",
+          "cells": { "A1": "x² + 4 * 4 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 4 * 4 y² = 25", "A2": "x² + 4 * 4 y² = 25", "A3": "x² + 4 * 4 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+kkB1y^2=25",
+          "cells": { "A1": "x² + 4 * 4 * 2 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 4 * 4 * 2 y² = 25", "A2": "x² + 4 * 4 * 5 y² = 25", "A3": "x² + 4 * 4 * 11 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1ky^2=25",
+          "cells": { "A1": "x² + 2 * 4 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 * 4 y² = 25", "A2": "x² + 5 * 4 y² = 25", "A3": "x² + 11 * 4 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+xB1+y^2=9",
+          "cells": { "A1": "x² + x * 2 + y² = 9", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + x * 2 + y² = 9", "A2": "x² + x * 5 + y² = 9", "A3": "x² + x * 11 + y² = 9", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+x B1+y^2=9",
+          "cells": { "A1": "x² + x * 2 + y² = 9", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + x * 2 + y² = 9", "A2": "x² + x * 5 + y² = 9", "A3": "x² + x * 11 + y² = 9", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+xB1^2+y^2=9",
+          "cells": { "A1": "x² + x * 2² + y² = 9", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + x * 2² + y² = 9", "A2": "x² + x * 5² + y² = 9", "A3": "x² + x * 11² + y² = 9", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B2B1y^2=25",
+          "cells": { "A1": "x² + 5 * 2 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 5 * 2 y² = 25", "A2": "x² + 11 * 5 y² = 25", "A3": "?", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1/C1y^2=25",
+          "cells": { "A1": "x² + 2 / (3 y²) = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 / (3 y²) = 25", "A2": "x² + 5 / (7 y²) = 25", "A3": "x² + 11 / (13 y²) = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+sqrt(B1)y^2=25",
+          "cells": { "A1": "x² + sqrt(2) y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + sqrt(2) y² = 25", "A2": "x² + sqrt(5) y² = 25", "A3": "x² + sqrt(11) y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2-B1C1y^2=25",
+          "cells": { "A1": "x² - 2 * 3 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² - 2 * 3 y² = 25", "A2": "x² - 5 * 7 y² = 25", "A3": "x² - 11 * 13 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-021",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x²+B1C1y²=25",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 5 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-022",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1C1y³=25",
+          "cells": { "A1": "x² + B1 C1 y³ = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + B1 C1 y³ = 25", "A2": "x² + B2 C2 y³ = 25", "A3": "x² + B3 C3 y³ = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-023",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1C1D1y^2=25",
+          "cells": { "A1": "x^2+B1C1D1y^2=25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x^2+B1C1D1y^2=25", "A2": "x^2+B1C1D1y^2=25", "A3": "x^2+B1C1D1y^2=25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-024",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1D1x",
+          "cells": { "A1": "y=B1D1x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y=B1D1x", "A2": "y=B1D1x", "A3": "y=B1D1x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-025",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=$B$1$C$1",
+          "cells": { "A1": "6", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "6", "A2": "35", "A3": "143", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-026",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1C1",
+          "cells": { "A1": "6", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "6", "A2": "35", "A3": "143", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-027",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1C1^2",
+          "cells": { "A1": "18", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "18", "A2": "245", "A3": "1859", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-028",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=kB1",
+          "cells": { "A1": "8", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "8", "A2": "20", "A3": "44", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-029",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=kB$1",
+          "cells": { "A1": "8", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "8", "A2": "20", "A3": "44", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-030",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=k$B$1",
+          "cells": { "A1": "8", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "8", "A2": "20", "A3": "44", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-031",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=2B1^2",
+          "cells": { "A1": "8", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "8", "A2": "50", "A3": "242", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-032",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1x^2",
+          "cells": { "A1": "2 x²", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "2 x²", "A2": "5 x²", "A3": "11 x²", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-033",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1C1x^2",
+          "cells": { "A1": "2 * 3 x²", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "2 * 3 x²", "A2": "5 * 7 x²", "A3": "11 * 13 x²", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-034",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=kB1x^2+C1",
+          "cells": { "A1": "4 * 2 x² + 3", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "4 * 2 x² + 3", "A2": "4 * 5 x² + 7", "A3": "4 * 11 x² + 13", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-035",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=(B1x)^2",
+          "cells": { "A1": "(2 x)²", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "(2 x)²", "A2": "(5 x)²", "A3": "(11 x)²", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-036",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=60/B1C1",
+          "cells": { "A1": "10", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "10", "A2": "1.71", "A3": "0.42", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-037",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=60/B1C1^2",
+          "cells": { "A1": "3.33", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "3.33", "A2": "0.24", "A3": "0.03", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-038",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=C1^B1k",
+          "cells": { "A1": "6561", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "6561", "A2": "7.9792266297612 ⋅ 10¹⁶", "A3": "1.03159089779423 ⋅ 10⁴⁹", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluedcells-039",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1C1!",
+          "cells": { "A1": "12", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "12", "A2": "25200", "A3": "68497228800", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

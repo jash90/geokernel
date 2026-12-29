@@ -134,7 +134,7 @@ impl Workbench {
             // A tool of the document gives its outputs a look without a
             // record; an opened archive has these in the journal.
             look.saved_foreground = look.saved_foreground.or(style.color);
-            look.fixed = look.fixed.or(style.fixed);
+            look.fixed = look.fixed.or(self.file_lock(id));
             look.angle_radius = look
                 .angle_radius
                 .or(style.arc_size.filter(|_| c.kind(id) == Kind::Angle));

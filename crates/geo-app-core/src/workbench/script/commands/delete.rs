@@ -24,7 +24,8 @@ fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     // A cell range clears its cells (`CopyPasteCut.delete`).
     if let Some((first, last)) = cell_range(target) {
         w.charge_items(w.construction.len())?;
-        return w.delete_cell_block(first, last, false);
+        w.delete_cell_block(first, last, false)?;
+        return Ok(());
     }
     // An argument that does not name an object is ignored (`CmdDelete`).
     let Ok(id) = w.object(target) else {

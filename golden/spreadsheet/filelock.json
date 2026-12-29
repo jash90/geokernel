@@ -1,0 +1,1652 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-filelock-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"true\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": {},
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"true\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "2",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A2": "x² + y² = B2", "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 1", "A3": "x² + y² = 2", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"true\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "2",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A2": "x² + y² = B2", "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 1", "A3": "x² + y² = 2", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A2": "x² + y² = B2", "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 1", "A3": "x² + y² = 2", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"y = B1 x\"/><element type=\"line\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "y = 4 x", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"y = B1 x\"/><element type=\"line\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"true\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "y = 4 x", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "y = B1 x" },
+          "shown": {},
+          "cells": { "A1": "y = 4 x", "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"y = B1 x\"/><element type=\"line\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "y = 4 x", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"y = B1 x\"/><element type=\"line\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "y = 4 x", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"y = B1 x\"/><element type=\"line\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "y = 4 x", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": {},
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"y = B1 x\"/><element type=\"line\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"true\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "y = 4 x", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "y = B1 x" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"y = B1 x\"/><element type=\"line\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "y = 4 x", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "y = 4 x", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"y = B1 x\"/><element type=\"line\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "y = 4 x", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "2",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "y = B1 x", "A2": "y = B2 x", "A3": "y = B3 x" },
+          "shown": {},
+          "cells": { "A1": "y = 4 x", "A2": "y = 1 x", "A3": "y = 2 x", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "y = B1 x" },
+          "shown": {},
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"y = B1 x\"/><element type=\"line\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"true\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "y = 4 x", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "2",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "y = B1 x", "A2": "y = B2 x", "A3": "y = B3 x" },
+          "shown": {},
+          "cells": { "A1": "y = 4 x", "A2": "y = 1 x", "A3": "y = 2 x", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "y = B1 x", "A2": "y = B2 x", "A3": "y = B3 x" },
+          "shown": {},
+          "cells": { "A1": "y = 4 x", "A2": "y = 1 x", "A3": "y = 2 x", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"A1(x) = B1 x³\"/><element type=\"function\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "4 x³", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"A1(x) = B1 x³\"/><element type=\"function\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"true\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "4 x³", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "B1 x³" },
+          "shown": {},
+          "cells": { "A1": "4 x³", "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-021",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"A1(x) = B1 x³\"/><element type=\"function\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "4 x³", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-022",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"A1(x) = B1 x³\"/><element type=\"function\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "4 x³", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-023",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"A1(x) = B1 x³\"/><element type=\"function\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "4 x³", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": {},
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-024",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"A1(x) = B1 x³\"/><element type=\"function\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"true\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "4 x³", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "B1 x³" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-025",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"A1(x) = B1 x³\"/><element type=\"function\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "4 x³", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "4 x³", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-026",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"A1(x) = B1 x³\"/><element type=\"function\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "4 x³", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1",
+          "cells": { "A1": "4 x³", "B1": "4", "B2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "2",
+          "cells": { "A1": "4 x³", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "B1 x³", "A2": "B2 x³", "A3": "B3 x³" },
+          "shown": {},
+          "cells": { "A1": "4 x³", "A2": "x³", "A3": "2 x³", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "B1 x³" },
+          "shown": {},
+          "cells": { "A1": "4 x³", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-027",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"A1(x) = B1 x³\"/><element type=\"function\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"true\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "4 x³", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1",
+          "cells": { "A1": "4 x³", "B1": "4", "B2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "2",
+          "cells": { "A1": "4 x³", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "B1 x³", "A2": "B2 x³", "A3": "B3 x³" },
+          "shown": {},
+          "cells": { "A1": "4 x³", "A2": "x³", "A3": "2 x³", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "B1 x³", "A2": "B2 x³", "A3": "B3 x³" },
+          "shown": {},
+          "cells": { "A1": "4 x³", "A2": "x³", "A3": "2 x³", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-028",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x³ + y³ = B1\"/><element type=\"implicitpoly\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-029",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x³ + y³ = B1\"/><element type=\"implicitpoly\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"true\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x³ + y³ = B1" },
+          "shown": {},
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-030",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x³ + y³ = B1\"/><element type=\"implicitpoly\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-031",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x³ + y³ = B1\"/><element type=\"implicitpoly\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-032",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x³ + y³ = B1\"/><element type=\"implicitpoly\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": {},
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-033",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x³ + y³ = B1\"/><element type=\"implicitpoly\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-034",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x³ + y³ = B1\"/><element type=\"implicitpoly\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1",
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4", "B2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "2",
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "x³ + y³ = B1", "A2": "x³ + y³ = B2", "A3": "x³ + y³ = B3" },
+          "shown": {},
+          "cells": { "A1": "x³ + y³ = B1", "A2": "x³ + y³ = B2", "A3": "x³ + y³ = B3", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x³ + y³ = B1" },
+          "shown": {},
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-035",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x³ + y³ = B1\"/><element type=\"implicitpoly\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"true\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1",
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4", "B2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "2",
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "x³ + y³ = B1", "A2": "x³ + y³ = B2", "A3": "x³ + y³ = B3" },
+          "shown": {},
+          "cells": { "A1": "x³ + y³ = B1", "A2": "x³ + y³ = B2", "A3": "x³ + y³ = B3", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x³ + y³ = B1", "A2": "x³ + y³ = B2", "A3": "x³ + y³ = B3" },
+          "shown": {},
+          "cells": { "A1": "x³ + y³ = B1", "A2": "x³ + y³ = B2", "A3": "x³ + y³ = B3", "B1": "4", "B2": "1", "B3": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-036",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "cut",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "clipboard": "x² + y² = 4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A3": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-037",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-038",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"true\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "x² + y² = 9", "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-039",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-040",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "2",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "clipboard": "x² + y² = 4",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A3": "x² + y² = 2", "B1": "4", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B3": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-041",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "2",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "clipboard": "x² + y² = 4",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A3": "x² + y² = 2", "B1": "4", "B3": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B3": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-042",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "2",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 2", "B1": "4", "B2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filelock-043",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction><expression label=\"B1\" exp=\"4\"/><element type=\"numeric\" label=\"B1\"><show object=\"true\" label=\"false\"/><value val=\"4\"/></element><expression label=\"A1\" exp=\"x² + y² = B1\"/><element type=\"conic\" label=\"A1\"><show object=\"true\" label=\"false\"/><fixed val=\"true\"/></element></construction></geogebra>",
+          "view": { "show_grid": true, "first_column_width": 70.0 },
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "2",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 2", "B1": "4", "B2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A2": "x² + y² = B1", "A3": "x² + y² = B2" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 2", "B1": "4", "B2": "2" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

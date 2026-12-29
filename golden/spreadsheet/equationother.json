@@ -1,0 +1,1117 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-equationother-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x^2",
+          "cells": { "A1": "y = x²", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y = x²", "A2": "y = x²", "A3": "y = x²", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1x^2",
+          "cells": { "A1": "y = 4 x²", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y = 4 x²", "A2": "y = 9 x²", "A3": "y = 16 x²", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1 x^2+x",
+          "cells": { "A1": "y = 4 x² + x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y = 4 x² + x", "A2": "y = 9 x² + x", "A3": "y = 16 x² + x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x^3",
+          "cells": { "A1": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x³", "A2": "x³", "A3": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1x^3",
+          "cells": { "A1": "4 x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "4 x³", "A2": "9 x³", "A3": "16 x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1 sin(x)",
+          "cells": { "A1": "4 sin(x)", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "4 sin(x)", "A2": "9 sin(x)", "A3": "16 sin(x)", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x^3",
+          "cells": { "A1": "x³" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=2x^3",
+          "cells": { "A1": "x³", "A2": "2x³" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "x³", "A2": "2x³", "A3": "2 * 2x³ - x³", "A4": "2 (2 * 2x³ - x³) - 2x³" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^3+y^3=B1",
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x³ + y³ = B1", "A2": "x³ + y³ = B2", "A3": "x³ + y³ = B3", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x y=B1",
+          "cells": { "A1": "x y = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1"
+          ],
+          "cells": { "A1": "x y = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [0.0, 0.0, -8.0, 1.0, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [2.8284271247461903, 2.8284271247461903],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [
+            "seen"
+          ],
+          "definitions": { "A1": "x y = B1", "A2": "x y = B2", "A3": "x y = B3" },
+          "shown": { "seen": false },
+          "cells": { "A1": "x y = 4", "A2": "x y = 9", "A3": "x y = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [0.0, 0.0, -8.0, 1.0, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [2.8284271247461903, 2.8284271247461903],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            },
+            "seen": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1",
+          "cells": { "A1": "y = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "y = B1", "A2": "y = B2", "A3": "y = B3" },
+          "shown": {},
+          "cells": { "A1": "y = 4", "A2": "y = 9", "A3": "y = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "c: x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 9", "A3": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(x-B1)(y-B2)=0",
+          "cells": { "A1": "(x - 4) (y - 9) = 0", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1"
+          ],
+          "cells": { "A1": "(x - 4) (y - 9) = 0", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "intersecting_lines",
+              "matrix": [0.0, 0.0, 72.0, 1.0, -9.0, -4.0],
+              "lines": [
+                [1.414213562373095, 0.0, -5.65685424949238],
+                [0.0, -1.414213562373095, 12.727922061357855]
+              ]
+            }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [
+            "seen"
+          ],
+          "definitions": { "A1": "(x - B1) (y - B2) = 0", "A2": "(x - B2) (y - B3) = 0", "A3": "(x - B3) (y - B4) = 0" },
+          "shown": { "seen": false },
+          "cells": { "A1": "(x - 4) (y - 9) = 0", "A2": "(x - 9) (y - 16) = 0", "A3": "?", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "intersecting_lines",
+              "matrix": [0.0, 0.0, 72.0, 1.0, -9.0, -4.0],
+              "lines": [
+                [1.414213562373095, 0.0, -5.65685424949238],
+                [0.0, -1.414213562373095, 12.727922061357855]
+              ]
+            },
+            "seen": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2<B1",
+          "cells": { "A1": "x² + y² < 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² < B1", "A2": "x² + y² < B2", "A3": "x² + y² < B3" },
+          "shown": {},
+          "cells": { "A1": "x² + y² < 4", "A2": "x² + y² < 9", "A3": "x² + y² < 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y<B1 x",
+          "cells": { "A1": "y < 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "y < B1 x", "A2": "y < B2 x", "A3": "y < B3 x" },
+          "shown": {},
+          "cells": { "A1": "y < 4 x", "A2": "y < 9 x", "A3": "y < 16 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Circle((0,0),B1)",
+          "cells": { "A1": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1"
+          ],
+          "cells": { "A1": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 4.0 }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [
+            "seen"
+          ],
+          "definitions": { "A1": "Circle((0, 0), B1)", "A2": "Circle((0, 0), B2)", "A3": "Circle((0, 0), B3)" },
+          "shown": { "seen": false },
+          "cells": { "A1": "x² + y² = 16", "A2": "x² + y² = 81", "A3": "x² + y² = 256", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 4.0 },
+            "seen": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Line((0,0),(1,B1))",
+          "cells": { "A1": "-4x + y = 0", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1"
+          ],
+          "cells": { "A1": "-4x + y = 0", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [
+            "seen"
+          ],
+          "definitions": { "A1": "Line((0, 0), (1, B1))", "A2": "Line((0, 0), (1, B2))", "A3": "Line((0, 0), (1, B3))" },
+          "shown": { "seen": false },
+          "cells": { "A1": "-4x + y = 0", "A2": "-9x + y = 0", "A3": "-16x + y = 0", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 0.0 },
+            "seen": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "0",
+          "cells": { "B1": "4", "B2": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "0", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "B1 x^2+y^2=4",
+          "cells": { "A1": "4 x² + y² = 4", "B1": "4", "B2": "0", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "B1 x² + y² = 4", "A2": "B2 x² + y² = 4", "A3": "B3 x² + y² = 4" },
+          "shown": {},
+          "cells": { "A1": "4 x² + y² = 4", "A2": "0 x² + y² = 4", "A3": "16 x² + y² = 4", "B1": "4", "B2": "0", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "0",
+          "cells": { "B1": "4", "B2": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "0", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "B1 x+y=4",
+          "cells": { "A1": "4 x + y = 4", "B1": "4", "B2": "0", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "B1 x + y = 4", "A2": "B2 x + y = 4", "A3": "B3 x + y = 4" },
+          "shown": {},
+          "cells": { "A1": "4 x + y = 4", "A2": "0 x + y = 4", "A3": "16 x + y = 4", "B1": "4", "B2": "0", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x^3",
+          "cells": { "A1": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x³", "A2": "x³", "A3": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationother-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1x^2",
+          "cells": { "A1": "4 x²", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "4 x²", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "4 x²", "A2": "9 x²", "A3": "16 x²", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

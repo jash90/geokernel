@@ -1,0 +1,1661 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-splitlocals-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Sequence(jB1, j, 1, 3)",
+          "cells": { "A1": "{2, 4, 6}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "{2, 4, 6}", "A2": "{1.5, 3, 4.5}", "A3": "{0.5, 1, 1.5}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "{2, 4, 6}", "A2": "{1.5, 3, 4.5}", "A3": "{0.5, 1, 1.5}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 2.0 },
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 6.0 }
+              ]
+            },
+            "A2": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.5 },
+                { "type": "number", "defined": true, "value": 3.0 },
+                { "type": "number", "defined": true, "value": 4.5 }
+              ]
+            },
+            "A3": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 0.5 },
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 1.5 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitlocals-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Sequence(jB1^2, j, 1, 3)",
+          "cells": { "A1": "{4, 8, 12}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "{4, 8, 12}", "A2": "{2.25, 4.5, 6.75}", "A3": "{0.25, 0.5, 0.75}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "{4, 8, 12}", "A2": "{2.25, 4.5, 6.75}", "A3": "{0.25, 0.5, 0.75}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 8.0 },
+                { "type": "number", "defined": true, "value": 12.0 }
+              ]
+            },
+            "A2": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 2.25 },
+                { "type": "number", "defined": true, "value": 4.5 },
+                { "type": "number", "defined": true, "value": 6.75 }
+              ]
+            },
+            "A3": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 0.25 },
+                { "type": "number", "defined": true, "value": 0.5 },
+                { "type": "number", "defined": true, "value": 0.75 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitlocals-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Sequence(sinjB1, j, 1, 3)",
+          "cells": { "A1": "{0.91, -0.76, -0.28}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "{0.91, -0.76, -0.28}", "A2": "{1, 0.14, -0.98}", "A3": "{0.48, 0.84, 1}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "{0.91, -0.76, -0.28}", "A2": "{1, 0.14, -0.98}", "A3": "{0.48, 0.84, 1}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 0.9092974268256817 },
+                { "type": "number", "defined": true, "value": -0.7568024953079282 },
+                { "type": "number", "defined": true, "value": -0.27941549819892586 }
+              ]
+            },
+            "A2": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 0.9974949866040544 },
+                { "type": "number", "defined": true, "value": 0.1411200080598672 },
+                { "type": "number", "defined": true, "value": -0.977530117665097 }
+              ]
+            },
+            "A3": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 0.479425538604203 },
+                { "type": "number", "defined": true, "value": 0.8414709848078965 },
+                { "type": "number", "defined": true, "value": 0.9974949866040544 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitlocals-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Sequence(2^-jB1, j, 1, 3)",
+          "cells": { "A1": "{0.25, 0.06, 0.02}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "{0.25, 0.06, 0.02}", "A2": "{0.35, 0.13, 0.04}", "A3": "{0.71, 0.5, 0.35}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "{0.25, 0.06, 0.02}", "A2": "{0.35, 0.13, 0.04}", "A3": "{0.71, 0.5, 0.35}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 0.25 },
+                { "type": "number", "defined": true, "value": 0.0625 },
+                { "type": "number", "defined": true, "value": 0.015625 }
+              ]
+            },
+            "A2": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 0.3535533905932738 },
+                { "type": "number", "defined": true, "value": 0.125 },
+                { "type": "number", "defined": true, "value": 0.04419417382415922 }
+              ]
+            },
+            "A3": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 0.7071067811865476 },
+                { "type": "number", "defined": true, "value": 0.5 },
+                { "type": "number", "defined": true, "value": 0.3535533905932738 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitlocals-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Sequence(jB1, j, B1C1, 3C1)",
+          "cells": { "A1": "{12, 14, 16, 18}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "{12, 14, 16, 18}", "A2": "{5.63, 7.13, 8.63, 10.13}", "A3": "{0.31, 0.81, 1.31, 1.81}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "{12, 14, 16, 18}", "A2": "{5.63, 7.13, 8.63, 10.13}", "A3": "{0.31, 0.81, 1.31, 1.81}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 12.0 },
+                { "type": "number", "defined": true, "value": 14.0 },
+                { "type": "number", "defined": true, "value": 16.0 },
+                { "type": "number", "defined": true, "value": 18.0 }
+              ]
+            },
+            "A2": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 5.625 },
+                { "type": "number", "defined": true, "value": 7.125 },
+                { "type": "number", "defined": true, "value": 8.625 },
+                { "type": "number", "defined": true, "value": 10.125 }
+              ]
+            },
+            "A3": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 0.3125 },
+                { "type": "number", "defined": true, "value": 0.8125 },
+                { "type": "number", "defined": true, "value": 1.3125 },
+                { "type": "number", "defined": true, "value": 1.8125 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitlocals-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Sum(jB1, j, 1, 3)",
+          "cells": { "A1": "12", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "12", "A2": "9", "A3": "3", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "12", "A2": "9", "A3": "3", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 12.0 },
+            "A2": { "type": "number", "defined": true, "value": 9.0 },
+            "A3": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitlocals-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Sum(j/B1C1, j, 1, 3)",
+          "cells": { "A1": "1", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "1", "A2": "1.6", "A3": "9.6", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "1", "A2": "1.6", "A3": "9.6", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 1.0 },
+            "A2": { "type": "number", "defined": true, "value": 1.6 },
+            "A3": { "type": "number", "defined": true, "value": 9.600000000000001 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitlocals-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Product(jB1, j, 1, 3)",
+          "cells": { "A1": "48", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "48", "A2": "20.25", "A3": "0.75", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "48", "A2": "20.25", "A3": "0.75", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 48.0 },
+            "A2": { "type": "number", "defined": true, "value": 20.25 },
+            "A3": { "type": "number", "defined": true, "value": 0.75 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitlocals-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Zip(abB1, a, {1, 2}, b, {3, 4})",
+          "cells": { "A1": "{6, 16}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "{6, 16}", "A2": "{4.5, 12}", "A3": "{1.5, 4}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "{6, 16}", "A2": "{4.5, 12}", "A3": "{1.5, 4}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 6.0 },
+                { "type": "number", "defined": true, "value": 16.0 }
+              ]
+            },
+            "A2": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 4.5 },
+                { "type": "number", "defined": true, "value": 12.0 }
+              ]
+            },
+            "A3": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.5 },
+                { "type": "number", "defined": true, "value": 4.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitlocals-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Sequence(Sequence(njB1, n, 1, 2), j, 1, 2)",
+          "cells": { "A1": "{{2, 4}, {4, 8}}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "{{2, 4}, {4, 8}}", "A2": "{{1.5, 3}, {3, 6}}", "A3": "{{0.5, 1}, {1, 2}}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "{{2, 4}, {4, 8}}", "A2": "{{1.5, 3}, {3, 6}}", "A3": "{{0.5, 1}, {1, 2}}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 2.0 },
+                    { "type": "number", "defined": true, "value": 4.0 }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 4.0 },
+                    { "type": "number", "defined": true, "value": 8.0 }
+                  ]
+                }
+              ]
+            },
+            "A2": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 1.5 },
+                    { "type": "number", "defined": true, "value": 3.0 }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 3.0 },
+                    { "type": "number", "defined": true, "value": 6.0 }
+                  ]
+                }
+              ]
+            },
+            "A3": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 0.5 },
+                    { "type": "number", "defined": true, "value": 1.0 }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 1.0 },
+                    { "type": "number", "defined": true, "value": 2.0 }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitlocals-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=IterationList(aB1, a, {1}, 3)",
+          "cells": { "A1": "{1, 2, 4, 8}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "{1, 2, 4, 8}", "A2": "{1, 1.5, 2.25, 3.38}", "A3": "{1, 0.5, 0.25, 0.13}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "{1, 2, 4, 8}", "A2": "{1, 1.5, 2.25, 3.38}", "A3": "{1, 0.5, 0.25, 0.13}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 2.0 },
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 8.0 }
+              ]
+            },
+            "A2": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 1.5 },
+                { "type": "number", "defined": true, "value": 2.25 },
+                { "type": "number", "defined": true, "value": 3.375 }
+              ]
+            },
+            "A3": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 0.5 },
+                { "type": "number", "defined": true, "value": 0.25 },
+                { "type": "number", "defined": true, "value": 0.125 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitlocals-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Sequence((jB1,jC1), j, 1, 3)",
+          "cells": { "A1": "{(2, 3), (4, 6), (6, 9)}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "{(2, 3), (4, 6), (6, 9)}", "A2": "{(1.5, 2.5), (3, 5), (4.5, 7.5)}", "A3": "{(0.5, 1.25), (1, 2.5), (1.5, 3.75)}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "{(2, 3), (4, 6), (6, 9)}", "A2": "{(1.5, 2.5), (3, 5), (4.5, 7.5)}", "A3": "{(0.5, 1.25), (1, 2.5), (1.5, 3.75)}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+                { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+                { "type": "point", "defined": true, "x": 6.0, "y": 9.0 }
+              ]
+            },
+            "A2": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.5, "y": 2.5 },
+                { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+                { "type": "point", "defined": true, "x": 4.5, "y": 7.5 }
+              ]
+            },
+            "A3": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 0.5, "y": 1.25 },
+                { "type": "point", "defined": true, "x": 1.0, "y": 2.5 },
+                { "type": "point", "defined": true, "x": 1.5, "y": 3.75 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitlocals-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Sequence(j_1B1, j_1, 1, 3)",
+          "cells": { "A1": "{2, 4, 6}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "{2, 4, 6}", "A2": "{1.5, 3, 4.5}", "A3": "{0.5, 1, 1.5}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "{2, 4, 6}", "A2": "{1.5, 3, 4.5}", "A3": "{0.5, 1, 1.5}", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 2.0 },
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 6.0 }
+              ]
+            },
+            "A2": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.5 },
+                { "type": "number", "defined": true, "value": 3.0 },
+                { "type": "number", "defined": true, "value": 4.5 }
+              ]
+            },
+            "A3": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 0.5 },
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 1.5 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitlocals-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Sum(Sequence(jB1, j, 1, 3))B1C1",
+          "cells": { "A1": "72", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "72", "A2": "33.75", "A3": "1.88", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "72", "A2": "33.75", "A3": "1.88", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 72.0 },
+            "A2": { "type": "number", "defined": true, "value": 33.75 },
+            "A3": { "type": "number", "defined": true, "value": 1.875 }
+          }
+        }
+      ]
+    }
+  ]
+}

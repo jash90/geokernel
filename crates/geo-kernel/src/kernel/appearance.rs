@@ -2,6 +2,7 @@
 
 use super::chart_parts::ChartParts;
 use super::{AngleStyle, Construction, Def, Id, Kind, Value};
+use crate::spreadsheet::Address;
 use crate::{bound, expr};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
@@ -540,12 +541,16 @@ pub fn default_label_mode(c: &Construction, id: Id) -> i32 {
 
 /// ConstructionDefaults fixes one-variable functions from the function style.
 /// AlgebraProcessor.setEquationLabelAndVisualStyle also fixes implicit
-/// equations entered by the user, including those with no coefficient matrix.
+/// equations entered by the user, including those with no coefficient matrix,
+/// and the equation of a line or a conic: here only in a spreadsheet cell,
+/// which survives Delete, a cut and an empty input until it is unlocked
+/// (`spreadsheet-heldcells`).
 /// AlgoBoxPlot locks its output when it installs the drawing.
 pub fn default_fixed(c: &Construction, id: Id) -> bool {
     (matches!(c.def(id), Def::Chart(chart) if chart.is_box_plot()) && !c.number_off_drawing(id))
         || (c.kind(id) == Kind::Function && !c.is_boolean_function(id) && c.chart(id).is_none())
         || (c.kind(id) == Kind::ImplicitCurve && c.is_expression_implicit(id))
+        || (matches!(c.def(id), Def::Equation(_)) && Address::parse(c.label(id)).is_some())
 }
 
 /// The default background set on interactive controls by ConstructionDefaults.

@@ -1,0 +1,7778 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-splitnames-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 2^ab^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 262144.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 2^ab!",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 4096.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 2^-ab^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 6.8719476736E10 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 2^ab^2^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 5.8460065493236117E48 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 2^ab²",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 262144.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 2^a(b)^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 262144.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 2^-a(b)^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 6.8719476736E10 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = √ab",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 4.242640687119286 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = √abk",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 9.797958971132712 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = √ab^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 18.000000000000004 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = √ab!",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 34.809879224499554 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 2^√ab",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 18.93050099257029 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = √a(b)",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 4.242640687119286 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = √a(b)b",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 12.727922061357857 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = √(ab)",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 2.449489742783178 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 2/√ab",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.4714045207910316 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = √kaa^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 32.00000000000001 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = √ab°",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "angle", "defined": true, "value": 0.07404804896930611 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = e^ax^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 3.8877084059945687E55],
+                [-4.0, 7.896296018268056E13],
+                [-2.0, 2980.957987041727],
+                [-1.0, 7.3890560989306495],
+                [-0.5, 1.6487212707001282],
+                [0.0, 1.0],
+                [0.5, 1.6487212707001282],
+                [1.0, 7.3890560989306495],
+                [2.0, 2980.957987041727],
+                [4.0, 7.896296018268056E13],
+                [8.0, 3.8877084059945687E55]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = 2^xx^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 7.458340731200207E-155],
+                [-4.0, 5.421010862427522E-20],
+                [-2.0, 0.00390625],
+                [-1.0, 0.5],
+                [-0.5, 0.9170040432046712],
+                [0.0, 1.0],
+                [0.5, 1.0905077326652577],
+                [1.0, 2.0],
+                [2.0, 256.0],
+                [4.0, 1.8446744073709552E19],
+                [8.0, 1.3407807929942597E154]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-021",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = 2^x(x+1)^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 9.913835302014255E-119],
+                [-4.0, 1.4551915228366852E-11],
+                [-2.0, 0.25],
+                [-1.0, 1.0],
+                [-0.5, 0.9170040432046712],
+                [0.0, 1.0],
+                [0.5, 2.1810154653305154],
+                [1.0, 16.0],
+                [2.0, 262144.0],
+                [4.0, 1.2676506002282294E30],
+                [8.0, 1.167984798111282E195]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-022",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = √ax",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -11.313708498984761],
+                [-4.0, -5.656854249492381],
+                [-2.0, -2.8284271247461903],
+                [-1.0, -1.4142135623730951],
+                [-0.5, -0.7071067811865476],
+                [0.0, 0.0],
+                [0.5, 0.7071067811865476],
+                [1.0, 1.4142135623730951],
+                [2.0, 2.8284271247461903],
+                [4.0, 5.656854249492381],
+                [8.0, 11.313708498984761]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-023",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = √axx",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, null],
+                [-4.0, null],
+                [-2.0, null],
+                [-1.0, null],
+                [-0.5, null],
+                [0.0, 0.0],
+                [0.5, 0.5],
+                [1.0, 1.4142135623730951],
+                [2.0, 4.0],
+                [4.0, 11.313708498984761],
+                [8.0, 32.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-024",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = √x(x+1)",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, null],
+                [-4.0, null],
+                [-2.0, null],
+                [-1.0, null],
+                [-0.5, null],
+                [0.0, 0.0],
+                [0.5, 1.0606601717798214],
+                [1.0, 2.0],
+                [2.0, 4.242640687119286],
+                [4.0, 10.0],
+                [8.0, 25.455844122715714]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-025",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(t) = t(t+1)^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -392.0],
+                [-4.0, -36.0],
+                [-2.0, -2.0],
+                [-1.0, -0.0],
+                [-0.5, -0.125],
+                [0.0, 0.0],
+                [0.5, 1.125],
+                [1.0, 4.0],
+                [2.0, 18.0],
+                [4.0, 100.0],
+                [8.0, 648.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-026",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(t) = 2^t(t+1)",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 7.2057594037927936E16],
+                [-4.0, 4096.0],
+                [-2.0, 4.0],
+                [-1.0, 1.0],
+                [-0.5, 0.8408964152537145],
+                [0.0, 1.0],
+                [0.5, 1.681792830507429],
+                [1.0, 4.0],
+                [2.0, 64.0],
+                [4.0, 1048576.0],
+                [8.0, 4.722366482869645E21]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-027",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c: √ax^2+y^2=4",
+          "observe": [
+            "c"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "c": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [2.0000000000000004, 1.0, -4.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [2.0, 1.414213562373095],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-028",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c: x^2+2^ab^2y^2=9000",
+          "observe": [
+            "c"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "c": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 65536.0, -2250.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [94.86832980505137, 0.18528970665049097],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-029",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = sinb^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.4121184852417566 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-030",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = sinab^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": -0.750987246771676 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-031",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = sin2b^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": -0.750987246771676 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-032",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = sinb!",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": -0.27941549819892586 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-033",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = sincosb^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.8305447942334487 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-034",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 2^sinb^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 1.3306383188729032 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-035",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = sinb°",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.052335956242943835 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-036",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 60/sinb°",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "angle", "defined": true, "value": 7.420617144185154 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-037",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = sinkb°",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.20791169081775934 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-038",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = sinbdeg",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.052335956242943835 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-039",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogsinb",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.9878400564190705 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-040",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = asinb",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "angle", "defined": false }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-041",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = atanb",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "angle", "defined": true, "value": 1.2490457723982544 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-042",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = b2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 6.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-043",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = b2^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 12.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-044",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = ab2k",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 48.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-045",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = b2.5",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 7.5 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-046",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = √b2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.4641016151377544 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-047",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 1/b2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.16666666666666666 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-048",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = ln2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.6931471805599453 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-049",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = ln2b",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 1.791759469228055 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-050",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = log_{2} b^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.1699250014423126 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-051",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = log_{2} ab^2/k",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 2.1699250014423126 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-052",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = asin0.5",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "angle", "defined": true, "value": 0.5235987755982989 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-053",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = kPIb",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 37.69911184307752 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-054",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = kpib^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 113.09733552923255 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-055",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = e2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 5.43656365691809 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-056",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 1e3",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 8.154845485377136 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-057",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 1e3^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 24.464536456131405 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-058",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = 3x2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -48.0],
+                [-4.0, -24.0],
+                [-2.0, -12.0],
+                [-1.0, -6.0],
+                [-0.5, -3.0],
+                [0.0, 0.0],
+                [0.5, 3.0],
+                [1.0, 6.0],
+                [2.0, 12.0],
+                [4.0, 24.0],
+                [8.0, 48.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-059",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = sinx2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 0.2879033166650653],
+                [-4.0, -0.9893582466233818],
+                [-2.0, 0.7568024953079282],
+                [-1.0, -0.9092974268256817],
+                [-0.5, -0.8414709848078965],
+                [0.0, 0.0],
+                [0.5, 0.8414709848078965],
+                [1.0, 0.9092974268256817],
+                [2.0, -0.7568024953079282],
+                [4.0, 0.9893582466233818],
+                [8.0, -0.2879033166650653]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-060",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c: b2x^2+y^2=25",
+          "observe": [
+            "c"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "c": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [6.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-061",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c: x2+y2=4",
+          "observe": [
+            "c"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "c": { "type": "line", "defined": true, "a": 2.0, "b": 2.0, "c": -4.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-062",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = bsin(a)^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 2.480465431295418 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-063",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 2^bsin(a)",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 6.624870623040256 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-064",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = √bsin(a)",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 1.574949342453724 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-065",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = bsin^2(a)",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 2.480465431295418 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-066",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = bsin a^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": -2.2704074859237844 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-067",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = basin(0.5)",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "angle", "defined": true, "value": 1.5707963267948968 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-068",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 60/dogsin(b)",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 60.738577677747315 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-069",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogsin(b)a",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 1.975680112838141 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-070",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = axsin(x)",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 15.829731945974109],
+                [-4.0, -6.054419962463426],
+                [-2.0, 3.637189707302727],
+                [-1.0, 1.682941969615793],
+                [-0.5, 0.479425538604203],
+                [0.0, 0.0],
+                [0.5, 0.479425538604203],
+                [1.0, 1.682941969615793],
+                [2.0, 3.637189707302727],
+                [4.0, -6.054419962463426],
+                [8.0, 15.829731945974109]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-071",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = xsin(x)^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -7.830637921293539],
+                [-4.0, -2.291000067617227],
+                [-2.0, -1.653643620863612],
+                [-1.0, -0.7080734182735712],
+                [-0.5, -0.11492442353296507],
+                [0.0, 0.0],
+                [0.5, 0.11492442353296507],
+                [1.0, 0.7080734182735712],
+                [2.0, 1.653643620863612],
+                [4.0, 2.291000067617227],
+                [8.0, 7.830637921293539]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-072",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c: x^2+bsin(a)y^2=25",
+          "observe": [
+            "c"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "c": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 2.727892280477045, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 3.027306517757186],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-073",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogsinb a",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": -1.955908487392481 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-074",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogsinb a k",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": -7.823633949569924 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-075",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogsinb^2 a",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.5465111444362776 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-076",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogsinb! a",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 13.104435812716671 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-077",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 2/dogsinb a",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 4.049238511849821 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-078",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogsinb(a)k",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": -7.823633949569924 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-079",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogsincosb a",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 5.735024534544207 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-080",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogsincos(b)",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": -5.852153030764113 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-081",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogsinb*a",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 1.975680112838141 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-082",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = sinb a",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.2822400161197344 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-083",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = sindogcosb°",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": -0.12065571885548587 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-084",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogsinb°",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.36635169370060683 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-085",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = xsinx cosx",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -7.34714588184678],
+                [-4.0, -2.011833414808261],
+                [-2.0, -1.4789547460428933],
+                [-1.0, 0.5143952585235492],
+                [-0.5, 0.21242278180398308],
+                [0.0, 0.0],
+                [0.5, 0.21242278180398308],
+                [1.0, 0.5143952585235492],
+                [2.0, -1.4789547460428933],
+                [4.0, -2.011833414808261],
+                [8.0, -7.34714588184678]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-086",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = sinxcosx",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 0.9183932352308475],
+                [-4.0, 0.5029583537020652],
+                [-2.0, 0.7394773730214467],
+                [-1.0, -0.5143952585235492],
+                [-0.5, -0.42484556360796616],
+                [0.0, 0.0],
+                [0.5, 0.42484556360796616],
+                [1.0, 0.5143952585235492],
+                [2.0, -0.7394773730214467],
+                [4.0, -0.5029583537020652],
+                [8.0, -0.9183932352308475]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-087",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = xlnx - x",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, null],
+                [-4.0, null],
+                [-2.0, null],
+                [-1.0, null],
+                [-0.5, null],
+                [0.0, null],
+                [0.5, -0.8465735902799727],
+                [1.0, -1.0],
+                [2.0, -0.6137056388801094],
+                [4.0, 1.5451774444795623],
+                [8.0, 8.635532333438686]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-088",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = sin²(b)/2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.009957428337408494 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-089",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 1/a²(b)",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.08333333333333333 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-090",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = a²(b)^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 36.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-091",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = sin²(x)/2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 0.48941487008084616],
+                [-4.0, 0.28637500845215336],
+                [-2.0, 0.413410905215903],
+                [-1.0, 0.3540367091367856],
+                [-0.5, 0.11492442353296507],
+                [0.0, 0.0],
+                [0.5, 0.11492442353296507],
+                [1.0, 0.3540367091367856],
+                [2.0, 0.413410905215903],
+                [4.0, 0.28637500845215336],
+                [8.0, 0.48941487008084616]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-092",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = 1/x²(x+1)",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -0.002232142857142857],
+                [-4.0, -0.020833333333333332],
+                [-2.0, -0.25],
+                [-1.0, { "infinity": 1 }],
+                [-0.5, 8.0],
+                [0.0, { "infinity": 1 }],
+                [0.5, 2.6666666666666665],
+                [1.0, 0.5],
+                [2.0, 0.08333333333333333],
+                [4.0, 0.0125],
+                [8.0, 0.001736111111111111]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-splitnames-093",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "p = Polygon((0,0), (4,0), 1e3)",
+          "observe": [
+            "p"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [0.0, 0.0],
+                [4.0, 0.0],
+                [6.82842712474619, 2.82842712474619],
+                [6.82842712474619, 6.828427124746189],
+                [4.0, 9.65685424949238],
+                [8.881784197001252E-16, 9.65685424949238],
+                [-2.82842712474619, 6.828427124746191],
+                [-2.8284271247461907, 2.828427124746191]
+              ],
+              "area": 77.25483399593904,
+              "signed_area": 77.25483399593904
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

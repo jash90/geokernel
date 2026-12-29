@@ -395,7 +395,70 @@ fn exec_inner(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
         }
         return result;
     }
-    execute_assignment(c, name, rhs, colon)
+    // `Construction.lookupLabel` with `autoCreate`: an equation makes the
+    // empty cells it reads, as the formula of the `=` form above does. The
+    // copy `A3: x^2 + y^2 = B2` that a fill wrote is read again this way
+    // while `B2` is missing. A refused line leaves none of those cells.
+    let mut created = None;
+    if colon {
+        let before = c.checkpoint();
+        let cells = c.len();
+        let prepared = crate::spreadsheet::prepare_equation(c, name, rhs);
+        if c.len() > cells {
+            created = Some(before);
+        }
+        if let Err(error) = prepared {
+            if let Some(before) = created {
+                c.discard_since(before);
+            }
+            return Err(error);
+        }
+    }
+    let result = execute_assignment(c, name, rhs, colon);
+    if result.is_err() {
+        if let Some(before) = created {
+            c.discard_since(before);
+        }
+    }
+    let result = result?;
+    if colon && comment.is_none() {
+        // The conic or line of a cell keeps its line: a fill copies the equation
+        // with the `$` of its references, which the tree does not hold. A
+        // line with a comment is kept by the journal that wrote it.
+        crate::spreadsheet::retain_cell_equation(c, result, rhs);
+    }
+    Ok(result)
+}
+
+/// The cell `name` as the line `name: rhs` of an equation defines it, for a
+/// fill that copies a conic (`RelativeCopy.prepareAddingValueToTable...`
+/// evaluates the copied definition and names the result after the cell).
+pub(crate) fn define_cell_equation(
+    c: &mut Construction,
+    name: &str,
+    rhs: &str,
+) -> Result<Option<Id>, String> {
+    c.reserve_definition_sources(rhs.len())?;
+    let result =
+        c.write_spreadsheet_cell(name, false, |c| define_assignment(c, name, rhs, true, None));
+    c.release_definition_sources(rhs.len());
+    let result = result?;
+    crate::spreadsheet::retain_cell_equation(c, result, rhs);
+    Ok(result)
+}
+
+/// The equation `rhs` under a hidden name, as the colon form of a line
+/// reads it: what a fill stages before it changes a cell.
+pub(crate) fn define_equation(
+    c: &mut Construction,
+    name: &str,
+    rhs: &str,
+) -> Result<Option<Id>, String> {
+    if !crate::expr::equation::has_equation_separator(rhs) {
+        return Err("expected an equation `lhs = rhs`".into());
+    }
+    let equation = |c: &mut Construction, rhs: &str| crate::expr::equation::define(c, name, rhs);
+    define_body(c, rhs, &[], equation)
 }
 
 pub(crate) fn define_prepared_cell(
@@ -537,6 +600,47 @@ pub fn assignment_label(line: &str) -> Option<&str> {
 /// subscript aliases.
 pub fn assignment_target(c: &Construction, line: &str) -> Option<Id> {
     c.definition_owner(assignment_label(line)?)
+}
+
+/// The first cell of the range that a typed equation opens where a label
+/// was meant: `A1` of `A1:B1*x^2 + 4*y^2 = 36`.
+///
+/// The reference's parser reads a cell name, a colon and another cell name
+/// as one spreadsheet range before it considers `label: equation`, so the
+/// line is the equation `(A1:B1)*x^2 + 4*y^2 = 36` without a label and makes
+/// no object `A1` (probes of Desktop at pin 112919f, also with a space after
+/// the colon or implicit products). The second name may be absolute or
+/// mixed (`$B$1`, `B$1`, `$B1`), and what follows it does not matter:
+/// `A1:B1 = 3`, `A1:B1[1] = y` and `A1:B1 (x) = y` make no `A1` either.
+///
+/// The colon stays the label separator when the right side does not start
+/// with a whole cell name, or when that name opens a call with no space
+/// before the parenthesis: `A1:(B1)*x^2 + y^2 = 36`, `A1:B1x^2 + y^2 = 36`,
+/// `A1:4*y^2 + B1*x^2 = 36`, `A1:B1(x) = y`, `A1:B1(x+1) + y^2 = 9`.
+///
+/// This is a rule of typed equations only. The journal and saved documents
+/// write `A1: B1*x^2 + 4*y^2 = 36` for the labelled conic, and their
+/// readers, cell edits and fills must not ask this function. A line without
+/// an equals sign (`A1:B1`, the list of a cell range) is not its concern.
+pub fn typed_cell_range_start(line: &str) -> Option<&str> {
+    use crate::spreadsheet::Address;
+    let line = split_comment(line).0;
+    let colon = find_top_level(line, ':')?;
+    if find_top_level(line, '=')? < colon {
+        return None;
+    }
+    let first = line[..colon].trim();
+    let rest = line[colon + 1..].trim_start();
+    // The whole name after the colon: `B1x` or `B1_2` is not a cell.
+    let end = rest
+        .find(|ch: char| !(ch.is_alphanumeric() || matches!(ch, '_' | '$' | '\'')))
+        .unwrap_or(rest.len());
+    let (last, tail) = rest.split_at(end);
+    let range = Address::parse(first).is_some_and(|cell| cell.label() == first)
+        // `Address::parse` also reads the `$` of absolute and mixed names.
+        && Address::parse(last).is_some()
+        && !tail.starts_with('(');
+    range.then_some(first)
 }
 
 fn definition_label(name: &str) -> Option<&str> {
@@ -4060,6 +4164,7 @@ fn is_single_call(c: &Construction, rhs: &str) -> bool {
         || crate::expr::is_function_name(name)
         || crate::expr::is_expression_command(name)
         || c.id(name).is_some()
+        || crate::expr::splits_call(c, name)
     {
         return false;
     }
