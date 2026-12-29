@@ -304,11 +304,32 @@ impl Default for SliderStyle {
     }
 }
 
-/// The drawable properties of a free checkbox.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// The drawable properties of a checkbox.
+///
+/// `fixed` is the lock of its place on the canvas (`GeoBoolean.checkboxFixed`),
+/// which every Boolean value has, also one with a definition. It is not the
+/// lock of the object (`GeoElement.setFixed`), which keeps its value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CheckboxStyle {
     pub position: Option<[i32; 2]>,
     pub fixed: bool,
+}
+
+impl CheckboxStyle {
+    /// The constructor of `GeoBoolean` sets `checkboxFixed = true` and gives
+    /// no place: a new Boolean value is locked before and after its place is
+    /// set. Only a style that says so frees it (`$checkboxStyle`, the lock
+    /// row, or a file with `<checkbox fixed="false"/>`).
+    pub(crate) const DEFAULT: Self = Self {
+        position: None,
+        fixed: true,
+    };
+}
+
+impl Default for CheckboxStyle {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
 }
 
 /// Saved canvas placement and length of an input box.
@@ -1215,6 +1236,7 @@ impl Construction {
         self.checkbox_styles.insert(id, style);
     }
 
+    /// The style that was set, else that of a new `GeoBoolean`: locked.
     pub fn checkbox_style(&self, id: Id) -> CheckboxStyle {
         self.checkbox_styles.get(&id).copied().unwrap_or_default()
     }
@@ -1263,6 +1285,36 @@ mod tests {
         let n = crate::script::exec(&mut c, "n = 2").unwrap().unwrap();
         c.retain_file_definition(n, "n = true");
         assert!(!c.has_boolean_literal(n));
+    }
+
+    /// `GeoBoolean`: `checkboxFixed = true` in the constructor, for a value
+    /// with a definition too, and whenever the place is set afterwards.
+    #[test]
+    fn a_new_boolean_value_is_locked_in_its_place_until_a_style_frees_it() {
+        use super::CheckboxStyle;
+        assert!(CheckboxStyle::default().fixed);
+        assert_eq!(CheckboxStyle::default().position, None);
+        let mut c = crate::script::load("p = true\nq = false\na = 5\nr = a > 3").unwrap();
+        let [p, q, r] = ["p", "q", "r"].map(|label| c.id(label).unwrap());
+        for id in [p, q, r] {
+            assert!(c.checkbox_style(id).fixed);
+        }
+        // setting the place keeps the lock
+        let placed = CheckboxStyle {
+            position: Some([40, 50]),
+            ..c.checkbox_style(p)
+        };
+        c.set_checkbox_style(p, placed);
+        assert!(c.checkbox_style(p).fixed);
+        assert_eq!(c.checkbox_position(p), Some((40.0, 50.0)));
+        // an explicit free style is kept, and is the object's alone
+        let free = CheckboxStyle {
+            fixed: false,
+            ..c.checkbox_style(q)
+        };
+        c.set_checkbox_style(q, free);
+        assert!(!c.checkbox_style(q).fixed);
+        assert!(c.checkbox_style(p).fixed && c.checkbox_style(r).fixed);
     }
 
     #[test]

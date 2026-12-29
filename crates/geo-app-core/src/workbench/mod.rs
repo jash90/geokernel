@@ -2366,9 +2366,44 @@ impl Workbench {
         }
         self.construction.reload_anonymous_placements();
         self.construction.read_slider_speed_inputs();
+        self.lock_freed_check_boxes();
         self.read_undo_increments()?;
         self.step_decor = Some(self.decors_now());
         Ok(())
+    }
+
+    // A Desktop checkpoint is the XML of the document, read again at undo
+    // and redo. `GeoBoolean` starts with `checkboxFixed = true` and its
+    // `getStyleXML` writes `<checkbox fixed="true"/>` for a locked box only,
+    // so no checkpoint says that a box is free: every `GeoBoolean` is
+    // locked again, whoever freed it. That is the lock row or the window,
+    // a style no edit touched (`$checkboxStyle`, or a file that said
+    // `<checkbox fixed="false"/>`), and the row of a Boolean value with a
+    // definition, which has `checkboxFixed` too. A drag step sets places
+    // and reads no XML (`set_places`), and a rebuild from the journal is no
+    // file either: both leave the box free.
+    fn lock_freed_check_boxes(&mut self) {
+        let c = &self.construction;
+        let edits: Vec<_> = c
+            .ids()
+            .filter(|&id| c.kind(id) == Kind::Boolean)
+            .filter_map(|id| {
+                let style = c.checkbox_style(id);
+                (!style.fixed).then(|| Property::CheckboxStyle {
+                    label: c.label(id).to_owned(),
+                    style: geo_kernel::kernel::control::CheckboxStyle {
+                        fixed: true,
+                        ..style
+                    },
+                })
+            })
+            .collect();
+        for edit in edits {
+            if edit.apply(&mut self.construction).is_ok() {
+                self.log.record_saved_property(edit);
+                self.version += 1;
+            }
+        }
     }
 
     // A Desktop checkpoint reads the XML after restoring all numeric

@@ -83,10 +83,18 @@ impl MenuItem {
 /// the place of a slider or a check box, a text, a picture or a control.
 /// Other objects have no such row, nor has a hidden slider
 /// (`Workbench::lock_field`).
+///
+/// The reference asks only `isGeoBoolean` for the row of a check box, so a
+/// Boolean value with a definition (`r = a > 3`) has it too, though the
+/// properties window offers the field to a free one alone
+/// (`FixCheckboxModel.isValidAt`, `Field::supports`).
 pub fn lock_field(c: &Construction, id: Id) -> Option<Field> {
+    if !c.exists(id) {
+        return None;
+    }
     let field = match c.kind(id) {
         Kind::Text | Kind::Image | Kind::Button | Kind::InputBox => Field::Fixed,
-        Kind::Boolean => Field::CheckboxFixed,
+        Kind::Boolean => return Some(Field::CheckboxFixed),
         _ => Field::SliderFixed,
     };
     field.supports(c, id).then_some(field)
