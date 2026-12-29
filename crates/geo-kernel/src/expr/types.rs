@@ -1907,7 +1907,10 @@ fn scalar_unary_type(op: Un, a: Ty) -> Result<Ty, String> {
     };
     match (op, a) {
         (Un::X | Un::Y | Un::Z | Un::Real | Un::Imaginary, Ty::Vec | Ty::Complex) => Ok(Ty::Num(0)),
-        (Un::X | Un::Y | Un::Z, Ty::Num(_)) => {
+        // `ExpressionNodeEvaluator.handleXcoord`, `handleYcoord` and
+        // `handleZcoord`: anything but a vector, a 3D vector or a line is
+        // `illegalArgument`, a `MyBoolean` as much as a number (`x(true)`).
+        (Un::X | Un::Y | Un::Z, Ty::Num(_) | Ty::Bool) => {
             Err("a coordinate needs a point, vector or line".into())
         }
         // `real(3)` is 3, `imaginary(3)` is 0, `conjugate(3)` is 3; the copy

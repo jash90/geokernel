@@ -243,6 +243,29 @@ impl Construction {
         self.labelled_saved_slots.contains(&id)
     }
 
+    /// Takes the labels away that points of root commands got because the file
+    /// has none for them, and returns them for [`Self::show_saved_slots`]: the
+    /// document as the file names it.
+    pub fn hide_saved_slots(&mut self) -> Vec<(Id, String)> {
+        let mut slots: Vec<Id> = self.labelled_saved_slots.iter().copied().collect();
+        slots.retain(|&id| script::slot_outputs(self, id).is_some());
+        let mut hidden = Vec::new();
+        for id in slots {
+            let label = self.label(id).to_owned();
+            if self.free_output_label(id) {
+                hidden.push((id, label));
+            }
+        }
+        hidden
+    }
+
+    pub fn show_saved_slots(&mut self, slots: Vec<(Id, String)>) {
+        for (id, label) in slots {
+            let shown = self.relabel_output(id, &label);
+            debug_assert_eq!(shown, Ok(()));
+        }
+    }
+
     /// Reads the labels that newly visible slots took.
     pub fn take_output_label_changes(&mut self) -> OutputLabelChanges {
         std::mem::take(&mut self.output_label_changes)

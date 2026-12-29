@@ -119,6 +119,20 @@ impl Log {
         if current.values().all(Option::is_none) {
             return Cow::Borrowed(self);
         }
+        // A name that a root command took back (`GeoElement.setLabel`) is
+        // still that of its point in the lines of the command.
+        let is_root_point = |label: &str| {
+            let id = c.id(label);
+            id.is_some_and(|id| geo_kernel::script::slot_outputs(c, id).is_some())
+        };
+        let taken_back = |written: &str, label: Option<&str>| {
+            is_root_point(written) && !label.is_some_and(is_root_point)
+        };
+        let taken_back: BTreeSet<&str> = current
+            .iter()
+            .filter_map(|(&written, &label)| taken_back(written, label).then_some(written))
+            .collect();
+        let mut root_names = BTreeSet::new();
         let mut log = self.clone();
         log.line_labels = LineLabels::default();
         log.ops = Chain::default();
@@ -127,6 +141,20 @@ impl Log {
                 log.ops.push(op.clone());
                 continue;
             };
+            if !taken_back.is_empty() {
+                let of_root = boundary_slot_owner(entry.rhs()).map_or_else(
+                    || geo_kernel::script::is_root_command(entry.rhs()),
+                    |owner| root_names.contains(owner),
+                );
+                if of_root {
+                    root_names.extend(entry.labels.iter().map(String::as_str));
+                    let own = |label: &String| taken_back.contains(label.as_str());
+                    if entry.labels.iter().any(own) {
+                        log.ops.push(op.clone());
+                        continue;
+                    }
+                }
+            }
             let named = |label: &String| match current.get(label.as_str()) {
                 Some(label) => label.map(str::to_owned),
                 None => Some(label.clone()),

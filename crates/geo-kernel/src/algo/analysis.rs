@@ -41,7 +41,7 @@ impl RootInput {
         self.removes_outputs
     }
 
-    pub(super) fn result_count(self, c: &Construction) -> usize {
+    pub(crate) fn result_count(self, c: &Construction) -> usize {
         c.analysis.roots(c, self, <[Point]>::len)
     }
 
@@ -630,12 +630,43 @@ impl AnalysisDef {
         }
     }
 
+    /// The slot of an output of `Roots(f, a, b)`, the interval form of
+    /// `AlgoRoots`; `None` for every other root command. Its `initPoints`
+    /// never detaches the point of the first slot.
+    pub(crate) fn interval_root_slot(self) -> Option<usize> {
+        match self {
+            Self::Root {
+                input:
+                    RootInput {
+                        mode: Mode::Roots(Some(_)),
+                        ..
+                    },
+                slot,
+            } => Some(slot as usize),
+            _ => None,
+        }
+    }
+
     /// The number of outputs the command of a root has now.
     pub fn output_count(self, c: &Construction) -> usize {
         match self {
             Self::Root { input, .. } => input.result_count(c).max(1),
             _ => 1,
         }
+    }
+
+    /// Whether the command looks for its roots in the interval of the view.
+    pub fn searches_view(self) -> bool {
+        matches!(
+            self,
+            Self::Root {
+                input: RootInput {
+                    mode: Mode::Roots(None) | Mode::Polynomial | Mode::Extremum(None),
+                    ..
+                },
+                ..
+            }
+        )
     }
 
     pub(crate) fn uses_view(self) -> bool {

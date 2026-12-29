@@ -350,13 +350,13 @@ fn move_property(
         | Property::CheckboxStyle { label, .. }
         | Property::ObjectScripts { label, .. }
         | Property::SliderRandom { label, .. }
-        | Property::RandomValues { label, .. } => move_label(label, to),
+        | Property::RandomValues { label, .. }
+        | Property::FreedListPoint { label } => move_label(label, to),
         Property::ImageAsset { .. }
         | Property::Tool(_)
         | Property::NumberRounding(_)
         | Property::SamplingView(_)
         | Property::DeletedArbitraryConstant { .. }
-        | Property::FreedListPoint { .. }
         | Property::ResetCircleRecords
         | Property::ResetPathProjections
         | Property::ResetGraphGuards

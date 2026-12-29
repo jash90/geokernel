@@ -1797,6 +1797,13 @@ impl Workbench {
         let names = crate::scriptlog::last_names(pairs);
         let renamed =
             |text: &str| crate::scriptlog::rename_words(text, &|name| names.get(name).copied());
+        // So do the step and the speed of the sliders of a file.
+        for animation in presentation.slider_animation.values_mut() {
+            let texts = [&mut animation.step, &mut animation.speed];
+            for text in texts.into_iter().flatten() {
+                *text = renamed(text);
+            }
+        }
         for style in styles.values_mut() {
             let tags = style.preserved.as_ref();
             if tags.is_some_and(|tags| tags.names_point_reference(|text| renamed(text) != text)) {

@@ -878,6 +878,22 @@ impl Construction {
         }
     }
 
+    /// Whether `id` keeps its label only for the anonymous numbers of slider
+    /// steps, bounds and speeds, and no other object reads it.
+    ///
+    /// `AlgoRoots.initPoints` keeps a point while its `getAlgoUpdateSet` is
+    /// not empty, whatever the points before it do, and
+    /// `AlgoElement.getCmdOutputXML` writes the removed points before it as
+    /// empty slots. Such a point is what makes an empty slot in the middle
+    /// of a root command that the export saves and the reader fills again.
+    pub fn read_only_by_sliders(&self, id: Id) -> bool {
+        self.has_dependents(id)
+            && self.children(id).all(|child| {
+                let label = self.label(child);
+                label.starts_with("\0speed") || label.starts_with("\0bound")
+            })
+    }
+
     /// Coalescing adjacent dialog edits must not drop an earlier
     /// speed whose anonymous number kept a removable output alive.
     pub fn speed_keeps_output(&self, id: Id) -> bool {
@@ -892,7 +908,8 @@ impl Construction {
     }
 
     /// The XML snapshot reconstructs only readers still used by a slider.
-    /// Drop the labels held solely by an earlier, replaced expression.
+    /// The end of the read removes the labels held solely by an earlier,
+    /// replaced expression (`BoundaryOutputs::end_read`).
     pub fn forget_transient_slider_inputs(&mut self) -> bool {
         let held = std::mem::take(&mut self.transient_slider_inputs);
         if held.is_empty() {
@@ -930,11 +947,15 @@ impl Construction {
                 }
             }
         }
+        let released = held != active;
         self.transient_slider_inputs = active;
-        held.into_iter().fold(false, |released, id| {
-            let label = self.label(id).to_owned();
-            crate::script::free_label_for(self, &label) || released
-        })
+        released
+    }
+
+    /// Whether the text of a slider step or speed that the last read found
+    /// computes with `id`: the reference made an algorithm for it.
+    pub fn is_slider_input(&self, id: Id) -> bool {
+        self.transient_slider_inputs.contains(&id)
     }
 
     /// Explicit step and speed expressions from the slider command.
@@ -1057,7 +1078,7 @@ impl Construction {
                 label = crate::script::saved_argument(self, source, 0)
                     .ok()
                     .filter(|label| label.starts_with('\0'))
-                    .ok_or("endpoint is not a supported number expression")?;
+                    .ok_or(super::INVALID_SLIDER_ENDPOINT)?;
             }
             let id = self.id(&label).expect("the bound was just added");
             self.remember_construction_source(id, source);

@@ -126,7 +126,8 @@ pub enum Property {
     },
     /// The first output of `Point(list)` the user deleted while its later
     /// outputs stay (`AlgoPointsFromList.remove`): it loses its label and
-    /// stays as the hidden owner of the others.
+    /// stays as the hidden owner of the others. Also a point without a root
+    /// that a command removed at the end of a read or beside a deletion.
     FreedListPoint {
         label: String,
     },
