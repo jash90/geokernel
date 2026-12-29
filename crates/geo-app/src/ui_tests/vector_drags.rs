@@ -86,15 +86,6 @@ const OPEN: [(&str, &str); 14] = [
     ("vector_between_named_start", "redo: y(P)"),
 ];
 
-/// The typed lines that are refused here, also open rows. The replay ends at
-/// them.
-fn refused(name: &str, event: usize) -> bool {
-    matches!(
-        (name, event),
-        ("vector_the_same_again", 8) | ("vector_point_on_named_undefined", 4)
-    )
-}
-
 fn replay(case: &Json) -> Vec<String> {
     let mut found = Vec::new();
     let name = case["name"].as_str().unwrap();
@@ -106,7 +97,8 @@ fn replay(case: &Json) -> Vec<String> {
     let events = case["events"].as_array().unwrap();
     let recorded = case["interaction"].as_array().unwrap();
     for (n, (event, recorded)) in events.iter().zip(recorded).enumerate() {
-        if refused(name, n) {
+        // The recording makes A undefined here. This input is still refused.
+        if name == "vector_point_on_named_undefined" && n == 4 {
             let line = event["input"].as_str().unwrap();
             let typed = h.state_mut().wb.run_input_line(line);
             assert!(typed.is_err(), "{name}: `{line}` is taken now");

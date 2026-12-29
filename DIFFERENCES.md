@@ -415,7 +415,7 @@ from GeoGebra Desktop at 112919f.
 | Point on `Vector(A, B)` with another named start point | A file is read with the vector at `A`. The place of a point on the vector is measured from there, and the point moves when the vector gets its start point. The undo and the redo of a step that holds the document read a file too (`vector_between_named_start` parity capture). | The same for a file. Open: undo and redo put the point where it was. |
 | Selection after a new definition | A new definition typed for a selected vector clears the selection. When other objects read the vector, the new one is selected (`vector_redefined_after_drag`, `vector_redefined_read` parity captures). | Open: the object stays selected. |
 | Escape with the Move tool | The mode is Move already, so the selection stays (`vector_empty_escape_at_press` parity capture). | Open: Escape clears the selection, unless the tool holds an object. |
-| Lines typed for a vector and its start point | `SetValue(A, (?, ?))` makes the free point `A` undefined. A definition that was typed twice for `u` can be typed again when an object reads `u` (`vector_point_on_named_undefined`, `vector_the_same_again` parity captures). | Open: both lines are refused. |
+| Undefined start point of a vector | `SetValue(A, (?, ?))` makes the free point `A` undefined (`vector_point_on_named_undefined` parity capture). | Open: the input is refused. |
 
 The first object in a selection determines how the menu applies a lock.
 A text uses a style step, a visible slider a document step. These can
