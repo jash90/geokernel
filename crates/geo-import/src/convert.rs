@@ -144,9 +144,20 @@ pub(crate) fn convert_tool(
     // The reference makes roots in the view on screen and removes those that
     // the view of the file does not show when its settings follow.
     let nested = |text: &String| text.contains("Root") || text.contains("Extremum");
+    // A point on an implicit curve or a locus is put on the path that the
+    // view traces.
+    let traced = |label: &String| {
+        let mut items = doc.items.iter();
+        items.any(|item| {
+            matches!(item, Item::Element(element)
+                if matches!(element.kind.as_str(), "implicitpoly" | "locus")
+                    && element.label == *label)
+        })
+    };
     let counts_in_view = |item: &Item| match item {
         Item::Command { name, inputs, .. } => {
             inputs.len() == 1 && matches!(name.as_str(), "Root" | "Roots" | "Extremum")
+                || name == "Point" && inputs.first().is_some_and(traced)
                 || inputs.iter().any(nested)
         }
         Item::Expression { exp, .. } => nested(exp),

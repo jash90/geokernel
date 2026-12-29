@@ -48,7 +48,8 @@ impl App {
         let tool = self.tool.tool();
         let (mut hits, mut insides): (Vec<Id>, Vec<Id>) = others
             .into_iter()
-            .filter(|&id| !matches!(c.kind(id), Kind::Point | Kind::Number | Kind::Angle))
+            // `Hits.removeSliders`; an integral is a number that stays
+            .filter(|&id| c.kind(id) != Kind::Point && !hit::is_slider(c, id))
             .partition(|&id| !self.hit_inside(id, t, pos, &reach));
         let outlines = hits.len();
         if matches!(tool, Tool::Point | Tool::ComplexNumber) {
@@ -65,15 +66,24 @@ impl App {
         hits.append(&mut insides);
         hits.extend(&axes);
         if let [a, b, ..] = hits[..] {
-            if let Some(crossing) = self.single_crossing(a, b, t, (x, y)) {
+            if let Some(crossing) = self.single_crossing(a, b, t, pos, &reach, (x, y)) {
                 return Some(crossing);
             }
         }
         let c = self.wb.construction();
+        // The region of an inequality in one variable is a path in itself,
+        // but for Point on Object, which takes it for a region
+        // (`region.isInequality()`).
+        let inequality = |&id: &Id| c.is_boolean_function(id) && takes_points(c, id);
         let path = side_of.or_else(|| {
-            hit::pick(c, t, pos, &reach, None, |id| {
-                hits[..outlines].contains(&id) && takes_points(c, id)
-            })
+            let outline = hit::pick(c, t, pos, &reach, None, |id| {
+                hits[..outlines].contains(&id) && takes_points(c, id) && !inequality(&id)
+            });
+            let over = |id| hit::type_priority(c.kind(id)) > hit::type_priority(Kind::Function);
+            let inequality = hits.iter().copied().rev().find(inequality);
+            inequality
+                .filter(|_| tool != Tool::PointOnObject && !outline.is_some_and(over))
+                .or(outline)
         });
         Some(match (path, &axes[..], region) {
             (Some(path), ..) | (None, &[path], _) => NewPoint::OnPath {
@@ -93,16 +103,25 @@ impl App {
 
     /// The crossing of `a` and `b` nearest `at`
     /// (`EuclidianControllerCompanion.getSingleIntersectionPoint`), if they
-    /// have one that is defined.
+    /// have one that is defined; of a curve and a line every crossing.
     fn single_crossing(
         &mut self,
         a: Id,
         b: Id,
         t: &ViewTransform,
+        pos: (f64, f64),
+        reach: &Reach,
         at: (f64, f64),
     ) -> Option<NewPoint> {
         let c = self.wb.construction();
-        let pair = [c.kind(a), c.kind(b)];
+        // `isRealValuedFunction`: a number is a constant function, an
+        // inequality none
+        let graph = |id| match c.kind(id) {
+            Kind::Number | Kind::Angle => Some(Kind::Function),
+            _ if c.is_boolean_function(id) => None,
+            kind => Some(kind),
+        };
+        let pair = [graph(a)?, graph(b)?];
         let other = match pair {
             [line, other] | [other, line] if linear(line) => other,
             [a, b] if a == b || is_conic(a) && is_conic(b) => a,
@@ -117,7 +136,51 @@ impl App {
             linear(pair[0]) && is_conic(pair[1]) || pair[0] == Kind::Curve && linear(pair[1]);
         let (a, b) = if turned { (b, a) } else { (a, b) };
         let definition = self.crossing_definition(a, b, single, t, at);
-        self.wb.probe_point(&definition)?;
-        Some(NewPoint::Crossing(definition))
+        let points = self.wb.probe_points(&definition);
+        (*points.first()?)?;
+        let c = self.wb.construction();
+        let is_taken = |label: &str| c.id(label).is_some();
+        let label = crate::labels::next_label(Kind::Point, is_taken);
+        let mut line = format!("{label} = {definition}");
+        label_each_output(c, std::slice::from_mut(&mut line), Kind::Point, &is_taken);
+        let (names, _) = line.split_once(" = ")?;
+        let names = names.trim_matches(['{', '}']).split(", ");
+        let hit = names
+            .zip(points)
+            .find(|(_, point)| point.is_some_and(|at| hits_point(t, pos, reach, at)));
+        let hit = hit.map(|(name, _)| name.to_owned());
+        Some(NewPoint::Crossing { line, hit })
     }
+
+    /// Whether the pointer hits `new_point` once it is made. A tool takes
+    /// the point from the hits of the release, where something else is hit
+    /// as well (`addPointCreatedForMouseReleased`): it does not take one that
+    /// its path or its crossing puts farther away.
+    pub(super) fn hits_new_point(
+        &mut self,
+        new_point: &NewPoint,
+        t: &ViewTransform,
+        pos: (f64, f64),
+        reach: &Reach,
+    ) -> bool {
+        let definition = match new_point {
+            NewPoint::Free(..) | NewPoint::InRegion { .. } => return true,
+            NewPoint::Crossing { hit, .. } => return hit.is_some(),
+            NewPoint::OnPath { path, x, y } => format!("ClosestPoint({path}, ({x}, {y}))"),
+            NewPoint::Intersection { a, b, index } => match index {
+                Some(n) => format!("Intersect({a}, {b}, {n})"),
+                None => format!("Intersect({a}, {b})"),
+            },
+        };
+        // the last point: the pointer can be a point of its own before it
+        let at = self.wb.probe_points(&definition).pop().flatten();
+        at.is_none_or(|at| hits_point(t, pos, reach, at))
+    }
+}
+
+/// Whether a press at `pos` hits a new point at `at` (`DrawPoint.hit`).
+fn hits_point(t: &ViewTransform, pos: (f64, f64), reach: &Reach, at: (f64, f64)) -> bool {
+    let (x, y) = t.world_to_screen(at.0, at.1);
+    let threshold = reach.retry.unwrap_or(reach.threshold);
+    (x - pos.0).hypot(y - pos.1) <= threshold + reach.point_min
 }

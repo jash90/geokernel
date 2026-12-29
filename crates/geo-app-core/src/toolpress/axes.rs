@@ -66,11 +66,6 @@ pub(super) fn is_conic(kind: Kind) -> bool {
     matches!(kind, Kind::Circle | Kind::Conic | Kind::Arc | Kind::Sector)
 }
 
-/// What `distance` measures alone, whatever line it has.
-pub(super) fn has_own_length(kind: Kind) -> bool {
-    is_conic(kind) || kind == Kind::PolyLine
-}
-
 /// The objects that `Hits.getTopHits` returns without the others.
 pub(super) fn hides_others(kind: Kind) -> bool {
     matches!(
@@ -216,8 +211,11 @@ impl App {
     ) -> bool {
         let c = self.wb.construction();
         let hit = |threshold| hit::hit(c, id, t, pos, threshold, reach);
+        // the drawing of an integral does not say (`DrawIntegral.hit`)
+        let silent = matches!(c.kind(id), Kind::Number | Kind::Angle);
         matches!(c.kind(id), Kind::Text | Kind::FunctionNVar)
-            || hit(reach.threshold).or_else(|| hit(reach.retry?)) == Some(hit::HitType::Filling)
+            || !silent
+                && hit(reach.threshold).or_else(|| hit(reach.retry?)) == Some(hit::HitType::Filling)
     }
 
     /// Whether a click that hits `seen` makes a point there although the
@@ -227,7 +225,8 @@ impl App {
         let tool = self.tool.tool();
         let picks = self.tool.picks();
         match tool {
-            Tool::Midpoint | Tool::AngleFixed | Tool::RigidPolygon | Tool::VectorPolygon => true,
+            Tool::Midpoint | Tool::AngleFixed => !self.keeps_from_placing(seen.first),
+            Tool::RigidPolygon | Tool::VectorPolygon => true,
             // the focus, where the first hit is no line
             Tool::Parabola => {
                 self.presses_focus(seen) && !picks.iter().any(|pick| pick.kind() == Kind::Point)
@@ -273,7 +272,7 @@ impl App {
         }
     }
 
-    fn is_picked(&self, id: Id) -> bool {
+    pub(super) fn is_picked(&self, id: Id) -> bool {
         let label = self.wb.construction().label(id);
         self.tool.picks().iter().any(|pick| pick.label() == label)
     }
@@ -324,9 +323,6 @@ impl App {
                 // taken with the axis, which gives the direction
                 (Tool::Polar, Kind::Vector) => false,
                 (Tool::Tangents, Kind::Function | Kind::Curve | Kind::ImplicitCurve) => true,
-                (Tool::Distance, _) if has_own_length(kind) => {
-                    picks.is_empty() || seen.axes.iter().all(|&axis| self.is_picked(axis))
-                }
                 // `GeoFunctionNVar` is `Transformable`
                 (_, Kind::FunctionNVar) if tool.is_transform() => {
                     self.tool.accepts_object(c.label(id), Kind::Function)
@@ -349,22 +345,14 @@ impl App {
         }
     }
 
-    /// Picks what the tool takes along with the axis: a vector, which
-    /// `polarLine` selects first, or the conic that `intersect` cuts with
-    /// the axis rather than an object of a later branch picked before.
+    /// Picks the conic that `intersect` cuts with the axis rather than an
+    /// object of a later branch picked before.
     pub(super) fn pick_with_axis(&mut self, seen: &AxisHits) {
         let c = self.wb.construction();
-        let hit = |wanted: fn(Kind) -> bool| {
-            let id = seen.others.iter().copied().find(|&id| wanted(c.kind(id)))?;
-            Some(Pick::Object {
-                label: c.label(id).to_owned(),
-                kind: c.kind(id),
-            })
-        };
+        let mut conics = seen.others.iter().filter(|&&id| is_conic(c.kind(id)));
         let along = match (self.tool.tool(), self.tool.picks()) {
-            (Tool::Polar, []) => hit(|kind| kind == Kind::Vector),
             (Tool::Intersect, [first]) if cut_of(first.kind()) > cut_of(Kind::Conic) => {
-                hit(is_conic)
+                conics.next().map(|&id| self.pick_of(id))
             }
             _ => None,
         };
@@ -393,9 +381,7 @@ impl App {
             return false;
         }
         id.is_none_or(|id| {
-            !self.accepts_tool_hit(id)
-                && !matches!(tool, Tool::Compasses | Tool::Parabola)
-                && !(tool == Tool::Distance && has_own_length(c.kind(id)))
+            !self.accepts_tool_hit(id) && !matches!(tool, Tool::Compasses | Tool::Parabola)
         })
     }
 

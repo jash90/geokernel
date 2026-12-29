@@ -49,8 +49,10 @@ use geo_kernel::kernel::{Id, Kind, Value};
 mod axes;
 #[path = "toolpress/axis_points.rs"]
 mod axis_points;
+#[path = "toolpress/kinds.rs"]
+mod kinds;
 pub use axes::AxisToMove;
-use axes::{has_own_length, hides_others, is_conic};
+use axes::{hides_others, is_conic};
 
 /// Polygon preparation and vertex reads allowed for one constraint pick.
 const CONSTRAINT_VERTEX_WORK: usize = hit::SHAPE_HIT_WORK;
@@ -285,16 +287,16 @@ fn label_each_output(
         return;
     }
     // Two circles that cross: the tangents that are not defined get their
-    // names later. The points that are not on an arc get none.
+    // names later. The points that are not on an arc and the tangents that
+    // do not touch it get none.
     let arc = geo_kernel::script::split_call(rhs).is_some_and(|(_, args)| {
         let mut kinds = args.iter().filter_map(|arg| Some(c.kind(c.id(arg)?)));
         kinds.any(|kind| matches!(kind, Kind::Arc | Kind::Sector))
     });
-    let points = kind == Kind::Point && arc;
-    let defined = (kind == Kind::Line || points)
+    let defined = (kind == Kind::Line || arc)
         .then(|| geo_kernel::script::initial_output_slots(c, rhs))
         .flatten()
-        .filter(|slots| points || slots.iter().filter(|&&defined| defined).count() > 1);
+        .filter(|slots| arc || slots.iter().filter(|&&defined| defined).count() > 1);
     let mut next = Some(label.to_owned());
     let mut names: Vec<String> = Vec::new();
     for at in 0..count {
@@ -466,6 +468,7 @@ impl App {
         let path = hit::pick(c, t, pos, reach, None, |id| {
             self.hittable(id)
                 && (is_path(c, id)
+                    || c.kind(id) == Kind::Locus
                     || self.tool.tool() == Tool::SegmentFixed
                         && c.kind(id) == Kind::Function
                         && geo_kernel::algo::path::function_is_path(c, id))
@@ -488,18 +491,9 @@ impl App {
         &mut self,
         t: &ViewTransform,
         pos: (f64, f64),
-        seen: &axes::AxisHits,
+        hits: &[Id],
     ) -> Option<Outcome> {
         let c = self.wb.construction();
-        let cut = |id: Id| cut_of(c.kind(id)).is_some();
-        let mut hits = if seen.axes.is_empty() {
-            hit::hits(c, t, pos, &seen.reach, |id| self.hittable(id) && cut(id))
-        } else {
-            let all = seen.others.iter().chain(&seen.axes).copied();
-            all.filter(|&id| cut(id)).collect()
-        };
-        // Stable: the selection order of the reference, nearest first within a kind.
-        hits.sort_by_key(|&id| cut_of(c.kind(id)));
         let (a, b) = hits.iter().enumerate().find_map(|(i, &a)| {
             hits[i + 1..]
                 .iter()
@@ -916,7 +910,8 @@ impl App {
                 None => c.kind(id) == Kind::Point,
             };
         }
-        if tool == Tool::AngleFixed && self.tool.picks().is_empty() && c.kind(id) == Kind::Segment {
+        // its ends take the place of a point picked before
+        if tool == Tool::AngleFixed && c.kind(id) == Kind::Segment {
             return true;
         }
         if matches!(tool, Tool::PointOnObject | Tool::AttachDetach)
@@ -971,11 +966,14 @@ impl App {
         }
         let seen = self.axis_hits(t, pos, reach);
         let reach = &seen.reach;
+        let mut single = None;
         if tool == Tool::Intersect && self.tool.picks().is_empty() {
-            if let Some(outcome) = self.intersect_crossing(t, pos, &seen) {
+            let cut = self.cut_hits(t, pos, &seen);
+            if let Some(outcome) = self.intersect_crossing(t, pos, &cut) {
                 self.apply_outcome(outcome.clone());
                 return outcome;
             }
+            single = cut.first().copied();
         }
         let axis = self.axis_pick(&seen);
         if axis.is_some() {
@@ -986,6 +984,9 @@ impl App {
             let outcome = self.attach_detach_click(t, pos, reach);
             self.apply_outcome(outcome.clone());
             return outcome;
+        }
+        if tool == Tool::Distance {
+            return self.distance_click(t, pos, &seen);
         }
         let analysis = matches!(tool, Tool::Extremum | Tool::Roots);
         let mut id = None;
@@ -1030,8 +1031,6 @@ impl App {
             tool,
             Tool::Area
                 | Tool::Slope
-                | Tool::Tangents
-                | Tool::Polar
                 | Tool::Intersect
                 | Tool::Parabola
                 | Tool::VectorFromPoint
@@ -1039,16 +1038,14 @@ impl App {
                 | Tool::Extremum
                 | Tool::Roots
                 | Tool::Custom(_)
-        ) && id.is_none_or(|id| {
-            // these two ask for the top hits: a point stands before its conic
-            let top = matches!(tool, Tool::Tangents | Tool::Polar) && hides_others(c.kind(id));
-            !accepts(id) && !top
-        }) {
+        ) && id.is_none_or(|id| !accepts(id))
+        {
             id = hit::pick(c, t, pos, reach, None, |id| {
                 self.hittable(id) && accepts(id)
             })
             .or(id);
         }
+        id = single.or_else(|| self.asked_for(t, pos, reach, id)).or(id);
         let spare_focus = self.spares_focus(&seen);
         if axis.is_some() {
             id = axis;
@@ -1061,45 +1058,18 @@ impl App {
                 }
             }
         }
-        // `distance` measures a conic or a polyline although it has a line
-        let measures = |id: &Id| match self.tool.picks() {
-            [] => true,
-            [line] => {
-                tool == Tool::Distance && line.kind() == Kind::Line && has_own_length(c.kind(*id))
-            }
-            _ => false,
-        };
-        if let Some((outcome, measured)) = id.filter(measures).and_then(|id| {
-            crate::tools::measure::single_pick(c, tool, id, t.screen_to_world(pos.0, pos.1))
-                .map(|outcome| (outcome, id))
-        }) {
-            if tool == Tool::Distance && c.kind(measured) == Kind::Segment {
-                // `distance` shows the segment's value as its label and
-                // returns the segment, yet stores no checkpoint
-                // (`tool_distance_segment_value_label`): the next step
-                // starts before it.
-                let Outcome::Run(lines) = &outcome else {
-                    return Outcome::Ignored;
-                };
-                let done = self.wb.without_checkpoint(|wb| {
-                    let done = wb.run_tool_lines(lines);
-                    wb.end_tool_use();
-                    done
-                });
-                self.tool_error = done.err().map(|e| crate::errors::polish(&e));
-            } else {
-                self.tool.reset();
-                self.apply_outcome(outcome.clone());
-            }
+        let at = t.screen_to_world(pos.0, pos.1);
+        let alone = id.filter(|_| self.tool.picks().is_empty());
+        if let Some(outcome) =
+            alone.and_then(|id| crate::tools::measure::single_pick(c, tool, id, at))
+        {
+            self.tool.reset();
+            self.apply_outcome(outcome.clone());
             self.select_only(None);
             return outcome;
         }
-        if let Some(polygon) = id.filter(|&id| {
-            c.kind(id) == Kind::Polygon
-                && (tool == Tool::Area || tool == Tool::Distance && self.tool.picks().is_empty())
-        }) {
-            let at = t.screen_to_world(pos.0, pos.1);
-            let mut outcome = polygon_area(c, polygon, at, tool == Tool::Distance);
+        if let Some(polygon) = id.filter(|&id| tool == Tool::Area && c.kind(id) == Kind::Polygon) {
+            let mut outcome = polygon_area(c, polygon, at, false);
             if !self.take_labels_for(&mut outcome) {
                 return Outcome::Ignored;
             }
@@ -1109,8 +1079,20 @@ impl App {
             }
             return outcome;
         }
+        if matches!(tool, Tool::Midpoint | Tool::AngleFixed)
+            && !id.is_some_and(accepts)
+            && self.keeps_from_placing(self.click_hits(t, pos, &seen).first().copied())
+        {
+            return Outcome::Ignored;
+        }
         let picks = self.tool.picks();
         if let Some(id) = id {
+            if matches!(tool, Tool::Parallel | Tool::Perpendicular)
+                && !accepts(id)
+                && !new_points_on_objects(tool, picks)
+            {
+                return Outcome::Ignored;
+            }
             if tool == Tool::Compasses
                 && !accepts(id)
                 && matches!(
@@ -1127,14 +1109,9 @@ impl App {
                 // The radius comes from existing objects, unless the click is empty.
                 return Outcome::Ignored;
             }
-            if tool == Tool::AngleFixed
-                && matches!(c.kind(id), Kind::Segment | Kind::Circle | Kind::Conic)
-            {
+            if tool == Tool::AngleFixed && c.kind(id) == Kind::Segment {
                 self.tool.reset();
                 let Some((start, end)) = c.side_endpoints(id) else {
-                    if c.kind(id) != Kind::Segment {
-                        return Outcome::Ignored;
-                    }
                     let outcome =
                         self.tool
                             .click(Some((c.label(id), Kind::Segment)), (0.0, 0.0), &|label| {
@@ -1209,6 +1186,21 @@ impl App {
         } else {
             NewPoint::Free(0.0, 0.0)
         };
+        let takes = !matches!(
+            tool,
+            Tool::Point | Tool::PointOnObject | Tool::ComplexNumber
+        );
+        // a rotation that has its centre makes the point and does not take it
+        let spare_point = id.is_none() && self.tool.is_centered() && self.tool.accepts_new_point();
+        if spare_point || takes && !self.hits_new_point(&new_point, t, pos, reach) {
+            return match self.click_hits(t, pos, &seen)[..] {
+                [alone] => self.place_out_of_reach(&new_point, Some(alone)),
+                _ => self.place_out_of_reach(&new_point, None),
+            };
+        }
+        if let Some(id) = id {
+            self.pick_beside(id, t, pos, reach);
+        }
         let c = self.wb.construction();
         let label_probes = std::cell::Cell::new(0);
         let is_taken = |label: &str| {
@@ -1225,9 +1217,6 @@ impl App {
         );
         if let Outcome::VectorPolygon { copy_offset, .. } = &mut outcome {
             *copy_offset = t.view().xmax / 15.0;
-        }
-        if let (NewPoint::Crossing(_), Outcome::Place { line, .. }) = (&new_point, &mut outcome) {
-            label_each_output(c, std::slice::from_mut(line), Kind::Point, &is_taken);
         }
         if analysis {
             if label_probes.get() > ANALYSIS_LABEL_WORK {
@@ -1262,9 +1251,6 @@ impl App {
                     lines[0] = format!("{{{}}} = {rhs}", names.join(", "));
                 }
             }
-        }
-        if tool == Tool::Distance {
-            crate::tools::measure::show_measured_names(c, &mut outcome);
         }
         if tool == Tool::ReflectCircle {
             invert_ray_points(&self.wb, &mut outcome);
@@ -1320,6 +1306,26 @@ impl App {
         let shown = outcome.clone();
         self.apply_outcome(outcome);
         shown
+    }
+
+    /// Makes `new_point`, which the pointer does not hit: the tool goes on
+    /// without it. `over`, the object hit alone, is given back if the
+    /// compasses have it.
+    fn place_out_of_reach(&mut self, new_point: &NewPoint, over: Option<Id>) -> Outcome {
+        let c = self.wb.construction();
+        let outcome = self
+            .tool
+            .place_only(new_point, &|label| c.id(label).is_some());
+        let given_back = over.map(|id| c.label(id));
+        let picks = self.tool.picks().iter();
+        let left = picks.filter(|pick| Some(pick.label()) != given_back);
+        let left: Vec<Pick> = left.cloned().collect();
+        if self.tool.tool() == Tool::Compasses {
+            self.tool.hold(left);
+        }
+        // the point belongs to the use of the tool, which goes on
+        self.apply_pick(outcome.clone());
+        outcome
     }
 
     /// A press of a construction tool (one that builds from picks) at `pos`

@@ -2,12 +2,12 @@
 
 use super::{
     circle_points,
-    conics::{part_incident, Intersection, Parts, SavedSlots},
+    conics::{on_part_with_precision, part_incident, Intersection, Parts, SavedSlots},
     general_conic_points, on_circle_by_construction, on_general_conic_by_construction, other_point,
     shared_point_case, Conic, Pt,
 };
 use crate::algo::{
-    arc::ArcData,
+    arc::{ArcData, ArcDef},
     conic_nd::{ConicData, ConicType},
     Group, Parents, CONIC_OBJECTS, POINT,
 };
@@ -123,6 +123,8 @@ impl PairDef {
             let points = if c.kind(a) == Kind::Circle {
                 let [p, q, r] = circle_points(c, a);
                 [p, q, r, None, None]
+            } else if let Def::Arc(part) = c.def(a) {
+                part.points()
             } else {
                 general_conic_points(c, a)
             };
@@ -130,7 +132,11 @@ impl PairDef {
                 if c.kind(b) == Kind::Circle {
                     on_circle_by_construction(c, p, b)
                 } else {
-                    on_general_conic_by_construction(c, p, b)
+                    // the ends of a semicircle do not say that they are on it
+                    let on_part = matches!(c.def(b), Def::Arc(part)
+                        if !matches!(part, ArcDef::Semicircle { .. })
+                            && part.points().contains(&Some(p)));
+                    on_part || on_general_conic_by_construction(c, p, b)
                 }
             })
         };
@@ -305,6 +311,15 @@ impl Operand {
         }
     }
 
+    /// `isOnPath`, for a part whether or not it allows outlying
+    /// intersections.
+    fn on_path(&self, point: (f64, f64), precision: f64) -> bool {
+        match self {
+            Self::Full(conic) => conic.on_full_conic(point, precision),
+            Self::Limited(part, _) => on_part_with_precision(part, point, precision),
+        }
+    }
+
     pub(super) fn same(a: Option<Self>, b: Option<Self>) -> bool {
         match (a, b) {
             (None, None) => true,
@@ -401,21 +416,23 @@ impl PairState {
     }
 
     fn circle_intersections(&self, c: &Construction) -> Option<[Pt; 4]> {
-        let [Some(Operand::Full(a)), Some(Operand::Full(b))] = &self.operands else {
+        let [Some(first), Some(second)] = &self.operands else {
             return None;
         };
+        let (a, b) = (first.conic(), second.conic());
         if a.ty != ConicType::Circle || b.ty != ConicType::Circle {
             return None;
         }
-        let first = self.common.into_iter().flatten().find_map(|id| {
+        let common = self.common.into_iter().flatten().find_map(|id| {
             let p = c.point(id)?;
-            (a.on_full_conic(p, STANDARD_PRECISION) && b.on_full_conic(p, STANDARD_PRECISION))
+            (first.on_path(p, STANDARD_PRECISION) && second.on_path(p, STANDARD_PRECISION))
                 .then_some(p)
         });
-        let first = Some(first?);
+        let common = Some(common?);
         let circle = |d: &ConicData| Conic::new(d.midpoint[0], d.midpoint[1], d.half_axes[0]);
-        let other = other_point(&shared_point_case(&circle(a), &circle(b)), first);
-        Some([first, other, None, None])
+        let other = other_point(&shared_point_case(&circle(a), &circle(b)), common);
+        let on_both = |p: Pt| p.filter(|&p| first.contains(p) && second.contains(p));
+        Some([on_both(common), on_both(other), None, None])
     }
 }
 
@@ -440,6 +457,23 @@ pub(super) fn closest<const N: usize>(points: [Pt; N], (x, y): (f64, f64)) -> us
 mod tests {
     use crate::kernel::{Construction, Value};
     use crate::script;
+
+    /// `AlgoIntersectConics.handleSpecialCase` takes a part of a circle as
+    /// the circle: the point it starts at, on the other circle, is the first
+    /// intersection, whatever its rounded parameter on the part.
+    #[test]
+    fn an_arc_and_a_circle_share_the_point_the_arc_starts_at() {
+        let c = script::load(concat!(
+            "B = (1, 3)\nC = (4, -2)\nk = Circle(B, C)\nD = (-2, -3)\n",
+            "s = CircularSector(D, C, B)\nP = Intersect(k, s, 1)\n",
+            "Q = Intersect(k, s, 2)\nR = Intersect(s, k, 1)\n",
+        ))
+        .unwrap();
+        let shared = Value::Point { x: 4.0, y: -2.0 };
+        assert_eq!(c.value(c.id("P").unwrap()), shared);
+        assert_eq!(c.value(c.id("Q").unwrap()), Value::Undefined);
+        assert_eq!(c.value(c.id("R").unwrap()), shared);
+    }
 
     #[test]
     fn continuous_slots_keep_their_branches_after_tangency() {

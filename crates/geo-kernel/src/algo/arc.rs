@@ -598,6 +598,19 @@ pub(crate) fn value(sector: bool, a: &ArcData) -> Value {
 }
 
 impl ArcDef {
+    /// The points the part is drawn through, which GeoGebra adds to its
+    /// points on the conic; not the end of an arc around a centre, which
+    /// need not lie on it.
+    pub(crate) fn points(self) -> [Option<Id>; 5] {
+        let [p, q, r] = match self {
+            Self::Circle { start, .. } => [Some(start), None, None],
+            Self::Circum { a, b, c, .. } => [Some(a), Some(b), Some(c)],
+            Self::Semicircle { a, b } => [Some(a), Some(b), None],
+            _ => [None; 3],
+        };
+        [p, q, r, None, None]
+    }
+
     /// Whether this makes an arc or sector, which has an [`ArcData`]
     /// record, rather than a number measured on one.
     pub(crate) fn has_record(self) -> bool {
@@ -1391,6 +1404,10 @@ fn circum_degenerate(a: &mut ArcData, pa: (f64, f64), pb: (f64, f64), pc: (f64, 
     let length = my_length(dx, dy);
     a.conic.midpoint = [pa.0, pa.1];
     a.conic.eigenvec = [[dx / length, dy / length], [-dy / length, dx / length]];
+    // its first line, the other one is at infinity: 0 = 1
+    let (nx, ny) = (-dy / length, dx / length);
+    let nz = -(pa.0 * nx + pa.1 * ny);
+    a.conic.matrix = [0.0, 0.0, nz, 0.0, nx / 2.0, ny / 2.0];
     a.line_points = Some([pa, pc]);
     let (x, y, z) = join(pa, pc);
     let lambda = affine_ratio(pa, pc, pb);

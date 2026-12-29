@@ -260,11 +260,15 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
         },
         Tool::RegularPolygon => n < 2 && point(cand),
         Tool::CircleRadius => n == 0 && point(cand),
-        // A function is a direction too (`addSelectedFunction` in
-        // `parallel` and `orthogonal`; its slope when it is linear).
+        // A function is a direction too, its slope when it is linear, and is
+        // picked beside a line or a vector (`addSelectedFunction` in
+        // `parallel` and `orthogonal`). Once a line is picked, a click on a
+        // function makes the point.
         Tool::Perpendicular | Tool::Parallel => {
-            let along = |k: Option<Kind>| direction(k) || k == Some(Kind::Function);
-            n < 2 && ((point(cand) && !has(point)) || (along(cand) && !has(along)))
+            let function = |k: Option<Kind>| k == Some(Kind::Function);
+            (point(cand) && !has(point))
+                || (direction(cand) && !has(direction))
+                || (function(cand) && !has(function) && !has(line_like))
         }
         Tool::AngleBisector => match first {
             None => point(cand) || line_like(cand),
@@ -478,6 +482,7 @@ pub(super) fn finish(tool: Tool, picks: &[Kind]) -> Option<Finish> {
             }))
         }
         Tool::Polar => n > 1 && picks.iter().any(|&k| conic(Some(k))),
+        Tool::Perpendicular | Tool::Parallel => n > 1 && picks.contains(&Kind::Point),
         _ => n == 2,
     };
     done.then_some(Finish::Now)
@@ -777,12 +782,8 @@ pub(super) fn build(
                 Name::Fresh(Kind::Number),
             ),
             [Kind::Polygon] => (format!("Perimeter({})", a(0)), Name::Fresh(Kind::Number)),
-            [Kind::Line, Kind::Line] => (
-                format!("Distance({}, {})", a(0), a(1)),
-                Name::Fresh(Kind::Number),
-            ),
             _ => (
-                format!("Distance({})", point_first()),
+                format!("Distance({}, {})", a(0), a(1)),
                 Name::Fresh(Kind::Number),
             ),
         },

@@ -1572,6 +1572,9 @@ pub struct Construction {
     /// `AxisStepX`, `AxisStepY`); the app keeps it current, a headless
     /// construction uses the reference window.
     view_state: Option<[f64; 6]>,
+    /// The graphics window of the construction that this one replays, for
+    /// the points on implicit curves, which are traced in the window.
+    replayed_view: Option<[f64; 6]>,
     pub(crate) grid_spacing: algo::measure::GridSpacing,
     /// Dimensions of the application window in logical pixels for Corner(6).
     window_size: [u32; 2],

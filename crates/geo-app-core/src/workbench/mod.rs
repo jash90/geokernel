@@ -3345,18 +3345,24 @@ impl Workbench {
     /// without adding it: the line runs on the construction and is rolled
     /// back at once. `None` when it fails or makes no defined point.
     pub fn probe_point(&mut self, rhs: &str) -> Option<(f64, f64)> {
+        self.probe_points(rhs).first().copied().flatten()
+    }
+
+    /// [`Self::probe_point`] for each output of `rhs`.
+    pub(crate) fn probe_points(&mut self, rhs: &str) -> Vec<Option<(f64, f64)>> {
         let c = &mut self.construction;
         let at = c.checkpoint();
         let before = c.len();
         let made = geo_kernel::script::exec(c, &format!("Probe_ = {rhs}")).is_ok();
-        let point = match c.ids().nth(before).map(|id| c.value(id)) {
-            Some(Value::Point { x, y }) if made && x.is_finite() && y.is_finite() => Some((x, y)),
+        let point = |id| match c.value(id) {
+            Value::Point { x, y } if made && x.is_finite() && y.is_finite() => Some((x, y)),
             _ => None,
         };
+        let points = c.ids().skip(before).map(point).collect();
         // A checkpoint taken just above, with nothing moved since: the
         // rollback cannot be refused.
         let _ = c.rollback(at);
-        point
+        points
     }
 
     /// Translates the free points `ids` by `(dx, dy)` within the drag in

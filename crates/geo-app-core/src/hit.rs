@@ -1712,10 +1712,11 @@ pub fn is_slider(c: &Construction, id: Id) -> bool {
     }
 }
 
-fn type_priority(kind: Kind) -> u8 {
+pub(crate) fn type_priority(kind: Kind) -> u8 {
     match kind {
         Kind::Text => 150,
         Kind::Point => 140,
+        Kind::Locus => 130,
         Kind::Vector => 120,
         Kind::Segment | Kind::Ray => 110,
         Kind::FunctionNVar => 102,

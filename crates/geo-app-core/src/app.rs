@@ -1120,6 +1120,9 @@ impl App {
             return true;
         }
         let cut = self.property_selection.take_cut(self.wb.version());
+        if self.tool.has_left_over() {
+            self.tool.reset();
+        }
         if self.wb.undo() {
             self.kept_rectangle = None;
             if let Some(labels) = cut {
@@ -1199,7 +1202,7 @@ impl App {
 
     /// The active tool holds picks or waits for its number.
     fn tool_in_use(&self) -> bool {
-        !self.tool.picks().is_empty()
+        !(self.tool.picks().is_empty() || self.tool.has_left_over())
             || self.tool.asking().is_some()
             || self.tool.control_request().is_some()
             || self.image_request.is_some()
@@ -1335,7 +1338,7 @@ impl App {
         }
     }
 
-    fn apply_pick(&mut self, outcome: Outcome) {
+    pub(crate) fn apply_pick(&mut self, outcome: Outcome) {
         let before = self.wb.construction().len();
         match outcome {
             Outcome::Place {

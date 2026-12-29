@@ -853,6 +853,28 @@ mod tests {
         assert!(close(xy(&c, "T"), 3.0, -3.0));
     }
 
+    /// The arc through collinear points is a conic too, one line and the line
+    /// at infinity (`GeoConicND.setCircle`); the values were recorded.
+    #[test]
+    fn a_straight_arc_has_polars_and_intersections() {
+        let mut c = load(
+            "A = (-2, 3)\nP = (1, -1)\nQ = (2, 1)\nR = (3, 1)\n\
+             c = CircumcircularArc(P, Q, R)\nd = CircumcircularSector(P, (2, 0), R)\n\
+             p = Polar(A, c)\nq = Polar(A, d)\nS = Intersect(xAxis, c, 1)\n",
+        )
+        .unwrap();
+        c.move_point(c.id("Q").unwrap(), 2.0, 0.0).unwrap();
+        for label in ["p", "q"] {
+            let Value::Line { a, b, c } = c.value(c.id(label).unwrap()) else {
+                panic!("{label}");
+            };
+            for (found, recorded) in [(a, 0.3536), (b, -0.3536), (c, -3.1820)] {
+                assert!((found - recorded).abs() < 5e-5, "{label}");
+            }
+        }
+        assert!(close(xy(&c, "S"), 2.0, 0.0));
+    }
+
     const ELLIPSE: &str = "F = (-3, 0)\nG = (3, 0)\nP = (0, 4)\ne = Ellipse(F, G, P)\n";
 
     #[test]

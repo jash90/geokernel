@@ -1623,8 +1623,12 @@ fn compare_tool_capture(capture: &Value, out: &Outcome) -> Vec<String> {
     if let Some(frame) = frames.last().filter(|_| capture.get("settled").is_none()) {
         compare_frame(frame, &out.after, "settled", &mut diffs);
     }
+    // This recorder undoes until the objects are those of the start, and a
+    // snapshot has no label modes. Counted by the undo manager
+    // (`dist_segment_alone` of `pick_recordings.txt`), the click is a step.
+    let shows_a_label = capture["name"] == "tool_distance_segment_value_label";
     // The desktop list action adds one undo step, returning to the initial state.
-    let expected_undo: Vec<_> = if desktop_only.is_some() {
+    let expected_undo: Vec<_> = if desktop_only.is_some() || shows_a_label {
         assert!(undo.is_empty(), "reference acquired a new undo step");
         vec![&capture["initial"]]
     } else {

@@ -1,15 +1,17 @@
 //! The tools on the coordinate axes. `axis_recordings.txt` (the tools that
-//! take an axis) and `axis_point_recordings.txt` (those that put a new point
-//! on one) hold what GeoGebra 112919f's `EuclidianController` did with the
-//! same clicks in a view of 892 x 747 pixels, 50 pixels per unit, its origin
-//! at (446, 373.5).
+//! take an axis), `axis_point_recordings.txt` (those that put a new point on
+//! one) and `pick_recordings.txt` (clicks that hit several objects, with an
+//! axis among them or without) hold what GeoGebra 112919f's
+//! `EuclidianController` did with the same clicks in a view of 892 x 747
+//! pixels, 50 pixels per unit, its origin at (446, 373.5).
 //!
 //! A row is `name|mode|axes|script|clicks|picked|objects|undo`. `axes` hides
 //! an axis (`nox`, `noy`, `none`), puts the x-axis at y = 1 (`cross`), draws
 //! its positive half alone (`pos`), or makes the x-axis (`nosel`) or the
 //! object `g` (`plain_g`) one that cannot be selected. A click is `x,y`, with `@dx,dy`
 //! moved by whole pixels, and with a last `t` made by a finger. `picked` is
-//! what the tool holds after the last click (`*`: not compared), `objects`
+//! what is selected after the last click (`*`: not compared; what a step left
+//! in the tool is not selected, a later click shows it), `objects`
 //! are the new ones with the numbers they store (`line a b c`), else with
 //! their text in the algebra view (`relation a b`: the relation dialog,
 //! `ask A`: the dialog for the angle or the factor about `A`), `undo` is the
@@ -28,6 +30,7 @@ use crate::workbench::Workbench;
 
 const RECORDINGS: &str = include_str!("axis_recordings.txt");
 const POINT_RECORDINGS: &str = include_str!("axis_point_recordings.txt");
+const PICK_RECORDINGS: &str = include_str!("pick_recordings.txt");
 
 fn view() -> ViewTransform {
     Camera {
@@ -103,6 +106,7 @@ fn app(script: &str, axes: &str, tool: Tool) -> App {
     for line in script.split(';').filter(|line| !line.is_empty()) {
         wb.run_line(line).unwrap();
     }
+    wb.set_view(view());
     let mut app = App::new(wb, None);
     // the window measures the texts: these start at y = -0.2
     let c = app.wb.construction();
@@ -220,24 +224,28 @@ fn objects(app: &App) -> Vec<String> {
 }
 
 /// The objects that a row says were made, with the captions of the texts
-/// that `measure::single_pick` writes and in its order.
+/// that `measure::single_pick` writes and in its order: the anchor of a text
+/// comes before it.
 fn made_here(made: &str) -> String {
     let captions = [
-        ("Arc Length of", "Długość łuku"),
-        ("Circumference of", "Obwód"),
-        ("Perimeter of", "Obwód"),
+        ("Arc Length of ", "Długość łuku "),
+        ("Circumference of ", "Obwód "),
+        ("Perimeter of  ", "Obwód "),
+        ("Perimeter of ", "Obwód "),
     ];
-    let Some((from, to)) = captions.iter().find(|(from, _)| made.contains(from)) else {
-        return made.to_owned();
-    };
-    let mut objects: Vec<&str> = made.split(" ; ").collect();
-    let anchor = objects.pop().unwrap();
-    objects.insert(objects.len() - 1, anchor);
-    objects.join(" ; ").replace(from, to)
+    let mut objects: Vec<String> = made.split(" ; ").map(str::to_owned).collect();
+    for at in 0..objects.len() {
+        if let Some((from, to)) = captions.iter().find(|(from, _)| objects[at].contains(from)) {
+            objects[at] = objects[at].replace(from, to);
+            objects.swap(at, at + 1);
+        }
+    }
+    objects.join(" ; ")
 }
 
+/// What the tool shows as picked.
 fn picked(app: &App) -> String {
-    let labels: Vec<&str> = app.tool.picks().iter().map(Pick::label).collect();
+    let labels: Vec<&str> = app.tool.highlighted_picks().map(Pick::label).collect();
     labels.join(" ")
 }
 
@@ -294,7 +302,12 @@ fn check(row: &str) -> Result<(), String> {
         if objects(&app) != after {
             return Err(format!("{name}: redo gives {:?}", objects(&app)));
         }
-        let bytes = app.wb.export_ggb(None).unwrap();
+        let shown = geo_import::export::View {
+            size: [892, 747],
+            origin: [446.0, 373.5],
+            ..Default::default()
+        };
+        let bytes = app.wb.export_ggb(Some(shown)).unwrap();
         let mut again = App::new(Workbench::default(), None);
         again.wb.load_bytes(&bytes, "axis.ggb").unwrap();
         again.select_tool(app.tool.tool());
@@ -339,6 +352,13 @@ fn the_tools_take_the_axes_as_recorded() {
 #[test]
 fn new_points_are_put_on_the_axes_as_recorded() {
     check_all(POINT_RECORDINGS);
+}
+
+/// Where several objects are hit, a tool looks for one kind after the other,
+/// with an axis at the same place and without.
+#[test]
+fn the_tools_ask_for_one_kind_after_the_other_as_recorded() {
+    check_all(PICK_RECORDINGS);
 }
 
 /// A tool of the document takes an axis where it wants a line

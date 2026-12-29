@@ -5,7 +5,7 @@ use crate::algo::implicit::quadtree::{self, Polynomial, Window};
 use crate::algo::implicit::{barycentric, locus_equation};
 use crate::algo::{conic_nd::ConicData, general_conic};
 use crate::expr::{eval, parse, shift_children, Bin, Elem, Element, Lit, Node, Raw, Slot, Ty};
-use crate::kernel::locus::{LocusPoint, HEADLESS_VIEW};
+use crate::kernel::locus::LocusPoint;
 use crate::{Construction, Def, Error, Id, Kind, Value};
 
 mod residual;
@@ -372,7 +372,7 @@ impl Construction {
             f64::NEG_INFINITY,
         ];
         let views = [
-            shown[0].then(|| self.first_locus_view().unwrap_or(HEADLESS_VIEW)),
+            shown[0].then(|| self.trace_view()),
             second.filter(|_| shown[1]),
         ];
         for v in views.into_iter().flatten() {
