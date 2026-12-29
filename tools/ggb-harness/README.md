@@ -697,6 +697,22 @@ The file still caches the pre-save value `0.8944271909999159`. The import
 oracle reads the recording in `golden/ggb/distance-reload.snapshot`.
 
 
+### Output slots of root commands
+
+```sh
+python3 -I tools/ggb-harness/cases/slots/make.py
+GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh slots
+```
+
+records how `Roots`, `Root`, `Extremum` and `Intersect` in an interval lose and regain
+their points while a document is edited, saved, opened, undone and redone, to
+`crates/geo-app-core/tests/fixtures/output_slots.json`
+(`crates/geo-app-core/src/workbench/output_slot_tests.rs`). Each state has the saved
+output slots of the commands, every object in the order of
+`getGeoSetConstructionOrder` with its numbers (none when it is undefined), the slider
+inputs that read a point, and whether the line was refused. The undo states are those of
+`ClipboardHistory`. `GGB_SLOTS_CASES` and `GGB_SLOTS_OUT` name other files.
+
 ### Object clipboard and selection commands
 
 ```sh
