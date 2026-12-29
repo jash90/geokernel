@@ -321,18 +321,20 @@ impl Construction {
     }
 
     /// The first graphics window as the paths of the implicit curves are
-    /// traced in it. The window publishes the one of the loci only while
-    /// there are any.
+    /// traced in it.
     pub(crate) fn trace_view(&self) -> [f64; 6] {
+        self.shown_view().unwrap_or(HEADLESS_VIEW)
+    }
+
+    /// The first graphics window. The app publishes the one of the loci only
+    /// while there are any.
+    pub(crate) fn shown_view(&self) -> Option<[f64; 6]> {
         let (first, second) = if self.has_loci() {
             (self.locus_view, self.view_state)
         } else {
             (self.view_state, self.locus_view)
         };
-        first
-            .or(second)
-            .or(self.replayed_view)
-            .unwrap_or(HEADLESS_VIEW)
+        first.or(second).or(self.replayed_view)
     }
 
     /// Sets the window the view-dependent objects read (`Corner`,
@@ -2765,8 +2767,12 @@ mod tests {
         c.move_point(a, -5.0, 4.4).unwrap();
         let (x, y) = c.point(a).unwrap();
         assert!((x + 5.0).hypot(y - 4.4) < 0.02, "({x}, {y})");
-        // a replay of the construction starts in the same window
-        assert_eq!(c.empty_with_same_random().trace_view(), c.trace_view());
+        // a replay of the construction keeps the window, whatever window the
+        // file was saved with
+        let mut replay = c.empty_with_same_random();
+        assert_eq!(replay.trace_view(), c.trace_view());
+        crate::script::exec(&mut replay, "$samplingView(-0.5, 4, -0.7, 3, 200, 200)").unwrap();
+        assert_eq!(replay.trace_view(), c.trace_view());
     }
 
     #[test]

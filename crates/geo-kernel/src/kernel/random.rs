@@ -36,7 +36,7 @@ impl Construction {
     pub fn empty_with_same_random(&self) -> Self {
         Self {
             random: self.random.clone(),
-            replayed_view: self.view_state.or(self.replayed_view),
+            replayed_view: self.shown_view(),
             ..Self::default()
         }
     }

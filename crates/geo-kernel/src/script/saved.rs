@@ -407,7 +407,8 @@ impl Property {
                 c.set_number_rounding(*rounding);
                 Ok(())
             }
-            &Self::SamplingView([xmin, xmax, ymin, ymax, xscale, yscale]) => {
+            &Self::SamplingView(saved) => {
+                let [xmin, xmax, ymin, ymax, xscale, yscale] = c.replayed_view.unwrap_or(saved);
                 c.set_locus_view(xmin, xmax, ymin, ymax, xscale, yscale);
                 Ok(())
             }

@@ -224,3 +224,34 @@ fn a_random_number_that_read_the_point_is_not_drawn_again() {
         assert_same(&w, &live, &["Z"], "after a deletion");
     }
 }
+
+/// A file has a window of its own, but a point on an implicit curve stays
+/// where the one that is shown puts it (recorded).
+#[test]
+fn the_shown_window_wins_over_the_one_of_the_file() {
+    let mut w = Workbench::from_script(
+        "$samplingView(-0.5, 3.96, -0.735, 3, 200, 200)\nc: x^3 + y^3 = 8\nA = Point(c)",
+    )
+    .unwrap();
+    let view = View {
+        xmin: -8.92,
+        xmax: 8.92,
+        ymin: -7.47,
+        ymax: 7.47,
+    };
+    w.set_view(ViewTransform::new(view, 892.0, 747.0));
+    let assert_there = |w: &Workbench, when: &str| {
+        let c = w.construction();
+        let (x, y) = c.point(c.id("A").unwrap()).unwrap();
+        assert!((x - 3.02).hypot(y + 2.69) < 0.01, "{when}: ({x}, {y})");
+    };
+    w.move_point(w.construction().id("A").unwrap(), 3.0, -2.7);
+    assert_there(&w, "after the move");
+    run(&mut w, "Z = (1, 1)");
+    w.undo();
+    assert_there(&w, "after the undo");
+    w.redo();
+    assert_there(&w, "after the redo");
+    delete(&mut w, "Z");
+    assert_there(&w, "after the deletion");
+}
