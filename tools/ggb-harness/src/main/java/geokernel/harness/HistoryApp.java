@@ -43,6 +43,10 @@ class HistoryApp extends AppCommon {
     // Only the commands of the history probes compile the desktop source files.
     @Override
     public UndoManager getUndoManager(Construction construction) {
+        return desktopHistory(construction);
+    }
+
+    static UndoManager desktopHistory(Construction construction) {
         try {
             return Class.forName("geokernel.harness.DesktopHistory")
                     .asSubclass(UndoManager.class).getConstructor(Construction.class)

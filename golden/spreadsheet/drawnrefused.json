@@ -1,0 +1,1330 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-drawnrefused-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=B1+1",
+          "cells": { "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "B2": "y = x", "D1": "5" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "show drawn auxiliary", "B2": "show drawn auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "B2": "y = x", "D1": "5" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "show drawn auxiliary", "B2": "show drawn auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnrefused-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=B1+1",
+          "cells": { "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "show_object",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "observe_flags",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "B2": "y = x", "D1": "5" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "auxiliary locked", "B2": "auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "B2": "y = x", "D1": "5" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "auxiliary locked", "B2": "auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnrefused-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=1+3",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=B1+1",
+          "cells": { "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "B2": "y = x", "D1": "5" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "label auxiliary", "B2": "show drawn auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "B2": "y = x", "D1": "5" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "label auxiliary", "B2": "show drawn auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnrefused-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=1+3",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=B1+1",
+          "cells": { "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "show_object",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "observe_flags",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "B2": "y = x", "D1": "5" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "label auxiliary locked", "B2": "auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "B2": "y = x", "D1": "5" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "label auxiliary locked", "B2": "auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnrefused-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "(1,2)",
+          "cells": { "B1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=B1+1",
+          "cells": { "B1": "(1, 2)", "D1": "(2, 3)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "(1, 2)", "D1": "(2, 3)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "(1, 2)", "D1": "(2, 3)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "(1, 2)", "D1": "(2, 3)" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "(1, 2)", "B2": "y = x", "D1": "(2, 3)" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "show drawn auxiliary locked", "B2": "show drawn auxiliary locked", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "(1, 2)", "B2": "y = x", "D1": "(2, 3)" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "show drawn auxiliary locked", "B2": "show drawn auxiliary locked", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnrefused-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "(1,2)",
+          "cells": { "B1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=B1+1",
+          "cells": { "B1": "(1, 2)", "D1": "(2, 3)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "(1, 2)", "D1": "(2, 3)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "(1, 2)", "D1": "(2, 3)" },
+          "outputs": {}
+        },
+        {
+          "action": "show_object",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "(1, 2)", "D1": "(2, 3)" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "observe_flags",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "(1, 2)", "D1": "(2, 3)" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "(1, 2)", "B2": "y = x", "D1": "(2, 3)" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "auxiliary locked", "B2": "auxiliary locked", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "(1, 2)", "B2": "y = x", "D1": "(2, 3)" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "auxiliary locked", "B2": "auxiliary locked", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnrefused-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "true",
+          "cells": { "B1": "true" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=¬B1",
+          "cells": { "B1": "true", "D1": "false" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "true", "D1": "false" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "true", "D1": "false" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "true", "D1": "false" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "¬B1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "true", "B2": "y = x", "D1": "false" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "show drawn auxiliary", "B2": "show drawn auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "¬B1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "true", "B2": "y = x", "D1": "false" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "show drawn auxiliary", "B2": "show drawn auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnrefused-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "true",
+          "cells": { "B1": "true" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=¬B1",
+          "cells": { "B1": "true", "D1": "false" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "true", "D1": "false" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "true", "D1": "false" },
+          "outputs": {}
+        },
+        {
+          "action": "show_object",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "¬B1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "true", "D1": "false" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "observe_flags",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "¬B1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "true", "D1": "false" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "¬B1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "true", "B2": "y = x", "D1": "false" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "auxiliary locked", "B2": "auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "¬B1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "true", "B2": "y = x", "D1": "false" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "auxiliary locked", "B2": "auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnrefused-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "30°",
+          "cells": { "B1": "30°" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=B1+1",
+          "cells": { "B1": "30°", "D1": "1.52" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "30°", "D1": "1.52" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "30°", "D1": "1.52" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "30°", "D1": "1.52" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "30°", "B2": "y = x", "D1": "1.52" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "show drawn auxiliary", "B2": "show drawn auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "30°", "B2": "y = x", "D1": "1.52" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "show drawn auxiliary", "B2": "show drawn auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnrefused-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "30°",
+          "cells": { "B1": "30°" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=B1+1",
+          "cells": { "B1": "30°", "D1": "1.52" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "30°", "D1": "1.52" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "30°", "D1": "1.52" },
+          "outputs": {}
+        },
+        {
+          "action": "show_object",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "30°", "D1": "1.52" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "observe_flags",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "30°", "D1": "1.52" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "30°", "B2": "y = x", "D1": "1.52" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "auxiliary locked", "B2": "auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "30°", "B2": "y = x", "D1": "1.52" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "auxiliary locked", "B2": "auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnrefused-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "y=x+1",
+          "cells": { "B1": "y = x + 1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=Intersect(B1,y=5)",
+          "cells": { "B1": "y = x + 1", "D1": "(4, 5)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "y = x + 1", "D1": "(4, 5)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "y = x + 1", "D1": "(4, 5)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "y = x + 1", "D1": "(4, 5)" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "show drawn auxiliary locked", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "Intersect(B1, y = 5)" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "x² + y² = 9", "B2": "y = x", "D1": "(?, ?)" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "show drawn auxiliary locked", "B2": "show drawn auxiliary locked", "D1": "show label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "Intersect(B1, y = 5)" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "x² + y² = 9", "B2": "y = x", "D1": "(?, ?)" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "show drawn auxiliary locked", "B2": "show drawn auxiliary locked", "D1": "show label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnrefused-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "y=x+1",
+          "cells": { "B1": "y = x + 1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=Intersect(B1,y=5)",
+          "cells": { "B1": "y = x + 1", "D1": "(4, 5)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "y = x + 1", "D1": "(4, 5)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "y = x + 1", "D1": "(4, 5)" },
+          "outputs": {}
+        },
+        {
+          "action": "show_object",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "Intersect(B1, y = 5)" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "y = x + 1", "D1": "(4, 5)" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "observe_flags",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "Intersect(B1, y = 5)" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "y = x + 1", "D1": "(4, 5)" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "show drawn auxiliary locked", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "Intersect(B1, y = 5)" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "x² + y² = 9", "B2": "y = x", "D1": "(?, ?)" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "auxiliary locked", "B2": "auxiliary locked", "D1": "show label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "Intersect(B1, y = 5)" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "x² + y² = 9", "B2": "y = x", "D1": "(?, ?)" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "auxiliary locked", "B2": "auxiliary locked", "D1": "show label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnrefused-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=n+1",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=B1+1",
+          "cells": { "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "B1": "n + 1", "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "B2": "y = x", "D1": "5" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "label auxiliary", "B2": "show drawn auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "B1": "n + 1", "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "B2": "y = x", "D1": "5" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn auxiliary locked", "B1": "label auxiliary", "B2": "show drawn auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnrefused-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=n+1",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=B1+1",
+          "cells": { "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "x² + y² = 9", "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=x",
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "show_object",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "B1": "n + 1", "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "observe_flags",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "B1": "n + 1", "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "D1": "5" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "B1",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "B1": "n + 1", "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "B2": "y = x", "D1": "5" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "label auxiliary locked", "B2": "auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "B1": "n + 1", "D1": "B1 + 1" },
+          "shown": { "n": false },
+          "cells": { "A1": "x² + y² = 9", "A2": "y = x", "B1": "4", "B2": "y = x", "D1": "5" },
+          "flags": { "A1": "auxiliary locked", "A2": "auxiliary locked", "B1": "label auxiliary locked", "B2": "auxiliary locked", "D1": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

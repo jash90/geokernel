@@ -202,6 +202,10 @@ impl Log {
                 | Op::Freeze { label, .. }
                 | Op::EquationStyle { label, .. } => delayed.contains(label.as_str()),
                 Op::MovePoints(points) => points.iter().any(|(l, ..)| delayed.contains(l.as_str())),
+                Op::SavedProperty(p) if Log::flags_any(p, |l| delayed.contains(l)) => {
+                    log.ops.push(op.clone());
+                    true
+                }
                 Op::SavedProperty(p) => p.label().is_some_and(|l| delayed.contains(l)),
                 Op::TextProperties(text) => expr::expression_names(text)
                     .iter()

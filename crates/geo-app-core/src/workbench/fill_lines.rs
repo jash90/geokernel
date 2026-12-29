@@ -3,8 +3,8 @@
 //! journal keeps the cells the fill wrote, one line each, as the saved file
 //! of the reference does; a label of the command names no object.
 
+use super::cell_looks::labels;
 use super::*;
-use geo_kernel::spreadsheet::Address;
 
 impl Workbench {
     /// `line` without the label of a fill command, as `AlgebraProcessor`
@@ -89,20 +89,21 @@ impl Workbench {
             .collect();
         let (mut scratch, _) = next.rebuild()?;
         geo_kernel::spreadsheet::take_fill_writes();
-        scratch.take_hidden_requests();
+        scratch.take_look_requests();
+        let old = labels(&scratch);
+        let mut looks = planned.clone();
         let ran = geo_kernel::script::exec(&mut scratch, call);
         let writes = geo_kernel::spreadsheet::take_fill_writes();
         match ran {
             Ok(_) => {
-                for id in scratch.take_hidden_requests() {
-                    next.hide(scratch.label(id));
-                }
+                looks.clone_from(&writes);
                 next.record_fill_writes(writes);
+                next.apply_look_requests(&mut scratch);
             }
             // A destination that others read changes its kind: the
             // reference builds the construction again with the new
             // definition in its place (`Construction.replace`).
-            Err(error) if error.contains("requires the original") => {
+            Err(error) if Self::requires_redefinition_replay(&error) => {
                 for write in planned {
                     if write.slider {
                         next.push_definition(Vec::new(), write.line);
@@ -113,7 +114,6 @@ impl Workbench {
                             .replaced(&write.label, &write.line)
                             .ok_or(error.clone())?;
                     } else {
-                        next.hide(&write.label);
                         next.push_definition(vec![write.label], write.line);
                     }
                 }
@@ -129,21 +129,13 @@ impl Workbench {
         {
             Arc::make_mut(&mut styles).retain(|label, _| !removed.iter().any(|c| **c == **label));
         }
-        // The copies of an object take its lock.
-        let source = geo_kernel::script::split_call(call)
-            .and_then(|(_, args)| self.construction.id(args.get(1)?))
-            .map(|id| self.fixed(id));
         let group = self.begin_event_group();
         let before = self.state(snapshot);
         if let Err(error) = self.restore_renamed(next, false, Some(styles), &edited, None) {
             self.abandon_group(group);
             return Err(error);
         }
-        for (_, cell) in &edited {
-            if let (Some(locked), Some(cell)) = (source, Address::parse(cell)) {
-                self.copy_lock(cell, locked);
-            }
-        }
+        self.look_like_filled(&looks, &old);
         self.note_change_with(|_| before);
         self.version += 1;
         self.end_group(group);

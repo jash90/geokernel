@@ -660,6 +660,9 @@ fn replay_spreadsheet(
     use std::collections::BTreeMap;
     let mut analysis = None;
     let mut sheet = crate::sheet::Sheet::default();
+    if actions.iter().any(|step| step.flags.is_some()) {
+        crate::sheet::label_points_only(document);
+    }
     for (i, step) in actions.iter().enumerate() {
         let address = |cell: Option<&str>| {
             Address::parse(cell.expect("validated address")).expect("validated address")
@@ -741,6 +744,7 @@ fn replay_spreadsheet(
             SpreadsheetAction::Load => {
                 document.load_bytes(step.input.as_deref().unwrap().as_bytes(), "Spreadsheet file")
             }
+            SpreadsheetAction::ObserveFlags | SpreadsheetAction::ObserveOrder => Ok(()),
             SpreadsheetAction::Undo => document
                 .undo()
                 .then_some(())
@@ -859,6 +863,9 @@ fn replay_spreadsheet(
                 out.mismatches
                     .push(failure(i, label, &format!("{expected:?}"), error));
             }
+        }
+        for (what, expected, actual) in crate::sheet::flag_differences(document, step) {
+            out.mismatches.push(failure(i, &what, &expected, actual));
         }
         for (what, expected, actual) in step.sheet.differences(document) {
             out.mismatches.push(failure(i, &what, &expected, actual));

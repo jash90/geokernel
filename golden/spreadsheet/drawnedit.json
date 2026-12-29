@@ -1,0 +1,803 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-drawnedit-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": {},
+          "flags": { "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=n+1",
+          "cells": { "A1": "4", "A2": "4" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "(1,2)",
+          "cells": { "A1": "4", "A2": "4", "A3": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=(n,2)",
+          "cells": { "A1": "4", "A2": "4", "A3": "(1, 2)", "A4": "(3, 2)" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "true",
+          "cells": { "A1": "4", "A2": "4", "A3": "(1, 2)", "A4": "(3, 2)", "A5": "true" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "A5": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "\"abc\"",
+          "cells": { "A1": "4", "A2": "4", "A3": "(1, 2)", "A4": "(3, 2)", "A5": "true", "A6": "abc" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "A5": "label auxiliary", "A6": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "4", "A2": "4", "A3": "(1, 2)", "A4": "(3, 2)", "A5": "true" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "A5": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "4", "A2": "4", "A3": "(1, 2)", "A4": "(3, 2)", "A5": "true", "A6": "abc" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "A5": "label auxiliary", "A6": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "4", "A2": "4", "A3": "(1, 2)", "A4": "(3, 2)", "A5": "true", "A6": "abc" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "A5": "label auxiliary", "A6": "auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnedit-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": {},
+          "flags": { "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc def",
+          "cells": { "A1": "abc def" },
+          "flags": { "A1": "", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=\"t\"+n",
+          "cells": { "A1": "abc def", "A2": "t3" },
+          "flags": { "A1": "", "A2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "30°",
+          "cells": { "A1": "abc def", "A2": "t3", "A3": "30°" },
+          "flags": { "A1": "", "A2": "auxiliary", "A3": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "y=x+1",
+          "cells": { "A1": "abc def", "A2": "t3", "A3": "30°", "A4": "y = x + 1" },
+          "flags": { "A1": "", "A2": "auxiliary", "A3": "label auxiliary", "A4": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "y=x+n",
+          "cells": { "A1": "abc def", "A2": "t3", "A3": "30°", "A4": "y = x + 1", "A5": "y = x + 3" },
+          "flags": { "A1": "", "A2": "auxiliary", "A3": "label auxiliary", "A4": "show drawn auxiliary locked", "A5": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "x^2+y^2=9",
+          "cells": { "A1": "abc def", "A2": "t3", "A3": "30°", "A4": "y = x + 1", "A5": "y = x + 3", "A6": "x² + y² = 9" },
+          "flags": { "A1": "", "A2": "auxiliary", "A3": "label auxiliary", "A4": "show drawn auxiliary locked", "A5": "show drawn auxiliary locked", "A6": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "abc def", "A2": "t3", "A3": "30°", "A4": "y = x + 1", "A5": "y = x + 3" },
+          "flags": { "A1": "", "A2": "auxiliary", "A3": "label auxiliary", "A4": "show drawn auxiliary locked", "A5": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "abc def", "A2": "t3", "A3": "30°", "A4": "y = x + 1", "A5": "y = x + 3", "A6": "x² + y² = 9" },
+          "flags": { "A1": "", "A2": "auxiliary", "A3": "label auxiliary", "A4": "show drawn auxiliary locked", "A5": "show drawn auxiliary locked", "A6": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "abc def", "A2": "t3", "A3": "30°", "A4": "y = x + 1", "A5": "y = x + 3", "A6": "x² + y² = 9" },
+          "flags": { "A1": "", "A2": "auxiliary", "A3": "label auxiliary", "A4": "show drawn auxiliary locked", "A5": "show drawn auxiliary locked", "A6": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnedit-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": {},
+          "flags": { "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x^2",
+          "cells": { "A1": "x²" },
+          "flags": { "A1": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "={1,2}",
+          "cells": { "A1": "x²", "A2": "{1, 2}" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "={n,(1,2)}",
+          "cells": { "A1": "x²", "A2": "{1, 2}", "A3": "{3, (1, 2)}" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "auxiliary", "A3": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=Segment((0,0),(1,1))",
+          "cells": { "A1": "x²", "A2": "{1, 2}", "A3": "{3, (1, 2)}", "A4": "1.41" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "auxiliary", "A3": "show drawn auxiliary", "A4": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "=Vector((1,1))",
+          "cells": { "A1": "x²", "A2": "{1, 2}", "A3": "{3, (1, 2)}", "A4": "1.41", "A5": "(1, 1)" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "auxiliary", "A3": "show drawn auxiliary", "A4": "show drawn auxiliary", "A5": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "=Integral(x,0,1)",
+          "cells": { "A1": "x²", "A2": "{1, 2}", "A3": "{3, (1, 2)}", "A4": "1.41", "A5": "(1, 1)", "A6": "0.5" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "auxiliary", "A3": "show drawn auxiliary", "A4": "show drawn auxiliary", "A5": "show drawn auxiliary", "A6": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "x²", "A2": "{1, 2}", "A3": "{3, (1, 2)}", "A4": "1.41", "A5": "(1, 1)" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "auxiliary", "A3": "show drawn auxiliary", "A4": "show drawn auxiliary", "A5": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "x²", "A2": "{1, 2}", "A3": "{3, (1, 2)}", "A4": "1.41", "A5": "(1, 1)", "A6": "0.5" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "auxiliary", "A3": "show drawn auxiliary", "A4": "show drawn auxiliary", "A5": "show drawn auxiliary", "A6": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x²", "A2": "{1, 2}", "A3": "{3, (1, 2)}", "A4": "1.41", "A5": "(1, 1)", "A6": "0.5" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "auxiliary", "A3": "show drawn auxiliary", "A4": "show drawn auxiliary", "A5": "show drawn auxiliary", "A6": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnedit-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": {},
+          "flags": { "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Slider(0,5)",
+          "cells": { "A1": "0" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y<x",
+          "cells": { "A1": "0", "A2": "y < x" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=1+3",
+          "cells": { "A1": "0", "A2": "y < x", "A3": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn auxiliary", "A3": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "(1;30°)",
+          "cells": { "A1": "0", "A2": "y < x", "A3": "4", "A4": "(1; 30°)" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn auxiliary", "A3": "label auxiliary", "A4": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "1+2i",
+          "cells": { "A1": "0", "A2": "y < x", "A3": "4", "A4": "(1; 30°)", "A5": "1 + 2ί" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn auxiliary", "A3": "label auxiliary", "A4": "show drawn label auxiliary", "A5": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "=1<2",
+          "cells": { "A1": "0", "A2": "y < x", "A3": "4", "A4": "(1; 30°)", "A5": "1 + 2ί", "A6": "true" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn auxiliary", "A3": "label auxiliary", "A4": "show drawn label auxiliary", "A5": "show drawn label auxiliary", "A6": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "0", "A2": "y < x", "A3": "4", "A4": "(1; 30°)", "A5": "1 + 2ί" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn auxiliary", "A3": "label auxiliary", "A4": "show drawn label auxiliary", "A5": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "0", "A2": "y < x", "A3": "4", "A4": "(1; 30°)", "A5": "1 + 2ί", "A6": "true" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn auxiliary", "A3": "label auxiliary", "A4": "show drawn label auxiliary", "A5": "show drawn label auxiliary", "A6": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "0", "A2": "y < x", "A3": "4", "A4": "(1; 30°)", "A5": "1 + 2ί", "A6": "true" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn auxiliary", "A3": "label auxiliary", "A4": "show drawn label auxiliary", "A5": "show drawn label auxiliary", "A6": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnedit-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": {},
+          "flags": { "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=30°+10°",
+          "cells": { "A1": "40°" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "={(1,2),(3,4)}",
+          "cells": { "A1": "40°", "A2": "{(1, 2), (3, 4)}" },
+          "flags": { "A1": "label auxiliary", "A2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=Circle((0,0),1)",
+          "cells": { "A1": "40°", "A2": "{(1, 2), (3, 4)}", "A3": "x² + y² = 1" },
+          "flags": { "A1": "label auxiliary", "A2": "auxiliary", "A3": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=Sequence(i,i,1,3)",
+          "cells": { "A1": "40°", "A2": "{(1, 2), (3, 4)}", "A3": "x² + y² = 1", "A4": "{1, 2, 3}" },
+          "flags": { "A1": "label auxiliary", "A2": "auxiliary", "A3": "show drawn auxiliary", "A4": "show auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "=x y",
+          "cells": { "A1": "40°", "A2": "{(1, 2), (3, 4)}", "A3": "x² + y² = 1", "A4": "{1, 2, 3}", "A5": "x y" },
+          "flags": { "A1": "label auxiliary", "A2": "auxiliary", "A3": "show drawn auxiliary", "A4": "show auxiliary", "A5": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "=Ray((0,0),(1,1))",
+          "cells": { "A1": "40°", "A2": "{(1, 2), (3, 4)}", "A3": "x² + y² = 1", "A4": "{1, 2, 3}", "A5": "x y", "A6": "-x + y = 0" },
+          "flags": { "A1": "label auxiliary", "A2": "auxiliary", "A3": "show drawn auxiliary", "A4": "show auxiliary", "A5": "show drawn auxiliary", "A6": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "40°", "A2": "{(1, 2), (3, 4)}", "A3": "x² + y² = 1", "A4": "{1, 2, 3}", "A5": "x y" },
+          "flags": { "A1": "label auxiliary", "A2": "auxiliary", "A3": "show drawn auxiliary", "A4": "show auxiliary", "A5": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "40°", "A2": "{(1, 2), (3, 4)}", "A3": "x² + y² = 1", "A4": "{1, 2, 3}", "A5": "x y", "A6": "-x + y = 0" },
+          "flags": { "A1": "label auxiliary", "A2": "auxiliary", "A3": "show drawn auxiliary", "A4": "show auxiliary", "A5": "show drawn auxiliary", "A6": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "40°", "A2": "{(1, 2), (3, 4)}", "A3": "x² + y² = 1", "A4": "{1, 2, 3}", "A5": "x y", "A6": "-x + y = 0" },
+          "flags": { "A1": "label auxiliary", "A2": "auxiliary", "A3": "show drawn auxiliary", "A4": "show auxiliary", "A5": "show drawn auxiliary", "A6": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnedit-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": {},
+          "flags": { "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Midpoint((0,0),(2,2))",
+          "cells": { "A1": "(1, 1)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=Angle((1,0),(0,0),(0,1))",
+          "cells": { "A1": "(1, 1)", "A2": "90°" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=Slope(y=2x)",
+          "cells": { "A1": "(1, 1)", "A2": "90°", "A3": "2" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=BarChart({1,2},{3,4})",
+          "cells": { "A1": "(1, 1)", "A2": "90°", "A3": "2", "A4": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "=Text(\"a\")",
+          "cells": { "A1": "(1, 1)", "A2": "90°", "A3": "2", "A4": "7", "A5": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "A5": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "=Length({1,2})",
+          "cells": { "A1": "(1, 1)", "A2": "90°", "A3": "2", "A4": "7", "A5": "a", "A6": "2" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "A5": "auxiliary", "A6": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "(1, 1)", "A2": "90°", "A3": "2", "A4": "7", "A5": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "A5": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "(1, 1)", "A2": "90°", "A3": "2", "A4": "7", "A5": "a", "A6": "2" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "A5": "auxiliary", "A6": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 1)", "A2": "90°", "A3": "2", "A4": "7", "A5": "a", "A6": "2" },
+          "flags": { "A1": "show drawn label auxiliary", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "A5": "auxiliary", "A6": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnedit-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": {},
+          "flags": { "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "?",
+          "cells": { "A1": "?" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=n/0",
+          "cells": { "A1": "?", "A2": "∞" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=xAxis",
+          "cells": { "A1": "?", "A2": "∞", "A3": "y = 0" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "x=3",
+          "cells": { "A1": "?", "A2": "∞", "A3": "y = 0", "A4": "x = 3" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn auxiliary", "A4": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "=Polynomial({(0,0),(1,1)})",
+          "cells": { "A1": "?", "A2": "∞", "A3": "y = 0", "A4": "x = 3", "A5": "x" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn auxiliary", "A4": "show drawn auxiliary locked", "A5": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "=Function(x,0,1)",
+          "cells": { "A1": "?", "A2": "∞", "A3": "y = 0", "A4": "x = 3", "A5": "x", "A6": "If(0 ≤ x ≤ 1, x)" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn auxiliary", "A4": "show drawn auxiliary locked", "A5": "show drawn auxiliary locked", "A6": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "?", "A2": "∞", "A3": "y = 0", "A4": "x = 3", "A5": "x" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn auxiliary", "A4": "show drawn auxiliary locked", "A5": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "?", "A2": "∞", "A3": "y = 0", "A4": "x = 3", "A5": "x", "A6": "If(0 ≤ x ≤ 1, x)" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn auxiliary", "A4": "show drawn auxiliary locked", "A5": "show drawn auxiliary locked", "A6": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "?", "A2": "∞", "A3": "y = 0", "A4": "x = 3", "A5": "x", "A6": "If(0 ≤ x ≤ 1, x)" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "show drawn auxiliary", "A4": "show drawn auxiliary locked", "A5": "show drawn auxiliary locked", "A6": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnedit-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": {},
+          "flags": { "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=If(x>0,x)",
+          "cells": { "A1": "If(x > 0, x)" },
+          "flags": { "A1": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=(1,2)+(2,3)",
+          "cells": { "A1": "If(x > 0, x)", "A2": "(3, 5)" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=Dilate((1,2),2)",
+          "cells": { "A1": "If(x > 0, x)", "A2": "(3, 5)", "A3": "(2, 4)" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=TableText({1,2})",
+          "cells": { "A1": "If(x > 0, x)", "A2": "(3, 5)", "A3": "(2, 4)", "A4": "{\\begin{array}{ll}1&2 \\\\ \\end{array}}" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "A4": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "=\"\"",
+          "cells": { "A1": "If(x > 0, x)", "A2": "(3, 5)", "A3": "(2, 4)", "A4": "{\\begin{array}{ll}1&2 \\\\ \\end{array}}", "A5": "" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "A4": "auxiliary", "A5": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "=n",
+          "cells": { "A1": "If(x > 0, x)", "A2": "(3, 5)", "A3": "(2, 4)", "A4": "{\\begin{array}{ll}1&2 \\\\ \\end{array}}", "A5": "", "A6": "3" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "A4": "auxiliary", "A5": "auxiliary", "A6": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "If(x > 0, x)", "A2": "(3, 5)", "A3": "(2, 4)", "A4": "{\\begin{array}{ll}1&2 \\\\ \\end{array}}", "A5": "" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "A4": "auxiliary", "A5": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "If(x > 0, x)", "A2": "(3, 5)", "A3": "(2, 4)", "A4": "{\\begin{array}{ll}1&2 \\\\ \\end{array}}", "A5": "", "A6": "3" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "A4": "auxiliary", "A5": "auxiliary", "A6": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "If(x > 0, x)", "A2": "(3, 5)", "A3": "(2, 4)", "A4": "{\\begin{array}{ll}1&2 \\\\ \\end{array}}", "A5": "", "A6": "3" },
+          "flags": { "A1": "show drawn auxiliary locked", "A2": "show drawn label auxiliary", "A3": "show drawn label auxiliary", "A4": "auxiliary", "A5": "auxiliary", "A6": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnedit-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": {},
+          "flags": { "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=n<4",
+          "cells": { "A1": "true" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=Cross((1,2),(3,4))",
+          "cells": { "A1": "true", "A2": "-2" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "true" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "true", "A2": "-2" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "true", "A2": "-2" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

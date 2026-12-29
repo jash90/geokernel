@@ -144,6 +144,8 @@ enum Entry {
     Insert(Insert),
     DeleteColumns,
     DeleteRows,
+    ShowObject,
+    ShowLabel,
     ImportDataFile,
     StyleBar,
 }
@@ -203,7 +205,13 @@ fn empty(app: &App, selection: Selection) -> bool {
         .any(|(address, _)| selection.contains(address))
 }
 
-fn choose(ui: &mut Ui, selection: Selection, empty: bool) -> Option<Entry> {
+/// `flags`: the state of the entries for the graphics view, if there are any.
+fn choose(
+    ui: &mut Ui,
+    selection: Selection,
+    empty: bool,
+    flags: [Option<bool>; 2],
+) -> Option<Entry> {
     let mut entries = entries(selection);
     // `enableDataImport`
     if empty {
@@ -212,6 +220,16 @@ fn choose(ui: &mut Ui, selection: Selection, empty: bool) -> Option<Entry> {
     let mut chosen = None;
     for (entry, title) in entries {
         if ui.button(WidgetText::from(title)).clicked() {
+            chosen = Some(entry);
+            ui.close();
+        }
+    }
+    let shows = [
+        (Entry::ShowObject, "Pokaż obiekt"),
+        (Entry::ShowLabel, "Pokaż etykietę"),
+    ];
+    for ((entry, title), flag) in shows.into_iter().zip(flags) {
+        if flag.is_some_and(|mut on| ui.checkbox(&mut on, title).clicked()) {
             chosen = Some(entry);
             ui.close();
         }
@@ -238,6 +256,8 @@ fn run(app: &mut App, ui: &Ui, entry: Entry) {
         Entry::Insert(insert) => app.insert_spreadsheet_cells(insert),
         Entry::DeleteColumns => app.delete_spreadsheet_columns(),
         Entry::DeleteRows => app.delete_spreadsheet_rows(),
+        Entry::ShowObject => app.toggle_spreadsheet_objects(),
+        Entry::ShowLabel => app.toggle_spreadsheet_labels(),
         Entry::ImportDataFile => app.files.data_path = Some(String::new()),
         Entry::StyleBar => {
             let panel = geo_app_core::dock::SPREADSHEET;
@@ -257,7 +277,8 @@ pub(super) fn menu(app: &mut App, ui: &mut Ui) {
         return;
     };
     let empty = empty(app, selection);
-    let menu = ui.menu_button("Edycja", |ui| choose(ui, selection, empty));
+    let flags = app.wb.cell_menu_flags(selection);
+    let menu = ui.menu_button("Edycja", |ui| choose(ui, selection, empty, flags));
     super::modes::named(&menu.response, "Edycja komórek");
     if let Some(entry) = menu.inner.flatten() {
         run(app, ui, entry);
@@ -282,11 +303,12 @@ pub(super) fn popup(app: &mut App, ui: &Ui) {
         return;
     };
     let empty = empty(app, selection);
+    let flags = app.wb.cell_menu_flags(selection);
     let mut open = true;
     let chosen = Popup::new(id, ui.ctx().clone(), at, ui.layer_id())
         .kind(PopupKind::Menu)
         .open_bool(&mut open)
-        .show(|ui| choose(ui, selection, empty))
+        .show(|ui| choose(ui, selection, empty, flags))
         .and_then(|shown| shown.inner);
     if !open || chosen.is_some() {
         ui.data_mut(|data| data.remove_temp::<Pos2>(id));

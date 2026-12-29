@@ -323,7 +323,13 @@ impl Workbench {
             .filter(|_| trace.trace_list)
             .filter_map(|column| Some(format!("{} = {{}}", address(column, trace.row1)?.label())))
             .collect();
+        let made = lists
+            .iter()
+            .filter_map(|line| Some(line.split_once(" = ")?.0.to_owned()));
+        let made: Vec<String> = made.collect();
         self.exec_lines(&lists, true)?;
+        self.log.hidden.extend(made.iter().cloned());
+        self.log.make_auxiliary(&mut self.construction, made);
         self.write_headings(label)
     }
 
@@ -353,7 +359,16 @@ impl Workbench {
                 Some(format!("{cell} = {source}"))
             })
             .collect();
-        self.exec_lines(&lines, true)
+        // A heading is hidden and no auxiliary object.
+        let new = |line: &String| {
+            let cell = line.split_once(" = ")?.0;
+            let used = self.construction.id(cell).is_some();
+            (!used).then(|| cell.to_owned())
+        };
+        let made: Vec<String> = lines.iter().filter_map(new).collect();
+        self.exec_lines(&lines, true)?;
+        self.log.hidden.extend(made);
+        Ok(())
     }
 
     /// Deletes the rows of the trace from `row` on.
@@ -615,7 +630,7 @@ impl Workbench {
             if exec_definition(c, &line).is_err() {
                 continue;
             }
-            self.log.apply_hidden_requests(&mut self.construction);
+            self.log.apply_look_requests(&mut self.construction);
             let c = &self.construction;
             if before.is_some() && before == c.id(&label).map(|id| c.kind(id)) {
                 written.push((label, line));
@@ -630,7 +645,11 @@ impl Workbench {
         if !added.is_empty() {
             self.objects_changed();
         }
-        self.log.record_cells(written, added);
+        for (label, _) in &added {
+            self.log.hidden.insert(label.clone());
+        }
+        self.log
+            .record_cells(&mut self.construction, written, added);
         for (label, look) in styled {
             if let Some(cell) = self.construction.id(&label) {
                 self.give_trace_look(cell, look);
@@ -694,12 +713,18 @@ impl Workbench {
     /// (`setTraceCellAsGeoCopy`).
     fn give_trace_look(&mut self, cell: Id, look: Vec<(Field, String)>) {
         for (field, value) in look {
-            self.style_property(cell, field, &value);
+            if field == Field::Visible && value == "true" {
+                let label = self.construction.label(cell);
+                self.log.hidden.remove(label);
+            } else if field != Field::Visible {
+                self.style_property(cell, field, &value);
+            }
         }
         self.style_property(cell, Field::ShowLabel, "false");
         self.style_property(cell, Field::Auxiliary, "true");
         if self.construction.kind(cell) == Kind::Text {
-            self.style_property(cell, Field::Visible, "false");
+            let label = self.construction.label(cell).to_owned();
+            self.log.hidden.insert(label);
         }
     }
 }

@@ -118,6 +118,7 @@ import org.geogebra.common.main.App;
 import org.geogebra.common.main.error.ErrorHandler;
 import org.geogebra.common.util.debug.Log;
 import org.geogebra.common.main.settings.config.AppConfigDefault;
+import org.geogebra.common.main.undo.UndoManager;
 import org.geogebra.common.util.AsyncOperation;
 import org.geogebra.common.util.StringUtil;
 
@@ -214,6 +215,13 @@ final class Session {
             @Override
             public ErrorHandler getDefaultErrorHandler() {
                 return scriptErrors;
+            }
+
+            @Override
+            public UndoManager getUndoManager(Construction construction) {
+                return Boolean.getBoolean("ggbHarness.desktopHistory")
+                        ? HistoryApp.desktopHistory(construction)
+                        : super.getUndoManager(construction);
             }
         };
         GiacOracle.configure(app);
@@ -392,6 +400,8 @@ final class Session {
         TabularRange analysisRange = null;
         SpreadsheetModes modes = null;
         SpreadsheetTraces traces = null;
+        boolean observesFlags = false;
+        boolean observesOrder = false;
         try {
             for (Object entry : actions) {
                 Map<?, ?> action = (Map<?, ?>) entry;
@@ -443,6 +453,8 @@ final class Session {
                         geo.updateRepaint();
                         observedVisibility.add(label);
                     }
+                    case "observe_flags" -> observesFlags = true;
+                    case "observe_order" -> observesOrder = true;
                     case "reload" -> {
                         reloadGgb();
                         analysisRange = null;
@@ -523,6 +535,12 @@ final class Session {
                     }
                 }
                 step.put("cells", spreadsheetCells(kernel.getConstruction()));
+                if (observesFlags) {
+                    step.put("flags", objectFlags(kernel.getConstruction()));
+                }
+                if (observesOrder) {
+                    step.put("order", cellOrder(kernel.getConstruction()));
+                }
                 step.put("outputs", outputs);
                 steps.add(step);
             }
@@ -654,6 +672,49 @@ final class Session {
             }
         }
         return cells;
+    }
+
+    /**
+     * What each labelled object shows: whether its show flag is set, whether
+     * the graphics view draws it, whether its label flag is set, whether it
+     * is auxiliary and whether it is locked.
+     */
+    private static Map<String, Object> objectFlags(Construction construction) {
+        Map<String, Object> flags = new java.util.TreeMap<>();
+        for (GeoElement geo : construction.getGeoSetConstructionOrder()) {
+            if (!geo.isLabelSet() || geo.isEmptySpreadsheetCell()) {
+                continue;
+            }
+            List<String> set = new ArrayList<>();
+            if (geo.isSetEuclidianVisible()) {
+                set.add("show");
+            }
+            if (geo.isEuclidianVisible()) {
+                set.add("drawn");
+            }
+            if (geo.isLabelVisible()) {
+                set.add("label");
+            }
+            if (geo.isAuxiliaryObject()) {
+                set.add("auxiliary");
+            }
+            if (geo.isLocked()) {
+                set.add("locked");
+            }
+            flags.put(geo.getLabelSimple(), String.join(" ", set));
+        }
+        return flags;
+    }
+
+    /** The labels of the cells in construction order. */
+    private static List<String> cellOrder(Construction construction) {
+        List<String> order = new ArrayList<>();
+        for (GeoElement geo : construction.getGeoSetConstructionOrder()) {
+            if (GeoElementSpreadsheet.hasSpreadsheetLabel(geo) && !geo.isEmptySpreadsheetCell()) {
+                order.add(geo.getLabelSimple());
+            }
+        }
+        return order;
     }
 
     void setView(double[] view) {

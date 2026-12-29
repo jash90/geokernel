@@ -179,6 +179,7 @@ impl Workbench {
             drop(styles);
             self.draw_imported_sliders(&opening_defaults);
             self.draw_imported_numbers(&opening_defaults);
+            self.read_untagged_lists();
             self.journal_file_presentation();
             self.construction.read_slider_speed_inputs();
             self.construction.refresh_table_text_colors();

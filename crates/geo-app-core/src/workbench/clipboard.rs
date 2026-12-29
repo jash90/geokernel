@@ -1417,17 +1417,32 @@ impl Workbench {
         let polygon = |label: &&String| c.id(label).is_some_and(|id| c.kind(id) == Kind::Polygon);
         let (polygons, others): (Vec<&String>, Vec<&String>) = labels.iter().partition(polygon);
         let ordered: Vec<String> = others.into_iter().chain(polygons).cloned().collect();
-        self.edit_visibility(&ordered, None);
+        self.edit_visibility(&ordered, |w, id| !w.is_drawn_object(id));
+    }
+
+    /// Shows or hides every object of `labels`, each from its own show flag,
+    /// starting at the end (`SpreadsheetContextMenu.cmdShowObject`).
+    pub(crate) fn toggle_show_flags(&mut self, labels: &[String]) {
+        let ordered: Vec<String> = labels.iter().rev().cloned().collect();
+        self.edit_visibility(&ordered, |w, id| !w.show_flag(id));
+    }
+
+    /// Whether the keyboard command finds the object shown.
+    fn is_drawn_object(&self, id: Id) -> bool {
+        let c = &self.construction;
+        self.is_euclidian_visible(id)
+            && (c.kind(id) != Kind::Number || c.has_slider_bounds(id) || c.is_drawn_number(id))
     }
 
     /// `ContextMenuGeoElement.showObjectCmd` writes one common flag,
     /// starting at the end of the selection.
     pub(crate) fn set_menu_visibility(&mut self, labels: &[String], shown: bool) {
         let ordered: Vec<String> = labels.iter().rev().cloned().collect();
-        self.edit_visibility(&ordered, Some(shown));
+        self.edit_visibility(&ordered, |_, _| shown);
     }
 
-    fn edit_visibility(&mut self, labels: &[String], common: Option<bool>) {
+    /// `show` tells whether an object gets shown.
+    fn edit_visibility(&mut self, labels: &[String], show: impl Fn(&Self, Id) -> bool) {
         let c = &self.construction;
         let mut sides: HashMap<String, Vec<String>> = HashMap::new();
         for entry in self.log.entries() {
@@ -1445,15 +1460,7 @@ impl Workbench {
         self.edit_presentation(labels, |w, label| {
             // The keyboard command inverts each object's actual
             // visibility, even if a condition overrides its show flag.
-            let shown = common.unwrap_or_else(|| {
-                let c = &w.construction;
-                !c.id(label).is_some_and(|id| {
-                    w.is_euclidian_visible(id)
-                        && (c.kind(id) != Kind::Number
-                            || c.has_slider_bounds(id)
-                            || c.is_drawn_number(id))
-                })
-            });
+            let shown = (w.construction.id(label)).is_none_or(|id| show(w, id));
             for target in std::iter::once(label)
                 .chain(sides.get(label).into_iter().flatten().map(String::as_str))
             {
