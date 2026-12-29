@@ -592,7 +592,9 @@ pub(super) fn build(
         ),
         Tool::Extremum if kinds[0] != Kind::Function => construct("Vertex", &args, Kind::Point),
         Tool::Extremum => construct("Extremum", &args, Kind::Point),
-        Tool::Roots if kinds[0] == Kind::Function => construct("Root", &args, Kind::Point),
+        Tool::Roots if matches!(kinds[0], Kind::Function | Kind::Segment | Kind::Ray) => {
+            construct("Root", &args, Kind::Point)
+        }
         Tool::Roots => (
             format!("Intersect(xAxis, {})", a(0)),
             Name::Fresh(Kind::Point),

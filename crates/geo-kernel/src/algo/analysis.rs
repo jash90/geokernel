@@ -291,6 +291,7 @@ pub(super) fn spline_degree(c: &Construction, input: SplineInput) -> Option<usiz
 impl AnalysisDef {
     pub(crate) fn outputs(c: &Construction, function: Id, mode: Mode) -> Vec<Def> {
         let removes_outputs = match mode {
+            Mode::Polynomial if c.kind(function) != Kind::Function => false,
             Mode::Roots(_) | Mode::Extremum(Some(_)) => true,
             Mode::Polynomial | Mode::Extremum(None) => {
                 let work = crate::expr::IntersectionWork::new();
@@ -383,7 +384,14 @@ impl Group for AnalysisDef {
     fn check(&self, c: &Construction) -> Result<(), Error> {
         match *self {
             Self::Root { input, .. } => {
-                c.expect(input.function, &[Kind::Function])?;
+                if input.mode == Mode::Polynomial {
+                    c.expect(
+                        input.function,
+                        &[Kind::Function, Kind::Line, Kind::Segment, Kind::Ray],
+                    )?;
+                } else {
+                    c.expect(input.function, &[Kind::Function])?;
+                }
                 for &id in self.parents().as_slice().iter().skip(1) {
                     c.expect(id, NUMBER)?;
                 }

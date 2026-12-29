@@ -2932,6 +2932,30 @@ mod tests {
     }
 
     #[test]
+    fn roots_uses_the_line_of_a_segment_or_ray_beyond_its_ends() {
+        for command in ["Segment", "Ray"] {
+            let mut app = app(
+                &format!("P = (2, 1)\nQ = (3, 2)\ns = {command}(P, Q)"),
+                Tool::Roots,
+            );
+            click_tool(&mut app, 2.5, 1.5);
+            assert_eq!(point(app.wb.construction(), "A"), (1.0, 0.0));
+            let bytes = app.wb.export_ggb(None).unwrap();
+            let mut opened = Workbench::default();
+            opened.load_bytes(&bytes, "root.ggb").unwrap();
+            assert_eq!(point(opened.construction(), "A"), (1.0, 0.0));
+            let q = opened.construction().id("Q").unwrap();
+            opened.move_point(q, 2.0, 2.0);
+            assert_eq!(point(opened.construction(), "A"), (2.0, 0.0));
+            opened.move_point(q, 3.0, 1.0);
+            let c = opened.construction();
+            assert_eq!(c.point(c.id("A").unwrap()), None);
+            assert!(app.undo());
+            assert!(app.wb.construction().id("A").is_none());
+        }
+    }
+
+    #[test]
     fn roots_takes_a_function_and_undoes_all_outputs_together() {
         let mut app = app("f(x) = x^2 - 1", Tool::Roots);
         click_tool(&mut app, 4.0, 4.0);
