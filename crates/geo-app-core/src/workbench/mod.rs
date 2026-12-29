@@ -3775,7 +3775,6 @@ impl Workbench {
             return;
         };
         if !old.literal_expression
-            && !old.bare_undefined_number
             && (!scalar || (!old.untagged && old.layer.is_some() && old.label_mode.is_some()))
         {
             return;
@@ -3783,7 +3782,6 @@ impl Workbench {
         let styles = Arc::make_mut(&mut self.file_object_styles);
         let style = Arc::make_mut(styles.get_mut(label).expect("existing number style"));
         style.literal_expression = false;
-        style.bare_undefined_number = false;
         // A numeric definition can suppress these tags. A set makes
         // the number simple again, with its current drawing defaults.
         if scalar {
@@ -4109,6 +4107,8 @@ mod locus_driver_tests;
 mod locus_tests;
 #[cfg(test)]
 mod nested_command_tests;
+#[cfg(test)]
+mod number_show_tests;
 mod options;
 #[cfg(test)]
 mod options_tests;
