@@ -2301,7 +2301,11 @@ impl Workbench {
         let order = is_read
             .then(|| self.order_with_inputs(target, &inputs))
             .flatten();
-        let Some(nexts) = self.replacements(source, target, &line, &inputs, order) else {
+        // Editing only constants keeps the algorithm and its input order.
+        // Moving earlier sets ahead of it loses the counts a spline remembers.
+        let unchanged = BTreeSet::new();
+        let to_move = if kept { &unchanged } else { &inputs };
+        let Some(nexts) = self.replacements(source, target, &line, to_move, order) else {
             return Err(self.fail_redefinition(target, &inputs));
         };
         // Construction.replace (112919f) builds the construction again from
