@@ -1012,6 +1012,10 @@ impl ToolState {
                 self.tool == Tool::Compasses && self.picks.len() == 2 && kind == Kind::Point;
             if !self.closes_on(label) && !compass_center {
                 if let Some(i) = self.picks.iter().position(|pick| pick.label() == label) {
+                    if self.tool == Tool::Polar && kind == Kind::Vector {
+                        // `polarLine` looks for a vector only while it has none
+                        return Outcome::Ignored;
+                    }
                     self.picks.remove(i);
                     // the others of a selection rectangle stay picked
                     if i == 0 && !self.group.is_empty() {

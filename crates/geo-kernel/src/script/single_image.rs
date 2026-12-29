@@ -186,6 +186,32 @@ mod tests {
         }
     }
 
+    /// The axes are no objects of the construction, but mirrors like others.
+    #[test]
+    fn a_function_and_a_curve_are_mirrored_at_an_axis() {
+        for source in ["f", "cu"] {
+            for (axis, x, y) in [("xAxis", 1.0, -1.0), ("yAxis", -1.0, 1.0)] {
+                let mut c = run(&format!("g = Reflect({source}, {axis})"));
+                assert_eq!(kind(&c, "g"), Kind::Curve, "{source} {axis}");
+                let before = format!("P = {source}(0.5)");
+                let points = if source == "f" {
+                    "P = (0.5, f(0.5))"
+                } else {
+                    &before
+                };
+                exec(&mut c, points).unwrap();
+                exec(&mut c, "Q = g(0.5)").unwrap();
+                let at = |label| match c.value(c.id(label).unwrap()) {
+                    Value::Point { x, y } => (x, y),
+                    value => panic!("{value:?}"),
+                };
+                let ((px, py), (qx, qy)) = (at("P"), at("Q"));
+                assert!((qx - x * px).abs() < 1e-12, "{source} {axis}");
+                assert!((qy - y * py).abs() < 1e-12, "{source} {axis}");
+            }
+        }
+    }
+
     #[test]
     fn a_curve_is_mapped_by_every_transformation() {
         for line in [

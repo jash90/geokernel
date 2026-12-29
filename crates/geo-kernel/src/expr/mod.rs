@@ -2562,7 +2562,9 @@ fn reparse(
             | Node::ObjectDefined(id)
             | Node::IntervalBound(_, id)
             | Node::FunctionObject(id) => {
-                (id.0 < c.len()).then_some(())?;
+                // the axes are no objects of the construction
+                let axis = || ["xAxis", "yAxis"].iter().any(|axis| c.id(axis) == Some(id));
+                (id.0 < c.len() || axis()).then_some(())?;
                 read(id, true);
             }
             Node::CellItem(id) | Node::CellWatch(id) => {

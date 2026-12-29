@@ -19,21 +19,26 @@
 //!   takes neither, unless one of them is picked already.
 //! - An axis under the pointer makes the click one on something: the tools
 //!   that place a point on empty space only place none there.
-//! - A tool that puts new points on objects puts one on the axis, or at its
-//!   crossing with another object or the other axis
-//!   (`getSingleIntersectionPoint`), when no other path is hit.
+//! - A tool that puts new points on objects puts them on an axis too, see
+//!   `axis_points`.
 
+use super::axis_points::takes_points;
 use super::*;
 use crate::options::{Opt, Plane};
 
 /// What a press hits when it hits an axis.
 pub(super) struct AxisHits {
+    /// The first of all the hits; none where that is an axis.
+    first: Option<Id>,
     /// The objects hit with the axes, in the order of `Hits`, without the
     /// lists, which give way to an axis, and the polygons for the tools that
     /// do not keep them (`switchModeForRemovePolygons`).
     pub(super) others: Vec<Id>,
     /// The axes that are hit; none where another object takes their place.
     pub(super) axes: Vec<Id>,
+    /// Whether a point, a text or a number takes the place of all the other
+    /// hits in a tool that asks for `Hits.getTopHits`.
+    pub(super) covered: bool,
     /// The reach that hits the same objects: an axis within the first
     /// square of a finger leaves no second one.
     pub(super) reach: Reach,
@@ -52,22 +57,26 @@ pub enum AxisToMove {
     OriginOnPolygon,
 }
 
-fn linear(kind: Kind) -> bool {
+pub(super) fn linear(kind: Kind) -> bool {
     matches!(kind, Kind::Line | Kind::Segment | Kind::Ray)
 }
 
 /// `isGeoConic`: the parts of a conic are conics too.
-fn is_conic(kind: Kind) -> bool {
+pub(super) fn is_conic(kind: Kind) -> bool {
     matches!(kind, Kind::Circle | Kind::Conic | Kind::Arc | Kind::Sector)
 }
 
-/// The objects a new point can be put on (`TestGeo.PATH_NO_FILL_HIT`).
-fn takes_points(c: &geo_kernel::Construction, id: Id) -> bool {
-    match c.kind(id) {
-        Kind::Vector | Kind::Curve | Kind::ImplicitCurve => true,
-        Kind::Function => geo_kernel::algo::path::function_is_path(c, id),
-        _ => is_path(c, id),
-    }
+/// What `distance` measures alone, whatever line it has.
+pub(super) fn has_own_length(kind: Kind) -> bool {
+    is_conic(kind) || kind == Kind::PolyLine
+}
+
+/// The objects that `Hits.getTopHits` returns without the others.
+pub(super) fn hides_others(kind: Kind) -> bool {
+    matches!(
+        kind,
+        Kind::Point | Kind::Text | Kind::Number | Kind::Angle | Kind::InputBox
+    )
 }
 
 /// The bits of `GeoLine.getSlope`, by which `Hits.removeParallelLines`
@@ -109,8 +118,10 @@ impl App {
     /// tool sees them.
     pub(super) fn axis_hits(&self, t: &ViewTransform, pos: (f64, f64), reach: &Reach) -> AxisHits {
         let none = AxisHits {
+            first: None,
             others: Vec::new(),
             axes: Vec::new(),
+            covered: false,
             reach: *reach,
         };
         let farthest = reach.retry.unwrap_or(reach.threshold);
@@ -148,11 +159,17 @@ impl App {
             self.tool.tool(),
             Tool::Move | Tool::PointOnObject | Tool::AttachDetach
         );
-        others.retain(|&id| match c.kind(id) {
-            Kind::List => false,
-            Kind::Polygon => polygons,
-            _ => true,
-        });
+        others.retain(|&id| c.kind(id) != Kind::List);
+        // the outlines, then the insides
+        others.sort_by_cached_key(|&id| (self.hit_inside(id, t, pos, &used), c.drawing_order(id)));
+        let pressed = others.first().copied();
+        others.retain(|&id| polygons || c.kind(id) != Kind::Polygon);
+        // the press of the parabola tool sees the polygons too
+        let first = match self.tool.tool() {
+            Tool::Parabola => pressed,
+            _ => others.first().copied(),
+        };
+        let mut covered = false;
         match self.tool.tool() {
             Tool::Intersect => {
                 // `intersect`: of three hits the axes go, then parallel lines
@@ -172,36 +189,88 @@ impl App {
             | Tool::ReflectCircle
             | Tool::Rotate
             | Tool::Dilate
-            | Tool::Translate => {
-                // `Hits.getTopHits`: points, texts and numbers come alone
-                let top = |&id: &Id| {
-                    matches!(
-                        c.kind(id),
-                        Kind::Point | Kind::Text | Kind::Number | Kind::Angle | Kind::InputBox
-                    )
-                };
-                if others.iter().any(top) {
-                    return none;
-                }
+            | Tool::Translate
+            | Tool::AttachDetach => {
+                covered = others.iter().any(|&id| hides_others(c.kind(id)));
+                others.retain(|&id| !covered || hides_others(c.kind(id)));
             }
             _ => {}
         }
         AxisHits {
+            first,
             others,
             axes,
+            covered,
             reach: used,
         }
     }
 
-    /// Whether a click on an axis makes a point there although the axis is
-    /// not picked (`switchModeForMousePressedND`).
-    fn places_point_over_axis(&self) -> bool {
+    /// Whether the press hits the inside of `id` and not its outline
+    /// (`getLastHitType`).
+    pub(super) fn hit_inside(
+        &self,
+        id: Id,
+        t: &ViewTransform,
+        pos: (f64, f64),
+        reach: &Reach,
+    ) -> bool {
+        let c = self.wb.construction();
+        let hit = |threshold| hit::hit(c, id, t, pos, threshold, reach);
+        matches!(c.kind(id), Kind::Text | Kind::FunctionNVar)
+            || hit(reach.threshold).or_else(|| hit(reach.retry?)) == Some(hit::HitType::Filling)
+    }
+
+    /// Whether a click that hits `seen` makes a point there although the
+    /// axis is not picked (`switchModeForMousePressedND`).
+    fn places_point_over_axis(&self, seen: &AxisHits) -> bool {
+        let c = self.wb.construction();
         let tool = self.tool.tool();
-        new_points_on_objects(tool, self.tool.picks())
-            || matches!(
-                tool,
-                Tool::Midpoint | Tool::AngleFixed | Tool::RigidPolygon | Tool::VectorPolygon
-            )
+        let picks = self.tool.picks();
+        match tool {
+            Tool::Midpoint | Tool::AngleFixed | Tool::RigidPolygon | Tool::VectorPolygon => true,
+            // the focus, where the first hit is no line
+            Tool::Parabola => {
+                self.presses_focus(seen) && !picks.iter().any(|pick| pick.kind() == Kind::Point)
+            }
+            Tool::Parallel | Tool::Perpendicular => {
+                new_points_on_objects(tool, picks)
+                    && seen.first.is_none_or(|id| takes_points(c, id))
+            }
+            _ => new_points_on_objects(tool, picks),
+        }
+    }
+
+    /// Whether the parabola tool, which has its focus, makes another free
+    /// point: its press does not ask for the focus.
+    pub(super) fn spares_focus(&self, seen: &AxisHits) -> bool {
+        let mut picks = self.tool.picks().iter();
+        self.tool.tool() == Tool::Parabola
+            && self.presses_focus(seen)
+            && picks.any(|pick| pick.kind() == Kind::Point)
+    }
+
+    /// Whether a press of the parabola tool on an axis makes a free point:
+    /// the first hit is no line, and no point is hit.
+    fn presses_focus(&self, seen: &AxisHits) -> bool {
+        let c = self.wb.construction();
+        seen.first.is_some_and(|id| !linear(c.kind(id)))
+            && !seen.others.iter().any(|&id| c.kind(id) == Kind::Point)
+    }
+
+    /// Whether a click on `id`, which the tool has picked or could pick,
+    /// makes a point there instead: with a line picked, a click on that line
+    /// too makes the point of the parallel (`createNewPointForModeOther`).
+    pub(super) fn makes_point_over(&self, id: Id, seen: &AxisHits) -> bool {
+        let kind = self.wb.construction().kind(id);
+        match self.tool.tool() {
+            tool @ (Tool::Parallel | Tool::Perpendicular | Tool::Compasses) => {
+                kind != Kind::Point
+                    && self.is_picked(id)
+                    && new_points_on_objects(tool, self.tool.picks())
+            }
+            Tool::Parabola => self.places_point_over_axis(seen),
+            _ => false,
+        }
     }
 
     fn is_picked(&self, id: Id) -> bool {
@@ -215,31 +284,26 @@ impl App {
         let tool = self.tool.tool();
         let picks = self.tool.picks();
         let &nearest = seen.axes.first()?;
+        if seen.covered {
+            return None;
+        }
         if let (Tool::Intersect, Some(first)) = (tool, picks.first()) {
             // One line of the hits is taken, then one conic, one function;
             // two objects of a kind are intersected before a line.
             let same = |id| {
                 cut_of(c.kind(id)) == cut_of(first.kind())
-                    && matches!(first.kind(), Kind::Circle | Kind::Conic | Kind::Function)
+                    && (is_conic(first.kind()) || first.kind() == Kind::Function)
                     && !self.is_picked(id)
             };
-            let taken = |&id: &Id| {
-                linear(c.kind(id))
-                    || same(id)
-                    || self.is_picked(nearest) && cut_of(c.kind(id)).is_some()
+            let good = |id| {
+                !matches!(c.kind(id), Kind::Curve | Kind::ImplicitCurve)
+                    && cut_of(c.kind(id)).is_some()
             };
+            let taken =
+                |&id: &Id| linear(c.kind(id)) || same(id) || self.is_picked(nearest) && good(id);
             return (!seen.others.iter().any(taken)).then_some(nearest);
         }
-        if self.places_point_over_axis() && !matches!(tool, Tool::Custom(_)) {
-            return None;
-        }
-        let points = |kind| kind == Kind::Point;
-        if tool == Tool::Parabola
-            && !seen.others.is_empty()
-            && !seen.others.iter().any(|&id| points(c.kind(id)))
-            && !picks.iter().any(|pick| points(pick.kind()))
-        {
-            // The first hit is no line: the press made the focus there.
+        if self.places_point_over_axis(seen) && !matches!(tool, Tool::Custom(_)) {
             return None;
         }
         if let ([], [axis]) = (&seen.others[..], &seen.axes[..]) {
@@ -257,8 +321,16 @@ impl App {
                 // looked for after the lines
                 (Tool::Slope | Tool::Parallel | Tool::Perpendicular, Kind::Function)
                 | (Tool::Angle, Kind::Vector) => false,
+                // taken with the axis, which gives the direction
+                (Tool::Polar, Kind::Vector) => false,
                 (Tool::Tangents, Kind::Function | Kind::Curve | Kind::ImplicitCurve) => true,
-                (Tool::Distance, Kind::Conic | Kind::PolyLine) => picks.is_empty(),
+                (Tool::Distance, _) if has_own_length(kind) => {
+                    picks.is_empty() || seen.axes.iter().all(|&axis| self.is_picked(axis))
+                }
+                // `GeoFunctionNVar` is `Transformable`
+                (_, Kind::FunctionNVar) if tool.is_transform() => {
+                    self.tool.accepts_object(c.label(id), Kind::Function)
+                }
                 _ => linear(kind) || self.accepts_tool_hit(id),
             };
             taken && !self.is_picked(id)
@@ -277,120 +349,54 @@ impl App {
         }
     }
 
+    /// Picks what the tool takes along with the axis: a vector, which
+    /// `polarLine` selects first, or the conic that `intersect` cuts with
+    /// the axis rather than an object of a later branch picked before.
+    pub(super) fn pick_with_axis(&mut self, seen: &AxisHits) {
+        let c = self.wb.construction();
+        let hit = |wanted: fn(Kind) -> bool| {
+            let id = seen.others.iter().copied().find(|&id| wanted(c.kind(id)))?;
+            Some(Pick::Object {
+                label: c.label(id).to_owned(),
+                kind: c.kind(id),
+            })
+        };
+        let along = match (self.tool.tool(), self.tool.picks()) {
+            (Tool::Polar, []) => hit(|kind| kind == Kind::Vector),
+            (Tool::Intersect, [first]) if cut_of(first.kind()) > cut_of(Kind::Conic) => {
+                hit(is_conic)
+            }
+            _ => None,
+        };
+        if let Some(pick) = along {
+            self.tool.keep_only(pick);
+        }
+    }
+
     /// Whether a click that hits an axis the tool does not take, and the
     /// object `id`, does nothing at all.
-    pub(super) fn axis_blocks(&self, id: Option<Id>) -> bool {
+    pub(super) fn axis_blocks(&self, id: Option<Id>, seen: &AxisHits) -> bool {
         let tool = self.tool.tool();
         if tool == Tool::Intersect {
             return false;
         }
+        let c = self.wb.construction();
         // A point of the radius can be the centre of the circle too.
         let center = tool == Tool::Compasses && self.tool.picks().len() == 2;
-        if let Some(id) = id.filter(|&id| self.is_picked(id)) {
+        // A circle picked to be inverted is its mirror then, which ends it.
+        let given_back = |id| seen.covered || tool == Tool::ReflectCircle && is_conic(c.kind(id));
+        if let Some(id) = id.filter(|&id| self.is_picked(id) && !given_back(id)) {
             // `addToSelectionList`: hit with an axis nothing is given back
-            return !center && !self.tool.closes_on(self.wb.construction().label(id));
+            return !center && !self.tool.closes_on(c.label(id));
         }
-        if self.places_point_over_axis() {
+        if self.places_point_over_axis(seen) {
             return false;
         }
         id.is_none_or(|id| {
-            !self.accepts_tool_hit(id) && !matches!(tool, Tool::Compasses | Tool::Parabola)
+            !self.accepts_tool_hit(id)
+                && !matches!(tool, Tool::Compasses | Tool::Parabola)
+                && !(tool == Tool::Distance && has_own_length(c.kind(id)))
         })
-    }
-
-    /// Where a press that hits an axis puts a new point (`updateNewPoint`):
-    /// at the crossing of the first two objects hit, the axes last, else on
-    /// the path hit, else on the axis at `(x, y)`; `None` when it hits no
-    /// axis.
-    pub(super) fn new_point_on_axis(
-        &mut self,
-        t: &ViewTransform,
-        pos: (f64, f64),
-        reach: &Reach,
-        (x, y): (f64, f64),
-    ) -> Option<NewPoint> {
-        let AxisHits {
-            others,
-            axes,
-            reach,
-        } = self.axis_hits(t, pos, reach);
-        if axes.is_empty() {
-            return None;
-        }
-        let c = self.wb.construction();
-        let tool = self.tool.tool();
-        let inside = |&id: &Id| {
-            let hit = |threshold| hit::hit(c, id, t, pos, threshold, &reach);
-            hit(reach.threshold).or_else(|| hit(reach.retry?)) == Some(hit::HitType::Filling)
-        };
-        // `Hits`: the outlines, then the insides, then the axes.
-        let (mut hits, mut insides): (Vec<Id>, Vec<Id>) = others
-            .into_iter()
-            .filter(|&id| !matches!(c.kind(id), Kind::Point | Kind::Number | Kind::Angle))
-            .partition(|id| !inside(id));
-        hits.sort_by_key(|&id| c.drawing_order(id));
-        insides.sort_by_key(|&id| c.drawing_order(id));
-        let outlines = hits.len();
-        if matches!(tool, Tool::Point | Tool::ComplexNumber) {
-            // `Hits.removeConicsHitOnFilling`
-            insides.retain(|&id| !is_conic(c.kind(id)));
-        }
-        let side_of = insides.iter().copied().find(|&id| {
-            tool == Tool::PointOnObject
-                && c.kind(id) == Kind::Polygon
-                && hit::polygon_boundary(c, id, t, pos, &reach)
-        });
-        hits.append(&mut insides);
-        hits.extend(&axes);
-        if let [a, b, ..] = hits[..] {
-            if let Some(crossing) = self.single_crossing(a, b, t, (x, y)) {
-                return Some(crossing);
-            }
-        }
-        let c = self.wb.construction();
-        let path = side_of.or_else(|| {
-            hit::pick(c, t, pos, &reach, None, |id| {
-                hits[..outlines].contains(&id) && takes_points(c, id)
-            })
-        });
-        Some(match (path, &axes[..]) {
-            (Some(path), _) | (None, &[path]) => NewPoint::OnPath {
-                path: c.label(path).to_owned(),
-                x,
-                y,
-            },
-            _ => NewPoint::Free(x, y),
-        })
-    }
-
-    /// The crossing of `a` and `b` nearest `at`
-    /// (`EuclidianControllerCompanion.getSingleIntersectionPoint`), if they
-    /// have one that is defined.
-    fn single_crossing(
-        &mut self,
-        a: Id,
-        b: Id,
-        t: &ViewTransform,
-        at: (f64, f64),
-    ) -> Option<NewPoint> {
-        let c = self.wb.construction();
-        let pair = [c.kind(a), c.kind(b)];
-        let other = match pair {
-            [line, other] | [other, line] if linear(line) => other,
-            [a, b] if a == b || is_conic(a) && is_conic(b) => a,
-            _ => return None,
-        };
-        if !linear(other) && !is_conic(other) && !matches!(other, Kind::Function | Kind::Curve) {
-            return None;
-        }
-        let single = cuts_single(pair[0], pair[1]) || is_conic(other);
-        // the command names a conic before a line, and a line before a curve
-        let turned =
-            linear(pair[0]) && is_conic(pair[1]) || pair[0] == Kind::Curve && linear(pair[1]);
-        let (a, b) = if turned { (b, a) } else { (a, b) };
-        let definition = self.crossing_definition(a, b, single, t, at);
-        self.wb.probe_point(&definition)?;
-        Some(NewPoint::Crossing(definition))
     }
 
     /// The objects and then the axes that a press hits when it hits an axis,
@@ -422,6 +428,17 @@ impl App {
             (&[axis], false) if polygons => Some(AxisToMove::OnPolygon(axis)),
             (_, false) if polygons => Some(AxisToMove::OriginOnPolygon),
             _ => None,
+        }
+    }
+
+    /// The show/hide tool hides an axis that is hit alone; at the origin
+    /// neither is (`showHideObject`: `chooseGeo`). Whether it did.
+    pub fn hide_axis_at(&mut self, t: &ViewTransform, pos: (f64, f64), reach: &Reach) -> bool {
+        let seen = self.axis_hits(t, pos, reach);
+        let c = self.wb.construction();
+        match (&seen.others[..], &seen.axes[..]) {
+            ([], &[axis]) => self.show_hide_axis(c.label(axis) == "xAxis"),
+            _ => false,
         }
     }
 

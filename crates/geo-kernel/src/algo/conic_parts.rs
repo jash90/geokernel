@@ -223,8 +223,11 @@ impl Group for ConicPartDef {
             | Self::LinearEccentricity(_)
             | Self::Type(_)
             | Self::TangentPoint { .. }
-            | Self::TangentLine { .. } => CONIC_OBJECTS,
-            Self::Pole { .. } | Self::Diameter { .. } | Self::Vertex { .. } => CIRCLE_OR_CONIC,
+            | Self::TangentLine { .. }
+            | Self::Polar { .. }
+            | Self::Pole { .. }
+            | Self::Diameter { .. } => CONIC_OBJECTS,
+            Self::Vertex { .. } => CIRCLE_OR_CONIC,
             _ => CONIC,
         };
         c.expect(self.conic(), conics)?;
@@ -354,12 +357,12 @@ impl Group for ConicPartDef {
             let first = c.id(first)?;
             let conic = c.id(second)?;
             if func == "Polar"
-                && CIRCLE_OR_CONIC.contains(&c.kind(conic))
+                && CONIC_OBJECTS.contains(&c.kind(conic))
                 && LINE_LIKE_OR_RAY.contains(&c.kind(first))
             {
                 return Some(Ok(Self::Pole { line: first, conic }));
             }
-            if c.kind(conic) != Kind::Conic
+            if !matches!(c.kind(conic), Kind::Conic | Kind::Arc | Kind::Sector)
                 && !(c.kind(conic) == Kind::Circle
                     && c.kind(first) == Kind::Vector
                     && func != "Polar")
@@ -813,6 +816,41 @@ mod tests {
 
     fn close(p: Option<(f64, f64)>, x: f64, y: f64) -> bool {
         p.is_some_and(|(px, py)| (px - x).abs() < 1e-9 && (py - y).abs() < 1e-9)
+    }
+
+    /// `CmdPolar` and `CmdDiameter` take the part of a conic as the conic
+    /// (`isGeoConic`); the lines and the poles were recorded.
+    #[test]
+    fn polars_and_diameters_of_an_arc_are_those_of_its_circle() {
+        let c = load(
+            "g: y = x + 5\nA = (-2, 3)\nM = (3, 1)\nP = (3, -1)\nQ = (5, 1)\n\
+             u = Vector((2, 2))\nc = CircularArc(M, P, Q)\nd = CircularSector(M, P, Q)\n\
+             p = Polar(A, c)\nq = Polar(A, d)\nh = Diameter(g, c)\ni = Diameter(u, d)\n\
+             j = Diameter(xAxis, c)\nS = Polar(g, d)\nT = Polar(xAxis, c)\n",
+        )
+        .unwrap();
+        for (label, a, b, z) in [
+            ("p", -5.0, 2.0, 9.0),
+            ("q", -5.0, 2.0, 9.0),
+            ("h", 1.0, 1.0, -4.0),
+            ("i", 1.0, 1.0, -4.0),
+            ("j", 1.0, 0.0, -3.0),
+        ] {
+            let Value::Line {
+                a: la,
+                b: lb,
+                c: lc,
+            } = c.value(c.id(label).unwrap())
+            else {
+                panic!("{label}");
+            };
+            let scale = (la * a + lb * b) / (a * a + b * b);
+            for (found, wanted) in [(la, a), (lb, b), (lc, z)] {
+                assert!((found - scale * wanted).abs() < 1e-12, "{label}");
+            }
+        }
+        assert!(close(xy(&c, "S"), 17.0 / 7.0, 11.0 / 7.0));
+        assert!(close(xy(&c, "T"), 3.0, -3.0));
     }
 
     const ELLIPSE: &str = "F = (-3, 0)\nG = (3, 0)\nP = (0, 4)\ne = Ellipse(F, G, P)\n";

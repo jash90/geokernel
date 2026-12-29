@@ -32,6 +32,14 @@ fn finger(h: &mut Harness<'_, App>, pos: Pos2) {
     h.run();
 }
 
+fn tap(h: &mut Harness<'_, App>, at: Pos2, touch: bool) {
+    if touch {
+        finger(h, at);
+    } else {
+        click(h, at);
+    }
+}
+
 /// `(x, y)` of the plane, moved by whole pixels.
 fn off(x: f64, y: f64, dx: f32, dy: f32) -> Pos2 {
     world(x, y) + egui::vec2(dx, dy)
@@ -58,11 +66,7 @@ fn a_mouse_and_a_finger_draw_a_parallel_to_an_axis() {
                     places.reverse();
                 }
                 for place in places {
-                    if touch {
-                        finger(&mut h, place);
-                    } else {
-                        click(&mut h, place);
-                    }
+                    tap(&mut h, place, touch);
                 }
                 let case = format!("{axis}, first {axis_first}, touch {touch}");
                 assert_eq!(labels(&h), ["A", "f"], "{case}");
@@ -180,6 +184,41 @@ fn a_finger_hides_the_axis_and_not_the_line_beside_it() {
     assert!(app.wb.is_drawn(app.wb.construction().id("g").unwrap()));
 }
 
+/// The show/hide tool hides the axis that is hit alone, at the origin none;
+/// a finger looks farther when it is near nothing (recorded with the same
+/// clicks).
+#[test]
+fn the_show_hide_tool_hides_an_axis_that_is_hit_alone() {
+    use geo_app_core::options::Opt;
+    let polygon = "P = (4, -1)\nQ = (8, -1)\nR = (6, 3)\nq = Polygon(P, Q, R)";
+    let (x, origin) = (world(6.0, 0.0), world(0.0, 0.0));
+    let both = [true, true];
+    for (script, option, at, touch, left) in [
+        ("", None, x, false, [false, true]),
+        ("", None, origin, false, both),
+        ("", None, off(0.0, 0.0, 1.0, -2.0), false, both),
+        ("", None, off(6.0, 0.0, 0.0, -20.0), true, [false, true]),
+        ("", None, off(6.0, 0.0, 0.0, -30.0), true, both),
+        ("", None, off(0.0, 0.0, 4.0, 18.0), true, [true, false]),
+        ("", Some(Opt::XSelectable), x, false, both),
+        ("", Some(Opt::XShow), origin, false, [false, false]),
+        (polygon, None, x, false, [false, true]),
+        ("g: y = 0", None, x, false, both),
+        ("g: y = 0.56", None, off(6.0, 0.0, 0.0, -20.0), true, both),
+    ] {
+        let mut h = harness(script);
+        if let Some(option) = option {
+            h.state_mut().wb.set_option(option, "false").unwrap();
+        }
+        h.state_mut().select_tool(Tool::ShowHide);
+        tap(&mut h, at, touch);
+        let app = h.state();
+        let shown = Plane::of(app.wb.options()).shown_axes();
+        let shown = shown.map(|shown| shown && app.decor.axes);
+        assert_eq!(shown, left, "{script} {option:?} {at:?} {touch}");
+    }
+}
+
 /// No selection rectangle starts on an axis (`wrapMouseDraggedND`: the hits
 /// are not empty), so the points it would enclose make no line.
 #[test]
@@ -230,11 +269,7 @@ fn the_move_tool_selects_an_axis() {
         ("l = {(6, 0), (1, 1)}", x, false, Some("xAxis")),
     ] {
         let mut h = harness(script);
-        if touch {
-            finger(&mut h, at);
-        } else {
-            click(&mut h, at);
-        }
+        tap(&mut h, at, touch);
         assert_eq!(selected(&h).as_deref(), taken, "{script} {at:?} {touch}");
         // the wobble of the finger moves the view a little
         let steps = (usize::from(touch && taken != Some("g")), 0);
@@ -248,6 +283,53 @@ fn the_move_tool_selects_an_axis() {
         .unwrap();
     click(&mut h, x);
     assert_eq!(selected(&h), None, "a hidden axis is not hit");
+}
+
+/// A click at the origin, which hits both axes, leaves the selection as it
+/// is; one on empty space ends it.
+#[test]
+fn a_click_of_the_move_tool_at_the_origin_keeps_the_selection() {
+    let (point, x) = (world(3.0, 3.0), world(5.0, 0.0));
+    let (origin, empty) = (world(0.0, 0.0), world(-3.0, -3.0));
+    let (beside, near) = (off(0.0, 0.0, -1.0, 1.0), off(0.0, 0.0, 18.0, 17.0));
+    let around = "A = (3, 3)\nP = (-1, -1)\nQ = (1, -1)\nR = (0, 3)\nq = Polygon(P, Q, R)";
+    for (script, first, then, touch, kept) in [
+        ("A = (3, 3)", point, origin, false, Some("A")),
+        ("A = (3, 3)", point, beside, false, Some("A")),
+        ("A = (3, 3)", point, near, true, Some("A")),
+        ("A = (3, 3)", x, origin, false, Some("xAxis")),
+        ("A = (3, 3)", point, empty, false, None),
+        ("A = (3, 3)", x, empty, false, None),
+        (around, point, origin, false, None),
+    ] {
+        let mut h = harness(script);
+        click(&mut h, first);
+        assert!(selected(&h).is_some());
+        tap(&mut h, then, touch);
+        assert_eq!(selected(&h).as_deref(), kept, "{script} {first:?} {then:?}");
+    }
+}
+
+/// F3, F4 and F5 put the definition, the value and the name of a selected
+/// axis in the input row (`GeoAxis.getDefinitionForInputBar`).
+#[test]
+fn the_input_row_takes_a_selected_axis() {
+    for (at, key, input) in [
+        (world(6.0, 0.0), egui::Key::F3, "xAxis: y = 0"),
+        (world(0.0, 5.0), egui::Key::F3, "yAxis: x = 0"),
+        (world(6.0, 0.0), egui::Key::F4, "2 y = 0 "),
+        (world(0.0, 5.0), egui::Key::F4, "2 x = 0 "),
+        (world(6.0, 0.0), egui::Key::F5, "2 xAxis "),
+        (world(6.0, 2.0), egui::Key::F3, "2"),
+    ] {
+        let mut h = harness("A = (2, 3)");
+        h.state_mut().set_input_draft("2".to_owned());
+        h.state_mut().input_cursor = 1;
+        click(&mut h, at);
+        h.key_press(key);
+        h.run();
+        assert_eq!(h.state().input, input, "{at:?} {key:?}");
+    }
 }
 
 /// The selected axis stands for nothing that the keys could move or delete;

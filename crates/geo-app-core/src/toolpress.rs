@@ -47,7 +47,10 @@ use geo_kernel::kernel::{Id, Kind, Value};
 
 #[path = "toolpress/axes.rs"]
 mod axes;
+#[path = "toolpress/axis_points.rs"]
+mod axis_points;
 pub use axes::AxisToMove;
+use axes::{has_own_length, hides_others, is_conic};
 
 /// Polygon preparation and vertex reads allowed for one constraint pick.
 const CONSTRAINT_VERTEX_WORK: usize = hit::SHAPE_HIT_WORK;
@@ -282,11 +285,16 @@ fn label_each_output(
         return;
     }
     // Two circles that cross: the tangents that are not defined get their
-    // names later.
-    let defined = (kind == Kind::Line)
+    // names later. The points that are not on an arc get none.
+    let arc = geo_kernel::script::split_call(rhs).is_some_and(|(_, args)| {
+        let mut kinds = args.iter().filter_map(|arg| Some(c.kind(c.id(arg)?)));
+        kinds.any(|kind| matches!(kind, Kind::Arc | Kind::Sector))
+    });
+    let points = kind == Kind::Point && arc;
+    let defined = (kind == Kind::Line || points)
         .then(|| geo_kernel::script::initial_output_slots(c, rhs))
         .flatten()
-        .filter(|slots| slots.iter().filter(|&&defined| defined).count() > 1);
+        .filter(|slots| points || slots.iter().filter(|&&defined| defined).count() > 1);
     let mut next = Some(label.to_owned());
     let mut names: Vec<String> = Vec::new();
     for at in 0..count {
@@ -637,8 +645,8 @@ impl App {
             self.hittable(id)
                 && (is_path(c, id)
                     || c.kind(id) == Kind::Vector
-                    // `GeoCurveCartesian` is a `Path`
-                    || c.kind(id) == Kind::Curve
+                    // each of them is a `Path`
+                    || matches!(c.kind(id), Kind::Curve | Kind::ImplicitCurve | Kind::Locus)
                     || c.kind(id) == Kind::Function
                         && geo_kernel::algo::path::function_is_path(c, id))
         });
@@ -736,6 +744,10 @@ impl App {
             }
             return Outcome::Ignored;
         }
+        let seen = self.axis_hits(t, pos, reach);
+        if seen.covered {
+            return Outcome::Ignored;
+        }
         let Some((id, region)) = self.constraint_at(t, pos, reach) else {
             return Outcome::Ignored;
         };
@@ -745,6 +757,10 @@ impl App {
         }
         if existing.is_none_or(|pick| pick.label() == label) {
             let kind = c.kind(id);
+            if self.tool.picks().len() == 1 && !seen.axes.is_empty() && !seen.others.is_empty() {
+                // hit with an axis it is not given back
+                return Outcome::Ignored;
+            }
             return self
                 .tool
                 .set_attachment_pick(Pick::Object { label, kind }, region);
@@ -962,6 +978,9 @@ impl App {
             }
         }
         let axis = self.axis_pick(&seen);
+        if axis.is_some() {
+            self.pick_with_axis(&seen);
+        }
         let c = self.wb.construction();
         if tool == Tool::AttachDetach {
             let outcome = self.attach_detach_click(t, pos, reach);
@@ -971,9 +990,9 @@ impl App {
         let analysis = matches!(tool, Tool::Extremum | Tool::Roots);
         let mut id = None;
         if analysis {
-            for kinds in [&[Kind::Function][..], &[Kind::Conic, Kind::Circle][..]] {
+            for wanted in [|kind| kind == Kind::Function, is_conic] {
                 id = hit::pick(c, t, pos, reach, None, |id| {
-                    self.hittable(id) && kinds.contains(&c.kind(id))
+                    self.hittable(id) && wanted(c.kind(id)) && self.accepts_tool_hit(id)
                 });
                 if id.is_some() {
                     break;
@@ -1020,27 +1039,40 @@ impl App {
                 | Tool::Extremum
                 | Tool::Roots
                 | Tool::Custom(_)
-        ) && id.is_none_or(|id| !accepts(id))
-        {
+        ) && id.is_none_or(|id| {
+            // these two ask for the top hits: a point stands before its conic
+            let top = matches!(tool, Tool::Tangents | Tool::Polar) && hides_others(c.kind(id));
+            !accepts(id) && !top
+        }) {
             id = hit::pick(c, t, pos, reach, None, |id| {
                 self.hittable(id) && accepts(id)
             })
             .or(id);
         }
+        let spare_focus = self.spares_focus(&seen);
         if axis.is_some() {
             id = axis;
-        } else if !seen.axes.is_empty() {
-            id = id.filter(|id| seen.others.contains(id));
-            if self.axis_blocks(id) {
-                return Outcome::Ignored;
+        } else {
+            id = id.filter(|&id| !self.makes_point_over(id, &seen));
+            if !seen.axes.is_empty() {
+                id = id.filter(|id| seen.others.contains(id));
+                if self.axis_blocks(id, &seen) && !spare_focus {
+                    return Outcome::Ignored;
+                }
             }
         }
-        if let Some((outcome, measured)) =
-            id.filter(|_| self.tool.picks().is_empty()).and_then(|id| {
-                crate::tools::measure::single_pick(c, tool, id, t.screen_to_world(pos.0, pos.1))
-                    .map(|outcome| (outcome, id))
-            })
-        {
+        // `distance` measures a conic or a polyline although it has a line
+        let measures = |id: &Id| match self.tool.picks() {
+            [] => true,
+            [line] => {
+                tool == Tool::Distance && line.kind() == Kind::Line && has_own_length(c.kind(*id))
+            }
+            _ => false,
+        };
+        if let Some((outcome, measured)) = id.filter(measures).and_then(|id| {
+            crate::tools::measure::single_pick(c, tool, id, t.screen_to_world(pos.0, pos.1))
+                .map(|outcome| (outcome, id))
+        }) {
             if tool == Tool::Distance && c.kind(measured) == Kind::Segment {
                 // `distance` shows the segment's value as its label and
                 // returns the segment, yet stores no checkpoint
@@ -1056,6 +1088,7 @@ impl App {
                 });
                 self.tool_error = done.err().map(|e| crate::errors::polish(&e));
             } else {
+                self.tool.reset();
                 self.apply_outcome(outcome.clone());
             }
             self.select_only(None);
@@ -1164,6 +1197,10 @@ impl App {
             return Outcome::Ignored;
         }
         let hit = id.map(|id| (c.label(id).to_owned(), self.tool_pick_kind(id)));
+        let spare = spare_focus.then(|| {
+            let at = t.screen_to_world(pos.0, pos.1);
+            self.snap(t.xscale(), t.yscale()).apply(at)
+        });
         let new_point = if self.tool.accepts_new_point()
             && id.is_none_or(|id| {
                 c.kind(id) != Kind::Point && (tool == Tool::PointOnObject || !accepts(id))
@@ -1200,10 +1237,7 @@ impl App {
                 let (_, rhs) = lines[0]
                     .split_once(" = ")
                     .expect("tool recipe is an assignment");
-                let slots = if hit
-                    .as_ref()
-                    .is_some_and(|(_, kind)| matches!(kind, Kind::Circle | Kind::Conic))
-                {
+                let slots = if hit.as_ref().is_some_and(|&(_, kind)| is_conic(kind)) {
                     geo_kernel::script::initial_output_slots(c, rhs)
                 } else {
                     geo_kernel::script::multi_output_count(c, rhs)
@@ -1267,6 +1301,21 @@ impl App {
                 "{name} = RigidPolygon({label}, {offset}, {})",
                 -offset
             )]);
+        }
+        if let Some((x, y)) = spare {
+            let c = self.wb.construction();
+            let label = crate::labels::next_label(Kind::Point, |label| c.id(label).is_some());
+            let exact = crate::describe::exact;
+            let then = match outcome {
+                Outcome::Ignored => Outcome::Pending,
+                outcome => outcome,
+            };
+            outcome = Outcome::Place {
+                line: format!("{label} = ({}, {})", exact(x), exact(y)),
+                at: None,
+                style: None,
+                then: Box::new(then),
+            };
         }
         let shown = outcome.clone();
         self.apply_outcome(outcome);

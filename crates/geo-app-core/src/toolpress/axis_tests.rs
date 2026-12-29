@@ -17,6 +17,7 @@
 //! says what holds it: `free`, `on` a path, `in` a region, `at` the crossing
 //! of two objects (which of several, if its command says so; not compared
 //! for the Intersect tool, whose rows name the two in alphabetical order).
+//! The texts of the lengths were recorded in English, before their anchors.
 
 use super::*;
 use crate::describe::object_text;
@@ -218,6 +219,23 @@ fn objects(app: &App) -> Vec<String> {
         .collect()
 }
 
+/// The objects that a row says were made, with the captions of the texts
+/// that `measure::single_pick` writes and in its order.
+fn made_here(made: &str) -> String {
+    let captions = [
+        ("Arc Length of", "Długość łuku"),
+        ("Circumference of", "Obwód"),
+        ("Perimeter of", "Obwód"),
+    ];
+    let Some((from, to)) = captions.iter().find(|(from, _)| made.contains(from)) else {
+        return made.to_owned();
+    };
+    let mut objects: Vec<&str> = made.split(" ; ").collect();
+    let anchor = objects.pop().unwrap();
+    objects.insert(objects.len() - 1, anchor);
+    objects.join(" ; ").replace(from, to)
+}
+
 fn picked(app: &App) -> String {
     let labels: Vec<&str> = app.tool.picks().iter().map(Pick::label).collect();
     labels.join(" ")
@@ -259,7 +277,7 @@ fn check(row: &str) -> Result<(), String> {
     let steps = if undo == "*" { 0 } else { steps };
     let counted = if undo == "*" { "*" } else { &steps.to_string() };
     let got = format!("{holds}|{}|{counted}", new.join(" ; "));
-    let recorded = format!("{picks}|{made}|{undo}");
+    let recorded = format!("{picks}|{}|{undo}", made_here(made));
     if got != recorded {
         return Err(format!("{name}\n  recorded {recorded}\n  got      {got}"));
     }
@@ -389,4 +407,45 @@ fn a_custom_tool_takes_an_axis_as_its_line() {
         "|A := point 2.00 0.00 at g xAxis ; B := point 0.00 0.00 at xAxis yAxis ; \
          C := point 1.00 0.00"
     );
+}
+
+/// GeoGebra transforms an inequality, not the axis under it; the kernel
+/// does not, so the click is lost, but it takes no axis either.
+#[test]
+fn an_inequality_is_not_mistaken_for_the_axis_it_covers() {
+    let undone = |mode: &str, script: &str, clicks: &str, left: &str| {
+        let mut app = app(script, "", tool_of(mode));
+        let before = objects(&app);
+        for at in clicks.split(' ') {
+            click(&mut app, at);
+        }
+        assert_eq!(picked(&app), left, "{mode} {script} {clicks}");
+        assert_eq!(objects(&app), before, "{mode} {script} {clicks}");
+    };
+    for mode in ["29", "30", "31", "32", "33", "54"] {
+        undone(mode, "a: y < x", "4,0", "");
+        undone(mode, "a: y < x", "0,0", "");
+        undone(mode, "a: y < x", "-4,0", "xAxis");
+    }
+    undone("30", "a: y < x", "-4,0 4,0", "xAxis");
+    undone("3", "a: y < x", "4,0", "xAxis");
+}
+
+/// A tangent of an arc that does not touch it waits for its name, as every
+/// tangent that is not defined.
+#[test]
+fn the_tangent_tool_takes_an_arc_on_an_axis() {
+    let arc = "c = CircularArc((3, 1), (3, -1), (5, 1));A = (-2, 3)";
+    for (clicks, made) in [
+        ("4.732,0 -4,0", "Tangent(xAxis, c)"),
+        ("-4,0 4.732,0", "Tangent(xAxis, c)"),
+        ("4.732,0 -2,3", "Tangent(A, c)"),
+    ] {
+        let mut app = app(arc, "", Tool::Tangents);
+        for at in clicks.split(' ') {
+            click(&mut app, at);
+        }
+        assert_eq!(app.wb.definition("f"), Some(made), "{clicks}");
+        assert_eq!(app.wb.undo_depth().0, 3, "{clicks}");
+    }
 }

@@ -1432,19 +1432,15 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     app.press_view
                 };
                 let (local, pt) = at_view(view, pos);
-                let mut axis = None;
+                let axes = axis_to_move(app, &pt, local);
                 let hit = if move_tool {
                     let slider = if tap_before_press {
                         earlier_slider
                     } else {
                         app.press_slider
                     };
-                    match (slider, axis_to_move(app, &pt, local)) {
+                    match (slider, axes) {
                         (Some(drag), _) => Target::Object(drag.id()),
-                        (None, Some(AxisToMove::Alone(alone))) => {
-                            axis = alone;
-                            Target::Nothing
-                        }
                         (None, Some(AxisToMove::OriginOnPolygon)) => Target::Nothing,
                         _ => target(app, &pt, local),
                     }
@@ -1474,13 +1470,17 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                         input_box_click = Some(Some(id));
                     }
                     Target::Nothing
-                        if tool == Tool::ShowHide
-                            && axis_under(app, &pt, local, false)
-                                .is_some_and(|x| app.show_hide_axis(x)) => {}
+                        if tool == Tool::ShowHide && app.hide_axis_at(&pt, local, &press_reach) => {
+                    }
                     Target::Nothing => {
-                        click(app, &pt, local, None);
-                        if axis.is_some() {
-                            app.select_only(axis);
+                        match axes {
+                            // at the origin what is selected stays selected
+                            Some(AxisToMove::Alone(None)) => app.set_style_bar(false),
+                            Some(AxisToMove::Alone(axis)) => {
+                                click(app, &pt, local, None);
+                                app.select_only(axis);
+                            }
+                            _ => click(app, &pt, local, None),
                         }
                         input_box_click = Some(None);
                     }

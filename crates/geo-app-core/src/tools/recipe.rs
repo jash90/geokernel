@@ -22,9 +22,9 @@ fn circle(k: Option<Kind>) -> bool {
     k == Some(Kind::Circle)
 }
 
-/// A circle or another conic (`addSelectedConic`).
+/// A circle, another conic or a part of one (`addSelectedConic`).
 fn conic(k: Option<Kind>) -> bool {
-    matches!(k, Some(Kind::Circle | Kind::Conic))
+    k.is_some_and(|kind| cut_of(kind) == Some(Cut::Conic))
 }
 
 /// The direction of a parallel or perpendicular line: a line, a segment or
@@ -100,7 +100,7 @@ pub(crate) enum Cut {
 pub(crate) fn cut_of(kind: Kind) -> Option<Cut> {
     Some(match kind {
         Kind::Line | Kind::Segment | Kind::Ray => Cut::Linear,
-        Kind::Circle | Kind::Conic => Cut::Conic,
+        Kind::Circle | Kind::Conic | Kind::Arc | Kind::Sector => Cut::Conic,
         Kind::Function => Cut::Function,
         Kind::ImplicitCurve => Cut::Implicit,
         Kind::Polygon => Cut::Polygon,
@@ -183,18 +183,8 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
             n == 0 && matches!(cand, Some(Kind::Function | Kind::Conic | Kind::Circle))
         }
         Tool::Roots => {
-            n == 0
-                && matches!(
-                    cand,
-                    Some(
-                        Kind::Function
-                            | Kind::Conic
-                            | Kind::Circle
-                            | Kind::Line
-                            | Kind::Segment
-                            | Kind::Ray
-                    )
-                )
+            let line = matches!(cand, Some(Kind::Line | Kind::Segment | Kind::Ray));
+            n == 0 && (line || conic(cand) || cand == Some(Kind::Function))
         }
         Tool::RigidPolygon => {
             (n < super::MAX_RIGID_VERTICES && point(cand))
@@ -295,10 +285,12 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
         // (`fitLine`: `addSelectedList(hits, 1, ..)` runs before the points).
         // A click on empty space makes no point.
         Tool::FitLine => n <= 1 && (existing_point(cand) || cand == Some(Kind::List)),
-        // A point (polar) or a line or a vector (diameter) with a conic.
+        // A point (polar) or a line (diameter) with a conic, or a vector,
+        // which gives way to the point or line picked with it.
         Tool::Polar => {
-            let pole = |k: Option<Kind>| existing_point(k) || direction(k);
-            n < 2 && ((conic(cand) && !has(conic)) || (pole(cand) && !has(pole)))
+            let pole = |k: Option<Kind>| existing_point(k) || line_like(k);
+            let vector = |k: Option<Kind>| k == Some(Kind::Vector);
+            [conic, pole, vector].iter().any(|&f| f(cand) && !has(f))
         }
         Tool::Angle => match first {
             None => {
@@ -485,6 +477,7 @@ pub(super) fn finish(tool: Tool, picks: &[Kind]) -> Option<Finish> {
                 degrees: false,
             }))
         }
+        Tool::Polar => n > 1 && picks.iter().any(|&k| conic(Some(k))),
         _ => n == 2,
     };
     done.then_some(Finish::Now)
@@ -614,7 +607,7 @@ pub(super) fn build(
                 Name::Fresh(Kind::Point),
             )
         }
-        Tool::Midpoint if matches!(kinds[0], Kind::Circle | Kind::Conic) => {
+        Tool::Midpoint if conic(Some(kinds[0])) => {
             (format!("Center({})", a(0)), Name::Fresh(Kind::Point))
         }
         Tool::Midpoint if kinds[0] == Kind::Polygon => {
@@ -719,11 +712,22 @@ pub(super) fn build(
             format!("Tangent({})", curve_last()),
             Name::Fresh(Kind::Line),
         ),
-        Tool::Polar if kinds.iter().any(|&k| direction(Some(k))) => (
-            format!("Diameter({})", curve_last()),
-            Name::Fresh(Kind::Line),
-        ),
-        Tool::Polar => (format!("Polar({})", curve_last()), Name::Fresh(Kind::Line)),
+        Tool::Polar => {
+            let of = |f: fn(Kind) -> bool| kinds.iter().position(|&k| f(k));
+            let conic = of(|k| conic(Some(k))).expect("a conic");
+            let pole = of(|k| k == Kind::Point || line_like(Some(k)))
+                .or_else(|| of(|k| k == Kind::Vector))
+                .expect("a pole or a direction");
+            let command = if kinds[pole] == Kind::Point {
+                "Polar"
+            } else {
+                "Diameter"
+            };
+            (
+                format!("{command}({}, {})", a(pole), a(conic)),
+                Name::Fresh(Kind::Line),
+            )
+        }
         // A list is the line's input as it is; the points go into a list of
         // their own, which stays unnamed (`fitLine`: `wrapInList`).
         Tool::FitLine => {
