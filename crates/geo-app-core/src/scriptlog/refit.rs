@@ -94,7 +94,6 @@ impl Log {
             let Err(error) = log.replayed_with(Some(previous), false, None, &mut at) else {
                 return next.ok_or(Unfitted::Refused);
             };
-            eprintln!("DBG {at} {error}");
             next = Some(log.refit(at, previous).ok_or_else(|| {
                 // the number of outputs, which the reference reads from no file
                 match error.contains("` created [") || error.ends_with("labels are given") {
