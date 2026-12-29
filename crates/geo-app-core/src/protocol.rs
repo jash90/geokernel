@@ -695,9 +695,8 @@ mod tests {
     }
 
     /// Where a case goes another way from some action on, and why.
-    const DIFFERENT: [(&str, usize); 3] = [
+    const DIFFERENT: [(&str, usize); 2] = [
         // A command of another kind is no new definition of the object here.
-        ("redefine-childless", 6),
         ("redefine-parent", 6),
         ("redefine-later-input", 6),
     ];

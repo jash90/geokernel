@@ -9133,6 +9133,11 @@ impl Construction {
         }
     }
 
+    /// `GeoElement.isIndependent`: made of constants, by no command.
+    pub fn is_independent(&self, id: Id) -> bool {
+        expr::independent_definition(self, self.def(id)) || self.is_independent_list(id)
+    }
+
     /// Whether a line or conic equation has no construction dependencies.
     pub fn is_independent_equation(&self, id: Id) -> bool {
         matches!(self.def(id), Def::Equation(d) if expr::equation::parents(self, d).is_empty())

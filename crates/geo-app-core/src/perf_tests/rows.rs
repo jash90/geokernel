@@ -3,7 +3,7 @@
 
 use super::{session, Rng};
 use crate::options::Opt;
-use crate::workbench::Workbench;
+use crate::workbench::{Row, Workbench};
 use geo_kernel::kernel::Value;
 
 #[test]
@@ -192,9 +192,16 @@ fn conic_rows_show_the_equation_and_change_only_with_the_conic() {
 /// definitions and values first.
 const STYLES: [&str; 4] = ["3", "0", "1", "2"];
 
-/// The rows are those made from scratch, in the style of the algebra view.
+/// The rows of the algebra view, brought up to date, in its order.
+fn shown(wb: &mut Workbench) -> Vec<Row> {
+    wb.refresh_rows();
+    wb.shown_rows().cloned().collect()
+}
+
+/// The rows shown are those made from scratch, in the order of the
+/// construction and in the style of the algebra view.
 fn assert_fresh(wb: &mut Workbench, style: &str, what: &str) {
-    let rows = wb.rows().to_vec();
+    let rows = shown(wb);
     assert_eq!(rows, wb.rows_anew(), "style {style}, {what}");
     // the oracle knows this style alone
     if style == STYLES[0] {
@@ -210,6 +217,8 @@ fn follows_edit(script: &str, line: &str) -> bool {
     for style in STYLES {
         let mut wb = Workbench::from_script(script).unwrap();
         wb.set_option(Opt::AlgebraStyle, style).unwrap();
+        // cells are shown as well
+        wb.set_option(Opt::Auxiliary, "true").unwrap();
         wb.rows();
         let rebuilds = wb.rebuilds();
         wb.run_line(line).unwrap();
@@ -491,7 +500,7 @@ fn rows_of_drag(wb: &mut Workbench, label: &str) -> Vec<u64> {
 /// How many rows the next refresh makes; they are those made from scratch.
 fn rows_made(wb: &mut Workbench) -> u64 {
     let made = wb.rows_formatted();
-    assert_eq!(wb.rows().to_vec(), wb.rows_anew());
+    assert_eq!(shown(wb), wb.rows_anew());
     wb.rows_formatted() - made
 }
 

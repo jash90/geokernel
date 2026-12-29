@@ -168,6 +168,7 @@ impl Workbench {
             .get(Section::Gui, "font", None, "size")
             .and_then(|size| size.parse().ok());
         self.row_order_at = None;
+        self.view_ids = None;
         let format = self.number_format();
         // a script may have set it without an option
         if format.rounding != self.rows_format.rounding || format.rounding != Default::default() {

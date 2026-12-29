@@ -252,6 +252,10 @@ pub struct Workbench {
     /// Construction order after moving an element. Reset when objects or
     /// their places change, like the polygon sides above.
     protocol_ids: OnceLock<Vec<Id>>,
+    /// The construction order that the algebra view was made with, after a
+    /// move in the construction protocol that it was not told of. An object
+    /// that is not here was added since.
+    view_ids: Option<Vec<Id>>,
     /// Tests make every rebuild fail with this message while it is set.
     #[cfg(test)]
     pub fail_rebuilds: Option<String>,
@@ -2017,12 +2021,14 @@ impl Workbench {
         } else {
             Vec::new()
         };
+        let redefinition = self.redefinition(Some(target));
         let group = self.begin_event_group();
         let before = self.state(snapshot);
         if let Err(refused) = self.restore_redefined(next, target, &line) {
             self.abandon_group(group);
             return Err(refused.unwrap_or(error));
         }
+        self.order_replayed(redefinition, &label);
         let class_changed = self
             .construction
             .id(&label)
@@ -3950,6 +3956,8 @@ mod random_tests;
 mod redefinition_tests;
 #[cfg(test)]
 mod reopened_tests;
+#[cfg(test)]
+mod row_order_tests;
 #[cfg(test)]
 mod row_size_tests;
 #[cfg(test)]

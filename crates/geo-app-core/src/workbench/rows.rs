@@ -601,7 +601,8 @@ fn set_value(row: &mut Row, text: String, free_number: Option<f64>) -> bool {
 }
 
 impl Workbench {
-    /// The rows of the algebra list, brought up to date first.
+    /// The rows of the algebra list by the ids of their objects, brought up
+    /// to date first. [`Workbench::shown_rows`] has the order of the view.
     pub fn rows(&mut self) -> &[Row] {
         self.refresh_rows();
         &self.rows
@@ -820,6 +821,9 @@ impl Workbench {
     /// leaves out its auxiliary objects. A change of values alone keeps the
     /// order.
     fn order_rows(&mut self, replaced: bool) {
+        if replaced {
+            self.view_ids = None;
+        }
         let now = (self.rows.len(), self.styles_changed);
         if !replaced && self.row_order_at == Some(now) {
             return;
@@ -831,7 +835,12 @@ impl Workbench {
             .filter(|&at| with_auxiliary || !self.is_auxiliary_row(self.rows[at as usize].id))
             .collect();
         if mode == 3 {
-            self.row_order = (order.len() != self.rows.len()).then_some(order);
+            if self.log.protocol.keeps_order() {
+                let place = self.view_places();
+                order.sort_unstable_by_key(|&at| place[self.rows[at as usize].id.index()]);
+            }
+            let as_made = order.len() == self.rows.len() && order.is_sorted();
+            self.row_order = (!as_made).then_some(order);
             return;
         }
         let mut keys: Vec<_> = order
@@ -846,6 +855,29 @@ impl Workbench {
         order.clear();
         order.extend(keys.into_iter().map(|(_, at)| at));
         self.row_order = Some(order);
+    }
+
+    /// The place of every object, by its id, in an algebra view in
+    /// construction order (`AlgebraTree.getInsertPosition`). An object that
+    /// `Construction.replace` removed and added again is the last one at
+    /// once. A move in the construction protocol is not seen before the view
+    /// is made again: the reference's view keeps its nodes, and adds the
+    /// later ones behind them.
+    fn view_places(&self) -> Vec<usize> {
+        let ids = self.ids_in_protocol_order();
+        let mut place: Vec<usize> = vec![0; ids.len()];
+        for (at, id) in ids.iter().enumerate() {
+            place[id.index()] = at;
+        }
+        if let Some(seen) = &self.view_ids {
+            place.iter_mut().for_each(|at| *at += seen.len());
+            for (at, id) in seen.iter().enumerate() {
+                if let Some(place) = place.get_mut(id.index()) {
+                    *place = at;
+                }
+            }
+        }
+        place
     }
 
     /// After the construction was rebuilt or replaced: a row for every

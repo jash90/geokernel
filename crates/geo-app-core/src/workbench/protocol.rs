@@ -9,7 +9,9 @@ use super::Workbench;
 use crate::bound::Bound;
 use geo_import::protocol::{NavigationBar, ProtocolSettings, DEFAULT_COLUMNS};
 use geo_kernel::kernel::{Construction, Id, Kind};
-use geo_kernel::script::{assignment_label, assignment_target, find_top_level, unquoted};
+use geo_kernel::script::{
+    assignment_label, assignment_target, find_top_level, unquoted, writes_other_constants,
+};
 
 /// Every id by the place of its element. The outputs of one command stay
 /// together behind the object that opens their element, in the order the
@@ -35,17 +37,29 @@ fn construction_order(c: &Construction) -> Vec<Id> {
 /// What the construction was like before a line redefined an object.
 pub(super) struct Redefinition {
     target: Id,
+    /// `GeoElement.isIndependent`.
     was_free: bool,
-    /// Whether the object was a boolean: a boolean and a number are not set
-    /// in place of each other, though both are free.
-    was_boolean: bool,
-    /// Whether the object was a number or an angle: neither is set in place
-    /// of an object of another class (a vector, a text, a point).
-    was_number: bool,
+    /// `GeoElement.hasChildren`: something is computed from the object, as
+    /// the sides of a polygon are.
+    had_children: bool,
+    kind: Kind,
     /// The label flag of the object before the line: a text that replaces a
     /// number or a boolean takes it over.
     label_shown: bool,
     rhs: Option<String>,
+}
+
+/// `AlgebraProcessor.compatibleTypes` (112919f): a free object of the kind
+/// `old` is set to the value of a free object of the kind `new`. Another
+/// pair goes to `Construction.replace`.
+fn compatible_types(old: Kind, new: Kind) -> bool {
+    let class = |kind| match kind {
+        Kind::Angle => Kind::Number,
+        Kind::Circle => Kind::Conic,
+        Kind::Vector => Kind::List,
+        kind => kind,
+    };
+    class(old) == class(new)
 }
 
 impl Workbench {
@@ -197,8 +211,18 @@ impl Workbench {
             return false;
         }
         let before = self.state(self.copy(&self.log));
+        let ids = self.ids_in_protocol_order().to_vec();
+        let all_shown = from.max(to) as i64 <= i64::from(self.construction.step());
         if !self.construction.move_protocol_element(from, to) {
             return false;
+        }
+        // `Construction.moveInConstructionList` tells the views of a move
+        // only when it takes an element across the current step.
+        if all_shown {
+            self.view_ids.get_or_insert(ids);
+        } else {
+            self.view_ids = None;
+            self.row_order_at = None;
         }
         self.log.protocol.keep_order(&self.construction);
         self.protocol_ids.take();
@@ -377,47 +401,70 @@ impl Workbench {
         let c = &self.construction;
         Some(Redefinition {
             target,
-            was_free: c.def(target).is_free(),
-            was_boolean: c.kind(target) == Kind::Boolean,
-            was_number: c.kind(target).is_number(),
+            was_free: c.is_independent(target),
+            had_children: c.kind(target) == Kind::Polygon
+                || c.algorithm_dependents(target).next().is_some(),
+            kind: c.kind(target),
             label_shown: c.drawing_style(target).show_label,
             rhs: self.log.rhs_of(c.label(target)).map(str::to_owned),
         })
     }
 
-    /// Puts a redefined object where the reference does.
+    /// Puts an object redefined in place where the reference does.
     pub(super) fn order_redefinition(&mut self, before: &Redefinition) {
+        self.place_redefinition(before);
+        self.carry_label_flag_to_text(before);
+    }
+
+    /// Puts an object redefined by building the construction again where
+    /// the reference does.
+    pub(super) fn order_replayed(&mut self, before: Option<Redefinition>, label: &str) {
+        if let Some((before, target)) = before.zip(self.construction.id(label)) {
+            self.place_redefinition(&Redefinition { target, ..before });
+        }
+    }
+
+    fn place_redefinition(&mut self, before: &Redefinition) {
         let c = &mut self.construction;
-        let label = c.label(before.target);
-        let same = before.rhs.as_deref() == self.log.rhs_of(label);
-        let still_free = before.was_free && c.def(before.target).is_free();
-        // A boolean typed over a number, or a number over a boolean, is not
-        // set in place: Construction.replace (112919f) runs, and without an
-        // algorithm child (`!oldGeo.hasChildren()`; a slider that named the
-        // object at an end is none and keeps a constant there) it removes
-        // the old object and adds the new one at the end of the
+        let target = before.target;
+        let label = c.label(target);
+        let now = self.log.rhs_of(label);
+        // `AlgebraProcessor` sets a free object to the value of a free
+        // object of a compatible class (`compatibleTypes`).
+        let free = [before.was_free, c.is_independent(target)];
+        let set = free == [true; 2] && compatible_types(before.kind, c.kind(target));
+        // `Construction.replace` leaves the same definition alone, and puts
+        // other constants into the algorithm that is there (`softRedefine`).
+        let kept = before.rhs.as_deref() == now
+            || free == [false; 2]
+                && before.rhs.as_deref().zip(now).is_some_and(|(old, now)| {
+                    let line = |rhs| format!("{label} = {rhs}");
+                    writes_other_constants(c, &line(old), &line(now))
+                });
+        if set || kept {
+            return;
+        }
+        if before.had_children {
+            // The reference builds the construction again, the view as well.
+            self.view_ids = None;
+        } else if let Some(ids) = &mut self.view_ids {
+            ids.retain(|&id| id != target);
+        }
+        // Without an algorithm child (`!oldGeo.hasChildren()`; a slider that
+        // names the object at an end is none) Construction.replace (112919f)
+        // removes the old object and adds the new one at the end of the
         // construction list (`addToConstructionList(newGeo, true)`). With
-        // one the object reads nothing and keeps its place.
-        // The same holds for a number or an angle and any class that is
-        // neither (k=2, then k=(1,2) or k="abc"): AlgebraProcessor only
-        // sets a value in place for `compatibleTypes`, which pairs a
-        // number with an angle and with nothing else a free number can
-        // become, so Construction.replace adds the new object last.
-        let class_changed = before.was_boolean != (c.kind(before.target) == Kind::Boolean)
-            || before.was_number != c.kind(before.target).is_number();
-        // The sides and vertices of a polygon keep their place with it.
-        let polygon = c.kind(before.target) == Kind::Polygon;
-        if !same
-            && (!still_free || class_changed)
-            && !polygon
-            && c.replace_protocol_element(before.target)
-        {
+        // one the object only goes behind what it reads. It keeps its place
+        // when its children went with the old definition, and so do the
+        // sides and vertices of a polygon with it.
+        let keeps_place = before.had_children
+            && (c.kind(target) == Kind::Polygon || c.algorithm_dependents(target).next().is_none());
+        if !keeps_place && c.replace_protocol_element(target) {
             self.log.protocol.keep_order(c);
             // `object_ids` lists the object at its new place at once, as
             // the reference's set in construction order does.
             self.protocol_ids.take();
         }
-        self.carry_label_flag_to_text(before);
     }
 
     /// A text typed over a free number, angle or boolean keeps the label
@@ -440,7 +487,8 @@ impl Workbench {
     fn carry_label_flag_to_text(&mut self, before: &Redefinition) {
         let c = &mut self.construction;
         let target = before.target;
-        if c.kind(target) != Kind::Text || !(before.was_number || before.was_boolean) {
+        let was_scalar = before.kind.is_number() || before.kind == Kind::Boolean;
+        if c.kind(target) != Kind::Text || !was_scalar {
             return;
         }
         let mut style = c.drawing_style(target);
