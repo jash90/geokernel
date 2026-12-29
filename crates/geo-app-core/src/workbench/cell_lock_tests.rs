@@ -266,3 +266,63 @@ fn an_edit_drops_the_form_of_an_equation_with_the_equation() {
         }
     }
 }
+
+/// A copy over the used cell `B1` whose reader `D1` cannot follow: the cell
+/// keeps its value, takes the look of the source all the same
+/// (`setAllVisualProperties` runs before `processCollectedRedefineCalls`
+/// fails), and its lock unless it is a number, an angle or a truth value that
+/// the look of a shown source shows (`isFixable`). Recorded on 112919f.
+#[test]
+fn a_cell_that_a_refused_copy_leaves_takes_the_look_and_a_lock_that_fits() {
+    let mut wrong = Vec::new();
+    for (value, reader, scalar) in [
+        ("4", "=B1+1", true),
+        ("=1+3", "=B1+1", true),
+        ("(1,2)", "=B1+1", false),
+        ("true", "=!B1", true),
+        ("30°", "=B1+1", true),
+        ("={1,2}", "=Sum(B1)", false),
+    ] {
+        for shown in [true, false] {
+            for paste in [false, true] {
+                let mut wb = edited(&[
+                    ("B1", value),
+                    ("D1", reader),
+                    ("A1", "x^2+y^2=9"),
+                    ("A2", "y=x"),
+                ]);
+                let source = wb.construction().id("A1").unwrap();
+                wb.run_line(r##"SetColor(A1, "#FF0000")"##).unwrap();
+                // The reference shows a typed conic, here it starts hidden.
+                if wb.show_flag(source) != shown {
+                    wb.toggle_visible(source);
+                }
+                assert_eq!(wb.show_flag(source), shown);
+                let before = wb.construction().value(wb.construction().id("B1").unwrap());
+                let depth = wb.undo_depth();
+                if paste {
+                    let clip = copy_cells(&wb, cells("A1", "A2")).unwrap().unwrap();
+                    let text = clip.text.clone();
+                    wb.paste_cells(Some(&clip), &text, cells("B1", "B2"))
+                        .unwrap();
+                } else {
+                    wb.fill_cells(cells("A1", "A2"), (at("B1"), at("B2")))
+                        .unwrap();
+                }
+                let id = wb.construction().id("B1").unwrap();
+                let seen = (
+                    wb.construction().value(id) == before,
+                    wb.construction().drawing_style(id).color,
+                    locked(&wb, "B1"),
+                    wb.construction().id("B2").is_some(),
+                    wb.undo_depth() == depth,
+                );
+                let expected = (true, Some([255, 0, 0]), !(scalar && shown), true, true);
+                if seen != expected {
+                    wrong.push(format!("{value} shown={shown} paste={paste}: {seen:?}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

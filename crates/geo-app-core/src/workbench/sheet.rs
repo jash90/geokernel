@@ -179,8 +179,25 @@ impl Workbench {
         let used: BTreeSet<Address> = cells.map(|(cell, _)| cell).collect();
         let new = |line: &&SheetLine| line.target().is_some_and(|cell| !used.contains(&cell));
         let lines = change.lines.iter().filter(new).cloned();
+        // `setAllVisualProperties` gave the cells that stay the look of their
+        // sources before that, the show flag as well, and a shown number,
+        // angle or truth value cannot be locked (`isFixable`).
+        let shows = |to: Address| {
+            let mut sources = change.looks.iter().filter(|look| look.1 == to);
+            sources.any(|&(from, _)| {
+                let source = self.construction.spreadsheet_cell(from);
+                source.is_some_and(|id| self.show_flag(id))
+            })
+        };
+        let fits = |&&(cell, locked): &&(Address, bool)| {
+            let id = self.construction.spreadsheet_cell(cell);
+            let kind = id.map(|id| self.construction.kind(id));
+            let scalar = matches!(kind, Some(Kind::Number | Kind::Angle | Kind::Boolean));
+            !(locked && scalar && shows(cell))
+        };
         let new = SheetChange {
             lines: lines.collect(),
+            locks: change.locks.iter().filter(fits).copied().collect(),
             ..change.clone()
         };
         self.change_sheet_in_use(&new, false)
