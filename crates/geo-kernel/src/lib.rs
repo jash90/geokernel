@@ -39,6 +39,7 @@ pub fn giac_backend_active() -> bool {
     }
 }
 
+pub use algo::analysis::SplineFault;
 pub use algo::arc::ArcData;
 pub use algo::conic_nd::{ConicData, ConicType};
 pub use algo::path::PathState;

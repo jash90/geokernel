@@ -903,6 +903,13 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
             label: name(label),
             values: values.clone(),
         },
+        Property::Update { below, drawn } => Property::Update {
+            below: below.as_deref().map(name),
+            drawn: drawn
+                .iter()
+                .map(|(label, values)| (name(label), values.clone()))
+                .collect(),
+        },
         Property::FunctionValue {
             label,
             variable,
@@ -1443,6 +1450,10 @@ impl Log {
             let logged = self.ops.items_rev().find_map(|op| match op {
                 Op::SavedProperty(p) => match p.as_ref() {
                     Property::RandomValues { label: l, values } if l == label => Some(Some(values)),
+                    Property::Update { drawn, .. } => drawn
+                        .iter()
+                        .find(|(l, _)| l == label)
+                        .map(|(_, values)| Some(values)),
                     _ => None,
                 },
                 Op::Define(e) if e.labels.iter().any(|l| l == label) => Some(None),
@@ -1799,6 +1810,32 @@ impl Log {
     /// Records a new value of a free object.
     pub fn record_set(&mut self, label: &str, to: Setting) {
         self.push_set(label, to, false);
+    }
+
+    /// Records a set whose update has not run yet, so that nobody knows
+    /// whether it needs the one before it. [`Self::merge_last_set`] follows
+    /// when it does not.
+    pub(crate) fn record_set_apart(&mut self, label: &str, to: Setting) {
+        self.ops.push(Op::Set {
+            label: label.to_owned(),
+            to,
+            ordered: true,
+            replaced_angles: Box::default(),
+        });
+    }
+
+    /// Makes the set of `label` that ends the journal an ordinary one.
+    pub(crate) fn merge_last_set(&mut self, label: &str) {
+        match self.ops.last() {
+            Some(Op::Set {
+                label: last, to, ..
+            }) if last == label => {
+                let to = *to;
+                self.ops.pop();
+                self.push_set(label, to, false);
+            }
+            _ => {}
+        }
     }
 
     /// Records a style that no later set of the object replaces.
@@ -3226,6 +3263,13 @@ impl Log {
                         | Property::RetainedSliderValue { label: owner, .. }
                         | Property::UndefinedValue { label: owner }
                         if owner == label) => {}
+                Op::SavedProperty(property) if matches!(**property, Property::Update { .. }) => {
+                    let mut property = property.clone();
+                    if let Property::Update { drawn, .. } = &mut *property {
+                        drawn.retain(|(owner, _)| owner != label);
+                    }
+                    next.ops.push(Op::SavedProperty(property));
+                }
                 Op::MovePoints(points) => {
                     let points: Vec<_> = points.iter().filter(|p| p.0 != label).cloned().collect();
                     if !points.is_empty() {

@@ -345,11 +345,11 @@ fn corpus() -> Vec<Case> {
         for action in &case.steps[..=step] {
             match action {
                 Step::Initial => {}
-                Step::Move { label, x, y } => {
+                Step::Move { label, x, y, .. } => {
                     let id = wb.construction().id(label).unwrap();
                     wb.move_point(id, *x, *y);
                 }
-                Step::SetNumber { label, value } => {
+                Step::SetNumber { label, value, .. } => {
                     let id = wb.construction().id(label).unwrap();
                     wb.set_number(id, *value);
                 }
@@ -6844,7 +6844,7 @@ fn reloaded_slider_responds_to_an_edit_of_its_expression_endpoint() {
     let case = cases.iter().find(|case| case.id == name).unwrap();
     let mut wb = Workbench::from_script(&case.script.join("\n")).unwrap();
     let set = |wb: &mut Workbench, step: &Step| {
-        let Step::SetNumber { label, value } = step else {
+        let Step::SetNumber { label, value, .. } = step else {
             panic!("expected a numeric edit");
         };
         assert!(wb.set_number(wb.construction().id(label).unwrap(), *value));
