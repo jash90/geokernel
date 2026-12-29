@@ -1,0 +1,29 @@
+{
+  "schema": 5,
+  "id": "saved-number-show-002",
+  "script": [
+    "a = 1",
+    "w = 30°",
+    "s = Slider(0, 5)",
+    "k = 2",
+    "m = ?",
+    "q = ?",
+    "o = infinity",
+    "d = 2 a",
+    "SetValue(a, ?)",
+    "SetValue(w, ?)",
+    "SetValue(s, ?)",
+    "SetValue(k, infinity)",
+    "SetValue(m, 2)"
+  ],
+  "objects": {
+    "a": { "type": "number", "defined": false },
+    "w": { "type": "angle", "defined": false },
+    "s": { "type": "number", "defined": false },
+    "k": { "type": "number", "defined": true, "infinity": 1 },
+    "m": { "type": "number", "defined": true, "value": 2.0 },
+    "q": { "type": "number", "defined": false },
+    "o": { "type": "number", "defined": true, "infinity": 1 },
+    "d": { "type": "number", "defined": false }
+  }
+}

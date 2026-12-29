@@ -39,7 +39,7 @@ def topic(name):
 
 
 def case(name, script, steps, unit=None, hidden=None, archive=False,
-         images=None, after_images=None, typed_snapshot=False, rounding=None):
+         images=None, after_images=None, typed_snapshot=False, infinite_values=False, rounding=None):
     counters[name] = counters.get(name, 0) + 1
     entry = {"id": f"saved-{name}-{counters[name]:03d}"}
     if unit:
@@ -57,6 +57,8 @@ def case(name, script, steps, unit=None, hidden=None, archive=False,
         entry["after_images"] = after_images
     if typed_snapshot:
         entry["typed_snapshot"] = True
+    if infinite_values:
+        entry["infinite_values"] = True
     entry["steps"] = steps
     cases.append(entry)
 
@@ -2185,6 +2187,49 @@ case("rootsview", ["f(x) = sin(x)", "a = 1"],
      [screen(*near), *roots, *opened, screen(*start), {"action": "delete_and_undo", "label": "a"}])
 case("rootsview", ["f(x) = sin(x)"], [screen(*near), run("E = Extremum(f)"), run("R = Roots(f, -4, 11)"), *opened])
 case("rootsview", ["f(x) = sin(x)"], [screen(*far), run("L = {Root(f)}"), *opened])
+
+# Numbers and angles that no drawing shows. A value without a definition is drawable
+# (`GeoNumeric.isDrawable`), also an undefined one, and so is a copy of a drawable one.
+topic("number-show")
+unset = [run(f"SetValue({label}, {value})") for label, value in
+         (("a", "?"), ("w", "?"), ("s", "?"), ("k", "infinity"), ("m", "2"))]
+values = ["a = 1", "w = 30°", "s = Slider(0, 5)", "k = 2", "m = ?", "q = ?", "o = infinity", "d = 2 a"]
+case("number-show", values, unset, infinite_values=True)
+case("number-show", values, unset + reopen, infinite_values=True)
+case("number-show", values, unset + twice, infinite_values=True)
+copies = ["A = (1, 0)", "B = (0, 0)", "C = (0, 1)", "β = Angle(A, B, C)", "n = Slider(0, 5)", "p = 3", "g = 2 n", "δ = 2 β",
+          "L = Sequence(Angle(A, B, (cos(i), sin(i))), i, 1, 3)", "M = {β, δ}", "N = {n, p, g}", "K = {30°, 40°}",
+          "a = Element(L, 1)", "b = Element(M, 1)", "c = Element(M, 2)", "d = Element(N, 1)", "f = Element(N, 2)",
+          "h = Element(N, 3)", "j = Element(K, 1)", "l = N(1)", "m = If(p > 2, β, δ)", "o = If(p > 2, n, p)",
+          "q = If(p > 2, p, n)", "r = β", "s = n", "t = δ", "u = Element({n + 1, n}, 1)"]
+case("number-show", copies, [])
+case("number-show", copies, reopen)
+case("number-show", copies, twice)
+# The reader leaves the speed 1 out, and a definition without a track then has no animation
+# (`GeoNumeric.needsAnimationAttributes`). Older files have the tag for every free number.
+
+
+def saved_number(label, value, expression, animation, slider=""):
+    definition = f'<expression label="{label}" exp="{expression}"/>' if expression else ""
+    return (f'{definition}<element type="numeric" label="{label}"><value val="{value}"/>{slider}'
+            '<show object="false" label="true"/><layer val="0"/><labelMode val="1"/>'
+            f'{animation}</element>')
+
+
+track = ('<slider min="-5" max="5" absoluteScreenLocation="true" width="200" x="30" y="50" fixed="false" '
+         'horizontal="true" showAlgebra="true"/>')
+read = [load_xml("".join(saved_number(*number) for number in (
+    ("a", 4, "4", '<animation speed="1" type="0" playing="false"/>'),
+    ("b", 0.5, "0.5", '<animation step="0.1" speed="1" type="0" playing="false"/>'),
+    ("c", 3, "3", '<animation speed="2" type="0" playing="false"/>'),
+    ("d", 7, "7", ""),
+    ("e", 6, None, '<animation speed="1" type="0" playing="false"/>'),
+    ("f", "NaN", None, '<animation step="1" speed="1" type="0" playing="false"/>'),
+    ("g", 2, "2", '<animation speed="1" type="0" playing="false"/>', track),
+    ("h", 1, "1 / 1", '<animation step="1" speed="1" type="0" playing="false"/>'),
+)))]
+case("number-show", [], read)
+case("number-show", [], read + reopen)
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
