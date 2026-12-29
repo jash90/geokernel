@@ -146,7 +146,8 @@ impl Construction {
             self.retain_file_definition(id, "");
         }
         if !changed {
-            return Ok(0);
+            // The reference updates the cascade of the checkbox anyway.
+            return Ok(self.recompute_armed(std::slice::from_ref(&id)).unwrap_or(0));
         }
         self.values[id.index()] = crate::Value::Bool(value);
         Ok(self.propagate(id))

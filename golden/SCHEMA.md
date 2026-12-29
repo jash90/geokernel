@@ -139,12 +139,19 @@ display instead. The Linux x86_64 harness records these cases with native Giac.
 | `symbolic_input` | `label`, `on` | Whether the input box edits formulas (`GeoInputBox.setSymbolicMode`); a box made by a command does. |
 | `click` | `label`, `reported`, `message` | Run the click script of the object. `reported` tells whether an error was reported, `message` is the first one of the reference. |
 | `drag_end` | `label`, `reported`, `message` | Run the drag-end script of the object, as at the end of its drag. |
-| `run` | `line`, `reported`, `message` | Run one line as a script runs it. |
+| `run` | `line`, `reported`, `message` | Run one line as a script runs it. The replay compares `message` only when an exception ended an update: `Redefinition failed` for an assignment, `Please check your input` for a command. |
 | `look` | optional `label`, `fields`, `seen` | Compare the named presentation fields of the object, or of the first view without a label. |
 
 A `move` step may include `reference_parse_error`, which records whether the
 reference threw a parse error during the update. The snapshot still records
 the values left in the construction after the edit.
+
+A `move` or `set_number` step may include `reference_fault`, the class name of
+the runtime exception that ended the update of the dependents
+(`ArrayIndexOutOfBoundsException` or `NegativeArraySizeException`), or null
+when the update returned. The object has its new value by then, and the
+snapshot records what the exception left behind. The update of a step without
+the field returned. The replay compares the exception in both cases.
 
 ## Snapshot
 

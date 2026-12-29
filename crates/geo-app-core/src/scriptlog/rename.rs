@@ -299,6 +299,12 @@ fn move_property(
             move_label(label, to);
             move_label(linked, to);
         }
+        Property::Update { below, drawn } => {
+            below.iter_mut().for_each(|label| move_label(label, to));
+            drawn
+                .iter_mut()
+                .for_each(|(label, _)| move_label(label, to));
+        }
         Property::Appearance { label, style } => {
             move_label(label, to);
             style.dynamic.channels.iter_mut().try_for_each(source)?;

@@ -214,7 +214,11 @@ impl Workbench {
             let kind = c.kind(link);
             // the edit can number the objects anew
             let formula_editor = input != Input::Script && c.symbolic_mode(field);
-            let result = w.edit_input_box(field, source, input);
+            // An exception is an error of the text for the handler of the box,
+            // and nobody else sees it.
+            let result = w.reporting_exceptions(crate::errors::REPLACE_FAILED, |w| {
+                w.edit_input_box(field, source, input)
+            });
             // `InputBoxProcessor.makeGeoIndependent` rebuilds a dependent
             // object and with it the box, which saves its text with the
             // formula of the symbolic editor only.

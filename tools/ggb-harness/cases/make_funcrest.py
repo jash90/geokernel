@@ -308,6 +308,197 @@ case("splinelong", "n = 13\nl0 = Sequence((k, Mod(k, 2)), k, 1, n)\ns = Spline(l
      [setn("n", 14), setn("n", 13)])
 cases.cases[-1]["sample_curves"] = True
 
+# ---------------------------------------- the exceptions of `AlgoSpline`
+# After a change of its list, the count of the last accepted solve can admit
+# a degree the system of the current list has no room for: the update ends
+# with a runtime exception. The free object has its new value by then, the
+# spline keeps its solution, and what comes after it in the construction
+# waits for the next update that reaches it. That update makes the spline
+# undefined.
+cases.topic("splinefault")
+THREES = "Sequence((k, Mod(k, 3)), k, 1, n)"
+SEVENS = "Sequence((k, Mod(k^2, 7)), k, 1, n)"
+
+
+def fault(step):
+    """The step with the exception its update ends with, if any."""
+    return dict(step, reference_fault=True)
+
+
+def run(line):
+    return {"action": "run", "line": line}
+
+
+def spline_case(script, steps):
+    case("splinefault", script, steps)
+    cases.cases[-1]["sample_curves"] = True
+
+
+def set_all(*values):
+    return [fault(setn("n", v)) for v in values]
+
+
+# what precedes the spline is updated, what follows it is not
+AROUND = f"n = 6\nj = n + 1\nl0 = {THREES}\nq = 2 n\ns = Spline(l0, 5)\nu = 2 n\nd = Derivative(s)\nw = u + 1"
+spline_case(AROUND, set_all(3, 3, 6))
+spline_case(AROUND, [run(f"SetValue(n, {v})") for v in (3, 3, 6)])
+spline_case(AROUND, [run(f"n = {v}") for v in (3, 3, 6)])
+# one point has a system without rows, no point a system of negative size
+spline_case(f"n = 4\ns = Spline({THREES})\nu = 2 n", set_all(1, 1, 4, 0))
+spline_case(f"n = 4\ns = Spline({THREES})\nu = 2 n", set_all(0, 4, 1))
+spline_case(f"n = 6\ns = Spline({THREES}, 6)\nt = Spline({SEVENS}, 4)", set_all(4, 2, 2, 6))
+# Degree 5 on 4 points repeats a row of the system: it is solved when the
+# elimination leaves a rounding residue there and undefined when the row
+# cancels, so the last bits of the powers decide.
+spline_case(f"n = 6\ns = Spline({THREES}, 5)\nt = Spline({SEVENS}, 5)\nd = Derivative(t)", set_all(4, 6))
+spline_case(f"n = 7\ns = Spline({THREES}, 7)\nt = Spline({SEVENS}, 7)", set_all(6, 7))
+spline_case(f"n = 9\ns = Spline({THREES}, 6)\nt = Spline({SEVENS}, 6)\nr = Spline(Sequence((k^2, Mod(k, 2)), k, 0, n - 1), 5)",
+            set_all(5, 4, 9))
+# the first exception ends the update, the next one is that of another spline
+MANY = f"n = 6\nl0 = {THREES}\ns = Spline(l0, 5)\nr = Spline(l0, 4)\nt = Spline(l0)\nu = 2 n"
+spline_case(MANY, set_all(3, 3, 3, 5, 2, 2, 2))
+spline_case(MANY, set_all(2, 2, 2, 2, 6))
+# an update that does not reach them leaves the stale objects as they are
+spline_case(f"n = 6\nm = 1\ns = Spline({THREES}, 5)\nu = 2 n\nh = n + m\ng = u + 1",
+            [fault(setn("n", 3)), fault(setn("m", 2)), fault(setn("m", 2)), fault(setn("n", 3))])
+# the degree is a number of its own
+spline_case(f"n = 6\nm = 5\ns = Spline({THREES}, m)\nu = 2 n\nv = m + 1",
+            [fault(setn("m", 7)), fault(setn("n", 3)), fault(setn("m", 5)), fault(setn("m", 5)),
+             fault(setn("m", 3))])
+# other free objects than a number
+POINT = "A = (6, 0)\ns = Spline(Sequence((k, Mod(k, 3)), k, 1, x(A)), 5)\nu = 2 x(A)"
+spline_case(POINT, [fault(mv("A", x, 0)) for x in (3, 3, 6)])
+spline_case(POINT, [run(f"SetCoords(A, {x}, 0)") for x in (3, 3, 6)])
+spline_case(POINT, [run(f"A = ({x}, 0)") for x in (3, 3, 6)])
+LIST = "l0 = {(0, 0), (1, 2), (2, 1), (3, 3)}\ns = Spline(l0)\nu = Length(l0)"
+FOUR = "{(0, 0), (1, 2), (2, 1), (3, 3)}"
+spline_case(LIST, [run(f"SetValue(l0, {v})") for v in ("{(1, 1)}", "{(1, 1)}", FOUR)])
+spline_case(LIST, [run(f"l0 = {v}") for v in ("{(1, 1)}", "{(1, 1)}", FOUR)])
+BOOL = "b = true\nn = If(b, 4, 1)\ns = Spline(Sequence((k, Mod(k, 3)), k, 1, n))\nu = 2 n"
+spline_case(BOOL, [run(f"SetValue(b, {v})") for v in ("false", "false", "true")])
+spline_case(BOOL, [run(f"b = {v}") for v in ("false", "false", "true")])
+# an undefined spline that throws stays undefined
+spline_case(f"b = true\nn = 4\nl0 = If(b, {THREES})\ns = Spline(l0)\nu = 2 n",
+            [run("SetValue(b, false)"), run("SetValue(n, 1)"), run("SetValue(b, true)"), run("SetValue(b, true)")])
+# a weight function
+spline_case(f"n = 6\ns = Spline({THREES}, 5, abs(x) + abs(y))\nu = 2 n", set_all(3, 3, 6))
+# new objects and new definitions leave the stale ones alone
+spline_case(f"n = 4\nl0 = {THREES}\ns = Spline(l0)\nu = 2 n",
+            [run("SetValue(n, 1)"), run("w = n + 1"), run("t = Spline(l0)"), run("UpdateConstruction()"),
+             run("SetValue(n, 4)")])
+# A count that the degree exceeds after an accepted solve: the next update
+# refuses it, also one that keeps every value.
+spline_case(f"n = 6\nm = 1\ns = Spline(Sequence((k, Mod(k, 3)), k, 1, n m))\nu = 2 n",
+            [fault(setn("n", 2)), fault(setn("m", 1)), fault(setn("n", 3))])
+spline_case(f"n = 6\nm = 1\ns = Spline({THREES})\nT = Translate(s, (m, 0))",
+            [run("SetValue(n, 2)"), run("SetValue(m, 3)"), run("SetValue(n, 2)")])
+# A closed list that shrinks to one place twice has no length: the knots
+# are 0 / 0 and the curve is defined without a value anywhere.
+spline_case("n = 4\nl0 = Append(Sequence((k, Mod(k, 3)), k, 1, n - 1), (1, 1))\ns = Spline(l0)\nd = Derivative(s)",
+            set_all(2, 2, 4))
+spline_case("a = 1\ns = Spline({(1, 2), (1, a + 1), (a, 2)})\nt = Spline({(1, 2), (1, a + 1), (a, 2), (0, 0)}, 4)",
+            [setn("a", 2), setn("a", 1)])
+
+# A locus samples a copy of the construction. The command is refused when a
+# spline of the copy throws, and the update of an existing locus ends there.
+SAMPLED = ("a = {0}\ns = Spline(Sequence((k, k^2), k, 1, a))\nP = Point(s, 0.5)\nO = (0, 0)\nQ = Midpoint(P, O)"
+           "\nu = 2 a")
+spline_case(SAMPLED.format(4), [bounds("a", 1, 4), reject("l = Locus(Q, a)"), fault(setn("a", 3)), fault(setn("a", 2))])
+spline_case("a = Slider(3, 5)\nm = 0\ns = Spline(Sequence((k, k^2), k, 1, a - m))\nP = Point(s, 0.5)\nO = (0, 0)"
+            "\nQ = Midpoint(P, O)\nu = 2 m\nl = Locus(Q, a)\nw = 3 m",
+            [fault(setn("a", 5)), fault(setn("m", 2)), fault(setn("m", 2)), fault(setn("m", 0)), fault(setn("a", 4))])
+# A definition with readers rebuilds the construction: every spline is a
+# new one with the count of its list.
+REBUILT = f"n = 6\ns = Spline({THREES})\nu = 2 n\nj = 1\ni = j + 1\nw = i + 1"
+spline_case(REBUILT, [fault(setn("n", 2)), fault(setn("n", 6)), {"action": "redefine", "line": "i = j + 2"}, fault(setn("n", 5))])
+# What reads the spline: a point of an expression, a number and a length keep
+# the values they had when it was defined.
+READERS = (f"n = 5\ns = Spline({THREES})\nP = s(0.5)\nx0 = x(P)\nQ = Point(s, 0.5)\nL = Length(s, 0, 1)"
+           "\nT = Translate(s, (1, 0))\nb = IsDefined(s)")
+spline_case(READERS, [run(f"SetValue(n, {v})") for v in (2, 5, 4)])
+spline_case(READERS, [run(f"SetValue(n, {v})") for v in (1, 1, 5)])
+spline_case(f"n = 5\ns = Spline({THREES})\nh: y = 1\nI = Intersect(s, h)\nA = (0, 0)\nB = (4, 1)"
+            "\nL = Length(s, A, B)\nD = ClosestPoint(s, B)",
+            [run(f"SetValue(n, {v})") for v in (2, 5, 4)])
+spline_case(f"n = 5\ns = Spline({THREES})\nh: y = 1\nI = Intersect(s, h)\nd = Distance((0, 0), s)\nV = s(0.25) + (1, 1)",
+            [run(f"SetValue(n, {v})") for v in (0, 0, 4)])
+# objects of other kinds that read the number after the exception
+spline_case(f"n = 6\ns = Spline({THREES}, 5)\nT = Translate(s, (n, 0))\nc: x^2 + y^2 = n\nA = (n, 1)\ng: y = n x\nl0 = {{n, 2}}\nl1 = {{n + 1, 2}}\nm = Sum(l0)"
+            "\nt1 = \"n\" + n\nV = Vector((n, n))\np = Polygon((0, 0), (n, 0), (0, n))\nb = n > 4", set_all(3, 3, 6))
+# undefined points give a curve without values too
+spline_case("a = 1\ns = Spline({(0, 0), (1, a), (2, 1), (3, 3)})\nd = Derivative(s)",
+            [run("SetValue(a, 1 / 0)"), run("SetValue(a, 2)"), run("SetValue(a, ?)"), run("SetValue(a, 3)")])
+# An accepted solve on four points leaves a count that refuses three: there
+# is no exception on the way from six to three points then.
+spline_case(f"n = 6\ns = Spline({THREES}, 5)\nu = 2 n", set_all(4, 3, 6))
+# An input box catches the exception as a wrong text: its number is undefined.
+BOX = f"n = 6\ns = Spline({THREES}, 5)\nu = 2 n"
+spline_case(BOX, [run("b = InputBox(n)")] + [run(f'SetValue(b, "{v}")') for v in (3, 3, 6)])
+spline_case(BOX, [run("b = InputBox(n)"), {"action": "symbolic_input", "label": "b", "on": True}]
+            + [{"action": "editor_submit", "label": "b", "text": v} for v in ("3", "3", "6")])
+# `SetValue` of a random number updates what reads it. The first spline ends
+# the update of `a` before it reaches `n`, which can take the values from 3
+# to 6 then.
+spline_case(f"a = 6\nr = Spline(Sequence((k, Mod(k, 3)), k, 1, a), 5)\nn = RandomBetween(a, 6)\ns = Spline({THREES}, 5)\nu = 2 n",
+            [run("SetValue(a, 3)")] + [run(f"SetValue(n, {v})") for v in (3, 3, 6)])
+spline_case(f"a = 6\nr = Spline(Sequence((k, Mod(k, 3)), k, 1, a), 5)\nL = {{a, 6}}\nn = RandomElement(L)\ns = Spline({THREES}, 5)\nu = 2 n",
+            [run("SetValue(a, 3)")] + [run(f"SetValue(n, {v})") for v in (3, 3, 6)])
+# `UpdateConstruction` computes every algorithm once, in their order, and an
+# exception ends it too.
+UPDATED = (f"n = 6\ns = Spline({THREES}, 5)\nr = RandomBetween(n, n)\nt = Spline(Sequence((k, Mod(k, 3)), k, 1, r), 5)"
+           "\nu = 2 r\nw = 3 n")
+spline_case(UPDATED, [run("SetValue(n, 3)")] + [run("UpdateConstruction()")] * 3)
+spline_case(UPDATED, [run("SetValue(n, 3)")] + [run("UpdateConstruction(3)")] * 2)
+spline_case(f"n = 6\ns = Spline({THREES})\nu = 2 n",
+            [run("SetValue(n, 2)"), run("UpdateConstruction()"), run("SetValue(n, 6)")])
+# A refused command leaves the object that has its name.
+spline_case("a = Slider(1, 4)\nO = (0, 0)\nl = 1",
+            [run(line) for line in ("SetValue(a, 4)", "s = Spline(Sequence((k, k^2), k, 1, a))", "P = Point(s, 0.5)",
+                                    "Q = Midpoint(P, O)", "l = Locus(Q, a)", "SetValue(a, 3)", "SetValue(a, 1)")])
+# `CmdSpline` refuses a degree above the number of points or below 3 when it
+# is given one; a list alone always makes a spline.
+FEW = f"n = 4\nd = 5\nl0 = {SEVENS}\ns = Spline(l0)\nP = Point(s, 0.5)\nu = 2 n"
+spline_case(FEW, [run("t = Spline(l0, d)"), run("t = Spline(l0, 2)"), run("t = Spline(l0, 5, x + y)"), run("t = Spline(l0, d - 1)"),
+                  run("SetValue(d, 3)"), run("SetValue(d, 5)")])
+spline_case(FEW, [run("SetValue(n, 1)"), run("s = Spline(l0, 3)"), run("t = Spline(l0, 3)"), run("t = Spline(l0)"),
+                  run("SetValue(n, 4)")])
+spline_case(FEW, [run("t = Length(Spline(l0, d), 0, 1)"), run("t = Derivative(Spline(l0, d))"), run("t = Spline(l0, 3)(0.5)"),
+                  run("u = Spline(l0, d)")])
+# A list shows the new values of the objects in it, and the old ones of what
+# it computes from them.
+spline_case(f"n = 6\ns = Spline({THREES}, 5)\nl0 = {{n, n + 1}}\nl1 = {{{{n, 1}}, {{2, n + 1}}}}\nl2 = {{(n, 1), (2, 3)}}\nl3 = {{l0, {{n, 7}}}}"
+            "\nA = (n, 1)\nl4 = {A, (1, n)}\nl5 = {-n, n}\nl6 = {n > 4, true}\nl7 = {n, \"a\" + n}\nm = Sum(l0)", set_all(3, 3, 6))
+# Other constants in a command that has a reader go into the algorithm that is
+# there, and nothing is rebuilt.
+spline_case(f"n = 6\ns = Spline({THREES})\nO = (0, 0)\nc = Circle(O, 1)\nr = Radius(c)",
+            [run("SetValue(n, 2)"), run("SetValue(n, 6)"), run("c = Circle(O, 2)"), run("SetValue(n, 5)")])
+spline_case(f"n = 6\ns = Spline({THREES})\nO = (0, 0)\nh: y = x\na = Distance(O, (1, 1))\nD = ClosestPoint(h, (4, 1))\nb = a + x(D)\ni = b + 1",
+            [run("SetValue(n, 2)"), run("SetValue(n, 6)"), run("a = Distance(O, (2, 2))"), run("D = ClosestPoint(h, (5, 1))"),
+             {"action": "redefine", "line": "i = b + 2"}])
+spline_case(f"n = 6\nl0 = {THREES}\ns = Spline(l0, 4)\nP = Point(s, 0.5)\nt = Spline(l0)\nQ = Point(t, 0.5)",
+            [run("SetValue(n, 2)"), run("SetValue(n, 6)"), run("s = Spline(l0, 5)"), run("t = Spline(l0, 4)"),
+             run("SetValue(n, 7)")])
+# `updateRepaint` of an object that keeps its value is an update of what is
+# below it.
+spline_case(f"n = 6\ns = Spline({THREES}, 5)\nu = 2 n",
+            [run("SetValue(n, 3)"), run("SetColor(n, \"Red\")"), run("SetTooltipMode(n, 1)"), run("SetValue(n, 6)")])
+spline_case(f"n = 6\ns = Spline({THREES}, 5)\nu = 2 n",
+            [run("SetValue(n, 3)"), run("SetVisibleInView(n, 1, false)"), run("SetValue(n, 6)")])
+spline_case(f"n = 6\nb = true\ns = Spline({THREES}, 5)\nu = 2 n",
+            [run("SetValue(n, 3)"), run("SetConditionToShowObject(n, b)"), run("SetValue(n, 6)")])
+spline_case(f"n = 6\nl0 = {THREES}\ns = Spline(l0, 5)\nu = 2 n",
+            [run("SetValue(n, 3)"), run("SetValue(l0, 2)"), run("SetValue(n, 3)")])
+# Input boxes of a point and of a list, and a random number out of its range.
+spline_case(POINT, [run("b = InputBox(A)")] + [run(f'SetValue(b, "({v}, 0)")') for v in (3, 3, 6)])
+spline_case(LIST, [run("b = InputBox(l0)")] + [run('SetValue(b, "(1, 1)")'), run("SetValue(l0, {(1, 1)})"), run(f"SetValue(l0, {FOUR})")])
+spline_case(f"a = 6\nr = Spline(Sequence((k, Mod(k, 3)), k, 1, a), 5)\nn = RandomBetween(a, 6)\ns = Spline({THREES}, 5)\nu = 2 n",
+            [run("SetValue(a, 3)")] + [run(f"SetValue(n, {v})") for v in (3, 9, 6)])
+spline_case(f"n = 6\ns = Spline({THREES}, 5)\nu = 2 n", [run("SetValue(n, n - 3)"), run("SetValue(n, n + 3)")])
+# the update of the whole construction with a locus whose copy threw
+spline_case("a = Slider(3, 5)\nm = 0\ns = Spline(Sequence((k, k^2), k, 1, a - m))\nP = Point(s, 0.5)\nO = (0, 0)"
+            "\nQ = Midpoint(P, O)\nl = Locus(Q, a)\nw = 3 m",
+            [run("SetValue(a, 5)"), run("SetValue(m, 2)"), run("UpdateConstruction()"), run("SetValue(m, 0)")])
+
 # ------------------------------------------------------ First(function, n)
 # The freehand function as a locus: one point per value of its list, at
 # min + step * i, with the function's value there.

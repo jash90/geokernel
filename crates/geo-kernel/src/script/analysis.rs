@@ -742,6 +742,19 @@ fn curvature(
     .map_err(|e| e.to_string())
 }
 
+/// `CmdSpline` refuses a degree below 3 or above the number of points, when
+/// it is given one. The degree can stop to fit later, so a replay makes the
+/// spline all the same.
+fn check_spline_degree(c: &Construction, points: Id, degree: Id, text: &str) -> Result<(), String> {
+    let count = c.elements(points).map_or(0, |list| list.len());
+    // `(int) evaluateDouble()`, 0 without a value
+    let degree = c.number(degree).unwrap_or(f64::NAN) as i32;
+    if c.new_line && !usize::try_from(degree).is_ok_and(|degree| (3..=count).contains(&degree)) {
+        return Err(format!("illegal argument `{text}`"));
+    }
+    Ok(())
+}
+
 fn derived_curve(
     c: &mut Construction,
     label: &str,
@@ -764,6 +777,9 @@ fn derived_curve(
                 .first()
                 .map(|s| argument(c, s, Kind::Number))
                 .transpose()?;
+            if let (Some(text), Some(degree)) = (tail.first(), degree) {
+                check_spline_degree(c, points, degree, text)?;
+            }
             let weight = tail
                 .get(1)
                 .map(|s| {

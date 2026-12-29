@@ -1886,6 +1886,464 @@ fn execute_shows_the_error_of_a_line_and_stops_there() {
     assert!(wb.notice.is_none());
 }
 
+/// The spline `s` of the tests below at 0.35; `None` while it is undefined.
+fn spline_sample(wb: &Workbench) -> Option<(f64, f64)> {
+    let c = wb.construction();
+    c.curve_sample(c.id("s").expect("the spline exists"), 0.35)
+}
+
+const SPLINE_DOCUMENT: &str =
+    "n = 6\nm = 0\nB = (0, 0)\ns = Spline(Sequence((k, Mod(k, 3)), k, 1, n), 5)";
+
+/// Measured at the reference pin: `SetValue(n, 3)` throws from
+/// `AlgoSpline.compute` after `n` became 3, and `s` keeps its solution;
+/// `SetValue(n, 6)` then succeeds and leaves `s` undefined.
+#[test]
+fn set_value_reports_the_exception_of_a_spline_after_the_number_changed() {
+    use geo_kernel::SplineFault::IndexOutOfBounds;
+    let mut wb = Workbench::default();
+    allowed(&mut wb, SPLINE_DOCUMENT);
+    let before = spline_sample(&wb);
+    assert!(before.is_some());
+    let error = wb.run_line("SetValue(n, 3)").unwrap_err();
+    assert_eq!(error, crate::errors::INVALID_INPUT);
+    // the number was set before the throw, and the curve was not touched
+    assert_eq!(number(&wb, "n"), 3.0);
+    assert_eq!(spline_sample(&wb), before);
+    let n = wb.construction().id("n").unwrap();
+    assert_eq!(wb.construction().update_fault(n), Some(IndexOutOfBounds));
+    // the set is journaled like one that succeeded
+    let mut again = Workbench::default();
+    again.load_script(&wb.snapshot_text()).unwrap();
+    assert_eq!(number(&again, "n"), 3.0);
+    // The same value again runs the cascade once more, as measured at the
+    // pin: `compute` finds the three points it remembered at the throw,
+    // refuses degree 5 and leaves `s` undefined; nothing is thrown.
+    wb.run_line("SetValue(n, 3)").unwrap();
+    assert_eq!(number(&wb, "n"), 3.0);
+    assert_eq!(spline_sample(&wb), None);
+    let (n, s) = {
+        let c = wb.construction();
+        (c.id("n").unwrap(), c.id("s").unwrap())
+    };
+    assert!(!wb.construction().value(s).is_defined());
+    assert_eq!(wb.construction().update_fault(n), None);
+    assert_eq!(wb.construction().spline_fault(s), None);
+    // later commands run as usual
+    wb.run_line("SetValue(m, 7)").unwrap();
+    assert_eq!(number(&wb, "m"), 7.0);
+    wb.run_line("SetValue(n, 6)").unwrap();
+    assert_eq!(number(&wb, "n"), 6.0);
+    let n = wb.construction().id("n").unwrap();
+    assert_eq!(wb.construction().update_fault(n), None);
+    assert_eq!(spline_sample(&wb), None);
+}
+
+/// The document of the measurement at the reference pin: four points and
+/// the default degree 3.
+const SHRUNK_SPLINE_DOCUMENT: &str =
+    "n = 4\nl0 = Sequence((k, Mod(k^2, 7)), k, 1, n)\ns = Spline(l0)";
+
+/// `n`, whether `s` is defined, its sample, the exception of the update
+/// below `n` and the exception `s` itself holds.
+type SplineState = (
+    f64,
+    bool,
+    Option<(f64, f64)>,
+    Option<geo_kernel::SplineFault>,
+    Option<geo_kernel::SplineFault>,
+);
+
+fn spline_state(wb: &Workbench) -> SplineState {
+    let c = wb.construction();
+    let n = c.id("n").expect("the number exists");
+    let s = c.id("s").expect("the spline exists");
+    (
+        number(wb, "n"),
+        c.value(s).is_defined(),
+        spline_sample(wb),
+        c.update_fault(n),
+        c.spline_fault(s),
+    )
+}
+
+/// The error of `line` in the recordings: an assignment to an object has
+/// its own (`funcrest-splinefault-002` and `-003`).
+fn exception_of(line: &str) -> &'static str {
+    if line.starts_with("SetValue") {
+        crate::errors::INVALID_INPUT
+    } else {
+        crate::errors::REPLACE_FAILED
+    }
+}
+
+/// Measured at the reference pin (`n = 4`, `l0 = Sequence(...)`,
+/// `s = Spline(l0)`): `first` throws `ArrayIndexOutOfBoundsException`
+/// while `n` already is 1 and `s` keeps its curve; `second`, the same
+/// value again, succeeds and leaves `s` undefined without a failure;
+/// `SetValue(n, 4)` then succeeds and `s` stays undefined.
+/// `AlgoSpline.compute` resized `doublePoints` to one point before
+/// `getLinearSystemParametric` threw, so every later `compute` refuses the
+/// degree (`degreeValue > doublePoints.length + 1`) before it resizes.
+fn check_one_point_spline(first: &str, second: &str) {
+    use geo_kernel::SplineFault::IndexOutOfBounds;
+    let case = format!("`{first}`, then `{second}`");
+    let mut wb = Workbench::default();
+    allowed(&mut wb, SHRUNK_SPLINE_DOCUMENT);
+    let before = spline_sample(&wb);
+    assert!(before.is_some(), "{case}");
+    assert_eq!(spline_state(&wb), (4.0, true, before, None, None), "{case}");
+    let depth = wb.undo_depth();
+
+    let error = wb.run_line(first).unwrap_err();
+    assert_eq!(error, exception_of(first), "{case}");
+    // the number took its value before the throw; the curve was not touched
+    assert_eq!(
+        spline_state(&wb),
+        (
+            1.0,
+            true,
+            before,
+            Some(IndexOutOfBounds),
+            Some(IndexOutOfBounds)
+        ),
+        "{case}"
+    );
+    // The exception leaves `AlgebraProcessor` before `storeUndoInfo`: the
+    // change stays without a step of its own.
+    assert_eq!(wb.undo_depth(), depth, "{case}");
+    // It is journaled like one that succeeded.
+    let mut again = Workbench::default();
+    again.load_script(&wb.snapshot_text()).unwrap();
+    assert_eq!(number(&again, "n"), 1.0, "{case}");
+
+    // the same value again: no exception, the spline is undefined now
+    wb.run_line(second).unwrap();
+    assert_eq!(spline_state(&wb), (1.0, false, None, None, None), "{case}");
+    // once more: nothing is left to recompute, and nothing is reported
+    wb.run_line(second).unwrap();
+    assert_eq!(spline_state(&wb), (1.0, false, None, None, None), "{case}");
+
+    // the remembered single point refuses degree 3 on four points as well
+    wb.run_line("SetValue(n, 4)").unwrap();
+    assert_eq!(spline_state(&wb), (4.0, false, None, None, None), "{case}");
+}
+
+#[test]
+fn a_repeated_set_value_undefines_the_spline_that_threw() {
+    check_one_point_spline("SetValue(n, 1)", "SetValue(n, 1)");
+}
+
+#[test]
+fn a_typed_assignment_reports_the_exception_of_a_spline_and_its_repeat_succeeds() {
+    check_one_point_spline("n = 1", "n = 1");
+}
+
+#[test]
+fn a_typed_assignment_and_set_value_repeat_each_other_after_a_spline_threw() {
+    check_one_point_spline("n = 1", "SetValue(n, 1)");
+    check_one_point_spline("SetValue(n, 1)", "n = 1");
+}
+
+/// The value is used again in both forms, in turn. `SetValue(n, 1)` after
+/// the typed `n = 1` only drops the literal of the number: the list keeps
+/// its value, and the cascade of the reference still runs
+/// `AlgoSpline.compute`, which refuses the degree for the one point it
+/// remembered at the throw (measured at the pin: no exception, `s`
+/// undefined). The same holds with the degree overload and three points.
+#[test]
+fn the_forms_of_a_repeated_value_alternate_after_a_spline_threw() {
+    use geo_kernel::SplineFault::IndexOutOfBounds;
+    for (document, value, back) in [
+        (SHRUNK_SPLINE_DOCUMENT, 1.0, 4.0),
+        (SPLINE_DOCUMENT, 3.0, 6.0),
+    ] {
+        let typed = format!("n = {value}");
+        let set = format!("SetValue(n, {value})");
+        let mut wb = Workbench::default();
+        allowed(&mut wb, document);
+        let before = spline_sample(&wb);
+        assert!(before.is_some(), "{document}");
+        let error = wb.run_line(&typed).unwrap_err();
+        assert_eq!(error, crate::errors::REPLACE_FAILED);
+        assert_eq!(
+            spline_state(&wb),
+            (
+                value,
+                true,
+                before,
+                Some(IndexOutOfBounds),
+                Some(IndexOutOfBounds)
+            ),
+            "{document}"
+        );
+        let undefined = (value, false, None, None, None);
+        for line in [&set, &typed, &set, &set, &typed, &typed, &set] {
+            wb.run_line(line).unwrap();
+            assert_eq!(spline_state(&wb), undefined, "{document}: {line}");
+        }
+        // the journal replays to the same number
+        let mut again = Workbench::default();
+        again.load_script(&wb.snapshot_text()).unwrap();
+        assert_eq!(number(&again, "n"), value, "{document}");
+        // growing back meets the remembered count: undefined, no exception
+        wb.run_line(&format!("SetValue(n, {back})")).unwrap();
+        assert_eq!(
+            spline_state(&wb),
+            (back, false, None, None, None),
+            "{document}"
+        );
+    }
+}
+
+/// A number without a spline below it: a set to the value it has reports
+/// nothing and changes nothing. Its step is the one that the input bar
+/// stores for every typed SetValue
+/// (`a_typed_set_value_to_the_same_value_stores_a_step`).
+#[test]
+fn a_repeated_value_of_a_number_without_splines_stays_a_plain_update() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = 2\nb = a + 1");
+    let a = wb.construction().id("a").unwrap();
+    assert_eq!(wb.construction().update_fault(a), None);
+    wb.run_line("SetValue(a, 5)").unwrap();
+    assert_eq!((number(&wb, "a"), number(&wb, "b")), (5.0, 6.0));
+    let (depth, redo) = wb.undo_depth();
+    wb.run_line("SetValue(a, 5)").unwrap();
+    assert_eq!((number(&wb, "a"), number(&wb, "b")), (5.0, 6.0));
+    assert_eq!(wb.undo_depth(), (depth + 1, redo));
+    wb.run_line("a = 5").unwrap();
+    assert_eq!((number(&wb, "a"), number(&wb, "b")), (5.0, 6.0));
+    let a = wb.construction().id("a").unwrap();
+    assert_eq!(wb.construction().update_fault(a), None);
+}
+
+/// `n`, `m`, `u = 2 n` and whether `s` is defined, with the undo and redo
+/// steps left, after each line. `<` is an undo and `>` a redo.
+fn check_steps(document: &str, steps: &[(&str, [f64; 3], bool, [bool; 2])]) {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, document);
+    for &(line, values, defined, left) in steps {
+        match line {
+            "<" => assert!(wb.undo(), "{line}"),
+            ">" => assert!(wb.redo(), "{line}"),
+            _ => match line.strip_prefix('!') {
+                Some(line) => assert!(wb.run_line(line).is_err(), "{line}"),
+                None => wb.run_line(line).unwrap(),
+            },
+        }
+        let c = wb.construction();
+        let s = c.value(c.id("s").unwrap()).is_defined();
+        let (undo, redo) = wb.undo_depth();
+        assert_eq!(
+            (
+                ["n", "m", "u"].map(|label| number(&wb, label)),
+                s,
+                [undo > 0, redo > 0]
+            ),
+            (values, defined, left),
+            "{line} of {steps:?}"
+        );
+    }
+}
+
+/// Measured at the reference pin with undo active. The exception leaves
+/// `AlgebraProcessor` before it stores a checkpoint, so the change goes with
+/// the next step, and what was undone stays available. An undo reads the
+/// file of the step: the spline is a new one with the count of its list, and
+/// nothing is stale.
+#[test]
+fn a_line_that_ends_with_the_exception_of_a_spline_stores_no_step() {
+    const FIVE: &str = "n = 6\nm = 0\ns = Spline(Sequence((k, Mod(k, 3)), k, 1, n), 5)\nu = 2 n";
+    for set in ["SetValue(n, 3)", "n = 3"] {
+        let fails = format!("!{set}");
+        check_steps(
+            FIVE,
+            &[
+                ("m = 1", [6.0, 1.0, 12.0], true, [true, false]),
+                (&fails, [3.0, 1.0, 12.0], true, [true, false]),
+                (set, [3.0, 1.0, 6.0], false, [true, false]),
+                ("<", [6.0, 1.0, 12.0], true, [true, true]),
+                ("<", [6.0, 0.0, 12.0], true, [false, true]),
+                (">", [6.0, 1.0, 12.0], true, [true, true]),
+                (">", [3.0, 1.0, 6.0], false, [true, false]),
+            ],
+        );
+        check_steps(
+            FIVE,
+            &[
+                ("m = 1", [6.0, 1.0, 12.0], true, [true, false]),
+                (&fails, [3.0, 1.0, 12.0], true, [true, false]),
+                ("<", [6.0, 0.0, 12.0], true, [false, true]),
+                (">", [6.0, 1.0, 12.0], true, [true, false]),
+                (&fails, [3.0, 1.0, 12.0], true, [true, false]),
+                ("m = 2", [3.0, 2.0, 12.0], true, [true, false]),
+                ("<", [6.0, 1.0, 12.0], true, [true, true]),
+                ("<", [6.0, 0.0, 12.0], true, [false, true]),
+                (">", [6.0, 1.0, 12.0], true, [true, true]),
+                (">", [3.0, 2.0, 6.0], false, [true, false]),
+            ],
+        );
+        check_steps(
+            FIVE,
+            &[
+                (&fails, [3.0, 0.0, 12.0], true, [false, false]),
+                ("m = 2", [3.0, 2.0, 12.0], true, [true, false]),
+                ("n = 6", [6.0, 2.0, 12.0], false, [true, false]),
+                ("<", [3.0, 2.0, 6.0], false, [true, true]),
+                ("<", [6.0, 0.0, 12.0], true, [false, true]),
+                (">", [3.0, 2.0, 6.0], false, [true, true]),
+                (">", [6.0, 2.0, 12.0], true, [true, false]),
+            ],
+        );
+    }
+    // without an exception the count alone makes the spline undefined
+    check_steps(
+        "n = 6\nm = 0\ns = Spline(Sequence((k, Mod(k, 3)), k, 1, n))\nu = 2 n",
+        &[
+            ("n = 2", [2.0, 0.0, 4.0], true, [true, false]),
+            ("n = 6", [6.0, 0.0, 12.0], false, [true, false]),
+            ("m = 3", [6.0, 3.0, 12.0], false, [true, false]),
+            ("<", [6.0, 0.0, 12.0], true, [true, true]),
+            (">", [6.0, 3.0, 12.0], true, [true, false]),
+            ("n = 5", [5.0, 3.0, 10.0], true, [true, false]),
+            ("<", [6.0, 3.0, 12.0], true, [true, true]),
+        ],
+    );
+}
+
+/// Measured at the reference pin: `Delete` does not build the construction
+/// again, so the spline is as the sets before it left it. The journal keeps
+/// those sets apart, also two of the same number in a row.
+#[test]
+fn a_deletion_keeps_what_the_sets_before_it_left_of_a_spline() {
+    let spline = |degree: u32| {
+        format!("n = 6\nj = 1\ns = Spline(Sequence((k, Mod(k, 3)), k, 1, n), {degree})\nu = 2 n")
+    };
+    // each line with `n`, `u` and whether `s` is defined after it
+    type Steps = [(&'static str, [f64; 2], bool); 4];
+    let cases: [(u32, Steps); 4] = [
+        (
+            3,
+            [
+                ("SetValue(n, 2)", [2.0, 4.0], true),
+                ("SetValue(n, 6)", [6.0, 12.0], false),
+                ("Delete(j)", [6.0, 12.0], false),
+                ("SetValue(n, 5)", [5.0, 10.0], false),
+            ],
+        ),
+        (
+            5,
+            [
+                ("!SetValue(n, 3)", [3.0, 12.0], true),
+                ("SetValue(n, 3)", [3.0, 6.0], false),
+                ("Delete(j)", [3.0, 6.0], false),
+                ("SetValue(n, 6)", [6.0, 12.0], false),
+            ],
+        ),
+        (
+            5,
+            [
+                ("!SetValue(n, 3)", [3.0, 12.0], true),
+                ("Delete(j)", [3.0, 12.0], true),
+                ("SetValue(n, 3)", [3.0, 6.0], false),
+                ("SetValue(n, 6)", [6.0, 12.0], false),
+            ],
+        ),
+        (
+            3,
+            [
+                ("SetValue(n, 2)", [2.0, 4.0], true),
+                ("Delete(j)", [2.0, 4.0], true),
+                ("SetValue(n, 2)", [2.0, 4.0], false),
+                ("SetValue(n, 6)", [6.0, 12.0], false),
+            ],
+        ),
+    ];
+    for (degree, steps) in cases {
+        let mut wb = Workbench::default();
+        allowed(&mut wb, &spline(degree));
+        for (line, values, defined) in steps {
+            match line.strip_prefix('!') {
+                Some(line) => assert!(wb.run_line(line).is_err(), "{line}"),
+                None => wb.run_line(line).unwrap(),
+            }
+            let c = wb.construction();
+            assert_eq!(
+                (
+                    ["n", "u"].map(|label| number(&wb, label)),
+                    c.value(c.id("s").unwrap()).is_defined()
+                ),
+                (values, defined),
+                "{line} of {steps:?}"
+            );
+        }
+        assert!(wb.construction().id("j").is_none());
+    }
+}
+
+/// Measured at the reference pin: the update events of the objects before
+/// the spline are delivered, the spline and what comes after it have none.
+#[test]
+fn an_exception_of_a_spline_ends_the_update_events() {
+    for lines in [
+        ["!SetValue(n, 3)", "SetValue(n, 3)", "SetValue(n, 6)"],
+        ["!n = 3", "n = 3", "n = 6"],
+    ] {
+        let mut wb = Workbench::default();
+        allowed(
+            &mut wb,
+            "c = 0\na = 0\ng = 0\nh = 0\nn = 6\nj = n + 1\n\
+             s = Spline(Sequence((k, Mod(k, 3)), k, 1, n), 5)\nu = 2 n",
+        );
+        for (object, counter) in [("n", "c"), ("j", "a"), ("s", "g"), ("u", "h")] {
+            wb.attach_script(
+                object,
+                "update",
+                &format!("SetValue({counter}, {counter} + 1)"),
+            )
+            .unwrap();
+        }
+        for (line, counts) in lines.into_iter().zip([
+            [1.0, 1.0, 0.0, 0.0],
+            [2.0, 2.0, 1.0, 1.0],
+            [3.0, 3.0, 2.0, 2.0],
+        ]) {
+            match line.strip_prefix('!') {
+                Some(line) => assert!(wb.run_line(line).is_err(), "{line}"),
+                None => wb.run_line(line).unwrap(),
+            }
+            assert_eq!(
+                ["c", "a", "g", "h"].map(|label| number(&wb, label)),
+                counts,
+                "{line}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_script_goes_on_after_a_set_value_whose_spline_update_failed() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, SPLINE_DOCUMENT);
+    let before = spline_sample(&wb);
+    wb.attach_script("B", "click", "SetValue(n, 3)\nSetValue(m, 7)")
+        .unwrap();
+    let depth = wb.undo_depth();
+    assert!(wb.click("B", None).unwrap());
+    // the failing line is reported, both lines took effect
+    assert_eq!((number(&wb, "n"), number(&wb, "m")), (3.0, 7.0));
+    assert_eq!(spline_sample(&wb), before);
+    assert_eq!(
+        wb.script_error(),
+        Some("Błąd w skrypcie w wierszu 1 (o nazwie od B)\nSprawdź swoje dane wejściowe")
+    );
+    // one undo step for the click, as for a script without a failure
+    assert_eq!(wb.undo_depth(), (depth.0 + 1, 0));
+    assert!(wb.undo());
+    assert_eq!((number(&wb, "n"), number(&wb, "m")), (6.0, 0.0));
+}
+
 #[test]
 fn set_value_gives_a_function_an_expression_or_undefines_it() {
     let mut wb = Workbench::default();

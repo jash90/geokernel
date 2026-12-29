@@ -120,8 +120,13 @@ impl Construction {
         } else {
             self.dirty = dirty;
         }
-        // Anonymous colour algorithms are installed after the construction.
-        // Drawing and saving read the stored sample without consuming the RNG.
+        self.redraw_random_colors() || any
+    }
+
+    /// Anonymous colour algorithms are installed after the construction.
+    /// Drawing and saving read the stored sample without consuming the RNG.
+    pub fn redraw_random_colors(&mut self) -> bool {
+        let mut any = false;
         for channels in self.appearance_channels.values_mut() {
             for channel in channels.iter_mut().flatten() {
                 if let super::appearance::Channel::Random([lo, hi], value) = channel {
@@ -131,6 +136,53 @@ impl Construction {
             }
         }
         any
+    }
+
+    /// `Construction.updateConstruction` of a construction with splines,
+    /// which an exception can end (see [`crate::SplineFault`]): the object
+    /// that threw is returned, and what comes after it is not updated. The
+    /// random sliders take the values `sliders` first, and the random
+    /// commands draw when `randomize`.
+    pub fn update_construction(&mut self, sliders: &[(Id, f64)], randomize: bool) -> Option<Id> {
+        let random: Vec<Id> = (0..self.len())
+            .map(Id)
+            .filter(|&id| randomize && self.has_own_random_draws(id))
+            .collect();
+        self.full_random_update = randomize;
+        let ended = self.update_construction_with(sliders, &random);
+        self.full_random_update = false;
+        if randomize && ended.is_none() {
+            self.redraw_random_colors();
+        }
+        ended
+    }
+
+    /// Repeats an [`Self::update_construction`] with the numbers its random
+    /// sliders and commands had after it.
+    pub(crate) fn repeat_update(&mut self, drawn: &[(Id, &[f64])]) {
+        let (mut sliders, mut random) = (Vec::new(), Vec::new());
+        for &(id, values) in drawn {
+            if let (true, &[value]) = (self.def(id).is_free(), values) {
+                sliders.push((id, value));
+            } else if self.give_random_values(id, values, true) == Some(true) {
+                random.push(id);
+            }
+        }
+        self.update_construction_with(&sliders, &random);
+    }
+
+    /// Repeats a `SetValue` that gave the random object `id` the numbers
+    /// `values`, with the cascade it started.
+    pub(crate) fn repeat_random_update(&mut self, id: Id, values: &[f64]) {
+        if self.give_random_values(id, values, true) == Some(true) {
+            self.update_random_object(id, values);
+        }
+    }
+
+    /// `GeoElement.updateCascade` of `id` with the value it has: what is
+    /// unsettled below it computes again.
+    pub fn update_below(&mut self, id: Id) {
+        self.recompute_armed(&[id]);
     }
 
     /// The numbers the random command at the root of `id` drew, which a
@@ -178,7 +230,10 @@ impl Construction {
         };
         match expr::random_element_position(self, d, value) {
             Some(Some(at)) => self.set_random_root_values(id, &[at], false),
-            Some(None) => true,
+            Some(None) => {
+                self.random_update_ran = false;
+                true
+            }
             None => false,
         }
     }
@@ -189,33 +244,84 @@ impl Construction {
     /// a file that loads does, and leaves the old one otherwise, as
     /// `SetValue` does. Whether `id` has such a command.
     pub fn set_random_root_values(&mut self, id: Id, values: &[f64], load: bool) -> bool {
-        match self.defs.get(id.0).copied() {
-            Some(Def::Expr(d)) => {
-                if !expr::give_random_root_values(self, d, values, load) {
-                    return false;
-                }
-            }
-            Some(Def::Point(PointDef::Random(r))) => {
-                let &[x, y] = values else {
-                    return true;
-                };
-                // a point out of the region is drawn again when a file
-                // loads, and changes nothing for `SetValue`
-                if r.takes(self, (x, y)) {
-                    self.random_points
-                        .get_mut()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .insert(id, (x, y));
-                } else if !load {
-                    return true;
-                }
-            }
-            _ => return false,
+        self.random_update_ran = false;
+        match self.give_random_values(id, values, load) {
+            None => return false,
+            Some(false) => return true,
+            Some(true) => {}
+        }
+        if !load && self.has_splines() {
+            self.random_update_ran = self.update_random_object(id, values);
+            return true;
         }
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
         dirty.insert(self.evaluation_rank(id));
         self.propagate_dirty(dirty, 0);
         true
+    }
+
+    /// The next compute of the random command at the root of `id` takes
+    /// `values`. `None` without such a command, and false when the numbers
+    /// change nothing.
+    fn give_random_values(&mut self, id: Id, values: &[f64], load: bool) -> Option<bool> {
+        match self.defs.get(id.0).copied() {
+            Some(Def::Expr(d)) => {
+                expr::give_random_root_values(self, d, values, load).then_some(true)
+            }
+            Some(Def::Point(PointDef::Random(r))) => {
+                let &[x, y] = values else {
+                    return Some(false);
+                };
+                // a point out of the region is drawn again when a file
+                // loads, and changes nothing for `SetValue`
+                let taken = r.takes(self, (x, y));
+                if taken {
+                    self.random_points
+                        .get_mut()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .insert(id, (x, y));
+                }
+                Some(taken || load)
+            }
+            _ => None,
+        }
+    }
+
+    /// `CmdSetValue.setRandomValue`: the object `id` takes the numbers
+    /// `given` to its command, and `updateRepaint` updates what is below it
+    /// when the command took them. Whether it did.
+    fn update_random_object(&mut self, id: Id, given: &[f64]) -> bool {
+        let before = self.random_root_values(id);
+        match self.defs[id.0] {
+            Def::Expr(d) => {
+                self.update_expr(id.0, d);
+            }
+            def => {
+                let value = self.compute(def, id.0);
+                self.values[id.0] = self.store_point_coordinates(id.0, value);
+            }
+        }
+        let requires_replay = self.last_update_requires_replay;
+        let after = self.random_root_values(id);
+        let took = after != before
+            || self.kind(id) == super::Kind::List
+            || after.is_some_and(|after| {
+                let mut pairs = after.iter().zip(given);
+                after.len() == given.len()
+                    && pairs.all(|(&after, &given)| after == given || after == given.round())
+            });
+        if took {
+            self.interrupted.remove(&id.0);
+            self.propagate(id);
+        }
+        self.last_update_requires_replay |= requires_replay;
+        took
+    }
+
+    /// Whether the last `SetValue` of a random object in a construction with
+    /// splines gave it numbers that it took, and updated what is below it.
+    pub fn random_update_ran(&self) -> bool {
+        self.random_update_ran
     }
 }

@@ -398,7 +398,7 @@ impl<'a> Builder<'a> {
                 Some([tree(coordinates[0])?, tree(coordinates[1])?])
             }
             Def::Analysis(AnalysisDef::Spline(input)) => {
-                let (x, y) = calculus::spline_coordinates(c, input)?;
+                let (x, y) = calculus::spline_coordinates(c, id, input)?;
                 Some([x, y].map(|mut entry| {
                     entry.curve_parameter = Some("t".into());
                     Tree::built(entry)
@@ -624,7 +624,7 @@ pub(super) fn image_coordinates(c: &Construction, id: Id) -> Option<[Entry; 2]> 
     }
     if let Def::Analysis(AnalysisDef::Spline(input)) = c.def(id) {
         // `AlgoSpline` writes its pieces as functions of `t`
-        let (x, y) = crate::algo::calculus::spline_coordinates(c, input)?;
+        let (x, y) = crate::algo::calculus::spline_coordinates(c, id, input)?;
         return Some([x, y].map(|mut e| {
             e.curve_parameter = Some("t".into());
             e
