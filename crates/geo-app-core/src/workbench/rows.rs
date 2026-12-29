@@ -16,7 +16,12 @@
 //!   bits, as the kernel compares) are made anew, and nothing when no value
 //!   changed. Telling which values changed is one comparison of plain
 //!   values per object, without formatting or allocating. A conic's value
-//!   holds only its type, so its matrix is compared as well.
+//!   holds only its type, so its matrix is compared as well;
+//! - an object given another definition in place (a line typed over it, a
+//!   rigid polygon made on it) gets a new row, whether its value changed or
+//!   not. The kernel counts these definitions
+//!   (`Construction::redefinition_count`), so the moves of a drag compare
+//!   one more number per object.
 
 use super::{Row, Workbench};
 use crate::describe;
@@ -26,6 +31,7 @@ use geo_import::options::Section;
 use geo_kernel::kernel::{Construction, Def, Id, Kind, Value};
 #[cfg(test)]
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 mod definition;
 
@@ -81,32 +87,36 @@ pub(crate) fn same_value(a: Value, b: Value) -> bool {
     }
 }
 
-/// A row's value, conic matrix or coordinate style, and equation display
-/// revision.
-pub(crate) type RowKey = (Value, [u64; 6], Option<u64>);
+/// A row's value, conic matrix, coordinate style or inputs of a function
+/// ([`function_key`]), equation display revision and number of
+/// redefinitions.
+pub(crate) type RowKey = (Value, [u64; 6], Option<u64>, u64);
 
-/// A function value is a marker. Retain the scalar inputs of a small
-/// formula alongside the checkbox, reformatting other dependent trees
-/// conservatively when the construction changes.
+/// The key of a formula to make again whenever the construction changes.
+const REMAKE: [u64; 6] = [u64::MAX; 6];
+
+/// The value of a function says nothing about its formula. Take the
+/// variables, the numbers that it reads and the checkbox instead, and make
+/// the formula of any other tree again.
 fn function_key(c: &Construction, id: Id) -> [u64; 6] {
-    let mut key = [0; 6];
-    key[0] = u64::from(c.simplifies_coefficients(id));
-    if matches!(describe::algebra_style(), 1 | 2) {
-        return key;
-    }
-    let Some(inputs) = c
-        .function_formula_inputs(id)
-        .filter(|inputs| inputs.len() < key.len())
-    else {
-        return [u64::MAX; 6];
+    let Some(inputs) = c.function_text_inputs(id) else {
+        return REMAKE;
     };
-    for (&input, slot) in inputs.iter().zip(&mut key[1..]) {
-        let Value::Number(number) = c.value(input) else {
-            return [u64::MAX; 6];
+    let mut look = DefaultHasher::new();
+    (c.simplifies_coefficients(id), c.function_variable(id)).hash(&mut look);
+    for &input in inputs {
+        let kind = c.kind(input);
+        let number = match c.value(input) {
+            Value::Number(number) => number,
+            // shown as `?`
+            Value::Undefined if kind.is_number() => f64::NAN,
+            _ => return REMAKE,
         };
-        *slot = number.to_bits();
+        // an angle is shown in degrees
+        (number.to_bits(), kind == Kind::Angle).hash(&mut look);
     }
-    key
+    // never the mark of a formula to make again
+    [look.finish() >> 1; 6]
 }
 
 fn formula(c: &Construction, id: Id) -> Option<Box<str>> {
@@ -118,6 +128,8 @@ fn formula(c: &Construction, id: Id) -> Option<Box<str>> {
 fn row_key(c: &Construction, id: Id) -> RowKey {
     let value = c.value(id);
     let matrix = match value {
+        // also an undefined one, whose formula shows its other inputs
+        _ if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) => function_key(c, id),
         Value::Conic { .. } => c
             .conic(id)
             .map_or([u64::MAX; 6], |d| d.matrix.map(f64::to_bits)),
@@ -126,7 +138,6 @@ fn row_key(c: &Construction, id: Id) -> RowKey {
             .map_or([0; 6], |mode| [mode as u64 + 1; 6]),
         // a number in symbolic mode shows a fraction or a surd
         Value::Number(_) => [c.symbolic_key(id); 6],
-        Value::Function => function_key(c, id),
         _ => [0; 6],
     };
     let display = match value {
@@ -137,16 +148,19 @@ fn row_key(c: &Construction, id: Id) -> RowKey {
         | Value::Undefined => c.equation_display_revision(id),
         _ => None,
     };
-    (value, matrix, display)
+    (value, matrix, display, c.redefinition_count(id))
 }
 
-/// Whether two row keys are the same bit for bit.
+/// Whether two row keys are the same bit for bit, apart from the numbers of
+/// redefinitions, which compare only within a construction.
 fn same_key(a: RowKey, b: RowKey) -> bool {
     if a.2 != b.2 {
         return false;
     }
     match (a.0, b.0) {
-        (Value::Function, Value::Function) => a.1[0] != u64::MAX && a.1 == b.1,
+        (Value::Function, Value::Function)
+        | (Value::FunctionNVar, Value::FunctionNVar)
+        | (Value::Undefined, Value::Undefined) => a.1 != REMAKE && a.1 == b.1,
         (Value::Conic { ty }, Value::Conic { ty: ty2 }) => ty == ty2 && a.1 == b.1,
         _ => a.1 == b.1 && same_value(a.0, b.0),
     }
@@ -649,9 +663,17 @@ impl Workbench {
         }
         let c = &self.construction;
         // Rows whose value changed.
-        for (row, old) in self.rows.iter_mut().zip(&mut self.row_values) {
+        let mut redefined = Vec::new();
+        for (at, (row, old)) in self.rows.iter_mut().zip(&mut self.row_values).enumerate() {
             let id = row.id;
             let key = row_key(c, id);
+            // A new definition can change every part of a row, and make a
+            // reader an angle or a number.
+            if old.3 != key.3 || row.kind != c.kind(id) {
+                *old = key;
+                redefined.push(at);
+                continue;
+            }
             if same_row_value(c, id, row, *old, key) {
                 continue;
             }
@@ -659,7 +681,7 @@ impl Workbench {
             let (text, free_number) = value_parts(c, id);
             self.rows_formatted += 1;
             changed |= set_value(row, text, free_number);
-            if matches!(row.kind, Kind::List | Kind::Function) {
+            if matches!(row.kind, Kind::List | Kind::Function | Kind::FunctionNVar) {
                 let formula = formula(c, id);
                 if row.formula != formula {
                     row.formula = formula;
@@ -667,9 +689,29 @@ impl Workbench {
                 }
             }
         }
+        // Rows of objects given another definition in place.
+        if let Some(&first) = redefined.first() {
+            let from = self.rows[first].id.index();
+            let grown = self.log.grown_groups();
+            let sources = sources(c, &self.log, &grown, from);
+            for at in redefined {
+                let id = self.rows[at].id;
+                let row = make_row(c, id, sources[id.index() - from]);
+                self.rows_formatted += 1;
+                if self.rows[at] != row {
+                    self.rows[at] = row;
+                    changed = true;
+                }
+            }
+        }
         // Rows of new objects.
         let from = self.rows.last().map_or(0, |row| row.id.index() + 1);
         if from < c.len() {
+            // A rigid polygon removes the objects made together with a
+            // point that it takes over.
+            let mut stays = self.rows.iter().map(|row| c.exists(row.id));
+            self.row_values.retain(|_| stays.next().unwrap_or(true));
+            self.rows.retain(|row| c.exists(row.id));
             let grown = self.log.grown_groups();
             let sources = sources(c, &self.log, &grown, from);
             for (id, src) in c.ids().skip(from).zip(sources) {
@@ -879,6 +921,19 @@ impl Workbench {
             .extend(self.rows.iter().map(|row| row_key(c, row.id)));
     }
 
+    /// Every row made anew in the style of the algebra view, for the styles
+    /// that [`Workbench::rows_reference`] does not know.
+    #[cfg(test)]
+    pub(crate) fn rows_anew(&self) -> Vec<Row> {
+        let _format = describe::in_format(self.rows_format);
+        let c = &self.construction;
+        let grown = self.log.grown_groups();
+        let sources = sources(c, &self.log, &grown, 0);
+        self.object_ids()
+            .map(|id| make_row(c, id, sources[id.index()]))
+            .collect()
+    }
+
     /// The rows made the way they were before they were cached: every row
     /// anew, searching the multi-object lines for each. The oracle of the
     /// row tests.
@@ -900,7 +955,7 @@ impl Workbench {
                 let value = c.value(id);
                 let label = c.label(id).to_owned();
                 let kind = c.kind(id);
-                let free = c.def(id).is_free();
+                let free = is_free(c, id);
                 let text = match (kind, value) {
                     (Kind::Angle, Value::Number(n)) => describe::degrees(n),
                     _ => describe::object_text(c, id),

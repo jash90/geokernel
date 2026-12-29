@@ -713,6 +713,22 @@ impl Construction {
         }
     }
 
+    /// The objects whose values can change the text of a function's formula
+    /// while its definition stays, also of one that names them (the terms of
+    /// `Sum(x^j, j, 1, n)`). `None` when they do not decide it alone: a
+    /// command or an assigned value makes the tree.
+    pub fn function_text_inputs(&self, id: Id) -> Option<&[Id]> {
+        match self.def(id) {
+            Def::Expr(def)
+                if matches!(def.kind(), Kind::Function | Kind::FunctionNVar)
+                    && self.assigned_function(id).is_none() =>
+            {
+                Some(&expr::entry(self, def).inputs)
+            }
+            _ => None,
+        }
+    }
+
     /// FunctionNVar keys its symbolic results by the ordinary expression
     /// string with variables and labelled inputs, before value substitution.
     pub(crate) fn symbolic_cas_expression(&self, entry: &Entry) -> Option<String> {
