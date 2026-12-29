@@ -380,8 +380,6 @@ fn the_tools_ask_for_one_kind_after_the_other_as_recorded() {
     check_all(PICK_RECORDINGS);
 }
 
-/// A tool of the document takes an axis where it wants a line
-/// (`ModeMacro.macro`; recorded with the same tools and clicks).
 /// The tangent tool holds a line beside the function (recorded): deleting the
 /// one leaves the other, and an undo gives that back, not the deletion.
 #[test]
@@ -397,6 +395,8 @@ fn a_deleted_pick_leaves_the_others() {
     assert_eq!(app.wb.construction().id("g"), None);
 }
 
+/// A tool of the document takes an axis where it wants a line
+/// (`ModeMacro.macro`; recorded with the same tools and clicks).
 #[test]
 fn a_custom_tool_takes_an_axis_as_its_line() {
     let own = |lines: &[&str], inputs: &[&str], output: &str, script: &str, clicks: &str| {

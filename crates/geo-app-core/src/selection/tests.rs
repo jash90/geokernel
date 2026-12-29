@@ -438,6 +438,20 @@ fn a_slider_selected_before_its_input_is_named_first() {
 }
 
 #[test]
+fn extending_an_axis_selection_only_styles_construction_objects() {
+    for axis in ["xAxis", "yAxis"] {
+        let mut app = app("A = (1, 2)\nB = (3, 4)");
+        app.select_only(Some(id(&app, axis)));
+        app.select_algebra_object(id(&app, "A"), true);
+        assert!(!app.property_selection.contains(axis));
+        app.select_algebra_object(id(&app, "B"), true);
+        assert_eq!(app.selected_labels(), ["A", "B"]);
+        app.select_algebra_object(id(&app, "B"), true);
+        assert_eq!(app.selected_labels(), ["A"]);
+    }
+}
+
+#[test]
 fn the_selection_keeps_the_order_of_selecting() {
     // `SelectionManager.selectedGeos` is a list: F3 lists the definitions
     // and F5 takes the first object in the order they were selected.

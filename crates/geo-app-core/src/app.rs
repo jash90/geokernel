@@ -981,7 +981,8 @@ impl App {
             self.select_only((!selected).then_some(id));
             return;
         }
-        if let Some(previous) = self.wb.selected {
+        // A selected axis has no object properties to edit with the new selection.
+        if let Some(previous) = self.wb.selected.filter(|id| id.index() < c.len()) {
             self.property_selection.insert(c.label(previous).to_owned());
         }
         if !self.property_selection.remove(label) {
