@@ -452,7 +452,7 @@ case "$cmd" in
     cp="$build/classes:$(classpath)"
     src="$here/src/main/java/geokernel/harness"
     javac --release 17 -encoding UTF-8 -cp "$cp" -d "$probe" "$src/Json.java" "$src/SlotProbe.java" \
-      "$here/src/desktop/java/geokernel/harness/ClipboardHistory.java" \
+      "$src/HistoryApp.java" "$here/src/desktop/java/geokernel/harness/DesktopHistory.java" \
       "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/main/undo/FileAppState.java"
     java "${java_opts[@]}" -Djava.io.tmpdir="$probe" -cp "$probe:$cp" geokernel.harness.SlotProbe \
       "${GGB_SLOTS_CASES:-$here/cases/slots/inputs.json}" \

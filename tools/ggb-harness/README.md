@@ -727,7 +727,7 @@ their points while a document is edited, saved, opened, undone and redone, to
 output slots of the commands, every object in the order of
 `getGeoSetConstructionOrder` with its numbers (none when it is undefined), the slider
 inputs that read a point, and whether the line was refused. The undo states are those of
-`ClipboardHistory`. `GGB_SLOTS_CASES` and `GGB_SLOTS_OUT` name other files.
+`DesktopHistory`. `GGB_SLOTS_CASES` and `GGB_SLOTS_OUT` name other files.
 
 ### Object clipboard and selection commands
 

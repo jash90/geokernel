@@ -8,23 +8,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-import org.geogebra.common.factories.AwtFactoryCommon;
-import org.geogebra.common.jre.headless.AppCommon;
 import org.geogebra.common.jre.headless.LocalizationCommon;
-import org.geogebra.common.kernel.Construction;
 import org.geogebra.common.kernel.geos.GeoBoolean;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.geos.GeoLine;
 import org.geogebra.common.kernel.geos.GeoNumeric;
 import org.geogebra.common.kernel.geos.GeoPoint;
-import org.geogebra.common.main.UndoRedoMode;
-import org.geogebra.common.main.settings.config.AppConfigDefault;
-import org.geogebra.common.main.undo.UndoManager;
 
 /**
  * Records the outputs of the commands that lose and regain points (Roots,
  * Extremum and Intersect on an interval) while the document is edited, saved,
- * opened again, undone and redone. {@code ClipboardHistory} keeps the undo
+ * opened again, undone and redone. {@code DesktopHistory} keeps the undo
  * states as the desktop does.
  *
  * <p>A step is a line of the input bar, {@code reopen}, {@code undo},
@@ -42,25 +36,6 @@ public final class SlotProbe {
     private static final Pattern INPUT = Pattern.compile("\\b(min|max|step|speed)=\"([^\"]*)\"");
 
     private SlotProbe() {
-    }
-
-    private static final class Probe extends AppCommon {
-        Probe() {
-            super(new LocalizationCommon(2), new AwtFactoryCommon(), new AppConfigDefault());
-            setUndoRedoMode(UndoRedoMode.GUI);
-            setUndoActive(true);
-        }
-
-        @Override
-        public UndoManager getUndoManager(Construction construction) {
-            try {
-                return Class.forName("geokernel.harness.ClipboardHistory")
-                        .asSubclass(UndoManager.class).getConstructor(Construction.class)
-                        .newInstance(construction);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("missing desktop history", e);
-            }
-        }
     }
 
     public static void main(String[] args) throws Exception {
@@ -90,7 +65,7 @@ public final class SlotProbe {
     }
 
     private static List<Map<String, Object>> record(Map<?, ?> spec) throws Exception {
-        var app = new Probe();
+        var app = new HistoryApp(new LocalizationCommon(2));
         for (Object line : (List<?>) spec.get("script")) {
             if (refused(app, line.toString(), false)) {
                 throw new IllegalStateException(line.toString());
@@ -126,13 +101,13 @@ public final class SlotProbe {
         return states;
     }
 
-    private static boolean refused(Probe app, String line, boolean storeUndo) {
+    private static boolean refused(HistoryApp app, String line, boolean storeUndo) {
         var made = app.getKernel().getAlgebraProcessor().processAlgebraCommand(line, storeUndo);
         // A scripting command makes no object.
         return made == null && !line.matches("(SetValue|Rename|UpdateConstruction)\\(.*");
     }
 
-    private static Map<String, Object> state(Probe app, boolean refused) {
+    private static Map<String, Object> state(HistoryApp app, boolean refused) {
         var result = new LinkedHashMap<String, Object>();
         var slots = new ArrayList<Object>();
         var commands = COMMAND.matcher(app.getXML());
