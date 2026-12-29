@@ -135,6 +135,7 @@ impl Workbench {
                     });
                 }
             }
+            w.detach_vector_starts(c, kept);
             expr::with_evaluation_budget(expr::MAX_EVALUATION_WORK, || w.detach_inputs(c, kept))
         })
     }

@@ -229,9 +229,8 @@ impl Workbench {
                 continue;
             }
             match c.def(id) {
-                Def::FreePoint { .. } => free.push(id),
                 Def::Path(_) => on_path.push(id),
-                _ => free.extend(interact::free_input_points(c, id)),
+                _ => free.extend(interact::translated(c, id)),
             }
         }
         // a point shared by two objects moves once

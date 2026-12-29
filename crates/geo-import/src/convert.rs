@@ -34,6 +34,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod input_links;
+mod vector_starts;
 
 /// The longest text a reason may quote from the file, in characters.
 const QUOTE_CHARS: usize = 60;
@@ -176,6 +177,7 @@ pub(crate) fn convert_tool(
     let mut deferred_images: BTreeMap<&str, usize> = BTreeMap::new();
     let mut image_bindings = Vec::new();
     let mut deferred_checks = Vec::new();
+    let mut awaited = vector_starts::AwaitedStarts::default();
     let mut assets = ImageAssets::default();
     for item in &doc.items {
         match item {
@@ -331,12 +333,15 @@ pub(crate) fn convert_tool(
                     continue;
                 }
                 let points = saved_polygon(el);
+                let deferred = !image_bindings.is_empty() || !awaited.is_empty();
                 c.element(
                     el,
                     points,
                     f64::from(doc.settings.gui_font_size.unwrap_or(12)),
-                    (!image_bindings.is_empty()).then_some(&mut deferred_checks),
+                    deferred.then_some(&mut deferred_checks),
                 )?;
+                c.read_vector_start(el, &mut awaited)?;
+                c.read_awaited_starts(&el.label, &mut awaited)?;
                 c.restore_outlying_early(el);
                 c.restore_slider_early(el);
             }
@@ -352,13 +357,14 @@ pub(crate) fn convert_tool(
         for el in image_bindings {
             c.image(el, archive, &mut assets, false)?;
         }
-        for check in deferred_checks {
-            c.check_saved_value(
-                check.element,
-                check.expression.as_deref(),
-                check.polygon.as_deref(),
-            );
-        }
+    }
+    c.read_last_starts(awaited)?;
+    for check in deferred_checks {
+        c.check_saved_value(
+            check.element,
+            check.expression.as_deref(),
+            check.polygon.as_deref(),
+        );
     }
     c.link_input_boxes(&elements);
     for el in elements.values() {
@@ -1426,6 +1432,9 @@ struct Converter {
     /// The [`IntersectGroup`] of every output of an `Intersect` command.
     intersect_siblings: BTreeMap<String, usize>,
     intersect_groups: Vec<IntersectGroup>,
+    /// The vectors that wait for their start point, with the points on them
+    /// and their saved places.
+    awaited_starts: BTreeMap<String, Vec<(String, f64, f64)>>,
 }
 
 /// One script line and the labels it has to create.
@@ -2214,7 +2223,17 @@ impl Converter {
                     })
                 });
                 if let Some([x, y, z]) = saved.filter(|_| kind != Kind::List || list_path) {
-                    let (x, y) = (x / z, y / z);
+                    let (mut x, mut y) = (x / z, y / z);
+                    if let Some(vector) =
+                        elements.get(path.as_str()).filter(|_| kind == Kind::Vector)
+                    {
+                        if let Some((dx, dy)) = self.replaced_start_offset(vector) {
+                            (x, y) = (x + dx, y + dy);
+                        }
+                        if let Some(waiting) = self.awaited_starts.get_mut(path) {
+                            waiting.push((label.clone(), x, y));
+                        }
+                    }
                     if x.is_finite() && !y.is_infinite() {
                         let bounds = self
                             .function_path_bounds

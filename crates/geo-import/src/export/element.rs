@@ -3,6 +3,7 @@ use super::{
     RasterReadOrder, Rounding, SliderAnimation, SliderLayout, Writer,
 };
 use geo_kernel::algo::path::PathDef;
+use geo_kernel::algo::vector::{self, VectorDef};
 use geo_kernel::kernel::image::{ImageCorner, ImagePlacement, RasterAsset};
 use geo_kernel::kernel::text::TextPosition;
 use geo_kernel::spreadsheet::names_cell;
@@ -1018,6 +1019,18 @@ impl<'a> Writer<'a> {
             if input_box && matches!(tag.name, "textAlign" | "tempUserInput") {
                 self.input_box_style(id)?;
                 input_box = false;
+            }
+            // `AlgoVector` keeps a start point without a name at the first
+            // point, but for the time after an undo.
+            if (class, tag.name) == ("vector", "startPoint")
+                && tag.attr("exp").or_else(|| tag.attr("label")).is_none()
+                && matches!(self.c.def(id), Def::Vector(VectorDef::Between(..)))
+            {
+                let given = self.c.vector_anchor(id);
+                if let Some((x, y)) = given.unwrap_or_else(|| vector::start(self.c, id)) {
+                    self.xml.coords("startPoint", [x, y, 1.0])?;
+                    continue;
+                }
             }
             self.property(id, tag)?;
         }

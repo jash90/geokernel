@@ -45,13 +45,16 @@ import org.geogebra.common.gui.layout.DockPanel;
 import org.geogebra.common.io.layout.Perspective;
 import org.geogebra.common.kernel.Construction;
 import org.geogebra.common.kernel.ModeSetter;
+import org.geogebra.common.kernel.StringTemplate;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.geos.AbsoluteScreenLocateable;
 import org.geogebra.common.kernel.geos.GeoInputBox;
 import org.geogebra.common.kernel.geos.GeoImage;
 import org.geogebra.common.kernel.geos.GeoList;
 import org.geogebra.common.kernel.geos.GeoNumeric;
+import org.geogebra.common.kernel.geos.GeoPoint;
 import org.geogebra.common.kernel.geos.GeoText;
+import org.geogebra.common.kernel.geos.GeoVector;
 import org.geogebra.common.kernel.kernelND.GeoPointND;
 import org.geogebra.common.kernel.kernelND.GeoSegmentND;
 import org.geogebra.common.main.App;
@@ -71,6 +74,8 @@ public final class ToolPointer {
     private static final int MAX_UNDO_SNAPSHOTS = 4;
     private static final int OBSERVATION_WORK = 4096;
     private static final int SELECTION_LABEL_WORK = 65_536;
+    /** The snapshots tell the look of the vectors. */
+    private static boolean looks;
 
     private ToolPointer() {
     }
@@ -175,6 +180,7 @@ public final class ToolPointer {
     }
 
     private static Map<String, Object> record(Map<?, ?> input, boolean parity) throws Exception {
+        looks = Boolean.TRUE.equals(input.get("look"));
         var app = parity && !"common".equals(input.get("history")) ? new PointerApp(parity)
                 : new PointerApp(parity) {
                     @Override
@@ -262,9 +268,9 @@ public final class ToolPointer {
             if (pos != null) {
                 double x = number(pos.get(0)), y = number(pos.get(1));
                 pointer = parity
-                        ? new TestEvent((int) Math.round(446 + 50 * x),
-                                (int) Math.round(373.5 - 50 * y), PointerEventType.MOUSE,
-                                Boolean.TRUE.equals(event.get("right_click")))
+                        ? pointer((int) Math.round(446 + 50 * x), (int) Math.round(373.5 - 50 * y),
+                                Boolean.TRUE.equals(event.get("right_click")),
+                                Boolean.TRUE.equals(event.get("control")))
                         : new TestEvent(view.toScreenCoordX(x), view.toScreenCoordY(y));
             }
             long time = ((Number) event.get("t")).longValue();
@@ -309,6 +315,13 @@ public final class ToolPointer {
                     geo.setScript(new org.geogebra.common.plugin.script.GgbScript(app, (String) event.get("script")),
                             event.get("on") == null ? org.geogebra.common.plugin.EventType.UPDATE
                                     : org.geogebra.common.plugin.EventType.valueOf((String) event.get("on")));
+                    app.storeUndoInfo();
+                }
+                // The properties window changes the object by the model and stores the step itself.
+                case "start_point" -> {
+                    var model = new org.geogebra.common.gui.dialog.options.model.StartPointModel(app);
+                    model.setGeos(new Object[] {app.getKernel().lookupLabel((String) event.get("label"))});
+                    model.applyChanges((String) event.get("input"), app.getDefaultErrorHandler());
                     app.storeUndoInfo();
                 }
                 case "state" -> metadata.put((String) event.get("name"), snapshot(app, observe, area));
@@ -574,6 +587,14 @@ public final class ToolPointer {
                     state.put("place", List.of(place.getAbsoluteScreenLocX(), place.getAbsoluteScreenLocY()));
                 }
                 state.put("locked", geo.isLockedPosition());
+                if (geo instanceof GeoVector vector) {
+                    var definition = vector.getDefinition();
+                    state.put("typed", definition == null ? null : definition.toString(StringTemplate.xmlTemplate));
+                    state.put("start", startPoint(vector));
+                    if (looks) {
+                        state.put("look", look(vector));
+                    }
+                }
                 if (geo instanceof GeoImage image && !image.isAbsoluteScreenLocActive()) {
                     var corners = new ArrayList<Object>();
                     for (int i = 0; i < 3; i++) {
@@ -599,6 +620,44 @@ public final class ToolPointer {
             result.put(geo.getLabelSimple(), state);
         }
         return result;
+    }
+
+    /** The mouse, with the key that selects several objects (`App.hasMultipleSelectModifier`) or without. */
+    private static TestEvent pointer(int x, int y, boolean right, boolean control) {
+        return new TestEvent(x, y, PointerEventType.MOUSE, right) {
+            @Override
+            public boolean isControlDown() {
+                return control;
+            }
+        };
+    }
+
+    /** What the style of a vector in a saved file tells (`GeoVector.getStyleXML`). */
+    private static Map<String, Object> look(GeoVector vector) {
+        var color = vector.getObjectColor();
+        var look = new LinkedHashMap<String, Object>();
+        look.put("color", List.of(color.getRed(), color.getGreen(), color.getBlue()));
+        look.put("line", List.of(vector.getLineThickness(), vector.getLineType()));
+        look.put("layer", vector.getLayer());
+        look.put("label", List.of(vector.getLabelVisible(), vector.getLabelMode()));
+        look.put("caption", vector.getCaptionSimple());
+        look.put("tooltip", vector.getTooltipMode());
+        look.put("trace", vector.getTrace());
+        look.put("view", vector.isVisibleInView(App.VIEW_EUCLIDIAN));
+        var condition = vector.getShowObjectCondition();
+        look.put("condition", condition == null ? null : condition.getLabel(StringTemplate.xmlTemplate));
+        look.put("dynamic_color", vector.getColorFunction() != null);
+        look.put("head", vector.getHeadStyle().ordinal());
+        return look;
+    }
+
+    /** The start point as a saved file has it (`GeoPoint.appendStartPointXML`). */
+    private static Object startPoint(GeoVector vector) {
+        if (!(vector.getStartPoint() instanceof GeoPoint start)) {
+            return null;
+        }
+        return start.isAbsoluteStartPoint() ? List.of(start.getX(), start.getY(), start.getZ())
+                : start.getLabel(StringTemplate.xmlTemplate);
     }
 
     private static List<Double> viewCoordinates(EuclidianView view) {

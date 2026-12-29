@@ -676,7 +676,13 @@ impl Construction {
     }
 
     pub fn set_appearance(&mut self, id: Id, style: Appearance) -> Result<(), String> {
-        self.set_appearance_inner(id, style, false)
+        let start = self.given_vector_start(id);
+        self.set_appearance_inner(id, style, false)?;
+        // the points on a vector and what else reads where it starts
+        if start != self.given_vector_start(id) {
+            self.propagate(id);
+        }
+        Ok(())
     }
 
     /// When replaying after deletion, an invalid color source is discarded
@@ -685,7 +691,7 @@ impl Construction {
         let _ = self.set_appearance_inner(id, style, true);
     }
 
-    fn set_appearance_inner(
+    pub(super) fn set_appearance_inner(
         &mut self,
         id: Id,
         mut style: Appearance,
@@ -836,8 +842,10 @@ impl Construction {
         if style.start_point_revision != self.appearance(id).start_point_revision {
             self.anchor_paths.assign(id, None);
         }
+        self.undrawn_starts.remove(&id);
         self.appearances.insert(id, style);
         self.remember_anchor_paths(id);
+        self.remember_start_point(id);
         let angles_updated =
             angle_changed && matches!(self.def(id), Def::Expr(def) if self.update_expr(id.0, def));
         if selection_changed {

@@ -62,6 +62,7 @@ pub mod text;
 pub mod tools;
 mod turn;
 pub mod turtle;
+pub mod vector_starts;
 #[path = "algo/views.rs"]
 pub(crate) mod views;
 
@@ -1429,6 +1430,17 @@ pub struct Construction {
     turtles: turtle::Turtles,
     slider_styles: std::collections::BTreeMap<Id, control::SliderStyle>,
     input_box_styles: std::collections::BTreeMap<Id, control::InputBoxStyle>,
+    /// The vectors whose start point no drawing shows yet (see
+    /// [`Construction::set_vector_start`]).
+    undrawn_starts: BTreeSet<Id>,
+    /// The vectors that got a start point since the points on them were
+    /// computed (see [`Construction::unmeasured_path`]).
+    unmeasured_paths: BTreeSet<Id>,
+    /// The vectors that start at a point of the construction or at an
+    /// expression, with the start that their readers saw last.
+    attached_starts: BTreeMap<Id, Option<Option<(f64, f64)>>>,
+    /// [`Construction::follow_start_points`] runs.
+    follows_starts: bool,
     /// Input boxes linked once the construction was read
     /// (`processLinkedGeoList`), to the objects they edit.
     late_input_links: BTreeMap<Id, Id>,
@@ -2907,6 +2919,7 @@ impl Construction {
         style.layer = style.layer.min(9);
         let color_changed = style.color != self.drawing_style(id).color;
         self.drawing_layers |= 1 << style.layer;
+        self.undrawn_starts.remove(&id);
         self.drawing_styles.insert(id, style);
         if color_changed {
             self.refresh_tables_for_style(id);
@@ -3299,6 +3312,9 @@ impl Construction {
         self.slider_default_slots.split_off(&Id(at.len));
         self.slider_labels.split_off(&Id(at.len));
         self.input_box_styles.split_off(&Id(at.len));
+        self.undrawn_starts.split_off(&Id(at.len));
+        self.unmeasured_paths.split_off(&Id(at.len));
+        self.attached_starts.split_off(&Id(at.len));
         self.late_input_links
             .retain(|field, linked| field.0 < at.len && linked.0 < at.len);
         self.checkbox_styles.split_off(&Id(at.len));
@@ -4225,6 +4241,17 @@ impl Construction {
             };
         }
         self.defs[id.0] = def;
+        self.undrawn_starts.remove(&id);
+        let typed_vector = matches!(
+            (old, def),
+            (
+                Def::Vector(VectorDef::Free { .. }),
+                Def::Vector(VectorDef::Free { .. })
+            )
+        );
+        if old.kind() == Kind::Vector && !same_definition && !typed_vector {
+            self.drop_start_point(id);
+        }
         if is_parametric && !was_parametric {
             // A typed equation keeps its chosen display form, as does
             // a constructed line whose default is implicit. Record that
@@ -5006,6 +5033,9 @@ impl Construction {
             def = Def::Optimize(d.attach(self)?);
         }
 
+        if let Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) = def {
+            self.unmeasured_paths.remove(&path);
+        }
         let id = Id(self.defs.len());
         // compute reads the hint of the new object from `hints`
         self.hints.push(algo::intersect::hint(self, &def));
@@ -5581,6 +5611,7 @@ impl Construction {
         {
             return self.move_on_path(id, d, x, y);
         }
+        self.undrawn_starts.remove(&id);
         // The value of a free point or vector is always its coordinates.
         let (def, new, old) = match *def {
             Def::FreePoint { x: ox, y: oy } => {
@@ -5610,14 +5641,18 @@ impl Construction {
         Ok(self.propagate(id))
     }
 
-    /// Moves free points together, recomputing their shared descendants once.
+    /// Moves free points and free vectors together, recomputing their shared
+    /// descendants once.
     pub fn move_points(&mut self, points: &[(Id, f64, f64)]) -> Result<usize, Error> {
         for &(id, x, y) in points {
             if let Some(axis) = axis::get(id) {
                 return Err(Error::NotFree(axis.label.to_string()));
             }
             let def = self.defs.get(id.0).ok_or(Error::UnknownObject)?;
-            if !matches!(def, Def::FreePoint { .. }) {
+            if !matches!(
+                def,
+                Def::FreePoint { .. } | Def::Vector(VectorDef::Free { .. })
+            ) {
                 return Err(Error::NotFree(self.labels[id.0].clone()));
             }
             if !(x.is_finite() && y.is_finite()) {
@@ -5630,8 +5665,18 @@ impl Construction {
         let mut first = self.defs.len();
         let mut unchanged = Vec::new();
         for &(id, x, y) in points {
-            let Def::FreePoint { x: old_x, y: old_y } = self.defs[id.0] else {
-                unreachable!("all points were validated before moving");
+            self.undrawn_starts.remove(&id);
+            let (old_x, old_y, def, value) = match self.defs[id.0] {
+                Def::FreePoint { x: old_x, y: old_y } => {
+                    (old_x, old_y, Def::FreePoint { x, y }, Value::Point { x, y })
+                }
+                Def::Vector(VectorDef::Free { x: old_x, y: old_y }) => (
+                    old_x,
+                    old_y,
+                    Def::Vector(VectorDef::Free { x, y }),
+                    Value::Vector { x, y },
+                ),
+                _ => unreachable!("all points were validated before moving"),
             };
             if old_x.to_bits() == x.to_bits()
                 && old_y.to_bits() == y.to_bits()
@@ -5642,8 +5687,8 @@ impl Construction {
             }
             self.remove_construction_source(id);
             self.cell_inputs.remove(&id);
-            self.defs[id.0] = Def::FreePoint { x, y };
-            self.values[id.0] = self.store_point_coordinates(id.0, Value::Point { x, y });
+            self.defs[id.0] = def;
+            self.values[id.0] = self.store_point_coordinates(id.0, value);
             first = first.min(self.evaluation_rank(id));
             for child in self.children[id.0].iter() {
                 dirty.insert(self.evaluation_rank(child));
@@ -6702,10 +6747,22 @@ impl Construction {
         from: usize,
         mode: Propagation<'_>,
     ) -> usize {
+        let follows = matches!(
+            mode,
+            Propagation::Live
+                | Propagation::Redefinition { .. }
+                | Propagation::Reload
+                | Propagation::Prepared(_)
+        );
         let recomputed = self
             .propagate_dirty_while(dirty, from, mode, &mut || true)
             .expect("unlimited propagation");
-        recomputed + self.refresh_parsed_inputs()
+        let recomputed = recomputed + self.refresh_parsed_inputs();
+        if follows {
+            recomputed + self.follow_start_points()
+        } else {
+            recomputed
+        }
     }
 
     fn propagate_dirty_while(
@@ -7053,6 +7110,9 @@ impl Construction {
                         && !self.inequality_helpers.refreshing
                     {
                         self.inequality_helpers.pending.insert(Id(i));
+                    }
+                    if matches!(def, Def::Vector(VectorDef::Between(..))) {
+                        self.reset_unnamed_start(Id(i));
                     }
                     if redefining && def.kind() == Kind::Image {
                         self.refresh_image_placement(Id(i), def);
@@ -8240,6 +8300,9 @@ impl Construction {
         let Some(slot) = self.path_slot(i) else {
             return false;
         };
+        if let PathDef::On { path } | PathDef::OnParam { path, .. } = d {
+            self.unmeasured_paths.remove(&path);
+        }
         let new = d.update(self, &self.paths[slot].1);
         if new.same(&self.paths[slot].1) {
             return false;

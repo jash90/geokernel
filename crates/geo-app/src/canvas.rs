@@ -625,9 +625,11 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // the earlier press and its view.
     let tap_view = app.press_view;
     let earlier_slider = app.press_slider;
+    let earlier_vector = app.press_vector;
     let tap_before_press = fed.pressed.is_some() && !fed.released;
     if let Some(pos) = fed.pressed {
         app.press_slider = None;
+        app.press_vector = None;
         app.press_view = app
             .view
             .filter(|(r, _)| r.contains(pos.core()))
@@ -714,6 +716,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         }
     }
     let mut fixed_checkbox = None;
+    let mut pressed_vector = None;
     // A press on one of several selected objects keeps them all selected and
     // drags them together (`handleMovedElement(geo, selGeos.size() > 1)`).
     let press_on_selection = |app: &App, pos: egui::Pos2| {
@@ -728,7 +731,12 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         app.kept_rectangle = None;
     }
     let earlier_multiple = app.press_multiple;
+    let earlier_adds = app.press_adds;
     if fed.owned.is_some() || fed.secondary.is_some() {
+        // `handleMousePressedForMoveMode` returns at once then
+        app.press_adds = move_tool && fed.owned.is_some() && fed.pressed_mods.command;
+        app.press_multiple &= !app.press_adds;
+        app.press_object = false;
         app.press_secondary = fed.secondary.is_some();
         app.press_alt = fed.pressed_mods.alt;
         app.press_shift = shift;
@@ -736,28 +744,33 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // a secondary press in the move tool presses as the primary one: its drag
     // moves what it is on, or draws a selection rectangle
     // (`wrapMouseDraggedND`: "allow right mouse button to drag points")
-    if let (true, Some(pos)) = (move_tool, owned.or(fed.secondary)) {
+    if let (true, Some(pos)) = (move_tool && !app.press_adds, owned.or(fed.secondary)) {
         app.press_multiple = !modifiers_pan && press_on_selection(app, pos);
         if !app.press_multiple {
             app.property_selection.clear();
         }
         let (local, pt) = at_press(app, pos);
-        if app.label_at(local).is_none() {
-            if let Target::Object(id) = target(app, &pt, local) {
-                if !app.press_multiple {
-                    app.select_only(Some(id));
-                }
-                if !modifiers_pan {
-                    let c = app.wb.construction();
-                    if c.kind(id) == Kind::Number || hit::is_slider(c, id) {
-                        app.press_slider =
-                            Drag::slider(c, id, &pt, local, &press_reach, owned.is_none());
-                    } else if owned.is_some()
-                        && c.checkbox_style(id).fixed
-                        && c.checkbox_position(id).is_some()
-                    {
-                        fixed_checkbox = Some(id);
-                    }
+        if app.label_at(local).is_some() {
+            app.press_object = true;
+        } else if let Target::Object(id) = target(app, &pt, local) {
+            app.press_object = true;
+            if !app.press_multiple {
+                app.select_only(Some(id));
+            }
+            if !modifiers_pan {
+                let c = app.wb.construction();
+                if c.kind(id) == Kind::Number || hit::is_slider(c, id) {
+                    app.press_slider =
+                        Drag::slider(c, id, &pt, local, &press_reach, owned.is_none());
+                } else if owned.is_some()
+                    && c.checkbox_style(id).fixed
+                    && c.checkbox_position(id).is_some()
+                {
+                    fixed_checkbox = Some(id);
+                } else if owned.is_some() && !app.press_multiple && c.kind(id) == Kind::Vector {
+                    let snap = app.snap(pt.xscale(), pt.yscale());
+                    let press = pt.screen_to_world(local.0, local.1);
+                    pressed_vector = Some((id, snap.capture(press, (0.0, 0.0))));
                 }
             }
         }
@@ -786,8 +799,16 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     };
     // A value grab advances a notch before its drag. When this frame also
     // ends an earlier press, finish that gesture before advancing the new one.
+    // So does a press that gives a vector its start point, before it drags
+    // and also when it does not.
+    let apply_vector_press = |app: &mut App| {
+        if let Some((id, press)) = pressed_vector {
+            app.press_vector = app.wb.press_vector(id, press);
+        }
+    };
     if fed.early_release.is_none() {
         apply_slider_press(app);
+        apply_vector_press(app);
     }
 
     // Which axis the press sits on, within the press's reach
@@ -820,6 +841,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         }
     };
     let mut grabbed = None;
+    let mut grabbed_at = (0.0, 0.0);
     let mut refused = None;
     let mut selects = None;
     let mut erase = false;
@@ -862,6 +884,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                         .snap(pt.xscale(), pt.yscale())
                         .capture(pt.screen_to_world(sx, sy), (0.0, 0.0));
                     grabbed = grab_object(c, id, &pt, (sx, sy), press, &press_reach, true);
+                    grabbed_at = press;
                     if grabbed.is_some() {
                         Grab::Point
                     } else {
@@ -936,6 +959,18 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             }
         }
         if move_tool {
+            let adds = if fed.early_release.is_some() && fed.owned.is_some() {
+                earlier_adds
+            } else {
+                app.press_adds
+            };
+            let object = |app: &App| {
+                app.label_at((sx, sy)).is_some()
+                    || matches!(target(app, &pt, (sx, sy)), Target::Object(_))
+            };
+            if adds && object(app) {
+                return Grab::Nothing;
+            }
             let slider = if fed.early_release.is_some() && fed.owned.is_some() {
                 earlier_slider
             } else {
@@ -971,8 +1006,16 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             } else {
                 app.press_multiple
             };
+            let vector = if fed.early_release.is_some() && fed.owned.is_some() {
+                earlier_vector
+            } else {
+                app.press_vector
+            };
+            grabbed_at = press;
             grabbed = if multiple {
                 Some(Drag::selection(id, press))
+            } else if let Some(vector) = vector.filter(|_| !app.press_secondary) {
+                Some(vector)
             } else {
                 let temporary = app.press_secondary;
                 grab_object(c, id, &pt, (sx, sy), press, &press_reach, temporary)
@@ -1085,6 +1128,11 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         }
         app.drag = grabbed;
         if let Some(drag) = grabbed {
+            // The secondary button presses with the first move of its drag
+            // (`wrapMouseDraggedND`: `handleMousePressedForMoveMode`).
+            if app.press_secondary && drag.hold() == Hold::VectorStart {
+                app.wb.press_vector(drag.id(), grabbed_at);
+            }
             let new = app.tool_press.filter(|press| press.made);
             if new.and_then(|press| press.point) == Some(drag.id()) {
                 app.wb.begin_gesture_in_last_step();
@@ -1107,10 +1155,11 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // wrapMouseDraggedND uses the first accepted move to switch
     // tools. It returns before updating the mouse position.
     let temporary_button = temporarily_moving_button(app);
+    let first_move_presses = first_move_presses(app);
     let moves = intents
         .released
         .map_or_else(|| app.gesture.accepted_moves(), |r| r.moves);
-    let drag_to = intents.drag_to.filter(|_| !temporary_button || moves > 1);
+    let drag_to = intents.drag_to.filter(|_| !first_move_presses || moves > 1);
     if let (Some(pos), Some(mut drag)) = (drag_to, app.drag) {
         // A drag that a pinch suspended and that now goes on is a gesture
         // of its own (the pinch's step lies between).
@@ -1118,11 +1167,16 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             app.wb.begin_drag(Some(drag.id()));
         }
         let at = pos.egui();
-        let (sx, sy) = to_local(if drag.hold() == Hold::Point {
-            rect.clamp(at)
-        } else {
-            at
-        });
+        let (sx, sy) = to_local(
+            if matches!(
+                drag.hold(),
+                Hold::Point | Hold::Vector | Hold::VectorStart | Hold::VectorPoint { .. }
+            ) {
+                rect.clamp(at)
+            } else {
+                at
+            },
+        );
         let now = cam.transform(w, h);
         match drag.step(&now, &app.snap(now.xscale(), now.yscale()), sx, sy) {
             Step::Point { x, y } => {
@@ -1130,15 +1184,22 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             }
             Step::Translate { dx, dy } => {
                 let points = interact::free_input_points(app.wb.construction(), drag.id());
-                app.wb.translate(&points, (dx, dy));
+                app.wb.drag_by_points(&[drag.id()], &points, (dx, dy));
             }
             Step::TranslateSelection { dx, dy } => {
                 let ids = app.selected_ids();
                 let points = interact::selection_points(app.wb.construction(), &ids);
-                app.wb.translate(&points, (dx, dy));
+                app.wb.drag_by_points(&ids, &points, (dx, dy));
             }
             Step::Rotate { center, angle } => {
                 app.wb.rotate(drag.id(), center, angle);
+            }
+            Step::Vector { x, y } => {
+                app.wb.drag_vector(drag.id(), x, y);
+            }
+            Step::VectorStart { x, y } => app.wb.drag_vector_start(drag.id(), x, y),
+            Step::VectorPoint { point, x, y } => {
+                app.wb.drag_vector_point(drag.id(), point, x, y);
             }
             Step::Label { x, y } => app.wb.set_label_offset(drag.id(), (x, y)),
             Step::Text(movement) => app.wb.move_text(drag.id(), movement),
@@ -1433,10 +1494,15 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                         None => Target::Nothing,
                     }
                 };
+                let adds = if tap_before_press {
+                    earlier_adds
+                } else {
+                    app.press_adds
+                };
                 match hit {
                     Target::Object(id) => {
                         let label = app.wb.construction().label(id).to_owned();
-                        click(app, &pt, local, Some(id));
+                        click(app, &pt, local, Some(id), adds);
                         if response.double_clicked() {
                             if let Some(id) = app.wb.construction().id(&label) {
                                 app.double_click_object(id);
@@ -1449,7 +1515,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                             && axis_under(app, &pt, local, false)
                                 .is_some_and(|x| app.show_hide_axis(x)) => {}
                     Target::Nothing => {
-                        click(app, &pt, local, None);
+                        click(app, &pt, local, None, false);
                         input_box_click = Some(None);
                     }
                 }
@@ -1461,6 +1527,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     }
     if fed.early_release.is_some() {
         apply_slider_press(app);
+        apply_vector_press(app);
     }
     // A fixed checkbox toggles on a primary press, even if the pointer then
     // drags.
@@ -1504,6 +1571,12 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         if let Some(before) = app.view_gesture.end(cam0) {
             app.wb.record_view_step(before);
         }
+    }
+    let resized = app
+        .view
+        .is_some_and(|(r, _)| (r.width(), r.height()) != (rect.width(), rect.height()));
+    if cam != cam0 || resized {
+        app.wb.draw_vector_starts();
     }
     if app.script_zoom.is_none() {
         app.wb.set_camera(cam);
@@ -2326,6 +2399,19 @@ fn temporarily_moving_button(app: &App) -> bool {
         })
 }
 
+/// Whether the first accepted move of the drag in progress only takes hold
+/// of the object and leaves it where it is (`wrapMouseDraggedND` returns
+/// after `handleMousePressedForMoveMode`).
+fn first_move_presses(app: &App) -> bool {
+    let vector = |drag: Drag| {
+        matches!(
+            drag.hold(),
+            Hold::Vector | Hold::VectorStart | Hold::VectorPoint { .. }
+        )
+    };
+    temporarily_moving_button(app) || app.press_secondary && app.drag.is_some_and(vector)
+}
+
 /// Whether the eraser's drag in progress is the pen's, with the secondary
 /// button (`EuclidianPen.isErasingEvent`), and not the delete tool's. An
 /// eraser's drag starts only in these two tools and a change of the tool
@@ -2349,7 +2435,7 @@ fn end_drag(app: &mut App, intents: &Intents) {
         // The reference skips short drags, except of a slider. The owner
         // keeps one step for any drag that changed an object.
         let short = intents.released.is_some_and(|r| {
-            if temporarily_moving_button(app) {
+            if first_move_presses(app) {
                 !r.beyond_after_first
             } else {
                 !r.beyond_threshold
@@ -2586,10 +2672,15 @@ fn toggle_checkbox(app: &mut App, id: Id) {
     }
 }
 
-/// A click on the drawing area, with the object under it.
-fn click(app: &mut App, t: &ViewTransform, pos: (f64, f64), hit: Option<Id>) {
+/// A click on the drawing area, with the object under it. With the key that
+/// `adds` to the selection it selects the object too or deselects it
+/// (`handleSelectClick`: `toggleSelectedGeoWithGroup`).
+fn click(app: &mut App, t: &ViewTransform, pos: (f64, f64), hit: Option<Id>, adds: bool) {
     if app.tool.tool() == Tool::Move {
-        app.select_only(hit);
+        match hit.filter(|_| adds) {
+            Some(id) => app.select_algebra_object(id, true),
+            None => app.select_only(hit),
+        }
         // an update script of the checkbox may rebuild the construction
         let label = hit.map(|id| app.wb.construction().label(id).to_owned());
         if let Some(id) = hit.filter(|&id| !app.wb.construction().checkbox_style(id).fixed) {
