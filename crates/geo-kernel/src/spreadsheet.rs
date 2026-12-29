@@ -8,6 +8,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::algo::point::CoordMode;
+use crate::kernel::animation::LookRequest;
 use crate::{expr, script, Construction, Def, Id, Kind, Value};
 
 mod copied;
@@ -304,21 +305,56 @@ impl Construction {
             return Err("a cell formula must return a value".into());
         }
         let existing = self.id(&label);
-        match self.edited_equation(existing, &label, body) {
-            Some(result) => result?,
+        let before = self.len();
+        let unread = match self.edited_equation(existing, &label, body) {
+            Some(result) => result.map(|()| false)?,
             None => match existing {
                 None => self.new_cell(&label, body)?,
-                Some(id) => self.retyped_cell(id, &label, body, typed)?,
+                Some(id) => self.retyped_cell(id, &label, body, typed).map(|()| false)?,
             },
-        }
+        };
         let id = self.id(&label).ok_or("the edit did not create a cell")?;
         self.remember_cell_input(id, input);
-        self.request_hidden(id);
+        if existing.is_none() {
+            self.request_cell_looks(before, unread);
+        }
         Ok(())
     }
 
-    /// `RelativeCopy.prepareNewValue`.
-    fn new_cell(&mut self, label: &str, body: &str) -> Result<(), String> {
+    /// The look of the objects that an edit of an empty cell made: they are
+    /// auxiliary, and a text is hidden (`RelativeCopy.setVisibilityFlags`).
+    /// The text that is left of an `unread` input is only hidden. What a new
+    /// definition does with the look of a used cell is for the application.
+    fn request_cell_looks(&mut self, before: usize, unread: bool) {
+        let made: Vec<Id> = self
+            .ids_from(before)
+            .filter(|&id| !self.label(id).starts_with('\0') && !self.is_blank_cell(id))
+            .collect();
+        for id in made {
+            if !unread {
+                self.request_look(id, LookRequest::Auxiliary);
+            }
+            if self.kind(id) == Kind::Text {
+                self.request_hidden(id);
+            }
+        }
+    }
+
+    /// Whether the text `id` is what an edit left of the input `typed`, which
+    /// could not be evaluated: `abc def`, and not `"abc def"`.
+    pub fn is_unread_input(&self, id: Id, typed: &str) -> bool {
+        let typed = typed.trim();
+        let quoted = typed_body(typed).starts_with('"');
+        self.is_independent_text(id)
+            && self.text(id).is_some_and(|text| {
+                (text == typed || text == typed_body(typed)) && !quoted
+                    || text == failed_text(&format!("\"{typed}\""))
+            })
+    }
+
+    /// `RelativeCopy.prepareNewValue`. Returns whether the input could not be
+    /// evaluated and became a text.
+    fn new_cell(&mut self, label: &str, body: &str) -> Result<bool, String> {
         if body == label || reads_name(body, label) {
             return Err(CIRCULAR.into());
         }
@@ -328,14 +364,14 @@ impl Construction {
         if self.id(body).is_some_and(|id| {
             matches!(self.kind(id), Kind::Line | Kind::Ray) && !self.value(id).is_defined()
         }) {
-            return script::exec(self, &format!("{label} = {}", quoted(body))).map(|_| ());
+            return script::exec(self, &format!("{label} = {}", quoted(body))).map(|_| true);
         }
         match script::exec(self, &format!("{label} = {body}")) {
-            Ok(_) => Ok(()),
+            Ok(_) => Ok(false),
             Err(error) if is_refusal(&error) => Err(error),
             Err(_) => {
                 let text = failed_text(body);
-                script::exec(self, &format!("{label} = {}", quoted(&text))).map(|_| ())
+                script::exec(self, &format!("{label} = {}", quoted(&text))).map(|_| true)
             }
         }
     }
@@ -347,15 +383,8 @@ impl Construction {
             self.is_hidden_cell(id) || (self.is_named_blank_cell(id) && !self.is_shown_cell(id));
         let kind = self.kind(id);
         let free = self.def(id).is_free();
-        // `AlgebraProcessor.updateTypePreservingFlags`: a point stays a point.
-        let number = (free && kind == Kind::Point)
-            .then(|| self.numeric_value(body))
-            .flatten();
-        let result = if let Some(x) = number {
-            script::exec(self, &format!("{label} = ({}, 0)", literal(x)))
-        } else {
-            script::exec(self, &format!("{label} = {body}"))
-        };
+        let line = self.type_preserving_line(id, body);
+        let result = script::exec(self, &line.unwrap_or_else(|| format!("{label} = {body}")));
         let error = match result {
             Ok(_) => {
                 // A value set in place keeps the empty-cell flag
@@ -384,10 +413,13 @@ impl Construction {
         if kind == Kind::Text {
             return script::exec(self, &format!("{label} = {}", quoted(typed))).map(|_| ());
         }
-        // A `Cell` lookup reads the cell by its address only.
-        if self
-            .children(id)
-            .any(|child| !self.is_flexible_cell_dependency(child, id))
+        // A `Cell` lookup reads the cell by its address only, and an empty
+        // cell of a range is no object yet.
+        let new = self.is_blank_cell(id) && !self.is_named_blank_cell(id);
+        if !new
+            && self
+                .children(id)
+                .any(|child| !self.is_flexible_cell_dependency(child, id))
         {
             return Err(error);
         }
@@ -397,6 +429,29 @@ impl Construction {
             typed.to_owned()
         };
         script::exec(self, &format!("{label} = {}", quoted(&text))).map(|_| ())
+    }
+
+    /// The line that gives the cell `id` the number `body` as an object of the
+    /// class it has: a point stays a point, and a function or an inequality
+    /// becomes a function of x (`AlgebraProcessor.updateTypePreservingFlags`,
+    /// `Function.initFunction`). A number that reads objects is no point.
+    pub fn type_preserving_line(&self, id: Id, body: &str) -> Option<String> {
+        let label = self.label(id);
+        match self.kind(id) {
+            Kind::Point => {
+                let x = self.numeric_value(body)?;
+                Some(if reads_objects(self, body) {
+                    format!("{label} = (?, ?)")
+                } else {
+                    format!("{label} = ({}, 0)", literal(x))
+                })
+            }
+            kind if kind == Kind::Function || self.is_plane_inequality(id) => {
+                self.numeric_value(body)?;
+                Some(format!("{label}(x) = {body}"))
+            }
+            _ => None,
+        }
     }
 
     /// What defines the object `id` as the cell edit `input` did, under a
@@ -432,7 +487,7 @@ impl Construction {
         }
         let source = self.construction_source(id);
         if let Some(source) = source.filter(|source| expr::plain_number(source).is_none()) {
-            return Some(Cow::Owned(format!("={source}")));
+            return Some(Cow::Owned(format!("={}", without_argument_marks(source))));
         }
         Some(
             source
@@ -658,6 +713,44 @@ fn typed_body(input: &str) -> &str {
     typed.strip_prefix('=').unwrap_or(typed).trim()
 }
 
+/// A definition without the marks around the arguments that a file has as
+/// expressions (`Segment($arg((0, 0)), A)`).
+fn without_argument_marks(source: &str) -> Cow<'_, str> {
+    const MARK: &str = "$arg(";
+    if !source.contains(MARK) {
+        return Cow::Borrowed(source);
+    }
+    let mut out = String::with_capacity(source.len());
+    // Whether each open bracket belongs to a mark.
+    let mut open = Vec::new();
+    let mut quoted = false;
+    let mut rest = source;
+    while let Some(ch) = rest.chars().next() {
+        if !quoted && rest.starts_with(MARK) {
+            open.push(true);
+            rest = &rest[MARK.len()..];
+            continue;
+        }
+        let marked = match ch {
+            '"' => {
+                quoted = !quoted;
+                false
+            }
+            '(' if !quoted => {
+                open.push(false);
+                false
+            }
+            ')' if !quoted => open.pop() == Some(true),
+            _ => false,
+        };
+        if !marked {
+            out.push(ch);
+        }
+        rest = &rest[ch.len_utf8()..];
+    }
+    Cow::Owned(out)
+}
+
 /// The input of a cell after the rename of objects. A `text` without an
 /// equals sign does not follow it.
 pub fn renamed_input(input: &str, name: &crate::bound::NewName, text: bool) -> String {
@@ -830,6 +923,44 @@ pub struct FillWrite {
     pub outputs: Vec<String>,
     /// The line sets the value of a slider and defines nothing.
     pub slider: bool,
+    pub look: FillLook,
+}
+
+/// Which look a fill gives a cell, beside that it is auxiliary.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum FillLook {
+    /// That of a new object. A used cell keeps its show flag, its caption
+    /// and its layer (`GeoElementSpreadsheet.setSpreadsheetCell` with a
+    /// copy of an element, or with a number).
+    #[default]
+    New,
+    /// That of the named object with its show flag
+    /// (`RelativeCopy.doCopyNoStoringUndoInfo0`, `setAllVisualProperties`).
+    Copy(String),
+    /// `FillCells` writes the elements of a list over a range themselves:
+    /// the look of the named object without its show flag, or the look the
+    /// list gave its unnamed element (`setVisualStyle`).
+    Element(Option<String>),
+}
+
+/// The looks of the cells of a fill.
+#[derive(Default)]
+enum FillLooks {
+    #[default]
+    New,
+    Copies(String),
+    /// Those of the elements, in the order of the plan.
+    Elements(Vec<Option<String>>),
+}
+
+impl FillLooks {
+    fn of(&self, index: usize) -> FillLook {
+        match self {
+            Self::New => FillLook::New,
+            Self::Copies(label) => FillLook::Copy(label.clone()),
+            Self::Elements(labels) => FillLook::Element(labels[index].clone()),
+        }
+    }
 }
 
 /// Existing labels removed by a fill, followed by its planned writes.
@@ -869,8 +1000,9 @@ pub fn fill_preview(c: &mut Construction, line: &str) -> Option<Result<FillPrevi
     let target = args.target;
     let mut visited = BTreeSet::new();
     let mut equation = false;
+    let mut looks = FillLooks::default();
     let checkpoint = c.checkpoint();
-    let plan = plan_fill(c, &args, &mut visited, &mut equation);
+    let plan = plan_fill(c, &args, &mut visited, &mut equation, &mut looks);
     c.discard_since(checkpoint);
     Some(plan.map(|plan| {
         let removed = if command != "FillCells" {
@@ -886,8 +1018,10 @@ pub fn fill_preview(c: &mut Construction, line: &str) -> Option<Result<FillPrevi
             .collect();
         let writes = plan
             .iter()
-            .map(|(address, formula)| {
+            .enumerate()
+            .map(|(index, (address, formula))| {
                 let label = address.label();
+                let look = looks.of(index);
                 let slider = matches!(command, "FillRow" | "FillColumn" | "$spreadsheetDrag")
                     .then(|| script::slider_assignment_value(c, &label, formula))
                     .flatten()
@@ -898,12 +1032,14 @@ pub fn fill_preview(c: &mut Construction, line: &str) -> Option<Result<FillPrevi
                         outputs: Vec::new(),
                         label,
                         slider: true,
+                        look,
                     },
                     None => FillWrite {
                         line: definition_line(&label, formula, equation),
                         outputs: vec![label.clone()],
                         label,
                         slider: false,
+                        look,
                     },
                 }
             })
@@ -924,8 +1060,9 @@ pub(crate) fn fill(
     }
     let mut visited = BTreeSet::new();
     let mut equation = false;
+    let mut looks = FillLooks::default();
     let checkpoint = c.checkpoint();
-    let plan = plan_fill(c, &args, &mut visited, &mut equation);
+    let plan = plan_fill(c, &args, &mut visited, &mut equation, &mut looks);
     c.discard_since(checkpoint);
     let plan = plan?;
     visit_cells(&mut visited, plan.iter().map(|&(address, _)| address))?;
@@ -1011,6 +1148,9 @@ pub(crate) fn fill(
             Write::Definition => definition_line(&label, formula, equation),
         };
         let slider = matches!(writes[index], Write::SliderValue(_));
+        let kept = c
+            .id(&label)
+            .is_some_and(|id| !c.is_blank_cell(id) || c.is_named_blank_cell(id));
         let before = c.len();
         reserved -= formula.len();
         c.release_definition_sources(formula.len());
@@ -1031,7 +1171,6 @@ pub(crate) fn fill(
         }
         let mut outputs = Vec::new();
         if let Some(id) = written? {
-            c.request_hidden(id);
             if id.index() < before {
                 outputs.push(c.label(id).to_owned());
             }
@@ -1042,6 +1181,16 @@ pub(crate) fn fill(
                     })
                     .map(|output| c.label(output).to_owned()),
             );
+            for output in &outputs {
+                let output = c.id(output).expect("the output of a fill");
+                if output != id || !kept {
+                    c.request_look(output, LookRequest::New);
+                }
+                c.request_look(output, LookRequest::Auxiliary);
+            }
+            if command == "$spreadsheetDrag" && !kept && c.kind(id) == Kind::Text {
+                c.request_hidden(id);
+            }
         }
         FILL_WRITES.with(|w| {
             w.borrow_mut().push(FillWrite {
@@ -1049,6 +1198,7 @@ pub(crate) fn fill(
                 line,
                 outputs,
                 slider,
+                look: looks.of(index),
             });
         });
     }
@@ -1216,6 +1366,7 @@ fn plan_fill(
     args: &FillArguments,
     visited: &mut BTreeSet<Address>,
     equation: &mut bool,
+    looks: &mut FillLooks,
 ) -> Result<Vec<(Address, String)>, String> {
     FILL_STORES_UNDO.set(false);
     let &FillArguments {
@@ -1382,6 +1533,7 @@ fn plan_fill(
                         .collect::<Vec<_>>()
                 })
             });
+            let mut elements = Vec::with_capacity(range.cell_count());
             for (index, address) in range.row_major().enumerate() {
                 let (items, offset, sources) = if columns.is_some() {
                     let row = usize::from(address.row - range.first.row) % list.len();
@@ -1398,12 +1550,12 @@ fn plan_fill(
                     (list, index % list.len(), literals.as_deref())
                 };
                 let literal = sources.and_then(|sources| sources.get(offset)).copied();
-                let formula = literal.or_else(|| {
-                    items
-                        .object(offset)
-                        .map(|id| c.label(id))
-                        .filter(|label| !label.starts_with('\0'))
-                });
+                let named = items
+                    .object(offset)
+                    .map(|id| c.label(id))
+                    .filter(|label| !label.starts_with('\0'));
+                elements.push(named.map(str::to_owned));
+                let formula = literal.or(named);
                 let formula = if let Some(formula) = formula {
                     charge(&mut budget, formula.len())?;
                     formula.to_owned()
@@ -1417,9 +1569,13 @@ fn plan_fill(
                 };
                 plan.push((address, formula));
             }
+            *looks = FillLooks::Elements(elements);
         } else if let (Kind::Polygon, Value::Polygon { area }) = (c.kind(value), c.value(value)) {
             // A copy of a polygon is the number of its area
             // (`spreadsheet-inputfillpolygon`).
+            if c.id(source).is_some() {
+                *looks = FillLooks::Copies(c.label(value).to_owned());
+            }
             for address in range.row_major() {
                 plan.push((address, literal_number(area)));
             }
@@ -1435,9 +1591,11 @@ fn plan_fill(
                 .equation_copy_source(value)
                 .ok_or_else(|| c.no_equation_source(value))?;
             *equation = true;
+            *looks = FillLooks::Copies(c.label(value).to_owned());
             return shifted_fill(range, &formula);
         } else {
             let formula = if c.id(source).is_some() {
+                *looks = FillLooks::Copies(c.label(value).to_owned());
                 // A named input is copied from its definition. An unlabelled
                 // expression is shifted from the first destination.
                 match c.construction_source(value) {
@@ -1482,6 +1640,8 @@ fn plan_fill(
                     element_source(c, item, &mut budget, Format::Source)?,
                 ));
             }
+            // `CmdFillCells` starts with the last element of such a list.
+            plan.reverse();
         }
     }
     Ok(plan)
@@ -1692,6 +1852,7 @@ fn reads_objects(c: &Construction, body: &str) -> bool {
 fn is_refusal(error: &str) -> bool {
     error == LIMIT
         || error.contains("cannot be replaced in place")
+        || error.contains("cannot be installed in place")
         || error.contains("requires the original")
         || error.contains("a tool made other objects with it")
         || error.contains("a replacement must have one visible output")

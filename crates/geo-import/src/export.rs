@@ -5,6 +5,7 @@
 //! definitions ran.
 
 mod element;
+pub use element::is_simple_number;
 mod frozen;
 mod helpers;
 mod layout;
@@ -219,6 +220,13 @@ pub struct ObjectStyle {
     pub widget_icon_path: Option<(Kind, String)>,
     /// Additional file properties without live fields.
     pub preserved: Option<Box<crate::properties::Properties>>,
+}
+
+impl ObjectStyle {
+    /// The object was made here and is in no file yet.
+    pub(crate) fn is_made(&self) -> bool {
+        !self.untagged && self.show_label.is_none()
+    }
 }
 
 /// `<lineStyle type= thickness= typeHidden= opacity= drawArrow=>`.
@@ -1260,7 +1268,7 @@ impl Writer<'_> {
             Def::AngleObject(_) if def.is_free() => return Ok(()),
             Def::Number(value)
                 if c.construction_source(id).is_none()
-                    || (saved_style.is_some()
+                    || (saved_style.is_some_and(|style| !style.is_made())
                         && !c.is_blank_cell(id)
                         && c.construction_source(id)
                             .is_some_and(|source| source.trim().parse::<f64>().is_ok())) =>

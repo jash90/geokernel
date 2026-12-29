@@ -17,6 +17,19 @@ use crate::expr::math::java_round;
 use crate::tol::STANDARD_PRECISION;
 use std::f64::consts::PI;
 
+/// What a line asks the application for the look of an object
+/// ([`Construction::take_look_requests`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LookRequest {
+    /// `setEuclidianVisible(false)`.
+    Hide,
+    /// `setAuxiliaryObject(true)`.
+    Auxiliary,
+    /// The object took the place of a deleted one: nothing of the look of
+    /// that is left.
+    New,
+}
+
 /// How an animated object runs through its interval (the codes of saved
 /// files).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -688,16 +701,20 @@ impl Construction {
 
     /// Asks the application to hide `id`, as a command that hides an input
     /// does (`setEuclidianVisible(false)`); see
-    /// [`Construction::take_hidden_requests`].
+    /// [`Construction::take_look_requests`].
     pub(crate) fn request_hidden(&mut self, id: Id) {
-        self.hidden_requests.push(id);
+        self.request_look(id, LookRequest::Hide);
     }
 
-    /// The objects commands asked to hide since the last call, oldest first.
-    /// Visibility belongs to the application, which applies the requests of
-    /// the lines it runs.
-    pub fn take_hidden_requests(&mut self) -> Vec<Id> {
-        std::mem::take(&mut self.hidden_requests)
+    pub(crate) fn request_look(&mut self, id: Id, look: LookRequest) {
+        self.look_requests.push((id, look));
+    }
+
+    /// What commands asked for the look of objects since the last call,
+    /// oldest first. The look belongs to the application, which applies the
+    /// requests of the lines it runs.
+    pub fn take_look_requests(&mut self) -> Vec<(Id, LookRequest)> {
+        std::mem::take(&mut self.look_requests)
     }
 
     /// Whether `id` is a free number or angle (`update_number` sets it).

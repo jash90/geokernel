@@ -1,0 +1,5059 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-drawnfill-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, 5)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "5", "D2": "5" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "5", "D2": "5" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, (1,2))",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, \"abc\")",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "abc", "D2": "abc" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "abc", "D2": "abc" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, y=x)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, true)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "true", "D2": "true" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "true", "D2": "true" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, 30°)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "30°", "D2": "30°" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "30°", "D2": "30°" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, x^2)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "x²", "D2": "x²" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "x²", "D2": "x²" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, Segment((0,0),(1,1)))",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "1.41", "D2": "1.41" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "1.41", "D2": "1.41" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, n+1)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "4", "D2": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "4", "D2": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, Slider(0,5))",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "0", "D2": "0" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "0", "D2": "0" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {5,(1,2)})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "5", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "5", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {\"a\",\"b\"})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "a", "D2": "b" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "a", "D2": "b" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {true,30°})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "true", "D2": "30°" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "true", "D2": "30°" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1, {\"a\",(1,2),3})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "a", "E1": "(1, 2)", "F1": "3" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary", "E1": "show drawn label auxiliary", "F1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "a", "E1": "(1, 2)", "F1": "3" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary", "E1": "show drawn label auxiliary", "F1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1, {{1,(1,2)},{true,\"a\"}})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "1", "D2": "true", "E1": "(1, 2)", "E2": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "E1": "show drawn label auxiliary", "E2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "1", "D2": "true", "E1": "(1, 2)", "E2": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "E1": "show drawn label auxiliary", "E2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {\"a\",(1,2),3})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "a", "B4": "(1, 2)", "C4": "3" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary", "B4": "show drawn label auxiliary", "C4": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "a", "B4": "(1, 2)", "C4": "3" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary", "B4": "show drawn label auxiliary", "C4": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {30°})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "30°" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "30°" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(4, {\"a\",(1,2),3})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "D1": "a", "D2": "(1, 2)", "D3": "3" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary", "D2": "show drawn label auxiliary", "D3": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "D1": "a", "D2": "(1, 2)", "D3": "3" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn auxiliary", "D2": "show drawn label auxiliary", "D3": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, A1)",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, A1)",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-021",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "4" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, A1)",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "4", "D1": "4", "D2": "4" },
+          "flags": { "A1": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "4", "D1": "4", "D2": "4" },
+          "flags": { "A1": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-022",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, A1)",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "4", "D1": "4", "D2": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "4", "D1": "4", "D2": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-023",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x",
+          "cells": { "A1": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "y = x" },
+          "flags": { "A1": "auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, A1)",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "y = x", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "auxiliary locked", "D1": "auxiliary locked", "D2": "auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "y = x", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "auxiliary locked", "D1": "auxiliary locked", "D2": "auxiliary locked", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-024",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x",
+          "cells": { "A1": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "y = x" },
+          "flags": { "A1": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, A1)",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "y = x", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn auxiliary locked", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "y = x", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn auxiliary locked", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-025",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc d",
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d" },
+          "flags": { "A1": "", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, A1)",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d", "D1": "abc d", "D2": "abc d" },
+          "flags": { "A1": "", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d", "D1": "abc d", "D2": "abc d" },
+          "flags": { "A1": "", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-026",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc d",
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d" },
+          "flags": { "A1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, A1)",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d", "D1": "abc d", "D2": "abc d" },
+          "flags": { "A1": "show drawn", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d", "D1": "abc d", "D2": "abc d" },
+          "flags": { "A1": "show drawn", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-027",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-028",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-029",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "4" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "4", "D1": "4", "D2": "4" },
+          "flags": { "A1": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "4", "D1": "4", "D2": "4" },
+          "flags": { "A1": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-030",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "4", "D1": "4", "D2": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "4", "D1": "4", "D2": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-031",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc d",
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d" },
+          "flags": { "A1": "", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d", "D1": "abc d", "D2": "abc d" },
+          "flags": { "A1": "", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d", "D1": "abc d", "D2": "abc d" },
+          "flags": { "A1": "", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-032",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc d",
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d" },
+          "flags": { "A1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d", "D1": "abc d", "D2": "abc d" },
+          "flags": { "A1": "show drawn", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d", "D1": "abc d", "D2": "abc d" },
+          "flags": { "A1": "show drawn", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-033",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {A1,A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-034",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {A1,A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-035",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "4" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {A1,A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "4", "D1": "4", "D2": "4" },
+          "flags": { "A1": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "4", "D1": "4", "D2": "4" },
+          "flags": { "A1": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-036",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {A1,A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "4", "D1": "4", "D2": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "4", "D1": "4", "D2": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-037",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc d",
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d" },
+          "flags": { "A1": "", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {A1,A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d", "D1": "abc d", "D2": "abc d" },
+          "flags": { "A1": "", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d", "D1": "abc d", "D2": "abc d" },
+          "flags": { "A1": "", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-038",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc d",
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d" },
+          "flags": { "A1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, {A1,A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d", "D1": "abc d", "D2": "abc d" },
+          "flags": { "A1": "show drawn", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d", "D1": "abc d", "D2": "abc d" },
+          "flags": { "A1": "show drawn", "D1": "show drawn auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-039",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1, {A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-040",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1, {A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-041",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "4" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1, {A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "4", "D1": "4" },
+          "flags": { "A1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "4", "D1": "4" },
+          "flags": { "A1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-042",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1, {A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "4", "D1": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "4", "D1": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-043",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc d",
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d" },
+          "flags": { "A1": "", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1, {A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d", "D1": "abc d" },
+          "flags": { "A1": "", "D1": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d", "D1": "abc d" },
+          "flags": { "A1": "", "D1": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-044",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc d",
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d" },
+          "flags": { "A1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1, {A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d", "D1": "abc d" },
+          "flags": { "A1": "show drawn", "D1": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d", "D1": "abc d" },
+          "flags": { "A1": "show drawn", "D1": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-045",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "A4": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "A4": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-046",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-047",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "4" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "4", "A4": "4" },
+          "flags": { "A1": "label auxiliary", "A4": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "4", "A4": "4" },
+          "flags": { "A1": "label auxiliary", "A4": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-048",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "4", "A4": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "4", "A4": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-049",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc d",
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d" },
+          "flags": { "A1": "", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d", "A4": "abc d" },
+          "flags": { "A1": "", "A4": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d", "A4": "abc d" },
+          "flags": { "A1": "", "A4": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-050",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc d",
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d" },
+          "flags": { "A1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d", "A4": "abc d" },
+          "flags": { "A1": "show drawn", "A4": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d", "A4": "abc d" },
+          "flags": { "A1": "show drawn", "A4": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-051",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(4, {A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)" },
+          "flags": { "A1": "label auxiliary", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-052",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(4, {A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "(1, 2)", "D1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-053",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "4" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(4, {A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "4", "D1": "4" },
+          "flags": { "A1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "4", "D1": "4" },
+          "flags": { "A1": "label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-054",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(4, {A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "4", "D1": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "4", "D1": "4" },
+          "flags": { "A1": "show drawn label auxiliary", "D1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-055",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc d",
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "visibility",
+          "cell": "A1",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d" },
+          "flags": { "A1": "", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(4, {A1})",
+          "observe": [],
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d", "D1": "abc d" },
+          "flags": { "A1": "", "D1": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": false },
+          "cells": { "A1": "abc d", "D1": "abc d" },
+          "flags": { "A1": "", "D1": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-056",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc d",
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "show",
+          "cell": "A1",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d" },
+          "flags": { "A1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(4, {A1})",
+          "observe": [],
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d", "D1": "abc d" },
+          "flags": { "A1": "show drawn", "D1": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "visible": { "A1": true },
+          "cells": { "A1": "abc d", "D1": "abc d" },
+          "flags": { "A1": "show drawn", "D1": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-057",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "D1": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "D1": "7", "D2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "7", "D2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "7", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, A1)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-058",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "D1": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, A1)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-059",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "D1": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "D1": "y = x", "D2": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "y = x", "D2": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary locked", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, A1)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary locked", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary locked", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-060",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "D1": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "D1": "q", "D2": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "q", "D2": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "q", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, A1)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-061",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "D1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "D1": "1", "D2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "1", "D2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "1", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:D2, A1)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "(1, 2)", "D2": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-062",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "D1": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "D1": "7", "D2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "7", "D2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "7", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {A1})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)", "D1": "7", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)", "D1": "7", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-063",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "D1": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {A1})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-064",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "D1": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "D1": "y = x", "D2": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "y = x", "D2": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary locked", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {A1})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-065",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "D1": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "D1": "q", "D2": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "q", "D2": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "q", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {A1})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)", "D1": "q", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)", "D1": "q", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-066",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "D1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "D1": "1", "D2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "1", "D2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "1", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {A1})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)", "D1": "1", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "(1, 2)", "D1": "1", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-067",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "D1": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "D1": "7", "D2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "7", "D2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "7", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {\"a\"})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "a", "D1": "7", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "a", "D1": "7", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-068",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "D1": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {\"a\"})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "a", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "a", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-069",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "D1": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "D1": "y = x", "D2": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "y = x", "D2": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary locked", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {\"a\"})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "a", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "a", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-070",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "D1": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "D1": "q", "D2": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "q", "D2": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "q", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {\"a\"})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "a", "D1": "q", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "a", "D1": "q", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-071",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "D1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "D1": "1", "D2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "1", "D2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "1", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {\"a\"})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "a", "D1": "1", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "a", "D1": "1", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-072",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "D1": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "D1": "7", "D2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "7", "D2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "7", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {5})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "5", "D1": "7", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "5", "D1": "7", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-073",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "D1": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {5})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "5", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "5", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-074",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "D1": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "D1": "y = x", "D2": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "y = x", "D2": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary locked", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {5})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "5", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show label auxiliary", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "5", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-075",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "D1": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "D1": "q", "D2": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "q", "D2": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "q", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {5})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "5", "D1": "q", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "5", "D1": "q", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-076",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "D1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "D1": "1", "D2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "1", "D2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "1", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(4, {5})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "5", "D1": "1", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "5", "D1": "1", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-077",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "D1": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "D1": "7", "D2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "7", "D2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "7", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(4, {5,\"a\"})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "5", "D2": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "5", "D2": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-078",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "D1": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(4, {5,\"a\"})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "5", "D2": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show label auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "5", "D2": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-079",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "D1": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "D1": "y = x", "D2": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "y = x", "D2": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary locked", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(4, {5,\"a\"})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "5", "D2": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary locked", "D1": "show label auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "5", "D2": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary locked", "D1": "show drawn label auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-080",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "D1": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "D1": "q", "D2": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "q", "D2": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "q", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(4, {5,\"a\"})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "5", "D2": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "label auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "5", "D2": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "label auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-081",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "D1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "D1": "1", "D2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "1", "D2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "1", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(4, {5,\"a\"})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "5", "D2": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "5", "D2": "a" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-082",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "D1": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "D1": "7", "D2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "7",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "7", "D2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "7", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1, {5})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "5", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "7", "D1": "5", "D2": "7" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "label auxiliary", "D1": "label auxiliary", "D2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-083",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "D1": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "(0,0)",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "(0, 0)", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1, {5})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "5", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "(0, 0)", "D1": "5", "D2": "(0, 0)" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-084",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "D1": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "D1": "y = x", "D2": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "y=x",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "y = x", "D2": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "y = x", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary locked", "D1": "show drawn auxiliary locked", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1, {5})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "5", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary locked", "D1": "label auxiliary", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "y = x", "D1": "5", "D2": "y = x" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn auxiliary locked", "D1": "label auxiliary", "D2": "show drawn auxiliary locked", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-085",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "D1": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "D1": "q", "D2": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "\"q\"",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "q", "D2": "q" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "q", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1, {5})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "5", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "label auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "q", "D1": "5", "D2": "q" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "auxiliary", "D1": "label auxiliary", "D2": "auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnfill-086",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "D1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "D1": "1", "D2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=Slider(1,9)",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "1", "D2": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "1", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "show drawn label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1, {5})",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "5", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "A4": "1", "D1": "5", "D2": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "A4": "show drawn label auxiliary", "D1": "label auxiliary", "D2": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

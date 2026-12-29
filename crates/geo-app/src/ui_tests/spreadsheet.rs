@@ -1508,3 +1508,26 @@ fn a_cell_tooltip_is_the_long_description_of_its_object() {
         "{texts:?}"
     );
 }
+
+#[test]
+fn the_cell_menus_toggle_the_point_and_its_label_in_separate_undo_steps() {
+    let mut window = table(&[("B1", "=(2, 3)")]);
+    let flags = |window: &Headless| {
+        let wb = &window.app.wb;
+        let c = wb.construction();
+        let id = c.id("B1").unwrap();
+        (wb.is_drawn(id), c.drawing_style(id).show_label)
+    };
+    let (shown, labelled) = flags(&window);
+    assert!(shown);
+    activate(&mut window, "B1");
+    choose(&mut window, "Edycja komórek", "Pokaż etykietę");
+    assert_eq!(flags(&window), (true, !labelled));
+    right_click(&mut window, "B1");
+    activate(&mut window, "Pokaż obiekt");
+    assert_eq!(flags(&window), (false, !labelled));
+    assert!(window.app.undo());
+    assert_eq!(flags(&window), (true, !labelled));
+    assert!(window.app.undo());
+    assert_eq!(flags(&window), (true, labelled));
+}

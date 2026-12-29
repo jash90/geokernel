@@ -52,10 +52,6 @@ const LEFT: &[(&str, &str, Field, &str, &str)] = &[
     ("08", "field", Field::Auxiliary, "false", "true"),
     // The same step, which GeoGebra writes as a number.
     ("16", "angle1", Field::AnimationStep, "2°", "0.03490658503988659"),
-    // A list that is no drop-down list any more is not drawn, and GeoGebra
-    // writes no visibility of its label.
-    ("18", "menu", Field::ShowLabel, "false", "true"),
-    ("16", "menu1", Field::ShowLabel, "false", "true"),
 ];
 
 /// What a template gives and no file keeps: a colour that no one chose for the

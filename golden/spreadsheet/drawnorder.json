@@ -1,0 +1,643 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-drawnorder-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_order",
+          "cells": {},
+          "order": [],
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1, {1, 2})",
+          "observe": [],
+          "cells": { "A1": "1", "B1": "2" },
+          "order": [
+            "B1",
+            "A1"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "1", "B1": "2" },
+          "order": [
+            "B1",
+            "A1"
+          ],
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnorder-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_order",
+          "cells": {},
+          "order": [],
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1, {1, 2, 3})",
+          "observe": [],
+          "cells": { "A1": "1", "B1": "2", "C1": "3" },
+          "order": [
+            "C1",
+            "B1",
+            "A1"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "1", "B1": "2", "C1": "3" },
+          "order": [
+            "C1",
+            "B1",
+            "A1"
+          ],
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnorder-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_order",
+          "cells": {},
+          "order": [],
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1, {\"a\", (1, 2)})",
+          "observe": [],
+          "cells": { "A1": "a", "B1": "(1, 2)" },
+          "order": [
+            "B1",
+            "A1"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "a", "B1": "(1, 2)" },
+          "order": [
+            "B1",
+            "A1"
+          ],
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnorder-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_order",
+          "cells": {},
+          "order": [],
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1, {{1, 2}, {3, 4}})",
+          "observe": [],
+          "cells": { "A1": "1", "A2": "3", "B1": "2", "B2": "4" },
+          "order": [
+            "A1",
+            "B1",
+            "A2",
+            "B2"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "1", "A2": "3", "B1": "2", "B2": "4" },
+          "order": [
+            "A1",
+            "B1",
+            "A2",
+            "B2"
+          ],
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnorder-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_order",
+          "cells": {},
+          "order": [],
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1:B2, {1, 2})",
+          "observe": [],
+          "cells": { "A1": "1", "A2": "1", "B1": "2", "B2": "2" },
+          "order": [
+            "A1",
+            "B1",
+            "A2",
+            "B2"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "1", "A2": "1", "B1": "2", "B2": "2" },
+          "order": [
+            "A1",
+            "B1",
+            "A2",
+            "B2"
+          ],
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnorder-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_order",
+          "cells": {},
+          "order": [],
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1:A3, n + 1)",
+          "observe": [],
+          "cells": { "A1": "4", "A2": "4", "A3": "4" },
+          "order": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "4", "A2": "4", "A3": "4" },
+          "order": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnorder-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_order",
+          "cells": {},
+          "order": [],
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(1, {1, 2, 3})",
+          "observe": [],
+          "cells": { "A1": "1", "B1": "2", "C1": "3" },
+          "order": [
+            "A1",
+            "B1",
+            "C1"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "1", "B1": "2", "C1": "3" },
+          "order": [
+            "A1",
+            "B1",
+            "C1"
+          ],
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnorder-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_order",
+          "cells": {},
+          "order": [],
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(1, {1, 2, 3})",
+          "observe": [],
+          "cells": { "A1": "1", "A2": "2", "A3": "3" },
+          "order": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "1", "A2": "2", "A3": "3" },
+          "order": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnorder-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "7",
+          "cells": { "B1": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_order",
+          "cells": { "B1": "7" },
+          "order": [
+            "B1"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1, {1, 2, 3})",
+          "observe": [],
+          "cells": { "A1": "1", "B1": "2", "C1": "3" },
+          "order": [
+            "B1",
+            "C1",
+            "A1"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "1", "B1": "2", "C1": "3" },
+          "order": [
+            "B1",
+            "C1",
+            "A1"
+          ],
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnorder-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "7",
+          "cells": { "A1": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "8",
+          "cells": { "A1": "7", "C1": "8" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_order",
+          "cells": { "A1": "7", "C1": "8" },
+          "order": [
+            "A1",
+            "C1"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1, {1, 2, 3})",
+          "observe": [],
+          "cells": { "A1": "1", "B1": "2", "C1": "3" },
+          "order": [
+            "C1",
+            "B1",
+            "A1"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "1", "B1": "2", "C1": "3" },
+          "order": [
+            "C1",
+            "B1",
+            "A1"
+          ],
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnorder-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "7",
+          "cells": { "A1": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=B1",
+          "cells": { "A1": "7", "D1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_order",
+          "cells": { "A1": "7", "D1": "?" },
+          "order": [
+            "A1",
+            "D1"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1, {1, 2})",
+          "observe": [],
+          "cells": { "A1": "1", "B1": "2", "D1": "2" },
+          "order": [
+            "B1",
+            "D1",
+            "A1"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "1", "B1": "2", "D1": "2" },
+          "order": [
+            "B1",
+            "D1",
+            "A1"
+          ],
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnorder-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "7",
+          "cells": { "A1": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=A1",
+          "cells": { "A1": "7", "D1": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_order",
+          "cells": { "A1": "7", "D1": "7" },
+          "order": [
+            "A1",
+            "D1"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(C1, {1, 2})",
+          "observe": [],
+          "cells": { "A1": "7", "C1": "1", "D1": "2" },
+          "order": [
+            "A1",
+            "D1",
+            "C1"
+          ],
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "7", "C1": "1", "D1": "2" },
+          "order": [
+            "A1",
+            "D1",
+            "C1"
+          ],
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

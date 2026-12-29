@@ -222,6 +222,7 @@ mod tests {
                 "$breakpoint",
                 "$checkboxStyle",
                 "$coordStyle",
+                "$auxiliary",
                 "$drawingStyle",
                 "$equationCoefficients",
                 "$equationType",

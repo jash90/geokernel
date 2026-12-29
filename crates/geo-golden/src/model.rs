@@ -46,6 +46,10 @@ pub struct SpreadsheetStep {
     pub outputs: BTreeMap<String, Expected>,
     pub view: Option<SpreadsheetViewSnapshot>,
     pub visible: Option<BTreeMap<String, bool>>,
+    /// The flags each labelled object has set, from `observe_flags` on.
+    pub flags: Option<BTreeMap<String, String>>,
+    /// The cells in construction order, from `observe_order` on.
+    pub order: Option<Vec<String>>,
     pub analysis: Option<SpreadsheetAnalysisSnapshot>,
     /// The fields of the toolbar modes and the block edits.
     #[serde(flatten)]
@@ -126,6 +130,12 @@ pub enum SpreadsheetAction {
     TraceAnimate,
     Undo,
     Redo,
+    /// Records the flags of the objects from here on.
+    ObserveFlags,
+    /// Records the order of the cells from here on.
+    ObserveOrder,
+    ShowObject,
+    ShowLabel,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1923,6 +1933,8 @@ fn validate_case(case: &Case) -> Result<(), String> {
         };
         let mut observed = BTreeSet::new();
         let mut observed_visibility = BTreeSet::new();
+        let mut observed_flags = false;
+        let mut observed_order = false;
         let mut analysis_size = None;
         for (index, step) in actions.iter().enumerate() {
             let cell = step.cell.as_deref().is_some_and(valid_address);
@@ -1991,7 +2003,13 @@ fn validate_case(case: &Case) -> Result<(), String> {
                         && step.target.is_none()
                         && step.observe.is_none()
                 }
-                SpreadsheetAction::Undo | SpreadsheetAction::Redo | SpreadsheetAction::Reload => {
+                SpreadsheetAction::Undo
+                | SpreadsheetAction::Redo
+                | SpreadsheetAction::Reload
+                | SpreadsheetAction::ObserveFlags
+                | SpreadsheetAction::ObserveOrder => {
+                    observed_flags |= step.action == SpreadsheetAction::ObserveFlags;
+                    observed_order |= step.action == SpreadsheetAction::ObserveOrder;
                     step.cell.is_none()
                         && step.target.is_none()
                         && step.input.is_none()
@@ -2027,6 +2045,8 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 || !valid_analysis
                 || (step.action == SpreadsheetAction::Load) != step.view.is_some()
                 || !step.cells.keys().all(|label| valid_address(label))
+                || step.flags.is_some() != observed_flags
+                || step.order.is_some() != observed_order
                 || !(step.sheet.recorded() || step.outputs.keys().eq(observed.iter().copied()))
                 || !step
                     .visible

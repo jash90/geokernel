@@ -170,11 +170,7 @@ impl<'a> Paste<'a> {
         let cell = &self.copied.cells[index];
         let columns = i32::from(to.column) - i32::from(from.column);
         let rows = i32::from(to.row) - i32::from(from.row);
-        let current = self
-            .c
-            .spreadsheet_cell(from)
-            .filter(|&id| self.is_still_copied(cell, id));
-        let source = match current {
+        let source = match self.current(index, from) {
             Some(id) => self.c.copy_source(id),
             None => cell.source.clone(),
         };
@@ -198,6 +194,14 @@ impl<'a> Paste<'a> {
         }
         let equation = copied == Copied::Equation;
         Ok(Some(definition_line(&to.label(), &source, equation)))
+    }
+
+    /// The object in the cell `from` when it still is the one that was
+    /// copied there as the cell `index` of the block.
+    pub fn current(&self, index: usize, from: Address) -> Option<Id> {
+        let cell = &self.copied.cells[index];
+        let current = self.c.spreadsheet_cell(from);
+        current.filter(|&id| self.is_still_copied(cell, id))
     }
 
     /// Whether the cell `id` is the object that was copied: a free one that
