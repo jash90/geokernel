@@ -170,7 +170,7 @@ fn randomslider_matches_geogebra() {
 /// give the same documents as the script lines do.
 #[test]
 fn typed_scripting_commands_match_geogebra() {
-    const GROUPS: [&str; 19] = [
+    const GROUPS: [&str; 20] = [
         "ggbscripts-",
         "scriptstyles-",
         "scriptviews-",
@@ -190,10 +190,16 @@ fn typed_scripting_commands_match_geogebra() {
         "lateoutputs-late",
         "lateoutputs-waiting",
         "waitinggroups-",
+        "funcrest-splinefault-",
     ];
+    // The generator drops an undo point with the XML of the one before it,
+    // here the one of `TurtleLeft`. The input bar of Desktop keeps it, as
+    // `typed-turtle` of the clipboard recording shows.
+    const SAME_XML: [&str; 1] = ["turtle-undo-001"];
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| {
         GROUPS.iter().any(|group| case.id.starts_with(group))
+            && !SAME_XML.contains(&case.id.as_str())
             && case
                 .steps
                 .iter()

@@ -840,6 +840,138 @@ for title, first, slider, change, again in [
         steps = before + [["run", change], ["run", again], ["undo"], ["redo"], ["opened"]]
         slider_case(f"retype-{title}-{mode}", steps, [first, slider])
 
+# The input bar stores undo info for every line with a result. A command
+# returns an empty array and a label its object, so an equal XML is a step
+# as well. The line before makes the end of the second or third undo visible.
+TYPED = {
+    "label": ["C"],
+    "label-new": ["g"],
+    "step-before": ["SetConstructionStep(2)"],
+    "step-none": ["SetConstructionStep(0)"],
+    "step-same": ["SetConstructionStep(4)"],
+    "step-past": ["SetConstructionStep(99)"],
+    "step-then-value": ["SetConstructionStep(2)", "SetValue(A,(1,1))"],
+    "select": ["SelectObjects(C,g)"],
+    "select-none": ["SelectObjects()"],
+    "select-then-point": ["SelectObjects(C)", "P=(2,2)"],
+    "click-script": ["RunClickScript(C)"],
+    "update-script": ["RunUpdateScript(C)"],
+    "seed": ["SetSeed(7)"],
+    "animation": ["StartAnimation(false)"],
+    "update": ["UpdateConstruction()"],
+    "rename": ['Rename(C,"C")'],
+    "relation": ["Relation(A,B)"],
+    "trace": ["SetTrace(C,false)"],
+    "fixed": ["SetFixed(C,false)"],
+    "value": ["SetValue(C,(1,3))"],
+    "coords": ["SetCoords(C,1,3)"],
+    "in-view": ["SetVisibleInView(C,1,true)"],
+    "active-view": ["SetActiveView(1)"],
+    # The file of a turtle does not say where it looks.
+    "turtle": ["T=Turtle()", "a=x(T)", "TurtleForward(T,3)", "TurtleLeft(T,pi/2)"],
+    "axes": ["ShowAxes(false)"],
+    "axes-same": ["ShowAxes(true)"],
+    "grid": ["ShowGrid(true)"],
+    "grid-same": ["ShowGrid(false)"],
+    "pan": ["Pan(10,20)"],
+    "pan-same": ["Pan(0,0)"],
+    "center": ["CenterView(C)"],
+    # The timer of a zoom ticks after the line has stored its own step.
+    "zoom": ["ZoomIn(2)"],
+    "zoom-same": ["ZoomIn(1)"],
+    "zoom-undefined": ["ZoomIn(?)"],
+    "zoom-out": ["ZoomOut(2)"],
+    "zoom-point": ["ZoomIn(2,C)"],
+    "zoom-out-point": ["ZoomOut(1,C)"],
+    "zoom-zero": ["ZoomIn(0,C)"],
+    "zoom-out-zero": ["ZoomOut(0,C)"],
+    "zoom-bounds": ["ZoomIn(-3,-2,7,5)"],
+    "zoom-space": ["ZoomIn(0,0,0,1,1,1)"],
+    "zoom-then-point": ["ZoomIn(2)", "P=(2,2)"],
+    "zoom-if": ["If(true,ZoomIn(2))"],
+    "zoom-if-false": ["If(false,ZoomIn(2))"],
+    "zoom-execute": ['Execute({"ZoomIn(2)","P=(2,2)"})'],
+    "ratio": ["SetAxesRatio(1,2)"],
+    "ratio-x": ["SetAxesRatio(2,1)"],
+    "ratio-same": ["SetAxesRatio(1,1)"],
+    # The standard view is stored before the view moves, twice.
+    "standard": ["ZoomIn()"],
+    "standard-again": ["ZoomIn()", "ZoomIn()"],
+    "standard-then-point": ["ZoomIn()", "P=(2,2)"],
+    "standard-from-ratio": ["SetAxesRatio(1,2)", "ZoomIn()"],
+    "standard-execute": ['Execute({"ZoomIn()","P=(2,2)"})'],
+    "grid-standard": ['Execute({"ShowGrid(true)","ZoomIn()"})'],
+    "axes-standard": ['Execute({"ShowAxes(false)","ZoomIn()"})'],
+    "standard-grid": ['Execute({"ZoomIn()","ShowGrid(true)"})'],
+    "grid-copy": ["h(x)=x^2", 'Execute({"ShowGrid(true)","k=CopyFreeObject(h)"})'],
+    # The copy of a function and a fill of cells store a step of their own.
+    "copy-function": ["h(x)=x^2", "CopyFreeObject(h)"],
+    "copy-function-named": ["h(x)=x^2", "k=CopyFreeObject(h)"],
+    "copy-point": ["CopyFreeObject(C)"],
+    "copy-point-named": ["P=CopyFreeObject(C)"],
+    "copy-then-point": ["h(x)=x^2", 'Execute({"k=CopyFreeObject(h)","P=(2,2)"})'],
+    "copy-if": ["h(x)=x^2", "If(true,CopyFreeObject(h))"],
+    "fill-row": ["FillRow(1,{1,2})"],
+    "fill-row-same": ["FillRow(1,{1,2})", "FillRow(1,{1,2})"],
+    "fill-row-empty": ["FillRow(1,{})"],
+    "fill-row-named": ["r=FillRow(1,{1,2})"],
+    "fill-column": ["FillColumn(1,{1,2})"],
+    "fill-cells": ["FillCells(A1:B1,7)"],
+    "fill-cells-list": ["FillCells(A1:B1,{1,2})"],
+    "fill-cells-first": ["FillCells(A1,{{1},{2}})"],
+    "fill-execute": ['Execute({"FillRow(1,{1,2})","P=(2,2)"})'],
+    "pan-standard": ['Execute({"Pan(10,20)","ZoomIn()"})'],
+    # Every zoom of a line starts from the view that the line left, a zoom by
+    # a factor and a new ratio on timers of their own.
+    "zoom-ratio": ['Execute({"ZoomIn(2)","SetAxesRatio(1,2)"})'],
+    "ratio-zoom": ['Execute({"SetAxesRatio(1,2)","ZoomIn(2)"})'],
+    "ratio-x-zoom": ['Execute({"SetAxesRatio(2,1)","ZoomIn(2,C)"})'],
+    "zoom-twice": ['Execute({"ZoomIn(2)","ZoomIn(2)"})'],
+    "zoom-other": ['Execute({"ZoomIn(2)","ZoomOut(4,C)"})'],
+    "ratio-twice": ['Execute({"SetAxesRatio(1,2)","SetAxesRatio(1,4)"})'],
+    "zoom-pan": ['Execute({"ZoomIn(2)","Pan(10,20)"})'],
+    "ratio-pan": ['Execute({"SetAxesRatio(1,2)","Pan(10,20)"})'],
+    "pan-zoom": ['Execute({"Pan(10,20)","ZoomIn(2)"})'],
+    "zoom-center": ['Execute({"ZoomIn(2)","CenterView(C)"})'],
+    "zoom-grid": ['Execute({"ZoomIn(2)","ShowGrid(true)"})'],
+    "zoom-standard": ['Execute({"ZoomIn(2)","ZoomIn()"})'],
+    "standard-zoom": ['Execute({"ZoomIn()","ZoomIn(2)"})'],
+    "ratio-standard": ['Execute({"SetAxesRatio(1,2)","ZoomIn()"})'],
+    "zoomed-standard-zoom": ["ZoomIn(4)", 'Execute({"ZoomIn()","ZoomIn(2)"})'],
+    "rated-standard-zoom": ["SetAxesRatio(1,2)", 'Execute({"ZoomIn()","ZoomIn(2)"})'],
+    "rated-standard-ratio": ["SetAxesRatio(1,2)", 'Execute({"ZoomIn()","SetAxesRatio(1,4)"})'],
+    "zoom-then-bounds": ['Execute({"ZoomIn(2)","ZoomIn(-3,-2,7,5)"})'],
+    "zoom-read": ['Execute({"ZoomIn(2)","P=CopyFreeObject(Corner(1))"})'],
+}
+# A view whose bounds follow a number does not move and starts no zoom.
+for title, line in [("zoom", "ZoomIn(2)"), ("standard", "ZoomIn()"), ("ratio", "SetAxesRatio(1,2)"),
+                    ("pan", "Pan(10,20)"), ("center", "CenterView(C)")]:
+    TYPED["followed-" + title] = ["a=2", "ZoomIn(-a,-3,7,5)", line]
+    # Bounds that make no view leave it where it is moved.
+    if title in ("zoom", "pan", "center"):
+        for state, value in [("empty", "a=-10"), ("undefined", "a=?")]:
+            TYPED[f"followed-{state}-{title}"] = ["a=2", "ZoomIn(-a,-3,7,5)", value, line, "a=1"]
+TYPED["zoom-then-followed"] = ["a=2", 'Execute({"ZoomIn(2)","ZoomIn(-a,-3,7,5)"})']
+
+# A polar grid locks the ratio of the axes.
+PLANES = {}
+for title, plane in [("polar", {"grid": 2}), ("locked", {"ratio": 2})]:
+    for name, line in [("ratio", "SetAxesRatio(1,2)"), ("ratio-same", "SetAxesRatio(1,1)"),
+                       ("zoom", "ZoomIn(2)"), ("pan", "Pan(10,20)"), ("standard", "ZoomIn()")]:
+        TYPED[f"{title}-{name}"] = [line]
+        PLANES[f"{title}-{name}"] = plane
+
+for title, lines in TYPED.items():
+    back = len(lines) + 2
+    CASES.append({
+        "id": "typed-" + title,
+        "look": True,
+        **({"plane": PLANES[title]} if title in PLANES else {}),
+        "script": ["A=(0,0)", "B=(4,0)", "C=(1,3)"],
+        "steps": [["run", line] for line in ["g=Line(B,C)", *lines]]
+        + [["undo"]] * back + [["redo"]] * back,
+    })
+
 if __name__ == "__main__":
     path = pathlib.Path(__file__).with_name("inputs.json")
     path.write_text("[\n" + ",\n".join(json.dumps(case) for case in CASES) + "\n]\n")

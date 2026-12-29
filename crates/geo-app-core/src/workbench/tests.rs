@@ -70,18 +70,23 @@ fn both_label_forms_and_bare_definitions_work() {
     assert_eq!(w.rows()[2].head, "f = Line(A, B)");
 }
 
+/// A bare label defines nothing. Typed in the input bar it is an undo step
+/// all the same; a script line (`run_lines`) stores none.
 #[test]
-fn bare_label_reads_leave_the_journal_version_and_undo_unchanged() {
+fn bare_label_reads_leave_the_journal_and_version_unchanged() {
     let mut w = Workbench::default();
     w.run_line("A = (1, 2)").unwrap();
     let text = w.snapshot_text();
     let version = w.version();
     w.run_line("A").unwrap();
+    assert_eq!(w.undo_depth(), (2, 0), "the typed label");
     w.run_lines(&[" A # read".into()]).unwrap();
     assert_eq!(w.version(), version);
-    assert_eq!(w.undo_depth(), (1, 0));
+    assert_eq!(w.undo_depth(), (2, 0), "a script line");
     assert_eq!(w.snapshot_text(), text);
     assert_eq!(w.log.rhs_of("A"), Some("(1, 2)"));
+    assert_eq!(w.log.definitions().filter(|(l, _)| *l == "A").count(), 1);
+    assert_eq!(labels(&w), ["A"]);
 
     let clean = Workbench::from_script("A = (1, 2)").unwrap();
     let clean_bytes = clean.export_ggb(None).unwrap();
@@ -98,10 +103,37 @@ fn bare_label_reads_leave_the_journal_version_and_undo_unchanged() {
         assert!(xml.contains(r#"<coords x="1" y="2" z="1"/>"#));
     }
 
+    // the step of the label is taken back alone, and A stays as typed
+    let at_one_two = |w: &Workbench| {
+        let c = w.construction();
+        matches!(c.id("A").map(|a| c.value(a)), Some(Value::Point { x, y })
+            if (x - 1.0).abs() < 1e-9 && (y - 2.0).abs() < 1e-9)
+    };
     assert!(w.undo());
+    assert_eq!(w.undo_depth(), (1, 1));
+    assert!(at_one_two(&w), "first undo");
+    assert_eq!(w.log.rhs_of("A"), Some("(1, 2)"));
+    assert!(w.undo());
+    assert_eq!(w.undo_depth(), (0, 2));
     assert!(w.construction().id("A").is_none());
+    assert!(!w.undo());
     assert!(w.redo());
+    assert_eq!(w.undo_depth(), (1, 1));
+    assert!(at_one_two(&w), "first redo");
+    assert!(w.redo());
+    assert_eq!(w.undo_depth(), (2, 0));
+    assert!(at_one_two(&w), "second redo");
     assert_eq!(w.snapshot_text(), text);
+    assert!(!w.redo());
+
+    // a label that does not exist at the current step is an error, no step
+    let mut w = Workbench::default();
+    w.run_line("A = (1, 2)").unwrap();
+    w.run_line("B = (3, 4)").unwrap();
+    assert!(w.set_construction_step(0));
+    let depth = w.undo_depth();
+    assert!(w.run_line("B").is_err());
+    assert_eq!(w.undo_depth(), depth, "a label after the current step");
 }
 
 /// The number `k` and the slider `w` in the construction order k, w, with
@@ -449,8 +481,7 @@ fn a_typed_set_value_to_the_same_value_stores_a_step() {
 
 /// What is not typed keeps the rule it had: the internal `set_value`, a
 /// script line (`run_command`) and a value set by hand store no step for
-/// the value the object has, a typed line that fails stores none, and
-/// `SetConstructionStep` is still no checkpoint of its own.
+/// the value the object has, and a typed line that fails stores none.
 #[test]
 fn only_a_typed_set_value_stores_the_step_of_an_unchanged_value() {
     let mut w = Workbench::default();
@@ -486,13 +517,19 @@ fn only_a_typed_set_value_stores_the_step_of_an_unchanged_value() {
     assert_eq!(w.undo_depth(), (depth.0, 1));
     assert!(has(&w, "P"));
 
-    // the step command stores no checkpoint, as before
+    // a typed step command is a step of its own (`step-command-undo`)
     let mut w = Workbench::default();
     w.run_line("k=2").unwrap();
     w.run_line("P=(2,2)").unwrap();
     let depth = w.undo_depth().0;
     w.run_line("SetConstructionStep(1)").unwrap();
-    assert_eq!(w.undo_depth().0, depth);
+    assert_eq!(w.undo_depth(), (depth + 1, 0));
+    assert!(w.undo());
+    assert_eq!(w.undo_depth(), (depth, 1));
+    assert!(has(&w, "k") && has(&w, "P"));
+    assert_eq!(w.construction_step(), w.last_construction_step());
+    assert!(w.undo());
+    assert!(has(&w, "k") && !has(&w, "P"));
 }
 
 /// What the probes of the typed commands read of the point `A`: its value,
@@ -876,10 +913,14 @@ fn a_construction_step_refreshes_rows_and_survives_replay() {
     w.run_line("B = (3, 4)").unwrap();
     w.run_line("SetConstructionStep(1)").unwrap();
     assert_eq!(row_value(&mut w, "s"), "1");
-    // The step command stores no undo step: undo takes back `B`, and undo
-    // and redo end at the last step, as in the reference.
+    // The undo of the step command keeps `B` (`step-command-undo`), and
+    // undo and redo end at the last step.
+    assert!(w.undo());
+    assert_eq!(row_value(&mut w, "s"), "3");
     assert!(w.undo());
     assert_eq!(row_value(&mut w, "s"), "2");
+    assert!(w.redo());
+    assert_eq!(row_value(&mut w, "s"), "3");
     assert!(w.redo());
     assert_eq!(row_value(&mut w, "s"), "3");
     w.run_line("SetConstructionStep(1)").unwrap();
@@ -1730,7 +1771,7 @@ fn other_changes_take_an_unfinished_tool_use_back() {
     // A typed line, a deletion, a visibility toggle or a drag in the middle
     // of a tool use: the use does not finish, so its points go (the rule for
     // what the reference leaves open), and the change is the only step.
-    for change in 0..4 {
+    for change in 0..5 {
         let mut w = Workbench::from_script("Z = (9, 9)\n").unwrap();
         w.run_tool_lines(&lines(&["A = (1, 1)"])).unwrap();
         let z = w.construction().id("Z").unwrap();
@@ -1738,6 +1779,7 @@ fn other_changes_take_an_unfinished_tool_use_back() {
             0 => w.run_line("Y = (8, 8)").unwrap(),
             1 => assert!(w.delete(z)),
             2 => w.toggle_visible(z),
+            3 => w.run_line("SetConstructionStep(1)").unwrap(),
             _ => {
                 w.begin_gesture();
                 assert!(w.move_point(z, 7.0, 7.0));
@@ -1760,19 +1802,21 @@ fn other_changes_take_an_unfinished_tool_use_back() {
 
 #[test]
 fn a_line_that_fails_mid_use_leaves_the_use_open() {
-    let mut w = Workbench::from_script("Z = (9, 9)\n").unwrap();
-    w.run_tool_lines(&lines(&["A = (1, 1)"])).unwrap();
-    assert!(w.run_line("Nonsense((").is_err());
-    assert!(w.tool_use_pending());
-    assert_eq!(labels(&w), ["Z", "A"]);
-    assert_eq!(w.undo_depth(), (0, 0));
-    // The use goes on and is still one step when it finishes.
-    w.run_tool_lines(&lines(&["B = (2, 2)", "f = Segment(A, B)"]))
-        .unwrap();
-    w.end_tool_use();
-    assert_eq!(w.undo_depth(), (1, 0));
-    assert!(w.undo());
-    assert_eq!(labels(&w), ["Z"]);
+    for line in ["Nonsense((", "SetConstructionStep(nope)"] {
+        let mut w = Workbench::from_script("Z = (9, 9)\n").unwrap();
+        w.run_tool_lines(&lines(&["A = (1, 1)"])).unwrap();
+        assert!(w.run_line(line).is_err());
+        assert!(w.tool_use_pending(), "{line}");
+        assert_eq!(labels(&w), ["Z", "A"], "{line}");
+        assert_eq!(w.undo_depth(), (0, 0), "{line}");
+        // The use goes on and is still one step when it finishes.
+        w.run_tool_lines(&lines(&["B = (2, 2)", "f = Segment(A, B)"]))
+            .unwrap();
+        w.end_tool_use();
+        assert_eq!(w.undo_depth(), (1, 0), "{line}");
+        assert!(w.undo());
+        assert_eq!(labels(&w), ["Z"], "{line}");
+    }
 }
 
 #[test]
@@ -3627,10 +3671,14 @@ fn a_fill_over_a_slider_survives_undo_redo_and_reopen() {
     );
     assert_eq!(slider_sheet(&w), before);
     w.run_line("FillRow(1,{7,50})").unwrap();
+    // The command stores a step and the line another one (the recording
+    // `typed-fill-row`).
+    assert_eq!((w.undo_depth(), slider_sheet(&w)), ((2, 0), after));
+    assert!(w.undo());
     assert_eq!(slider_sheet(&w), after);
     assert!(w.undo());
     assert_eq!(slider_sheet(&w), before);
-    assert!(w.redo());
+    assert!(w.redo() && w.redo());
     assert_eq!(slider_sheet(&w), after);
     let bytes = w.export_ggb(None).unwrap();
     let mut reopened = Workbench::default();
@@ -3914,9 +3962,12 @@ fn a_labelled_fill_survives_undo_redo_and_reopen() {
     w.edit_spreadsheet_cell(a1, "3").unwrap();
     w.run_line(r#"r = FillRow(1,{"text",A1^2})"#).unwrap();
     assert_eq!(cells(&w), after);
+    // the step of the line and that of the command
+    assert!(w.undo());
+    assert_eq!(cells(&w), after);
     assert!(w.undo());
     assert_eq!(cells(&w), ("3".to_owned(), String::new(), None));
-    assert!(w.redo());
+    assert!(w.redo() && w.redo());
     assert_eq!(cells(&w), after);
     let bytes = w.export_ggb(None).unwrap();
     let mut reopened = Workbench::default();

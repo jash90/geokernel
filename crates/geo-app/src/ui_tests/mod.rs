@@ -48,6 +48,7 @@ mod tools;
 mod undo_after_drag;
 mod unseen_tangents;
 mod upstream_tools;
+mod vector_drags;
 mod views;
 mod window;
 mod window_painting;
@@ -126,11 +127,21 @@ fn button(h: &mut Harness<'_, App>, pos: Pos2, pressed: bool) {
 }
 
 fn press(h: &mut Harness<'_, App>, pos: Pos2, pressed: bool, button: PointerButton) {
+    press_with(h, pos, pressed, button, Modifiers::NONE);
+}
+
+fn press_with(
+    h: &mut Harness<'_, App>,
+    pos: Pos2,
+    pressed: bool,
+    button: PointerButton,
+    modifiers: Modifiers,
+) {
     h.input_mut().events.push(Event::PointerButton {
         pos,
         button,
         pressed,
-        modifiers: Modifiers::NONE,
+        modifiers,
     });
     h.step();
 }
@@ -313,9 +324,11 @@ fn a_press_on_a_side_takes_the_side() {
     assert!(!h.state().wb.can_undo(), "one step for the whole drag");
 }
 
-/// Escape during a drag of a line puts both its points back.
+/// Escape during a drag with the Move tool changes nothing: the mode stays
+/// (`EuclidianView.setMode`), and so does the drag (recorded:
+/// `vector_escape_line`, `vector_escape_point`, `vector_start_escape`).
 #[test]
-fn escape_cancels_a_drag_of_a_line() {
+fn a_drag_of_a_line_goes_on_after_escape() {
     let mut h = harness("A = (1, 1)\nB = (3, 2)\nf = Line(A, B)\n");
     let start = world(2.0, 1.5);
     moved(&mut h, start);
@@ -324,16 +337,24 @@ fn escape_cancels_a_drag_of_a_line() {
         moved(&mut h, start + egui::vec2(5.0 * i as f32, 5.0 * i as f32));
     }
     assert!(point_x(&h, "A") > 1.2 && point_x(&h, "B") > 3.2);
+    let before = (point(&h, "A"), point(&h, "B"));
     h.key_press(egui::Key::Escape);
     h.run();
-    button(&mut h, start + egui::vec2(40.0, 40.0), false);
+    assert_eq!((point(&h, "A"), point(&h, "B")), before);
+    moved(&mut h, start + egui::vec2(80.0, 40.0));
+    let after = (point(&h, "A"), point(&h, "B"));
+    assert!(after.0 .0 > before.0 .0 && after.1 .0 > before.1 .0);
+    button(&mut h, start + egui::vec2(80.0, 40.0), false);
     h.run();
+    assert_eq!((point(&h, "A"), point(&h, "B")), after);
+    undo(&mut h);
     assert_eq!((point(&h, "A"), point(&h, "B")), ((1.0, 1.0), (3.0, 2.0)));
-    assert!(!h.state().wb.can_undo());
+    assert!(!h.state().wb.can_undo(), "one step for the whole drag");
 }
 
 /// `moveLabel`: a press on a point's label drags the label, not the point,
-/// selects nothing and makes no undo step; Escape puts it back.
+/// selects nothing and makes no undo step; Escape does not end it (read in the
+/// source: the headless view of the recordings draws no label to press).
 #[test]
 fn a_drag_on_a_label_moves_only_the_label() {
     let mut h = harness("A = (1, 1)\n");
@@ -345,7 +366,7 @@ fn a_drag_on_a_label_moves_only_the_label() {
     assert_eq!(h.state().wb.label_offset(a), Some((40.0, 30.0)));
     assert_eq!(h.state().wb.selected, None);
     assert!(!h.state().wb.can_undo());
-    // A second drag starts from the moved label; Escape restores it.
+    // A second drag starts from the moved label and goes on after Escape.
     let on_label = on_label + egui::vec2(40.0, 30.0);
     moved(&mut h, on_label);
     button(&mut h, on_label, true);
@@ -355,9 +376,10 @@ fn a_drag_on_a_label_moves_only_the_label() {
     assert_ne!(h.state().wb.label_offset(a), Some((40.0, 30.0)));
     h.key_press(egui::Key::Escape);
     h.run();
-    button(&mut h, on_label + egui::vec2(-40.0, 0.0), false);
+    moved(&mut h, on_label + egui::vec2(-50.0, 0.0));
+    button(&mut h, on_label + egui::vec2(-50.0, 0.0), false);
     h.run();
-    assert_eq!(h.state().wb.label_offset(a), Some((40.0, 30.0)));
+    assert_eq!(h.state().wb.label_offset(a), Some((-10.0, 30.0)));
 }
 
 #[test]
@@ -627,8 +649,9 @@ fn undo_during_a_drag_ends_the_drag() {
     assert_eq!(labels(&h).len(), 2);
 }
 
+/// Recorded: `vector_escape_point`.
 #[test]
-fn escape_cancels_a_drag_and_restores_the_point() {
+fn escape_neither_ends_a_drag_nor_takes_it_back() {
     let mut h = harness("A = (1, 1)\n");
     let start = world(1.0, 1.0);
     moved(&mut h, start);
@@ -636,17 +659,20 @@ fn escape_cancels_a_drag_and_restores_the_point() {
     for i in 1..=8 {
         moved(&mut h, start + egui::vec2(5.0 * i as f32, 0.0));
     }
-    assert!(point_x(&h, "A") > 1.2);
+    let dragged = point_x(&h, "A");
+    assert!(dragged > 1.2);
     h.key_press(egui::Key::Escape);
     h.run();
-    assert_eq!(point_x(&h, "A"), 1.0);
-    button(&mut h, start + egui::vec2(40.0, 0.0), false);
+    assert_eq!(point_x(&h, "A"), dragged);
+    moved(&mut h, start + egui::vec2(60.0, 0.0));
+    let end = point_x(&h, "A");
+    assert!(end > dragged);
+    button(&mut h, start + egui::vec2(60.0, 0.0), false);
     h.run();
+    assert_eq!(point_x(&h, "A"), end);
+    undo(&mut h);
     assert_eq!(point_x(&h, "A"), 1.0);
-    assert!(
-        !h.state().wb.can_undo(),
-        "the cancelled drag leaves no step"
-    );
+    assert!(!h.state().wb.can_undo(), "one step for the whole drag");
 }
 
 #[test]

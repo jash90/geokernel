@@ -581,6 +581,9 @@ compiles the recorder against the existing build. The capture is separate
 from the kernel golden corpus. A parity trace with more than four undo
 checkpoints is rejected before taking its undo snapshots. Each recording
 checks this limit with four and five placements through the Point tool.
+The recorder keeps the undo steps in a `DesktopHistory`, except in the
+scenarios with `"history": "common"`: there GeoGebra stores a step for a
+release that changed nothing, which the window does not store.
 Point observations between these frames share a 4,096-unit budget per
 case. Each observation charges for all labels it scans, with a minimum
 charge of one.
@@ -697,6 +700,19 @@ The file still caches the pre-save value `0.8944271909999159`. The import
 oracle reads the recording in `golden/ggb/distance-reload.snapshot`.
 
 
+### Construction protocol
+
+```sh
+GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh protocol
+```
+
+The probe records the rows, current step and results of each action in
+`crates/geo-app-core/tests/fixtures/protocol.json`. For typed lines the
+algebra processor stores undo as it does for the desktop input bar. As in
+the clipboard probe, `DesktopHistory` keeps separate checkpoints even for
+identical XML. An undo after a typed `SetConstructionStep(2)` therefore
+returns to the last step with the last object still present.
+
 ### Object clipboard and selection commands
 
 ```sh
@@ -717,10 +733,19 @@ are not part of it. The steps `scripts` and `click` set and run the scripts of a
 The step `mode` sets a tool and `tool-click` clicks an object with it. The
 `opened` step reads the construction XML again before initializing undo and
 marking the document saved. The `run` step asks the algebra processor to store
-undo as the desktop input bar does. `ClipboardHistory` uses the synchronous
+undo as the desktop input bar does. `DesktopHistory` uses the synchronous
 headless manager with the file checkpoints of Desktop. Two identical writes
 still occupy two places in the undo list, including two assignments that clamp
 a slider to the same endpoint.
+
+The `typed-` cases type one or two lines and go back and forth over all their
+undo steps. Their key `look` adds the construction step, the state of undo and
+redo, the origin and the scales of the view, its axes and its grid to every
+state. A zoom runs after the line that starts it: the Swing timer of
+`CoordSystemAnimationD` waits for the end of the key event, so `HistoryApp`
+collects the animations and ticks them when the line is done, in turn when
+there are several. The key `plane` sets the kind of the grid or the locked
+ratio of the axes before the first undo point.
 
 `pan` and `axes` each store one undo step that changes no object. `pan`
 moves the view by 50 pixels, `axes` hides the axes. Cases with `pan` or `axes` record the view

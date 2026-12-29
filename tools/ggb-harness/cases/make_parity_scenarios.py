@@ -396,6 +396,299 @@ cases += [
     steps("focus_with_the_point_tool", 1, INPUT_BOX, step("command", input="SelectObjects(n)")),
 ]
 
+# The drag of a vector with the Move tool: by its start point, which the press
+# gives it when it has none, or by itself. A step of such a drag holds the look
+# of the vector, so the history keeps every state, as in the desktop.
+U = ["u = (4, 0)"]
+BY_START = [(0.5, 0.01), (0.8, 0.51), (1.2, 1.21), (1.5, 1.51)]
+BY_HEAD = [(3.5, 0.01), (3.3, 0.51), (3.2, 1.21), (2.5, 1.51)]
+HALVES = {"start": BY_START, "head": BY_HEAD}
+BACK = ["undo", "redo"]
+TYPED = ["T = (7, 5)", "undo", "undo", "redo", "redo"]
+
+
+def vector(name, objects, *events, mode=0):
+    """Observes the objects after every event; a line that is no key is typed."""
+    flat = []
+    for item in events:
+        for e in item if isinstance(item, list) else [item]:
+            if isinstance(e, str):
+                e = step(e) if e in ("undo", "redo") else step("command", input=e)
+            flat += [e, step("state", name=f"{len(flat) // 2:02} {e['type']}")]
+    return steps(f"vector_{name}", mode, objects, *flat)
+
+
+ON_IT = ('<command name="Point"><input a0="u"/><output a0="P"/></command><element type="point" label="P">'
+         '<show object="true" label="true"/><coords x="3" y="1" z="1"/></element>')
+
+
+def from_file(start, x=1, y=1, more=""):
+    """`u` with a start point, and the point `A`, as a file has them."""
+    return [step("element", xml=(
+        f'<element type="point" label="A"><show object="true" label="true"/><coords x="{x}" y="{y}" z="1"/></element>'
+        '<expression label="u" exp="(4, 0)" type="vector"/><element type="vector" label="u">'
+        f'<show object="true" label="false"/><coords x="4" y="0" z="0"/>{start}</element>{more}')), step("save")]
+
+
+def right(events):
+    return [e | {"right_click": True} for e in events]
+
+
+def beside(places, x, y):
+    return [(px + x, py + y) for px, py in places]
+
+
+ABSOLUTE = from_file('<startPoint x="1" y="1" z="1"/>')
+NAMED = from_file('<startPoint exp="A"/>')
+UP_RIGHT = [(1.5, 1.01), (1.8, 1.51), (2.1, 2.01), (2.1, 2.51)]
+COUNT = step("set_script", label="u", script="SetValue(n, n + 1)")
+for half, places in HALVES.items():
+    cases += [
+        vector(f"{half}_drag", U, drag(*places), BACK, TYPED),
+        vector(f"{half}_one_move", U, drag(places[0], places[-1]), BACK, TYPED),
+        vector(f"{half}_two_moves", U, drag(places[0], places[2], places[-1]), BACK),
+        vector(f"{half}_click", U, drag(places[0]), TYPED),
+        vector(f"{half}_short", U, drag(places[0], beside(places, 0.06, 0.04)[0], beside(places, 0.12, 0.08)[0]),
+               TYPED),
+        vector(f"{half}_escape", U, drag(*places)[:3], keys("ESCAPE"), drag(*places, places[-1])[3:], BACK, TYPED),
+        vector(f"{half}_leaves_view", U, drag(places[0], (6, 1.01), (9.2, 2), (9.4, 2.5)), BACK),
+        vector(f"{half}_right", U, right(drag(*places)), BACK, TYPED),
+        vector(f"{half}_right_one_move", U, right(drag(places[0], places[-1])), BACK),
+        vector(f"{half}_right_click", U, right(drag(places[0]))),
+        vector(f"{half}_right_point_tool", U, right(drag(*places)), BACK, mode=1),
+        vector(f"{half}_locked", [*U, "SetFixed(u, true, true)"], drag(*places)),
+        vector(f"{half}_script", ["n = 0", *U], COUNT, drag(*places), BACK, TYPED),
+        vector(f"{half}_drag_end_script", ["n = 0", *U], COUNT | {"on": "DRAG_END"}, drag(*places), BACK),
+        vector(f"{half}_readers", ["A = (1, 1)", *U, "B = A + u"], drag(*places), BACK, TYPED),
+        vector(f"{half}_sum", ["v = (1, 0) + (3, 0)"], drag(*places), BACK, TYPED),
+        vector(f"{half}_polar", ["v = (4; 0)"], drag(*places), BACK),
+        vector(f"{half}_expression", ["u = (2, 0)", "v = 2u"], drag(*places)[:-1]),
+        vector(f"{half}_of_point", ["A = (4, 0)", "v = Vector(A)"], drag(*places), BACK, TYPED),
+        vector(f"{half}_of_locked_point", ["A = (4, 0)", "SetFixed(A, true, true)", "v = Vector(A)"], drag(*places)),
+        vector(f"{half}_between", ["A = (0, 0)", "B = (4, 0)", "v = Vector(A, B)"], drag(*places), BACK),
+        vector(f"{half}_between_script", ["n = 0", "A = (0, 0)", "B = (4, 0)", "u = Vector(A, B)"], COUNT,
+               drag(*places), BACK),
+        vector(f"{half}_dependent_end", ["A = (0, 0)", "B = (4, 0)", "C = B + (0, 0)", "v = Vector(A, C)"],
+               drag(*places), BACK),
+        vector(f"{half}_selected_with_point", ["A = (-2, 1)", *U], chosen("A", "u"), drag(*places), BACK, TYPED),
+        vector(f"{half}_selected_with_locked_point", ["A = (-2, 1)", "SetFixed(A, true, true)", *U],
+               chosen("A", "u"), drag(*places)),
+        vector(f"{half}_selected_script", ["n = 0", "A = (-2, 1)", *U], COUNT, chosen("A", "u"), drag(*places),
+               BACK),
+    ]
+cases += [
+    vector("start_click_twice", U, drag((0.5, 0.01)), drag((1, 0.51)), drag((0.6, 0.01)), drag((3.5, 0.01))),
+    vector("start_click_then_view", U, drag((0.5, 0.01)), drag((-3, -2.99), (-2.5, -2.49), (-2, -1.99)),
+           drag((2.5, 1.51))),
+    vector("start_far_from_press", ["u = (3, -3)"], drag((1.4, -1.41), (1.6, -1.01), (2.4, 0.51), (2.6, 1.51)), BACK),
+    vector("start_captured", U, drag((0.88, 0.05), (1, 0.91), (1.1, 1.91), (2.05, 2.03)), BACK),
+    vector("head_captured", U, drag((3.88, 0.05), (4, 0.91), (4.1, 1.91), (3.05, 2.03)), BACK),
+    vector("middle", U, drag((2, 0.01), (2.2, 0.51), (2.4, 1.31), (2.6, 1.51)), BACK),
+    vector("near_middle", U, drag((1.94, 0.01), (2.2, 0.51), (2.4, 1.31), (2.6, 1.51)), BACK),
+    vector("before_middle", U, drag((1.82, 0.01), (2.2, 0.51), (2.4, 1.31), (2.6, 1.51)), BACK),
+    vector("start_then_head", U, drag(*BY_START), drag((5, 1.51), (5.1, 1.81), (5.3, 2.41), (4.9, 2.71)), BACK,
+           ["undo", "undo", "redo", "redo"], TYPED),
+    vector("head_then_click", U, drag((3.5, 0.01), (3.9, 0.31), (4.5, 0.51), (5, 0.01)), drag((0.7, 0.01)), BACK,
+           TYPED),
+    vector("zero", ["u = (0, 0)"], drag((0, 0.01), (1, 1.01), (1.5, 1.51)), BACK),
+    vector("same_place", ["v = (1, 0) + (3, 0)"], drag((3.98, 0.01), (4.02, 0.01), (4.02, 0.03), (3.97, 0.01))),
+    vector("start_twice", U, drag(*BY_START), drag((2, 1.51), (2.3, 2.01), (2.6, 2.41)), BACK),
+    vector("absolute_start", [], ABSOLUTE, drag(*UP_RIGHT), BACK, TYPED),
+    vector("absolute_head", [], ABSOLUTE, drag(*beside(UP_RIGHT, 3, 0)), BACK, TYPED),
+    vector("homogeneous_start", [], from_file('<startPoint x="2" y="2" z="2"/>'), drag(*UP_RIGHT), BACK),
+    vector("infinite_start", [], from_file('<startPoint x="1" y="0" z="0"/>'),
+           drag((0.5, 0.01), (0.8, 1.51), (1.1, 2.01), (1.1, 2.51)), BACK, TYPED),
+    vector("infinite_head", [], from_file('<startPoint x="1" y="0" z="0"/>'),
+           drag((3.5, 0.01), (3.8, 1.51), (4.1, 2.01), (4.1, 2.51)), BACK, TYPED),
+    vector("constant_start", [], from_file('<startPoint exp="(1, 1)"/>'), drag(*UP_RIGHT), BACK),
+    vector("named_start", [], NAMED, drag(*UP_RIGHT), BACK, drag((1, 1.01), (0.5, 0.51), (0.3, 0.51)), BACK),
+    vector("named_head", [], NAMED, drag(*beside(UP_RIGHT, 3, 0)), BACK),
+    vector("dependent_start", [], from_file('<startPoint exp="A + (0, 1)"/>'), drag(*beside(UP_RIGHT, 0, 1)), BACK),
+    vector("deleted_start", [], NAMED, "Delete(A)", drag((0.5, 0.01), (1, 1.01), (1.5, 1.51), (1.5, 1.71)), BACK),
+    vector("two_vectors", [*U, "v = (0, 4)"], chosen("u", "v"), drag(*BY_START), BACK),
+    vector("selected_with_start", [], from_file('<startPoint x="1" y="1" z="1"/>', -2, 1), chosen("A", "u"),
+           drag(*UP_RIGHT), BACK),
+    vector("selected_with_pair", ["A = (0, -1)", "B = (4, -1)", "w = Vector(A, B)", *U], chosen("u", "w"),
+           drag(*BY_HEAD), BACK),
+    vector("selected_of_point", ["Q = (-2, 1)", "A = (4, 0)", "v = Vector(A)"], chosen("Q", "v"), drag(*BY_HEAD),
+           BACK),
+    vector("selected_dependent_end", ["Q = (-2, 1)", "A = (0, 0)", "B = (4, 0)", "C = B + (0, 0)", "v = Vector(A, C)"],
+           chosen("Q", "v"), drag(*BY_HEAD), BACK),
+    vector("selected_point_dragged", ["A = (-2, 1)", *U], chosen("u", "A"),
+           drag((-2, 1.01), (-1.5, 1.51), (-1.2, 2.01), (-1, 2.51)), BACK),
+    vector("keys", ["A = (-2, 1)", *U], chosen("u"), keys("RIGHT UP"), chosen("A", "u"), keys("RIGHT"),
+           chosen("u", "A"), keys("UP"), BACK, TYPED),
+    vector("keys_absolute", [], ABSOLUTE, chosen("u"), keys("RIGHT UP"), "undo", TYPED),
+    vector("keys_of_point", ["A = (4, 0)", "v = Vector(A)"], chosen("v"), keys("RIGHT UP")),
+    vector("keys_dependent_end", ["A = (0, 0)", "B = (4, 0)", "C = B + (0, 0)", "v = Vector(A, C)"], chosen("v"),
+           keys("RIGHT UP")),
+    vector("keys_expression", [*U, "v = 2u"], chosen("v"), keys("RIGHT"), chosen("u", "v"), keys("RIGHT")),
+    vector("point_on_it", [*U, "P = Point(u, 0.75)"], drag(*BY_START), BACK, TYPED),
+    vector("point_on_it_click", [*U, "P = Point(u, 0.75)"], drag((0.5, 0.01)), TYPED, "SetValue(u, (3, 1))"),
+    vector("point_on_it_saved", [], from_file('<startPoint x="1" y="1" z="1"/>', more=ON_IT), drag(*UP_RIGHT), BACK,
+           drag((4.1, 2.51), (3.1, 2.71), (2.4, 2.61)), BACK, "SetValue(u, (3, 1))", BACK),
+    vector("point_on_it_dragged", [], from_file('<startPoint x="1" y="1" z="1"/>', more=ON_IT), drag(*UP_RIGHT),
+           drag((4.1, 2.51), (3.1, 2.71), (2.4, 2.61)), BACK),
+    vector("point_on_it_undone", [], from_file('<startPoint x="1" y="1" z="1"/>', more=ON_IT), drag(*UP_RIGHT), "undo",
+           TYPED),
+    vector("point_on_it_after_click", [*U, "P = Point(u)", "SetValue(P, (3, 0))"], drag((0.5, 0.01)),
+           drag((3, 0.01), (2.5, 0.51), (2.2, 0.81), (2, 0.81)), BACK, TYPED),
+    vector("escape_point", ["A = (1, 1)"], drag((1, 1.01), (1.3, 1.51), (1.6, 2.01))[:3], keys("ESCAPE"),
+           drag((1, 1.01), (2.5, 2.51), (2.5, 2.51))[1:], BACK),
+    steps("escape_with_the_point_tool", 1, [], drag((1, 1.01), (1.5, 1.51), (2, 2.01))[:3], keys("ESCAPE"),
+          drag((1, 1.01), (3, 2.51), (3, 2.51))[1:]),
+    vector("escape_line", ["A = (1, 1)", "B = (3, 2)", "f = Line(A, B)"], drag((2, 1.51), (2.3, 2.01), (2.6, 2.31))[:3],
+           keys("ESCAPE"), drag((2, 1.51), (2.6, 2.61), (2.6, 2.61))[1:], BACK),
+]
+
+# What a script in the drag makes of the look, the modifier that selects
+# several objects, a key before the first move, typed points and new
+# definitions.
+RESTYLE = step("set_script", label="u", script="\n".join((
+    'SetColor(u, "Red")', "SetLineThickness(u, 9)", "SetLineStyle(u, 2)", "SetLayer(u, 3)", "ShowLabel(u, true)",
+    "SetLabelMode(u, 1)")))
+ADD = step("set_script", label="u", script="\n".join((
+    'SetCaption(u, "w")', "SetFixed(u, true)", "SetTooltipMode(u, 3)", "SetTrace(u, true)")))
+HIDE = step("set_script", label="u", script="SetVisibleInView(u, 1, false)")
+KEPT = step("set_script", label="u", script="\n".join((
+    "SetConditionToShowObject(u, true)", "SetDynamicColor(u, 1, 0, 0)", "SetDecoration(u, 1)")))
+PAIR = ["A = (1, 1)", "B = (3, 2)"]
+
+
+def held(events, **more):
+    return [e | more if e["type"].startswith("mouse_") else e for e in events]
+
+
+def dressed(name, objects, *events):
+    return vector(name, objects, *events) | {"look": True}
+
+
+for half, places in HALVES.items():
+    cases += [
+        dressed(f"{half}_restyled", U, RESTYLE, drag(*places), BACK, TYPED),
+        dressed(f"{half}_additions", U, ADD, drag(*places), BACK),
+        dressed(f"{half}_caption", U, 'SetCaption(u, "w")', step("set_script", label="u", script='SetCaption(u, "z")'),
+                drag(*places), BACK),
+        dressed(f"{half}_hidden", U, HIDE, drag(*places), BACK),
+        dressed(f"{half}_kept", U, KEPT, drag(*places), BACK),
+        vector(f"{half}_control", U, held(drag(*places), control=True), TYPED),
+        vector(f"{half}_control_click", U, held(drag(places[0]), control=True), "SetValue(u, (3, 1))"),
+        vector(f"{half}_escape_at_press", U, drag(*places)[:1], keys("ESCAPE"), drag(*places)[1:], BACK),
+        vector(f"{half}_typed_point", ["v = Vector((4, 0))"], drag(*places), BACK, TYPED),
+        vector(f"{half}_typed_point_script", ["n = 0", "u = Vector((4, 0))"], COUNT, drag(*places), BACK),
+        vector(f"{half}_typed_points", ["v = Vector((0, 0), (4, 0))"], drag(*places), BACK, TYPED),
+        vector(f"{half}_typed_start", ["B = (4, 0)", "C = B + (0, 0)", "v = Vector((0, 0), C)"], drag(*places), BACK),
+        vector(f"{half}_typed_point_selected", ["A = (-2, 1)", "v = Vector((4, 0))"], chosen("A", "v"), drag(*places),
+               BACK),
+    ]
+
+
+def shown_element(kind, label, coords, more=""):
+    values = "".join(f' {name}="{value}"' for name, value in zip("xyz", coords))
+    return (f'<element type="{kind}" label="{label}"><show object="true" label="true"/>'
+            f"<coords{values}/>{more}</element>")
+
+
+def made(name, inputs, output, element):
+    given = "".join(f' a{n}="{source}"' for n, source in enumerate(inputs))
+    return f'<command name="{name}"><input{given}/><output a0="{output}"/></command>{element}'
+
+
+def document(*parts):
+    return [step("element", xml="".join(parts)), step("save")]
+
+
+ONE = '<element type="numeric" label="a"><value val="1"/><show object="false" label="false"/></element>'
+A, B, C = (shown_element("point", label, at) for label, at in (("A", (1, 1, 1)), ("B", (3, 2, 1)), ("C", (-1, 2, 1))))
+FREE = '<expression label="u" exp="(4, 0)" type="vector"/>'
+
+
+def on(path, x, y):
+    return made("Point", [path], "P", shown_element("point", "P", (x, y, 1)))
+
+
+def from_named(source):
+    return FREE + shown_element("vector", "u", (4, 0, 0), f'<startPoint exp="{source}"/>')
+
+
+BETWEEN = [(2, 1.51), (2.3, 2.01), (2.4, 2.21), (2.4, 2.51)]
+cases += [
+    vector("point_escape_at_press", ["A = (1, 1)"], drag((1, 1.01))[:1], keys("ESCAPE"),
+           drag((1, 1.01), (1.5, 1.51), (2.5, 2.51))[1:], BACK),
+    vector("empty_escape_at_press", ["A = (1, 1)"], chosen("A"), drag((-3, -2.99))[:1], keys("ESCAPE"),
+           drag((-3, -2.99), (-2.5, -2.49), (-2, -1.99))[1:]),
+    vector("point_control", ["A = (1, 1)", "B = (-2, 2)"], chosen("B"),
+           held(drag((1, 1.01), (1.5, 1.51), (2.5, 2.51)), control=True), held(drag((1, 1.01)), control=True),
+           held(drag((-2, 2.01)), control=True), held(drag((-3, -2.99)), control=True)),
+    # a new definition is a new vector, a typed value is not
+    vector("redefined_after_click", [*PAIR, *U], drag((0.5, 0.01)), "u = Vector(A, B)", BACK),
+    vector("redefined_after_drag", [*PAIR, *U], drag(*BY_START), "u = Vector(A, B)", BACK, "SetValue(A, (0, 1))"),
+    vector("redefined_read", [*PAIR, *U, "D = A + u"], drag(*BY_START), "u = Vector(A, B)", BACK),
+    vector("redefined_point_on_it", [*PAIR, *U, "P = Point(u, 0.75)"], drag(*BY_START), "u = Vector(A, B)", BACK),
+    vector("typed_after_click", U, drag((0.5, 0.01)), "u = (2, 2)", BACK),
+    vector("typed_after_click_read", ["A = (1, 1)", *U, "D = A + u"], drag((0.5, 0.01)), "u = (2, 2)", BACK),
+    vector("typed_sum_after_drag", U, drag(*BY_START), "u = (1, 0) + (1, 2)", BACK),
+    vector("typed_reader_after_drag", ["w = (1, 1)", *U], drag(*BY_START), "u = 2w", BACK),
+    vector("freed", [], document(A, B, made("Vector", "AB", "u", shown_element(
+        "vector", "u", (2, 1, 0), '<startPoint exp="A"/>'))), "u = (2, 2)", BACK),
+    vector("freed_read", [], document(A, B, made("Vector", "AB", "u", shown_element(
+        "vector", "u", (2, 1, 0), '<startPoint exp="A"/>'))), "D = A + u", "u = (2, 2)", BACK),
+    vector("the_same_again", [], document(A, B, C, made("Vector", "AB", "u", shown_element(
+        "vector", "u", (2, 1, 0), '<startPoint exp="C"/>'))), "u = Vector(A, B)", "D = A + u", "u = Vector(A, B)", BACK),
+    vector("named_typed", [], document(A, from_named("A")), "u = (2, 2)", "u = 2(1, 1)", BACK),
+    # the start point of a vector that a command makes
+    vector("between_typed_points", [], document(ONE, made("Vector", ["(a, 1)", "(3, 2)"], "u", shown_element(
+        "vector", "u", (2, 1, 0), '<startPoint x="1" y="1" z="1"/>')), on("u", 2, 1.5)),
+        "SetValue(a, 2)", "SetValue(P, (3, 2))", BACK),
+    vector("between_constant_points", [], document(made("Vector", ["(1, 1)", "(3, 2)"], "u", shown_element(
+        "vector", "u", (2, 1, 0), '<startPoint x="1" y="1" z="1"/>')), on("u", 2, 1.5)), drag(*BETWEEN), BACK),
+    vector("between_other_start", [], document(A, B, made("Vector", "AB", "u", shown_element(
+        "vector", "u", (2, 1, 0), '<startPoint x="-1" y="2" z="1"/>')), on("u", 0, 2.5)),
+        "SetValue(P, (1, 3))", "SetValue(B, (4, 2))", BACK),
+    vector("between_named_start", [], document(A, B, C, made("Vector", "AB", "u", shown_element(
+        "vector", "u", (2, 1, 0), '<startPoint exp="C"/>')), on("u", 0, 2.5)),
+        "SetValue(C, (-1, 0))", "SetValue(B, (4, 2))", "SetValue(P, (0, 0))", BACK),
+    vector("translated_to_typed_point", [], document(ONE, FREE + shown_element("vector", "u", (4, 0, 0)),
+        made("Translate", ["u", "(1, 1)"], "w", shown_element("vector", "w", (4, 0, 0),
+            '<startPoint x="1" y="1" z="1"/>')), on("w", 3, 1)), "SetValue(u, (3, 1))", BACK),
+    vector("translated_other_start", [], document(FREE + shown_element("vector", "u", (4, 0, 0)),
+        made("Translate", ["u", "(1, 1)"], "w", shown_element("vector", "w", (4, 0, 0),
+            '<startPoint x="-1" y="2" z="1"/>')), on("w", 1, 2)), "SetValue(u, (3, 1))", BACK),
+    vector("translated_to_expression", [], document(ONE, FREE + shown_element("vector", "u", (4, 0, 0)),
+        made("Translate", ["u", "(a, 1)"], "w", shown_element("vector", "w", (4, 0, 0),
+            '<startPoint exp="(a, 1)"/>')), on("w", 3, 1)), "SetValue(a, 2)", "SetValue(u, (3, 1))", BACK),
+    # a point on a vector that starts at a point of the construction
+    vector("point_on_named", [], document(A, from_named("A"), on("u", 3, 1)), "SetValue(A, (0, 2))",
+           "SetValue(P, (3, 3))", "SetValue(u, (3, 1))", BACK),
+    vector("point_on_named_head", [], document(A, from_named("A"), on("u", 3, 1)),
+           drag((4.5, 1.01), (4.6, 1.51), (4.7, 2.01), (4.7, 2.51)), BACK),
+    vector("point_on_named_point_dragged", [], document(A, from_named("A"), on("u", 3, 1)),
+           drag((1, 1.01), (0.7, 1.51), (0.5, 2.01), (0.5, 2.51)), BACK),
+    vector("point_on_named_dragged", [], document(A, from_named("A"), on("u", 3, 1)),
+           drag((3, 1.01), (2.7, 1.51), (2.5, 2.01), (2.5, 2.51)), BACK),
+    vector("point_on_named_read", [], document(A, from_named("A"), on("u", 3, 1)), "D = P + (0, 1)",
+           "SetValue(A, (0, 2))", "D = A + u", "SetValue(A, (1, 0))", BACK),
+    vector("point_on_named_later", [], document(from_named("A"), on("u", 3, 1), A), "SetValue(A, (0, 2))",
+           "SetValue(P, (3, 3))", BACK),
+    vector("point_on_named_deleted", [], document(A, from_named("A"), on("u", 3, 1)), "Delete(A)", BACK),
+    vector("point_on_named_undefined", [], document(A, from_named("A"), on("u", 3, 1)), "SetValue(A, (?, ?))",
+           "SetValue(A, (0, 2))", BACK),
+    vector("point_on_expression", [], document(A, from_named("A + (0, 1)"), on("u", 3, 2)), "SetValue(A, (0, 2))",
+           "SetValue(P, (3, 4))", drag((3.5, 3.01), (3.6, 3.51), (3.7, 4.01), (3.7, 4.51)), BACK),
+    # the starting point in the properties window
+    vector("start_point_named", ["A = (1, 1)", *U, "P = Point(u, 0.75)"], step("start_point", label="u", input="A"),
+           "SetValue(A, (0, 2))", BACK),
+    vector("start_point_typed", ["A = (1, 1)", *U, "P = Point(u)", "SetValue(P, (3, 0))"],
+           step("start_point", label="u", input="(1, 1)"), "SetValue(P, (2, 2))", "SetValue(u, (3, 1))", BACK),
+    # the undo reads a start point at the same place again
+    vector("point_on_it_head_undone", [], from_file('<startPoint x="1" y="1" z="1"/>', more=ON_IT),
+           drag(*beside(UP_RIGHT, 3, 0)), "undo", "SetValue(P, (4, 2))", "SetValue(u, (3, 1))"),
+    vector("point_on_named_head_undone", [], document(A, from_named("A"), on("u", 3, 1)),
+           drag(*beside(UP_RIGHT, 3, 0)), "undo", "SetValue(P, (4, 2))", "SetValue(u, (3, 1))"),
+    vector("point_on_dependent", [], document(A, B, made("Midpoint", "AB", "M", shown_element("point", "M", (2, 1.5, 1))),
+        from_named("M"), on("u", 4, 1.5)), "SetValue(A, (0, 2))", BACK),
+]
+
 # Controls that may not be selected, the drop-down list under other tools and
 # keys, scripts of a button at the press, a text over other objects.
 PLACED = DROP_DOWN.replace("<absoluteScreenLocation", '<labelOffset x="100" y="200"/><absoluteScreenLocation')
@@ -613,6 +906,15 @@ cases.append(dict(case("locus_driver_segment_dragged", 0,
                         "X = (x(P) + 1, y(P))"],
                        *({**e, "t": 100 * i} for i, e in enumerate([made, *dragged((-3, -2.99), (-2.5, -2.99))]))),
                   observe=["P", "X", "Q", "r"]))
+
+# Desktop keeps an undo point with the XML of the one before it. The window
+# does not store the one of a release that changed nothing: the click of the
+# text tool, and a drag of the view that is a single move. These scenarios are
+# recorded with the history of AppCommon, which drops it.
+for one in cases:
+    if one["name"] in {"tool_text_places_literal", "tangent_locus_pan_one_move",
+                       "tangent_locus_pan_then_set_point", "tangent_locus_drag_axis"}:
+        one["history"] = "common"
 
 (directory / "pointer" / "parity-scenarios.json").write_text(
     json.dumps({"scenarios": cases}, indent=2) + "\n", encoding="utf-8"

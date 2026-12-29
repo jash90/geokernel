@@ -8,16 +8,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.geogebra.common.factories.AwtFactoryCommon;
 import org.geogebra.common.gui.view.consprotocol.ConstructionProtocolView;
-import org.geogebra.common.jre.headless.AppCommon;
 import org.geogebra.common.jre.headless.LocalizationCommon;
 import org.geogebra.common.jre.headless.Utf8Control;
 import org.geogebra.common.kernel.Kernel;
 import org.geogebra.common.kernel.StringTemplate;
 import org.geogebra.common.kernel.geos.GeoElement;
-import org.geogebra.common.kernel.kernelND.GeoElementND;
-import org.geogebra.common.main.settings.config.AppConfigDefault;
 import org.geogebra.common.main.App;
 import org.geogebra.common.util.debug.Log;
 
@@ -74,7 +70,7 @@ public final class ProtocolRows {
         return out;
     }
 
-    private static Object run(App app, Table live, Map<?, ?> action) {
+    private static Object run(HistoryApp app, Table live, Map<?, ?> action) {
         Kernel kernel = app.getKernel();
         String kind = (String) action.get("do");
         String label = (String) action.get("label");
@@ -82,11 +78,8 @@ public final class ProtocolRows {
         switch (kind) {
             case "exec" -> {
                 try {
-                    GeoElementND[] out = kernel.getAlgebraProcessor()
-                            .processAlgebraCommandNoExceptionHandling((String) action.get("line"),
-                                    false, app.getDefaultErrorHandler(), false, null);
-                    app.storeUndoInfo();
-                    return out == null ? "refused" : "done";
+                    return app.evaluate((String) action.get("line"), true) == null
+                            ? "refused" : "done";
                 } catch (Exception e) {
                     return "refused";
                 }
@@ -151,8 +144,7 @@ public final class ProtocolRows {
             Map<?, ?> input = (Map<?, ?>) value;
             LocalizationCommon loc = new LocalizationCommon(2);
             loc.setResourceBundleControl(new Utf8Control());
-            AppCommon app = new AppCommon(loc, new AwtFactoryCommon(), new AppConfigDefault());
-            app.getKernel().setUndoActive(true);
+            HistoryApp app = new HistoryApp(loc);
             app.getKernel().initUndoInfo();
             Table live = new Table(app);
             live.getData().attachView();

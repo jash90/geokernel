@@ -44,7 +44,13 @@ pub fn writes_other_constants(c: &Construction, old: &str, line: &str) -> bool {
     };
     same(&old, &new, MAX_DEPTH)
         || match (split_call(bare(&old)), split_call(bare(&new))) {
-            (Some((command, old)), Some((other, new))) => {
+            (Some((command, mut old)), Some((other, mut new))) => {
+                // `CmdSpline` gives the degree 3 to a list alone.
+                for args in [&mut old, &mut new] {
+                    if command == "Spline" && args.len() == 1 {
+                        args.push("3");
+                    }
+                }
                 let mut pairs = old.iter().zip(&new);
                 // split_call also splits "U + (1, 0)" with "U +" as
                 // its head. Changing this sum rebuilds its dependents.

@@ -567,6 +567,11 @@ pub fn start(c: &Construction, id: Id) -> Option<(f64, f64)> {
 
 pub(super) const START_WORK: usize = 4096;
 
+/// Whether the command of the vector `id` gives it a start point.
+pub fn has_own_start(c: &Construction, id: Id) -> bool {
+    path_start_parent(c, id).is_some()
+}
+
 /// Reads the start point with a budget shared by the caller's hit query.
 pub fn start_with_work(c: &Construction, id: Id, work: &mut usize) -> Option<(f64, f64)> {
     start_with_vertex_work(c, id, &mut Some(work)).flatten()
@@ -584,6 +589,9 @@ pub fn start_with_vertex_work(
 ) -> Option<Option<(f64, f64)>> {
     if c.kind(id) != Kind::Vector {
         return Some(None);
+    }
+    if let Some(start) = c.given_vector_start(id) {
+        return Some(start);
     }
     Some(start_value(c, start_reference(c, id, work)?))
 }

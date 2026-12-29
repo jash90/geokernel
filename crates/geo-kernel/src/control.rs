@@ -146,7 +146,8 @@ impl Construction {
             self.retain_file_definition(id, "");
         }
         if !changed {
-            return Ok(0);
+            // The reference updates the cascade of the checkbox anyway.
+            return Ok(self.recompute_armed(std::slice::from_ref(&id)).unwrap_or(0));
         }
         self.values[id.index()] = crate::Value::Bool(value);
         Ok(self.propagate(id))
@@ -518,7 +519,7 @@ impl Construction {
 
     /// The edited tag replaces the complete saved tag, including when
     /// the editor removes a start point.
-    fn placement_attributes<'a>(
+    pub(crate) fn placement_attributes<'a>(
         &'a self,
         id: Id,
         class: &str,
@@ -550,7 +551,7 @@ impl Construction {
     /// The outer option distinguishes a missing anchor from a temporarily
     /// undefined point. Only a missing anchor falls back to the definition.
     pub fn vector_anchor(&self, id: Id) -> Option<Option<(f64, f64)>> {
-        if self.kind(id) != Kind::Vector {
+        if self.kind(id) != Kind::Vector || self.start_point_is_replaced(id) {
             return None;
         }
         let point = self.resolve_object_start_point(

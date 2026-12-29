@@ -42,6 +42,8 @@ pub(super) enum Place {
     CheckBox([i32; 2]),
     /// An input box.
     Field([i32; 2]),
+    /// A vector: its look, with the start point it was given.
+    Vector(Box<super::vector_drag::Look>),
     /// An object whose definition holds no place, with its line.
     Defined(Option<String>),
     /// A stroke that the pen drew or went on with, with its look; `None` is
@@ -56,7 +58,7 @@ pub(super) enum Place {
 /// The lines of a stroke, its look and the views it is in.
 type Stroke = (StrokeData, Appearance, DrawingStyle, u8);
 
-type Reading = fn(&Workbench, Id) -> Option<Place>;
+pub(super) type Reading = fn(&Workbench, Id) -> Option<Place>;
 
 /// The thickness of the lines of the pen (`EuclidianConstants
 /// .DEFAULT_PEN_SIZE`).
@@ -616,6 +618,32 @@ impl Workbench {
         }
     }
 
+    /// Remembers from where `change` takes `ids`, after what it moves itself:
+    /// undo and redo set the places in this order.
+    pub(super) fn keep_places_last<T>(
+        &mut self,
+        ids: &[Id],
+        read: Reading,
+        change: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let kept = |w: &Self| {
+            let drag = w.gesture.as_ref().and_then(|g| g.drag.as_ref());
+            drag.map_or(0, |drag| drag.moved.len())
+        };
+        let first = kept(self);
+        for &id in ids {
+            self.keep_place(id, read);
+        }
+        let added = kept(self) - first;
+        let out = change(self);
+        if let Some(drag) = self.gesture.as_mut().and_then(|g| g.drag.as_mut()) {
+            if let Some(moved) = drag.moved.get_mut(first..).filter(|m| m.len() > added) {
+                moved.rotate_left(added);
+            }
+        }
+        out
+    }
+
     /// The object `id` where it is now.
     fn moved(&self, id: Id, read: Reading) -> Option<Moved> {
         let label = self.construction.label(id).to_owned();
@@ -749,6 +777,7 @@ impl Workbench {
             Place::Look(look) => _ = self.edit_appearance(id, |style| style.clone_from(look)),
             Place::Field(position) => self.place_field(id, *position),
             Place::CheckBox(position) => self.place_checkbox(id, *position),
+            Place::Vector(look) => self.place_vector(id, look),
             Place::Defined(_) => self.update_twice(label),
             // a fixed cell takes no new definition
             Place::Copied if self.protected(id) => {}
@@ -945,12 +974,14 @@ impl Workbench {
             }
             Value::Point { x, y } => Place::OnPath(x, y),
             Value::Number(v) => Place::Number(v, typed),
-            // such as a free vector
             _ => return self.definition_place(id),
         })
     }
 
     fn definition_place(&self, id: Id) -> Option<Place> {
+        if self.construction.kind(id) == Kind::Vector {
+            return self.vector_place(id);
+        }
         let label = self.construction.label(id);
         let line = self
             .redefinition_head(label)

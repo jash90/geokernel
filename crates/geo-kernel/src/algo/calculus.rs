@@ -4292,20 +4292,21 @@ pub(crate) fn poly_from_coefficients(
     b: &mut Builder,
     cof: &[f64],
 ) -> Option<Parsed> {
+    if cof.iter().any(|coeff| !coeff.is_finite()) {
+        return None;
+    }
     let root = poly_terms(b, cof)?;
     b.finish(c, root).ok()
 }
 
 /// The tree of `poly_from_coefficients` as a node of the builder's arena,
-/// for trees that embed the polynomial (a spline piece).
+/// for trees that embed the polynomial (a spline piece, whose coefficients
+/// can be NaN).
 fn poly_terms(b: &mut Builder, cof: &[f64]) -> Option<u32> {
     let n = cof.len();
     let mut poly: Option<u32> = None;
     for k in (0..n).rev() {
         let coeff = cof[k];
-        if !coeff.is_finite() {
-            return None;
-        }
         if coeff == 0.0 {
             continue;
         }
@@ -4688,7 +4689,7 @@ fn curve_coordinates(
             Some(coordinates(copy(x, budget)?, copy(y, budget)?))
         }
         Def::Analysis(AnalysisDef::Spline(input)) => {
-            let (x, y) = spline_coordinates(c, input)?;
+            let (x, y) = spline_coordinates(c, id, input)?;
             Some(coordinates(x, y))
         }
         Def::Analysis(AnalysisDef::ParametricDerivative(source)) => {
@@ -4835,12 +4836,15 @@ fn transform_coordinate_trees(
 /// The coordinate functions of a spline (`AlgoSpline.compute`): one
 /// `IF_LIST` chain over the piece polynomials, per coordinate, with the
 /// condition `t < limit` between the pieces and the last piece as the
-/// trailing else.
+/// trailing else. They are those of the spline object `id`: after an
+/// update whose `compute` threw, the object still holds the functions of
+/// its last solve.
 pub(crate) fn spline_coordinates(
     c: &Construction,
+    id: Id,
     input: super::analysis::SplineInput,
 ) -> Option<(Entry, Entry)> {
-    let spline = c.analysis.spline(c, input)?;
+    let spline = c.analysis.spline_of(c, id, input)?;
     let pieces: Vec<_> = spline
         .pieces()
         .map(|(_, right, row)| (right, row))

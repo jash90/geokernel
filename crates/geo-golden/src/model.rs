@@ -1,6 +1,6 @@
 //! Golden file model, parsing and validation.
 
-use geo_kernel::Kind;
+use geo_kernel::{Kind, SplineFault};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -195,10 +195,13 @@ pub enum Step {
         label: String,
         x: f64,
         y: f64,
+        /// The exception the reference's update ended with.
+        fault: Option<SplineFault>,
     },
     SetNumber {
         label: String,
         value: f64,
+        fault: Option<SplineFault>,
     },
     Delete {
         label: String,
@@ -289,6 +292,8 @@ pub enum Step {
     Run {
         line: String,
         reported: bool,
+        /// The error the reference showed.
+        message: Option<String>,
     },
     /// The presentation of an object, or of the view without a label.
     Look {
@@ -330,6 +335,7 @@ struct RawStep {
     line: Option<String>,
     error: Option<String>,
     reference_parse_error: Option<bool>,
+    reference_fault: Option<String>,
     frames: Option<f64>,
     fps: Option<f64>,
     options: Option<AnimationOptions>,
@@ -433,6 +439,21 @@ impl<'de> Deserialize<'de> for Step {
                 "only step `move` records a reference parse error",
             ));
         }
+        if !matches!(raw.action.as_str(), "move" | "set_number") && raw.reference_fault.is_some() {
+            return Err(D::Error::custom(
+                "only steps `move` and `set_number` record a reference fault",
+            ));
+        }
+        let fault = match raw.reference_fault.as_deref() {
+            None => None,
+            Some("ArrayIndexOutOfBoundsException") => Some(SplineFault::IndexOutOfBounds),
+            Some("NegativeArraySizeException") => Some(SplineFault::NegativeArraySize),
+            Some(other) => {
+                return Err(D::Error::custom(format!(
+                    "unknown reference fault `{other}`"
+                )))
+            }
+        };
         if raw.action != "slider_animation" && raw.options.is_some() {
             return Err(D::Error::custom(
                 "only step `slider_animation` takes `options`",
@@ -493,6 +514,7 @@ impl<'de> Deserialize<'de> for Step {
                     label: raw.label.clone().ok_or_else(|| need("label"))?,
                     x: raw.x.ok_or_else(|| need("x"))?,
                     y: raw.y.ok_or_else(|| need("y"))?,
+                    fault,
                 })
             }
             "set_number" => {
@@ -508,6 +530,7 @@ impl<'de> Deserialize<'de> for Step {
                 Ok(Step::SetNumber {
                     label: raw.label.clone().ok_or_else(|| need("label"))?,
                     value,
+                    fault,
                 })
             }
             "delete" => {
@@ -643,6 +666,7 @@ impl<'de> Deserialize<'de> for Step {
                 Ok(Step::Run {
                     line: raw.line.ok_or_else(|| need("line"))?,
                     reported: raw.reported.ok_or_else(|| need("reported"))?,
+                    message: raw.message,
                 })
             }
             "look" => {
@@ -1824,6 +1848,7 @@ fn restored_contacts(case: &Case, previous: usize, i: usize) -> bool {
             Step::Run {
                 line,
                 reported: false,
+                ..
             }
             | Step::Add { line } => Some(line),
             _ => None,

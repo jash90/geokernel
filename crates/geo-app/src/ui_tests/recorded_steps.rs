@@ -7,7 +7,7 @@ use super::*;
 use crate::geom::ToEgui;
 use geo_app_core::context_menu::{lock_field, MenuItem};
 use geo_app_core::properties::Field;
-use geo_kernel::kernel::control::CLICK;
+use geo_kernel::kernel::control::{CLICK, DRAG_END, UPDATE};
 use geo_kernel::kernel::text::TextPosition;
 use serde_json::Value as Json;
 
@@ -31,7 +31,7 @@ fn root(path: &str) -> std::path::PathBuf {
 }
 
 /// The window with the objects of a scenario, saved.
-fn window(case: &Json) -> Harness<'static, App> {
+pub(super) fn window(case: &Json) -> Harness<'static, App> {
     let mut h = harness("");
     if let Some(path) = case["document"].as_str() {
         let bytes = std::fs::read(root(path)).unwrap();
@@ -76,12 +76,16 @@ fn saved(h: &mut Harness<'_, App>) {
     h.run();
 }
 
-fn perform(h: &mut Harness<'_, App>, event: &Json) {
+pub(super) fn perform(h: &mut Harness<'_, App>, event: &Json) {
     let origin = h.state().view.unwrap().0.min.egui();
     let at = || origin + pixel(&event["pos"]);
     let button = match event["right_click"] == true {
         true => PointerButton::Secondary,
         false => PointerButton::Primary,
+    };
+    let modifiers = match event["control"] == true {
+        true => Modifiers::COMMAND,
+        false => Modifiers::NONE,
     };
     match event["type"].as_str().unwrap() {
         "save" => return saved(h),
@@ -97,6 +101,13 @@ fn perform(h: &mut Harness<'_, App>, event: &Json) {
                 .map(|label| c.id(label.as_str().unwrap()).unwrap())
                 .collect();
             h.state_mut().select_objects(&ids);
+        }
+        "start_point" => {
+            let [label, source] = ["label", "input"].map(|key| event[key].as_str().unwrap());
+            let field = Field::StartPoint;
+            let wb = &mut h.state_mut().wb;
+            wb.edit_property(&[label.to_owned()], field, source, None)
+                .unwrap();
         }
         "canvas_key" => {
             let name = event["key"].as_str().unwrap();
@@ -118,8 +129,14 @@ fn perform(h: &mut Harness<'_, App>, event: &Json) {
         }
         "set_script" => {
             let [label, script] = ["label", "script"].map(|key| event[key].as_str().unwrap());
+            let on = match event["on"].as_str() {
+                None => UPDATE,
+                Some("CLICK") => CLICK,
+                Some("DRAG_END") => DRAG_END,
+                Some(other) => panic!("{other}"),
+            };
             let wb = &mut h.state_mut().wb;
-            wb.edit_script(label, CLICK, script).unwrap();
+            wb.edit_script(label, on, script).unwrap();
             wb.set_scripts_allowed(true);
         }
         // the next place is outside the drawing
@@ -127,9 +144,9 @@ fn perform(h: &mut Harness<'_, App>, event: &Json) {
         "mouse_move" => return moved(h, at()),
         "mouse_down" => {
             moved(h, at());
-            return press(h, at(), true, button);
+            return press_with(h, at(), true, button, modifiers);
         }
-        "mouse_up" => return press(h, at(), false, button),
+        "mouse_up" => return press_with(h, at(), false, button, modifiers),
         "element" | "state" | "algebra_visibility" => {}
         other => panic!("{other}"),
     }
@@ -137,7 +154,7 @@ fn perform(h: &mut Harness<'_, App>, event: &Json) {
 }
 
 /// What the objects of the window are where a snapshot tells it.
-fn compare(h: &Harness<'_, App>, objects: &Json, when: &str, found: &mut Vec<String>) {
+pub(super) fn compare(h: &Harness<'_, App>, objects: &Json, when: &str, found: &mut Vec<String>) {
     let app = h.state();
     let c = app.wb.construction();
     let mut near = |what: String, ours: f64, recorded: &Json| {
@@ -152,8 +169,17 @@ fn compare(h: &Harness<'_, App>, objects: &Json, when: &str, found: &mut Vec<Str
             near(format!("{label} there"), 0.0, &1.into());
             continue;
         };
+        if object["type"] == "vector" {
+            let ours = i32::from(c.value(id).is_defined());
+            let recorded = i32::from(object["defined"] == true);
+            near(format!("{label} defined"), ours.into(), &recorded.into());
+        }
         match c.value(id) {
             Value::Point { x, y } => {
+                near(format!("x({label})"), x, &object["x"]);
+                near(format!("y({label})"), y, &object["y"]);
+            }
+            Value::Vector { x, y } => {
                 near(format!("x({label})"), x, &object["x"]);
                 near(format!("y({label})"), y, &object["y"]);
             }
@@ -439,4 +465,24 @@ fn arrows_leave_texts_and_pictures_in_place() {
         ]
         .contains(&name)
     });
+}
+
+/// The recording leaves the point where the first move finds it, for every
+/// drag with the Point tool. That move aside, Escape changes nothing: the
+/// drag goes on to its end and is one step.
+#[test]
+fn a_drag_with_the_point_tool_goes_on_after_escape() {
+    let case = scenario("escape_with_the_point_tool");
+    let mut h = window(&case);
+    let events = case["events"].as_array().unwrap();
+    for event in events {
+        perform(&mut h, event);
+    }
+    let mut found = Vec::new();
+    compare(&h, &case["settled"], "at the end", &mut found);
+    assert!(found.is_empty(), "{found:?}");
+    let last = case["interaction"].as_array().unwrap().last().unwrap();
+    let app = h.state();
+    assert_eq!(last["undo_steps_added"], app.wb.undo_depth().0);
+    assert_eq!(last["mode"], mode(app.tool.tool()));
 }

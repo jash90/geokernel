@@ -318,6 +318,15 @@ pub struct App {
     pub press_view: Option<(Rect, ViewTransform)>,
     /// The slider grip the pointer hit, held even if its knob subsequently moves.
     pub press_slider: Option<Drag>,
+    /// What the press of the move tool took of a free vector: the start
+    /// point it made can lie farther from the pointer than the head.
+    pub press_vector: Option<Drag>,
+    /// The press of the move tool took hold of an object.
+    pub press_object: bool,
+    /// The press of the move tool is one that selects several objects
+    /// (`App.hasMultipleSelectModifier`): it takes hold of nothing, and a
+    /// click selects the object too or deselects it.
+    pub press_adds: bool,
     /// What the construction tool's press did, until its release.
     pub tool_press: Option<crate::toolpress::ToolPress>,
     /// The delete tool's drag is erasing (spec E11).
@@ -597,6 +606,9 @@ impl App {
             view: None,
             press_view: None,
             press_slider: None,
+            press_vector: None,
+            press_object: false,
+            press_adds: false,
             tool_press: None,
             erasing: false,
             eraser_square: None,
@@ -658,6 +670,23 @@ impl App {
             .or(Some(top))
     }
 
+    /// Whether a drag moves an object, a label or a slider: the reference is
+    /// in its Move mode then, whatever tool is chosen
+    /// (`EuclidianView.setMode` returns when the mode stays).
+    pub fn drags_object(&self) -> bool {
+        self.drag
+            .is_some_and(|drag| !matches!(drag.hold(), Hold::Rotation { .. }))
+    }
+
+    /// Whether the Move tool holds an object that did not move yet: Escape
+    /// changes nothing then either.
+    pub fn holds_object(&self) -> bool {
+        self.tool.tool() == Tool::Move
+            && self.press_object
+            && self.gesture.pressed()
+            && !self.gesture.dragging()
+    }
+
     /// Abandons the drag in progress: the point or the object goes back, or
     /// the label (whose drag is no undo step) gets its old offset back.
     pub fn cancel_drag(&mut self) {
@@ -672,6 +701,7 @@ impl App {
     /// The object that a drag or a press on a slider holds is gone, or a
     /// script lets go of it: the step of what it did ends here.
     pub fn drop_drag(&mut self) {
+        self.press_vector = None;
         let dragged = self.drag.take().is_some();
         if self.press_slider.take().is_some() || dragged {
             self.wb.end_gesture();
@@ -1535,11 +1565,12 @@ mod tests {
     fn typed_relation_opens_the_dialog_without_adding_a_row() {
         let mut app = app("A = (0, 0)\nB = (1, 0)\nC = (2, 0)\nL = {A, B, C}");
         let before = app.wb.construction().len();
-        for (command, labels) in [
+        // a step each, as every typed line (the recording `typed-relation`)
+        for (steps, (command, labels)) in (1..).zip([
             ("Relation(A, B)", vec!["A", "B"]),
             ("Relation(L)", vec!["A", "B", "C"]),
             ("Relation(A, (2, 0))", Vec::new()),
-        ] {
+        ]) {
             app.set_input_draft(command.into());
             app.submit_input();
             assert!(app
@@ -1548,8 +1579,14 @@ mod tests {
                 .is_some_and(|rows| !rows.is_empty()));
             assert_eq!(app.relation_labels, labels);
             assert_eq!(app.wb.construction().len(), before);
-            assert_eq!(app.wb.undo_depth(), (0, 0));
+            assert_eq!(app.wb.undo_depth(), (steps, 0));
         }
+        app.set_input_draft("Relation(A)".into());
+        app.submit_input();
+        assert!(app.input_error.is_some());
+        assert_eq!(app.wb.undo_depth(), (3, 0));
+        assert!(app.undo());
+        assert_eq!(app.wb.construction().len(), before);
     }
 
     #[test]

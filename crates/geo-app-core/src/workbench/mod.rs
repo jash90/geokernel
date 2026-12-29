@@ -222,6 +222,9 @@ pub struct Workbench {
     /// The newest undo step starts at `unstored_before`: when it is dropped
     /// again, that state goes back to wait for the next step.
     unstored_step: bool,
+    /// The last change that [`Self::reporting_exceptions`] refused was an
+    /// exception of a spline.
+    update_failed: bool,
     tool_use: Option<ToolUse>,
     /// The frame positions in the last undo step, before playback
     /// changed them. Captured once per step, never once per frame.
@@ -436,7 +439,11 @@ impl Workbench {
         if self.unshared {
             return log.deep_copy();
         }
-        log.clone()
+        let mut copy = log.clone();
+        if std::ptr::eq(log, &self.log) {
+            self.record_points_left_behind(&mut copy);
+        }
+        copy
     }
 
     /// The undo state of a journal snapshot: the journal and the camera
@@ -675,6 +682,8 @@ impl Workbench {
         self.fresh_in_first_view.clear();
         self.boundary_outputs = log.boundary_outputs(&c);
         self.construction = c;
+        // the exceptions of a replay were reported when they happened
+        self.construction.replace_update_exception(None);
         self.cas = crate::cas::Table::default();
         self.objects_changed();
         self.log = log;
@@ -770,18 +779,85 @@ impl Workbench {
             ));
         }
         if geo_kernel::script::is_construction_step_command(&normalize(input)) {
-            // `SetConstructionStep` stores no undo checkpoint in the
-            // reference: an undo right after it takes back the step before
-            // (the recording `step-command-undo`).
-            return self.without_checkpoint(|w| w.run_typed_line(input));
+            // The step is no part of the undo file, but the typed line is an
+            // undo step like every other one: its undo only shows the last
+            // step (the recording `step-command-undo`). The navigation of
+            // the protocol (`set_construction_step`) stores none.
+            return self.outside_tool_use(|w| {
+                w.show_hide_before_step();
+                let waiting = w.unstored_before.is_some();
+                let result = w.without_checkpoint(|w| w.run_typed_line(input));
+                if result.is_ok() {
+                    w.store_typed_checkpoint();
+                } else if !waiting {
+                    // nothing happened that the next step has to take back
+                    w.unstored_before = None;
+                }
+                result
+            });
         }
-        self.run_typed_line(input)
+        if !self.construction.has_splines() {
+            return self.run_typed_line(input);
+        }
+        // The exception of a spline leaves `AlgebraProcessor` before it
+        // stores the checkpoint: what the line changed stays, and goes with
+        // the next step.
+        let position = self.undo.position();
+        let redo = self.undo.take_redo();
+        self.update_failed = false;
+        let error = self.exception_of(&normalize(input));
+        let result = self.reporting_exceptions(error, |w| w.run_typed_line(input));
+        let stored = self.undo.position() != position;
+        if result.is_err() && self.update_failed && stored {
+            self.unstored_before = self.undo.discard_last();
+            self.unstored_step = false;
+        }
+        self.undo.put_redo(redo);
+        if result.is_ok() && !stored && self.unstored_before.is_some() {
+            // The checkpoint of a line that changed no input takes up what
+            // an exception left before it.
+            self.store_undo_point();
+        }
+        result
+    }
+
+    /// The error of `line` when a spline ends its update with an exception:
+    /// `AlgebraProcessor.processReplace` makes its own of it for an
+    /// assignment to an object, and `ErrorHelper.handleException` shows that
+    /// of any other line.
+    pub(crate) fn exception_of(&self, line: &str) -> &'static str {
+        if geo_kernel::script::assignment_target(&self.construction, line).is_some() {
+            crate::errors::REPLACE_FAILED
+        } else {
+            crate::errors::INVALID_INPUT
+        }
+    }
+
+    /// Runs `change` and reports the exception of a spline that ended one of
+    /// its updates as `error`. The exception of a change around this one is
+    /// left for that one.
+    pub(crate) fn reporting_exceptions(
+        &mut self,
+        error: &str,
+        change: impl FnOnce(&mut Self) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let outer = self.construction.replace_update_exception(None);
+        let result = change(self);
+        let exception = self.construction.replace_update_exception(outer);
+        result?;
+        if exception.is_some() {
+            self.update_failed = true;
+            return Err(error.into());
+        }
+        Ok(())
     }
 
     fn run_typed_line(&mut self, input: &str) -> Result<(), String> {
         let line = normalize(input);
         if self.construction.id(&line).is_some() {
-            return self.check_step(&line);
+            self.check_step(&line)?;
+            self.store_typed_checkpoint();
+            return Ok(());
         }
         let line = self.name_at_step(line);
         if script::attaches_copy(&line) {
@@ -914,20 +990,26 @@ impl Workbench {
         String,
     > {
         let report = self.outside_tool_use(|w| w.construction.evaluate_relation(args))?;
+        self.store_typed_checkpoint();
         self.history.push(input.trim());
         Ok(report)
     }
 
     /// The label, freeness and definition of an object with dependents that
     /// `line` redefines: `Construction.replace` of the reference rebuilds
-    /// the construction then (`buildConstruction`).
+    /// the construction then (`buildConstruction`). `None` when it puts other
+    /// constants into the command of the object instead (`softRedefine`).
     fn replaced_with_dependents(&self, line: &str) -> Option<(String, Option<Kind>, String)> {
         let c = &self.construction;
         let target = geo_kernel::script::assignment_target(c, line)?;
         c.direct_dependents(target).next()?;
+        if self.keeps_algorithm(target, line) {
+            return None;
+        }
         let label = c.label(target).to_owned();
         let definition = self.definition(&label).unwrap_or_default().to_owned();
-        let free = c.def(target).is_free().then(|| c.kind(target));
+        let free =
+            (c.def(target).is_free() || c.is_independent_list(target)).then(|| c.kind(target));
         Some((label, free, definition))
     }
 
@@ -945,7 +1027,9 @@ impl Workbench {
         };
         // `AlgebraProcessor`: both independent and of compatible types
         let c = &self.construction;
-        let in_place = was_free.is_some_and(|kind| c.def(id).is_free() && c.kind(id) == kind);
+        let in_place = was_free.is_some_and(|kind| {
+            (c.def(id).is_free() || c.is_independent_list(id)) && c.kind(id) == kind
+        });
         let rebuilt = !in_place && self.definition(&label) != Some(definition.as_str());
         if rebuilt {
             // Construction.replace reads the new algorithm's XML
@@ -955,6 +1039,8 @@ impl Workbench {
                 self.log.hidden.insert(label);
             }
             self.construction.clear_unlabelled_animations();
+            // a deletion or a saved script replays the updates before this
+            self.log.reset_distribution_caches(&mut self.construction);
             self.read_strokes_again();
         }
         rebuilt
@@ -1393,12 +1479,13 @@ impl Workbench {
             if fills_cells {
                 geo_kernel::spreadsheet::take_fill_writes();
             }
+            let run = |c: &mut Construction| {
+                geo_kernel::script::exec_new(c, |c| exec_definition(c, &line))
+            };
             let result = if let Some(field) = input_box {
-                self.construction
-                    .with_input_box_replacement(field, |c| exec_definition(c, &line))
+                self.construction.with_input_box_replacement(field, run)
             } else {
-                self.construction
-                    .with_unseen_names(own_names, |c| exec_definition(c, &line))
+                self.construction.with_unseen_names(own_names, run)
             };
             match result {
                 // An unlabelled fill keeps the cells it wrote, one line each.
@@ -1819,6 +1906,8 @@ impl Workbench {
         Self::prune_file_object_styles(&mut self.file_object_styles, &c);
         self.boundary_outputs = kept.boundary_outputs(&c);
         self.construction = c;
+        // the exceptions of a replay were reported when they happened
+        self.construction.replace_update_exception(None);
         self.apply_options();
         self.objects_changed();
         self.log = kept;
@@ -2925,13 +3014,14 @@ impl Workbench {
     /// `GeoElement.isSetEuclidianVisible`: the show flag of the graphics
     /// view itself, not whether a condition or the current view lets the
     /// object show. The Fix checkbox reads this one.
+    /// It also stays while the construction step does not reach the object,
+    /// which only `can_draw` asks for (the recording `typed-step-before`).
     pub fn show_flag(&self, id: Id) -> bool {
-        if id.index() >= self.construction.len() {
+        if id.index() >= self.construction.len() || !self.construction.exists(id) {
             return false;
         }
         let label = self.construction.label(id);
-        self.construction.available_at_step(id)
-            && (!self.log.hidden.contains(label) || self.shown_by_show_hide(label))
+        !self.log.hidden.contains(label) || self.shown_by_show_hide(label)
     }
 
     /// Free Booleans and numbers without an interval begin hidden.
@@ -3287,6 +3377,7 @@ impl Workbench {
         if !in_tool {
             self.keep_place(id, Self::value_place);
         }
+        let (x, y) = self.construction.unmeasured_path(id).unwrap_or((x, y));
         // Compared by bits, as the kernel does: `0` to `-0` is a change.
         let bits = |v: Value| match v {
             Value::Point { x, y } | Value::Vector { x, y } => Some([x, y, 1.0].map(f64::to_bits)),
@@ -3306,6 +3397,8 @@ impl Workbench {
         };
         let old = position(&self.construction);
         let same = old == Some([x, y, 1.0].map(f64::to_bits));
+        // Such an update of a point that stays is a change, as for a number.
+        let settles = self.construction.update_settles(id);
         let order = self.before_geometry_change();
         let Ok(recomputed) = self.construction.move_point(id, x, y) else {
             return None;
@@ -3314,7 +3407,7 @@ impl Workbench {
         // may stay where it was. The cascade of a point that stays can still
         // change values (a kept distribution is shown again): no step of the
         // undo list, but what is cached by the version is out of date.
-        if same || position(&self.construction) == old {
+        if !settles && (same || position(&self.construction) == old) {
             // A projection that ends at its starting point can still
             // simplify the condition shared by the graph's other points.
             // Keep it for replay without adding a separate undo step.
@@ -3405,7 +3498,9 @@ impl Workbench {
     pub fn translate(&mut self, ids: &[Id], (dx, dy): (f64, f64)) -> bool {
         const MIN_PRECISION: f64 = 1e-5;
         let free = |c: &Construction, id: Id| {
-            id.index() < c.len() && matches!(c.def(id), Def::FreePoint { .. })
+            id.index() < c.len()
+                && (matches!(c.def(id), Def::FreePoint { .. })
+                    || crate::interact::free_vector(c, id))
         };
         if self.tool_use_pending() && ids.iter().any(|&id| free(&self.construction, id)) {
             self.cancel_tool_use();
@@ -3416,7 +3511,8 @@ impl Workbench {
             if !free(&self.construction, id) {
                 continue;
             }
-            let Value::Point { x, y } = self.construction.value(id) else {
+            let (Value::Point { x, y } | Value::Vector { x, y }) = self.construction.value(id)
+            else {
                 continue;
             };
             let (mut x1, mut y1) = (x + dx, y + dy);
@@ -3830,9 +3926,12 @@ impl Workbench {
     }
 
     fn put_number_with_root_update(&mut self, id: Id, value: f64, notify_unchanged: bool) -> bool {
+        let settles = self.construction.update_settles(id);
         let Ok(changed) = self.construction.begin_number_update(id, value) else {
             return false;
         };
+        let changed = changed || settles;
+        let splines = self.construction.has_splines();
         if !changed && !notify_unchanged {
             return false;
         }
@@ -3841,14 +3940,22 @@ impl Workbench {
         if changed {
             self.note_change();
             self.discard_number_literal(id, &label);
-            self.log.record_set(&label, Setting::Number(value));
+            if splines {
+                self.log.record_set_apart(&label, Setting::Number(value));
+            } else {
+                self.log.record_set(&label, Setting::Number(value));
+            }
             self.version += 1;
             self.trace_moved = Some(label.clone());
         }
         self.run_root_update(&label);
         // The script may rebuild the construction. Find the root again.
         if let Some(id) = self.construction.id(&label) {
-            if self.construction.finish_number_update(id) > 0 {
+            let recomputed = self.construction.finish_number_update(id);
+            if changed && splines && !self.construction.last_update_requires_replay() {
+                self.log.merge_last_set(&label);
+            }
+            if recomputed > 0 {
                 self.grow_boundary_outputs(std::iter::once(id));
             }
             self.trace_updates(&[id]);
@@ -3956,12 +4063,12 @@ impl Workbench {
         if id.index() >= self.construction.len() {
             return false;
         }
-        let same = self.construction.value(id) == Value::Bool(value);
-        if same {
+        if self.construction.value(id) == Value::Bool(value)
+            && !self.construction.same_value_update_recomputes(id)
+            && !(discards && self.has_boolean_literal(id))
+        {
             self.construction.update_again(&[id]);
-            if !(discards && self.has_boolean_literal(id)) {
-                return false;
-            }
+            return false;
         }
         if self.tool_use_pending() {
             self.cancel_tool_use();
@@ -4080,6 +4187,8 @@ mod script_file;
 mod script_file_tests;
 mod sheet;
 mod show_hide;
+#[cfg(test)]
+mod spline_update_tests;
 pub use script::get_time::set_local_offset;
 pub use script::MAX_DEFERRED as MAX_DEFERRED_SCRIPT_EVENTS;
 pub use script::{Consent, ObjectScript, EVENTS as SCRIPT_EVENTS, MAX_SCRIPT_BYTES};
@@ -4117,6 +4226,8 @@ mod trace;
 #[cfg(test)]
 mod trace_tests;
 #[cfg(test)]
+mod typed_command_tests;
+#[cfg(test)]
 mod undefined_group_tests;
 #[cfg(test)]
 mod undo_after_drag_tests;
@@ -4128,6 +4239,9 @@ mod undo_of_strokes_tests;
 mod unlabelled_equation_tests;
 #[cfg(test)]
 mod unseen_group_tests;
+mod vector_drag;
+#[cfg(test)]
+mod vector_drag_tests;
 mod vector_polygon;
 mod views;
 #[cfg(test)]

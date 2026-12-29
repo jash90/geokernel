@@ -12,8 +12,8 @@ use super::{argument_error, count_error, Command};
 use crate::workbench::input_box::equation_of_value;
 use crate::workbench::script::args::Arg;
 use crate::workbench::Workbench;
-use geo_kernel::script::text::literal;
-use geo_kernel::{Def, Id, Kind};
+use geo_kernel::script::{saved::Property, text::literal};
+use geo_kernel::{Construction, Def, Id, Kind};
 
 pub(crate) const COMMAND: Command = Command {
     name: "SetValue",
@@ -80,6 +80,7 @@ impl Workbench {
         if self.saved_index(list) != index {
             self.save_index(list, index)?;
         }
+        self.update_unsettled_below(list);
         self.fire_update(&[list]);
         Ok(())
     }
@@ -126,11 +127,7 @@ impl Workbench {
             _ => None,
         };
         if let Some(element) = &element {
-            if self.construction.set_random_element(id, element) {
-                self.note_change();
-                self.log.record_random_values(&self.construction);
-                self.version += 1;
-                self.fire_update(&[id]);
+            if self.set_random(id, |c| c.set_random_element(id, element)) {
                 return Ok(());
             }
         }
@@ -158,12 +155,7 @@ impl Workbench {
                 _ => None,
             };
             if let Some(values) = values {
-                if self.construction.set_random_root_values(id, &values, false) {
-                    self.note_change();
-                    self.log.record_random_values(&self.construction);
-                    self.version += 1;
-                    self.fire_update(&[id]);
-                }
+                self.set_random(id, |c| c.set_random_root_values(id, &values, false));
             }
             return Ok(());
         }
@@ -423,6 +415,39 @@ impl Workbench {
             }
             _ => Err(argument_error(from)),
         }
+    }
+
+    /// Runs `set`, which gives the random object `id` numbers, and tells
+    /// whether it is one. Its update is journaled as an update when it
+    /// settled something or an exception of a spline ended it: the numbers
+    /// alone repeat neither.
+    fn set_random(&mut self, id: Id, set: impl FnOnce(&mut Construction) -> bool) -> bool {
+        let settles = self.construction.update_settles(id);
+        // A step writes new numbers into the journal, here too early.
+        let early = self.construction.has_splines();
+        if early {
+            self.note_change();
+        }
+        if !set(&mut self.construction) {
+            return false;
+        }
+        if !early {
+            self.note_change();
+        }
+        let c = &self.construction;
+        if c.random_update_ran() && (settles || c.update_fault(id).is_some()) {
+            if let Some(values) = c.random_root_values(id) {
+                let label = c.label(id).to_owned();
+                self.log.record_saved_property(Property::Update {
+                    below: Some(label.clone()),
+                    drawn: vec![(label, values)],
+                });
+            }
+        }
+        self.log.record_random_values(&self.construction);
+        self.version += 1;
+        self.fire_update(&[id]);
+        true
     }
 
     /// `CmdSetValue.setValue3`: the element of a free list at a place, or

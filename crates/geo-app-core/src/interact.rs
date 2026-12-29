@@ -12,7 +12,7 @@
 //! the drawing area and the y axis pointing down. World coordinates have the
 //! y axis pointing up.
 
-use crate::snap::Snap;
+use crate::snap::{check_decimal_fraction, Snap};
 use crate::tools::Tool;
 use geo_kernel::algo::path::PathDef;
 use geo_kernel::algo::vector::VectorDef;
@@ -172,28 +172,102 @@ pub fn free_input_points(c: &Construction, id: Id) -> Vec<Id> {
     points
 }
 
-/// The free points that a drag of the selected objects `ids` moves
-/// (`MoveGeos.moveObjects`): a free point itself, else the free input points
-/// of an object that moves by them, each once. Nothing moves when one of
-/// them is fixed (`containsLockedGeo`).
+/// Whether `id` is a free vector: independent, typed or drawn by its
+/// coordinates or by an expression of numbers. It moves by itself
+/// (`GeoVector.isMoveable`).
+pub(crate) fn free_vector(c: &Construction, id: Id) -> bool {
+    id.index() < c.len() && matches!(c.def(id), Def::Vector(VectorDef::Free { .. }))
+}
+
+/// What a translation of `id` moves (`MoveGeos.addWithSiblingsAndChildNodes`):
+/// a free point or vector itself, else the free points that the object is
+/// made of. A vector `Vector(A)` goes with `A` here, but Move Rotate does not
+/// turn it (`hasMoveableInputPoints` asks for a start point).
+pub(crate) fn translated(c: &Construction, id: Id) -> Vec<Id> {
+    let free = |id| free_point(c, id) || free_vector(c, id) && !locked(c, id);
+    if free(id) {
+        vec![id]
+    } else if moves_by_input_points(c, id)
+        || matches!(c.def(id), Def::Vector(VectorDef::Position(p)) if free_point(c, p))
+    {
+        free_input_points(c, id)
+    } else {
+        Vec::new()
+    }
+}
+
+/// The point that a drag of the vector `id` alone takes with the pointer,
+/// though it is no free vector (`handleMovedElementDependent`): `A` of
+/// `Vector(A)`, and the start of a vector from a free point to one that is
+/// not free. The reference asks only whether that point is independent, so a
+/// locked one moves too.
+fn point_of_vector(c: &Construction, id: Id) -> Option<Id> {
+    let free = |id| matches!(c.def(id), Def::FreePoint { .. });
+    match c.def(id) {
+        Def::Vector(VectorDef::Position(p)) => free(p).then_some(p),
+        Def::Vector(VectorDef::Between(a, b)) => (free(a) && !free(b)).then_some(a),
+        _ => None,
+    }
+}
+
+/// `GeoVector.hasStaticLocation`: the vector has no start point, or one that
+/// is independent and has no name (`GeoPoint.isAbsoluteStartPoint`). The
+/// pointer moves no other start point.
+pub(crate) fn vector_start_is_static(c: &Construction, id: Id) -> bool {
+    let tags = crate::properties::file_tags(c, None, id);
+    let source = tags
+        .attr("startPoint", "exp")
+        .or_else(|| tags.attr("startPoint", "label"));
+    source.is_none_or(|source| {
+        c.id(source).is_none()
+            && geo_kernel::expr::arithmetic_point_inputs(c, source)
+                .is_some_and(|inputs| inputs.is_empty())
+    })
+}
+
+/// The start point of the vector `id` as the controller reads it: `Some(None)`
+/// is one that is undefined or at infinity, though a vector that starts at
+/// infinity is drawn from the origin ([`Construction::vector_anchor`]).
+pub(crate) fn vector_start(c: &Construction, id: Id) -> Option<Option<(f64, f64)>> {
+    let far = |tag: Option<[f64; 3]>| tag.is_none_or(|[.., z]| z == 0.0);
+    match crate::start_point::tag(c, id) {
+        Some(tag) if far(tag) => Some(None),
+        _ => c.vector_anchor(id),
+    }
+}
+
+/// What a press at `press` (world, captured to the grid) takes of the free
+/// vector `id` (`handleMovedElementFree`): its start point when that is
+/// static and nearer than half the length of the vector, else the vector
+/// itself.
+fn vector_hold(c: &Construction, id: Id, press: (f64, f64)) -> Hold {
+    let Value::Vector { x, y } = c.value(id) else {
+        return Hold::Vector;
+    };
+    let start = match vector_start(c, id) {
+        None => Some((0.0, 0.0)),
+        Some(start) => start.filter(|_| vector_start_is_static(c, id)),
+    };
+    let near = |(sx, sy): (f64, f64)| 2.0 * (press.0 - sx).hypot(press.1 - sy) < x.hypot(y);
+    if start.is_some_and(near) {
+        Hold::VectorStart
+    } else {
+        Hold::Vector
+    }
+}
+
+/// The free points and vectors that a drag of the selected objects `ids`
+/// moves (`MoveGeos.moveObjects`, see [`translated`]), each once. Nothing
+/// moves when one of the objects is fixed (`containsLockedGeo`).
 pub fn selection_points(c: &Construction, ids: &[Id]) -> Vec<Id> {
     let fixed = |id: Id| id.index() >= c.len() || c.appearance(id).fixed.unwrap_or(false);
     if ids.iter().any(|&id| fixed(id)) {
         return Vec::new();
     }
     let mut points: Vec<Id> = Vec::new();
-    let mut add = |p: Id| {
+    for p in ids.iter().flat_map(|&id| translated(c, id)) {
         if !points.contains(&p) {
             points.push(p);
-        }
-    };
-    for &id in ids {
-        if free_point(c, id) {
-            add(id);
-        } else if moves_by_input_points(c, id) {
-            c.inputs(id)
-                .filter(|&p| free_point(c, p))
-                .for_each(&mut add);
         }
     }
     points
@@ -201,7 +275,9 @@ pub fn selection_points(c: &Construction, ids: &[Id]) -> Vec<Id> {
 
 /// Whether the move tool can drag the object `id`
 /// (`EuclidianController.handleMovedElement`): a free point moves itself
-/// (`MoveMode.POINT`), a dependent object moves its free input points
+/// (`MoveMode.POINT`), a free vector itself or its start point
+/// (`MoveMode.VECTOR`, `MoveMode.VECTOR_STARTPOINT`), a dependent object
+/// moves its free input points
 /// (`MoveMode.DEPENDENT`, see `moves_by_input_points`). What the press takes
 /// hold of is chosen by `hit::pick`; an object it chose that cannot move is
 /// refused.
@@ -210,6 +286,8 @@ pub fn movable(c: &Construction, id: Id) -> bool {
         && !c.appearance(id).fixed.unwrap_or(false)
         && match c.def(id) {
             Def::FreePoint { .. } => matches!(c.value(id), Value::Point { .. }),
+            Def::Vector(VectorDef::Free { .. }) => matches!(c.value(id), Value::Vector { .. }),
+            _ if point_of_vector(c, id).is_some() => true,
             _ if c.kind(id) == Kind::Text => text_drag_origin(c, id).is_some(),
             _ if on_path(c, id) => true,
             _ => moves_by_input_points(c, id),
@@ -271,6 +349,20 @@ pub enum Hold {
         center: (f64, f64),
         angle: f64,
     },
+    /// A free vector by itself: its head goes under the pointer, captured to
+    /// the grid, and its start stays (`MoveMode.VECTOR`, `moveVector`).
+    Vector,
+    /// A free vector by its start point, which goes under the pointer,
+    /// captured to the grid; the coordinates stay
+    /// (`MoveMode.VECTOR_STARTPOINT`, `moveVectorStartPoint`).
+    VectorStart,
+    /// The point that a dependent vector is made of (`point_of_vector`): it
+    /// keeps its `offset` from the pointer, which no grid captures
+    /// (`MoveMode.POINT_WITH_OFFSET`, `movePointWithOffset`).
+    VectorPoint {
+        point: Id,
+        offset: (f64, f64),
+    },
     /// The object's label: its offset in pixels is the one it had (`old`)
     /// plus the pointer's motion from the press (`start`, in pixels)
     /// (`MoveMode.LABEL`, `moveLabel`). No undo step, no selection.
@@ -328,6 +420,23 @@ pub enum Step {
     Rotate {
         center: (f64, f64),
         angle: f64,
+    },
+    /// Put the head of the held free vector at `(x, y)`.
+    Vector {
+        x: f64,
+        y: f64,
+    },
+    /// Put the start point of the held free vector at `(x, y)`.
+    VectorStart {
+        x: f64,
+        y: f64,
+    },
+    /// Put the free point `point`, which the held vector is made of, at
+    /// `(x, y)`.
+    VectorPoint {
+        point: Id,
+        x: f64,
+        y: f64,
     },
     /// Set the held object's label offset to `(x, y)` pixels.
     Label {
@@ -585,6 +694,24 @@ impl Drag {
                 hold: Hold::Point,
             });
         }
+        if free_vector(c, id) {
+            return Some(Drag {
+                id,
+                hold: vector_hold(c, id, press),
+            });
+        }
+        if let Some(point) = point_of_vector(c, id) {
+            let Value::Point { x, y } = c.value(point) else {
+                return None;
+            };
+            return Some(Drag {
+                id,
+                hold: Hold::VectorPoint {
+                    point,
+                    offset: (press.0 - x, press.1 - y),
+                },
+            });
+        }
         // `handleMovedElementDependentInitMode`: the offset comes from the
         // first free input point, and the start is the press position.
         let first = free_input_points(c, id).first().copied()?;
@@ -772,6 +899,22 @@ impl Drag {
             Hold::Point => {
                 let (x, y) = snap.apply(t.screen_to_world(sx, sy));
                 Step::Point { x, y }
+            }
+            Hold::Vector => {
+                let (x, y) = snap.capture(t.screen_to_world(sx, sy), (0.0, 0.0));
+                Step::Vector { x, y }
+            }
+            Hold::VectorStart => {
+                let (x, y) = snap.capture(t.screen_to_world(sx, sy), (0.0, 0.0));
+                Step::VectorStart { x, y }
+            }
+            Hold::VectorPoint { point, offset } => {
+                let (x, y) = t.screen_to_world(sx, sy);
+                Step::VectorPoint {
+                    point: *point,
+                    x: check_decimal_fraction(x - offset.0),
+                    y: check_decimal_fraction(y - offset.1),
+                }
             }
             Hold::Dependent { start, offset } => {
                 let (x, y) = snap.capture(t.screen_to_world(sx, sy), *offset);
@@ -966,7 +1109,9 @@ mod tests {
     /// `hasMoveableInputPoints`: lines, segments and circles through free
     /// points, polygons with a free vertex and circles with a free centre
     /// move by their points; a line through a point perpendicular to
-    /// another, an expression and a dependent point do not.
+    /// another, an expression and a dependent point do not. `Vector(A)` takes
+    /// `A` along (`handleMovedElementDependent`; recorded:
+    /// `vector_start_of_point`, `vector_keys_of_point`).
     #[test]
     fn dependent_objects_move_by_their_free_input_points() {
         let c = load(
@@ -976,10 +1121,10 @@ mod tests {
              g = PerpendicularLine(C, f)\nh = Line(M, C)\nv = Vector(A, B)\nw = Vector(A)\n",
         );
         let id = |l: &str| c.id(l).unwrap();
-        for l in ["f", "s", "k", "m", "p", "q", "v"] {
+        for l in ["f", "s", "k", "m", "p", "q", "v", "w"] {
             assert!(movable(&c, id(l)), "{l} does not move");
         }
-        for l in ["g", "h", "M", "n", "w", "r"] {
+        for l in ["g", "h", "M", "n", "r"] {
             assert!(!movable(&c, id(l)), "{l} moves");
         }
         assert_eq!(free_input_points(&c, id("q")), [id("B"), id("C")]);

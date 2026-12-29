@@ -108,6 +108,22 @@ public final class GoldenGenerator {
         System.out.println("continuous intersections: " + new Session().kernel().isContinuous());
     }
 
+    /** Runs the update of a free object. With `reference_fault` in the step, records the
+     * class of the runtime exception the update ended with, null when it returned. */
+    private static void updateRecordingFault(Map<?, ?> step, Map<String, Object> outStep, Runnable update) {
+        if (!Boolean.TRUE.equals(step.get("reference_fault"))) {
+            update.run();
+            return;
+        }
+        String fault = null;
+        try {
+            update.run();
+        } catch (IndexOutOfBoundsException | NegativeArraySizeException error) {
+            fault = error.getClass().getSimpleName();
+        }
+        outStep.put("reference_fault", fault);
+    }
+
     private static Map<String, Object> runCase(Map<?, ?> input, Stats stats) {
         boolean boundaryGrowth = Boolean.TRUE.equals(input.get("track_boundary_growth"));
         boolean pointListGrowth = Boolean.TRUE.equals(input.get("track_point_list_growth"));
@@ -183,7 +199,7 @@ public final class GoldenGenerator {
                         }
                         outStep.put("reference_parse_error", failed);
                     } else {
-                        session.move(label, x, y);
+                        updateRecordingFault(step, outStep, () -> session.move(label, x, y));
                     }
                     outStep.put("label", label);
                     outStep.put("x", x);
@@ -204,7 +220,7 @@ public final class GoldenGenerator {
                     } else {
                         throw new IllegalArgumentException("infinity must be 1 or -1");
                     }
-                    session.setNumber(label, value);
+                    updateRecordingFault(step, outStep, () -> session.setNumber(label, value));
                     break;
                 }
                 case "delete": {

@@ -62,6 +62,7 @@ pub mod text;
 pub mod tools;
 mod turn;
 pub mod turtle;
+pub mod vector_starts;
 #[path = "algo/views.rs"]
 pub(crate) mod views;
 
@@ -1407,6 +1408,8 @@ pub struct Construction {
     random: animation::JavaRandom,
     /// A full recomputation of the construction's random algorithms.
     full_random_update: bool,
+    /// See [`Self::random_update_ran`].
+    random_update_ran: bool,
     /// The point a `RandomPointIn` takes at its next computation in place of
     /// a new one (`SetRandomValue`, see `kernel::random`).
     random_points: std::sync::Mutex<std::collections::BTreeMap<Id, (f64, f64)>>,
@@ -1427,6 +1430,17 @@ pub struct Construction {
     turtles: turtle::Turtles,
     slider_styles: std::collections::BTreeMap<Id, control::SliderStyle>,
     input_box_styles: std::collections::BTreeMap<Id, control::InputBoxStyle>,
+    /// The vectors whose start point no drawing shows yet (see
+    /// [`Construction::set_vector_start`]).
+    undrawn_starts: BTreeSet<Id>,
+    /// The vectors that got a start point since the points on them were
+    /// computed (see [`Construction::unmeasured_path`]).
+    unmeasured_paths: BTreeSet<Id>,
+    /// The vectors that start at a point of the construction or at an
+    /// expression, with the start that their readers saw last.
+    attached_starts: BTreeMap<Id, Option<Option<(f64, f64)>>>,
+    /// [`Construction::follow_start_points`] runs.
+    follows_starts: bool,
     /// Input boxes linked once the construction was read
     /// (`processLinkedGeoList`), to the objects they edit.
     late_input_links: BTreeMap<Id, Id>,
@@ -1454,6 +1468,14 @@ pub struct Construction {
     /// listed. Only the journal and the program write one: from anybody else
     /// it is an error.
     pub(crate) unseen_names: bool,
+    /// Set while a line runs that is new and not replayed (see
+    /// [`crate::script::exec_new`]).
+    pub(crate) new_line: bool,
+    /// The next redefinition only puts other constants into the command of
+    /// the object (`AlgoElement.setFrom`): the splines stay as they are.
+    pub(crate) sets_constants: bool,
+    /// The error of a locus which that line made and the reference refuses.
+    pub(crate) refused_locus: Option<String>,
     drawing_styles: std::collections::BTreeMap<Id, DrawingStyle>,
     drawing_layers: u16,
     text_presentations: HashMap<Id, text::TextOverrides>,
@@ -1482,6 +1504,18 @@ pub struct Construction {
     label_hints: std::sync::Mutex<HashMap<String, usize>>,
     // Scratch state for updates, kept to avoid allocating on every drag.
     dirty: DirtySet,
+    /// The objects an update left as they were because the `compute` of a
+    /// spline threw (see [`Self::spline_fault`]), by index: with the
+    /// exception the object whose update it ended (the spline, or a locus
+    /// whose samples met it), and what came after that one. The next update
+    /// that reaches an object computes it.
+    pub(crate) interrupted: BTreeMap<usize, Option<algo::analysis::SplineFault>>,
+    /// Whether the next sweep is the `updateCascade` of an edit, which such
+    /// an exception ends. The nested passes and the samples of a locus are
+    /// not.
+    cascade_of_edit: bool,
+    /// The exception that ended such a sweep, until a caller asks for it.
+    pub(crate) update_exception: Option<algo::analysis::SplineFault>,
     /// Marks of the sweep of armed distribution commands: the objects an
     /// armed command reads, and those on the ways to it. Both are empty
     /// between sweeps.
@@ -2890,6 +2924,7 @@ impl Construction {
         style.layer = style.layer.min(9);
         let color_changed = style.color != self.drawing_style(id).color;
         self.drawing_layers |= 1 << style.layer;
+        self.undrawn_starts.remove(&id);
         self.drawing_styles.insert(id, style);
         if color_changed {
             self.refresh_tables_for_style(id);
@@ -3282,6 +3317,9 @@ impl Construction {
         self.slider_default_slots.split_off(&Id(at.len));
         self.slider_labels.split_off(&Id(at.len));
         self.input_box_styles.split_off(&Id(at.len));
+        self.undrawn_starts.split_off(&Id(at.len));
+        self.unmeasured_paths.split_off(&Id(at.len));
+        self.attached_starts.split_off(&Id(at.len));
         self.late_input_links
             .retain(|field, linked| field.0 < at.len && linked.0 < at.len);
         self.checkbox_styles.split_off(&Id(at.len));
@@ -3451,6 +3489,7 @@ impl Construction {
         self.clips.clear();
         self.analysis.clear();
         self.analysis.truncate(at.len);
+        self.interrupted.split_off(&at.len);
         self.conic_intersections.truncate(
             self.conic_intersections
                 .partition_point(|&(owner, _)| owner < at.len),
@@ -3679,6 +3718,7 @@ impl Construction {
         assign_equation_value: bool,
         define: impl FnOnce(&mut Self) -> Result<Option<Id>, String>,
     ) -> Result<Option<Id>, String> {
+        let sets_constants = std::mem::take(&mut self.sets_constants);
         let label = self.label(id).to_owned();
         let refuse = |reason| format!("object `{label}` already exists: {reason}");
         self.redefined_chart = None;
@@ -4039,7 +4079,7 @@ impl Construction {
 
         let same_definition = expr::same_definition(self, old, def);
         let rebuilds_construction =
-            !same_definition && self.replacement_rebuilds_construction(id, def);
+            !same_definition && self.replacement_rebuilds_construction(id, new, def);
         let rebuilds = rebuilds_construction && !self.inequality_helpers.outputs().is_empty();
         // Typing new coordinates still moves an independent point. Its
         // symbolic definition stays free, as it does during a drag.
@@ -4206,6 +4246,17 @@ impl Construction {
             };
         }
         self.defs[id.0] = def;
+        self.undrawn_starts.remove(&id);
+        let typed_vector = matches!(
+            (old, def),
+            (
+                Def::Vector(VectorDef::Free { .. }),
+                Def::Vector(VectorDef::Free { .. })
+            )
+        );
+        if old.kind() == Kind::Vector && !same_definition && !typed_vector {
+            self.drop_start_point(id);
+        }
         if is_parametric && !was_parametric {
             // A typed equation keeps its chosen display form, as does
             // a constructed line whose default is implicit. Record that
@@ -4333,6 +4384,9 @@ impl Construction {
         let rebuild_list = rebuild_records && old.kind() == Kind::List && def.kind() == Kind::List;
         if rebuild_records {
             self.reload_turtles();
+            if !sets_constants {
+                self.renew_splines(&mut dirty);
+            }
             for i in 0..self.len() {
                 if let Def::Expr(d) = self.defs[i] {
                     let lists = expr::reset_list_records(self, d);
@@ -4379,6 +4433,10 @@ impl Construction {
                 &mut dirty,
                 &mut from,
             );
+        let cascade_of_edit = !rebuild_records || sets_constants;
+        if cascade_of_edit {
+            self.enqueue_unsettled(std::slice::from_ref(&id), &mut dirty, &mut from);
+        }
         let refresh = if rebuilds {
             // Restart independent vertex algorithms without refreshing the
             // definitions of their descendants as if those definitions changed.
@@ -4388,6 +4446,7 @@ impl Construction {
         } else {
             DefinitionRefresh::All
         };
+        self.cascade_of_edit = cascade_of_edit;
         self.propagate_dirty_with(
             dirty,
             0,
@@ -4461,14 +4520,19 @@ impl Construction {
 
     /// For a changed definition, Construction.replace skips the XML rebuild
     /// for compatible edits on constant inputs and objects without dependents.
-    /// AlgebraProcessor updates independent values in place.
-    fn replacement_rebuilds_construction(&self, id: Id, replacement: Def) -> bool {
+    /// AlgebraProcessor updates independent values in place. `new` is the
+    /// object that `replacement` was made as.
+    fn replacement_rebuilds_construction(&self, id: Id, new: Id, replacement: Def) -> bool {
         if self.children[id.0].is_empty() {
             return false;
         }
         let old = self.def(id);
         let independent = |def| expr::independent_definition(self, def);
         if old.kind() == replacement.kind() && independent(old) && independent(replacement) {
+            return false;
+        }
+        // a list literal of points reads the points it made
+        if self.is_independent_list(id) && self.is_independent_list(new) {
             return false;
         }
         if let (
@@ -4974,6 +5038,9 @@ impl Construction {
             def = Def::Optimize(d.attach(self)?);
         }
 
+        if let Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) = def {
+            self.unmeasured_paths.remove(&path);
+        }
         let id = Id(self.defs.len());
         // compute reads the hint of the new object from `hints`
         self.hints.push(algo::intersect::hint(self, &def));
@@ -5075,7 +5142,17 @@ impl Construction {
                     _ => None,
                 };
                 self.forget_locus_copy(id);
+                self.analysis.take_copy_exception();
                 let data = locus::record(self, d, id);
+                if self.analysis.take_copy_exception().is_some() && self.new_line {
+                    // `AlgoDispatcher.locusCheck` tries a slider first
+                    self.refused_locus = Some(match d {
+                        LocusDef::Slider { slider, .. } => {
+                            format!("illegal argument `{}`", self.label(slider))
+                        }
+                        _ => "Please check your input".into(),
+                    });
+                }
                 if let Some((path, mover)) = driver {
                     self.reproject_locus_driver(path, mover, id);
                 }
@@ -5539,6 +5616,7 @@ impl Construction {
         {
             return self.move_on_path(id, d, x, y);
         }
+        self.undrawn_starts.remove(&id);
         // The value of a free point or vector is always its coordinates.
         let (def, new, old) = match *def {
             Def::FreePoint { x: ox, y: oy } => {
@@ -5568,14 +5646,18 @@ impl Construction {
         Ok(self.propagate(id))
     }
 
-    /// Moves free points together, recomputing their shared descendants once.
+    /// Moves free points and free vectors together, recomputing their shared
+    /// descendants once.
     pub fn move_points(&mut self, points: &[(Id, f64, f64)]) -> Result<usize, Error> {
         for &(id, x, y) in points {
             if let Some(axis) = axis::get(id) {
                 return Err(Error::NotFree(axis.label.to_string()));
             }
             let def = self.defs.get(id.0).ok_or(Error::UnknownObject)?;
-            if !matches!(def, Def::FreePoint { .. }) {
+            if !matches!(
+                def,
+                Def::FreePoint { .. } | Def::Vector(VectorDef::Free { .. })
+            ) {
                 return Err(Error::NotFree(self.labels[id.0].clone()));
             }
             if !(x.is_finite() && y.is_finite()) {
@@ -5588,8 +5670,18 @@ impl Construction {
         let mut first = self.defs.len();
         let mut unchanged = Vec::new();
         for &(id, x, y) in points {
-            let Def::FreePoint { x: old_x, y: old_y } = self.defs[id.0] else {
-                unreachable!("all points were validated before moving");
+            self.undrawn_starts.remove(&id);
+            let (old_x, old_y, def, value) = match self.defs[id.0] {
+                Def::FreePoint { x: old_x, y: old_y } => {
+                    (old_x, old_y, Def::FreePoint { x, y }, Value::Point { x, y })
+                }
+                Def::Vector(VectorDef::Free { x: old_x, y: old_y }) => (
+                    old_x,
+                    old_y,
+                    Def::Vector(VectorDef::Free { x, y }),
+                    Value::Vector { x, y },
+                ),
+                _ => unreachable!("all points were validated before moving"),
             };
             if old_x.to_bits() == x.to_bits()
                 && old_y.to_bits() == y.to_bits()
@@ -5600,8 +5692,8 @@ impl Construction {
             }
             self.remove_construction_source(id);
             self.cell_inputs.remove(&id);
-            self.defs[id.0] = Def::FreePoint { x, y };
-            self.values[id.0] = self.store_point_coordinates(id.0, Value::Point { x, y });
+            self.defs[id.0] = def;
+            self.values[id.0] = self.store_point_coordinates(id.0, value);
             first = first.min(self.evaluation_rank(id));
             for child in self.children[id.0].iter() {
                 dirty.insert(self.evaluation_rank(child));
@@ -5614,6 +5706,9 @@ impl Construction {
             }
         }
         let cascade = self.enqueue_armed_distributions(&unchanged, None, &mut dirty, &mut first);
+        let moved: Vec<Id> = points.iter().map(|&(id, ..)| id).collect();
+        self.enqueue_unsettled(&moved, &mut dirty, &mut first);
+        self.cascade_of_edit = true;
         let recomputed = self.propagate_dirty(dirty, first);
         if cascade {
             expr::set_distribution_cascade(self, None, None);
@@ -6049,6 +6144,11 @@ impl Construction {
 
     /// The outputs of one algorithm become visible together. A reader
     /// that uses several of them must still run just once.
+    ///
+    /// The reference computes every algorithm below the changed objects
+    /// (`GeoElement.updateCascade`). The kernel follows the values that
+    /// changed, so the objects that need more than that are added here (see
+    /// [`Self::enqueue_unsettled`]).
     fn propagate_outputs(&mut self, starts: &[Id]) -> usize {
         if starts.is_empty() {
             return 0;
@@ -6072,6 +6172,8 @@ impl Construction {
             0
         };
         let cascade = self.enqueue_armed_distributions(starts, None, &mut dirty, &mut from);
+        self.enqueue_unsettled(starts, &mut dirty, &mut from);
+        self.cascade_of_edit = true;
         let recomputed = self.propagate_dirty(dirty, from);
         if cascade {
             expr::set_distribution_cascade(self, None, None);
@@ -6216,9 +6318,10 @@ impl Construction {
 
     /// [`Self::propagate`] for an edit that leaves the values as they are,
     /// such as a point moved to its own coordinates: only the distribution
-    /// commands below `starts` whose last build failed compute again, as
-    /// the reference's `updateCascade` does. `None` when there was none.
-    fn recompute_armed(&mut self, starts: &[Id]) -> Option<usize> {
+    /// commands below `starts` whose last build failed and the unsettled
+    /// objects compute again, as the reference's `updateCascade` does.
+    /// `None` when there was none.
+    pub(crate) fn recompute_armed(&mut self, starts: &[Id]) -> Option<usize> {
         self.update_again(starts);
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
@@ -6227,21 +6330,171 @@ impl Construction {
             .map(|&id| self.evaluation_rank(id))
             .min()
             .unwrap_or(0);
-        if !self.enqueue_armed_distributions(starts, None, &mut dirty, &mut from) {
+        let armed = self.enqueue_armed_distributions(starts, None, &mut dirty, &mut from);
+        let unsettled = self.enqueue_unsettled(starts, &mut dirty, &mut from);
+        if !armed && !unsettled {
             self.dirty = dirty;
             return None;
         }
+        self.cascade_of_edit = true;
         let recomputed = self.propagate_dirty(dirty, from);
-        expr::set_distribution_cascade(self, None, None);
+        if armed {
+            expr::set_distribution_cascade(self, None, None);
+        }
         Some(recomputed)
+    }
+
+    /// The objects that an update which reaches them changes although the
+    /// values they read stay the same, by index:
+    ///
+    /// - those an exception of a spline kept from their update, and the
+    ///   spline itself: its array was resized before the throw, so its next
+    ///   `compute` refuses the degree and leaves it undefined;
+    /// - a defined spline whose degree is above the point count it
+    ///   remembers: the solve was admitted by the count before, the next
+    ///   `compute` refuses it.
+    ///
+    /// Empty without following a dependency in a construction without splines.
+    fn unsettled_objects(&self) -> Vec<usize> {
+        let mut unsettled = self.analysis.unsettled_splines(self);
+        unsettled.extend(self.interrupted.keys().copied());
+        unsettled
+    }
+
+    /// The unsettled objects below `starts`.
+    pub(crate) fn unsettled_below(&self, starts: &[Id]) -> Vec<Id> {
+        let unsettled = self.unsettled_objects();
+        if unsettled.is_empty() {
+            return Vec::new();
+        }
+        let mut below = vec![false; self.len()];
+        let mut pending: Vec<Id> = starts
+            .iter()
+            .copied()
+            .filter(|start| start.0 < below.len())
+            .collect();
+        while let Some(id) = pending.pop() {
+            for child in self.children[id.0].iter() {
+                if !std::mem::replace(&mut below[child.0], true) {
+                    pending.push(child);
+                }
+            }
+        }
+        unsettled
+            .into_iter()
+            .filter(|&index| below.get(index) == Some(&true))
+            .map(Id)
+            .collect()
+    }
+
+    /// Adds the unsettled objects below `starts` to `dirty`, lowers `from`
+    /// to the first of their ranks and tells whether there was one.
+    fn enqueue_unsettled(&self, starts: &[Id], dirty: &mut DirtySet, from: &mut usize) -> bool {
+        let unsettled = self.unsettled_below(starts);
+        for &id in &unsettled {
+            let rank = self.evaluation_rank(id);
+            dirty.insert(rank);
+            *from = (*from).min(rank);
+        }
+        !unsettled.is_empty()
+    }
+
+    /// Whether the update cascade of `id` changes something although `id`
+    /// keeps its value (see `unsettled_objects`).
+    pub fn update_settles(&self, id: Id) -> bool {
+        !self.unsettled_below(std::slice::from_ref(&id)).is_empty()
+    }
+
+    /// Whether there is an object that its next update changes although what
+    /// it reads stays the same (see `unsettled_objects`).
+    pub fn is_unsettled(&self) -> bool {
+        !self.unsettled_objects().is_empty()
+    }
+
+    /// The object whose exception ended the last update that met one, with
+    /// what was not updated then waiting.
+    pub fn throwing_object(&self) -> Option<Id> {
+        self.interrupted
+            .iter()
+            .find_map(|(&index, exception)| exception.map(|_| Id(index)))
+    }
+
+    /// `Construction.updateConstruction` for the objects it changes: the free
+    /// numbers take the values `numbers`, and what reads them, the objects
+    /// `random` and the unsettled ones compute once, in construction order.
+    /// An exception ends that: the object that threw is returned.
+    pub(crate) fn update_construction_with(
+        &mut self,
+        numbers: &[(Id, f64)],
+        random: &[Id],
+    ) -> Option<Id> {
+        self.reset_replay_flags();
+        let mut changed = Vec::new();
+        for &(id, value) in numbers {
+            if self
+                .update_number_value(id, value, true)
+                .is_ok_and(|set| set)
+            {
+                changed.push(id);
+            }
+        }
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        for &id in &changed {
+            self.enqueue_updated_children(id, &mut dirty, false, None);
+        }
+        let unsettled = self.unsettled_objects();
+        for index in random.iter().map(|id| id.0).chain(unsettled) {
+            dirty.insert(self.evaluation_rank(Id(index)));
+        }
+        let earlier = self.update_exception.take();
+        self.cascade_of_edit = true;
+        self.propagate_dirty(dirty, 0);
+        let ended = self.update_exception.and(self.throwing_object());
+        self.update_exception = self.update_exception.or(earlier);
+        ended
+    }
+
+    /// `exception` leaves `updateCascade` at the object `id`, which stays as
+    /// it was before: what is left in `dirty`, none below the rank `from`,
+    /// waits for the next update. A list shows the new values of the objects
+    /// in it all the same.
+    fn interrupt_update(
+        &mut self,
+        id: Id,
+        exception: algo::analysis::SplineFault,
+        dirty: &mut DirtySet,
+        mut from: usize,
+    ) {
+        while let Some(rank) = dirty.pop_first(from) {
+            from = rank + 1;
+            let waiting = self.evaluation_id(rank);
+            self.interrupted.insert(waiting, None);
+            if let Def::Expr(d) = self.defs[waiting] {
+                if expr::lists_objects(self, d) {
+                    expr::set_waiting_list(self, Some(d));
+                    self.update_expr(waiting, d);
+                    expr::set_waiting_list(self, None);
+                    for child in self.children[waiting].iter() {
+                        dirty.insert(self.evaluation_rank(child));
+                    }
+                }
+            }
+        }
+        self.interrupted.insert(id.0, Some(exception));
+        self.update_exception = Some(exception);
     }
 
     /// Whether setting the free number `id` to the value it has computes
     /// something again: a distribution command below it whose last build
-    /// failed shows the distribution it kept.
+    /// failed shows the distribution it kept, and an unsettled object is
+    /// updated (see `unsettled_objects`).
     pub fn same_value_update_recomputes(&mut self, id: Id) -> bool {
         if id.0 >= self.len() {
             return false;
+        }
+        if !self.unsettled_below(std::slice::from_ref(&id)).is_empty() {
+            return true;
         }
         let armed = self.armed_distributions();
         self.armed_distribution_cascade(std::slice::from_ref(&id), armed)
@@ -6275,8 +6528,9 @@ impl Construction {
 
     /// Gives every distribution command the state of a new algorithm, as
     /// the reference has after it rebuilt the construction from its XML (an
-    /// undo, a redo or a reload), and recomputes what changed. Returns
-    /// whether a command was reset.
+    /// undo, a redo or a reload), and every spline (see
+    /// [`Self::reset_splines`]), and recomputes what changed. Returns
+    /// whether there was something to reset.
     pub fn reset_distribution_caches(&mut self) -> bool {
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
@@ -6292,7 +6546,40 @@ impl Construction {
         } else {
             self.dirty = dirty;
         }
+        self.reset_splines() || changed
+    }
+
+    /// Makes the splines anew, as the reference does when it rebuilds the
+    /// construction, and recomputes what changed. Returns whether one had
+    /// another state than a new one.
+    pub fn reset_splines(&mut self) -> bool {
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        let changed = self.renew_splines(&mut dirty);
+        if changed {
+            self.propagate_dirty(dirty, 0);
+        } else {
+            self.dirty = dirty;
+        }
         changed
+    }
+
+    /// Gives every spline the point count of its list and adds those that
+    /// had another state to `dirty`, with what an exception kept from its
+    /// update. Returns whether there was something to add.
+    fn renew_splines(&mut self, dirty: &mut DirtySet) -> bool {
+        let renewed = self.analysis.reset_splines(self);
+        let interrupted = std::mem::take(&mut self.interrupted);
+        for &index in renewed.iter().chain(interrupted.keys()) {
+            dirty.insert(self.evaluation_rank(Id(index)));
+        }
+        // A reader can hold a value of the functions the spline kept.
+        for &index in &renewed {
+            for child in self.children[index].iter() {
+                dirty.insert(self.evaluation_rank(child));
+            }
+        }
+        !renewed.is_empty() || !interrupted.is_empty()
     }
 
     fn enqueue_updated_children(
@@ -6465,10 +6752,22 @@ impl Construction {
         from: usize,
         mode: Propagation<'_>,
     ) -> usize {
+        let follows = matches!(
+            mode,
+            Propagation::Live
+                | Propagation::Redefinition { .. }
+                | Propagation::Reload
+                | Propagation::Prepared(_)
+        );
         let recomputed = self
             .propagate_dirty_while(dirty, from, mode, &mut || true)
             .expect("unlimited propagation");
-        recomputed + self.refresh_parsed_inputs()
+        let recomputed = recomputed + self.refresh_parsed_inputs();
+        if follows {
+            recomputed + self.follow_start_points()
+        } else {
+            recomputed
+        }
     }
 
     fn propagate_dirty_while(
@@ -6503,6 +6802,7 @@ impl Construction {
             }
         );
         self.reset_replay_flags();
+        let cascade_of_edit = std::mem::take(&mut self.cascade_of_edit);
         self.inequality_helpers.begin_update();
         self.function_roots.clear();
         self.clips.clear();
@@ -6529,6 +6829,9 @@ impl Construction {
             }
             from = rank + 1;
             let i = self.evaluation_id(rank);
+            if cascade_of_edit && !self.interrupted.is_empty() {
+                self.interrupted.remove(&i);
+            }
             if !self.rigid_removals.is_empty() && rigid::removed_label(&self.labels[i]) {
                 continue;
             }
@@ -6745,7 +7048,17 @@ impl Construction {
                     }
                 }
                 Def::Locus(d) => {
-                    if !self.update_locus(i, |c| locus::record(c, d, Id(i))) {
+                    if cascade_of_edit {
+                        self.analysis.take_copy_exception();
+                    }
+                    let data = locus::record(self, d, Id(i));
+                    if cascade_of_edit {
+                        if let Some(exception) = self.analysis.take_copy_exception() {
+                            self.interrupt_update(Id(i), exception, &mut dirty, from);
+                            break;
+                        }
+                    }
+                    if !self.update_locus(i, |_| data) {
                         continue;
                     }
                 }
@@ -6803,6 +7116,9 @@ impl Construction {
                     {
                         self.inequality_helpers.pending.insert(Id(i));
                     }
+                    if matches!(def, Def::Vector(VectorDef::Between(..))) {
+                        self.reset_unnamed_start(Id(i));
+                    }
                     if redefining && def.kind() == Kind::Image {
                         self.refresh_image_placement(Id(i), def);
                     }
@@ -6816,6 +7132,13 @@ impl Construction {
                         ) => self.update_bisector(i, def),
                         _ => self.compute(def, i),
                     };
+                    if matches!(def, Def::Analysis(_)) {
+                        self.last_update_requires_replay |= self.analysis.spline_is_ordered(Id(i));
+                    }
+                    if let Some(exception) = self.spline_fault(Id(i)).filter(|_| cascade_of_edit) {
+                        self.interrupt_update(Id(i), exception, &mut dirty, from);
+                        break;
+                    }
                     // A parent algorithm sets the result again, subject to
                     // the interval CmdSlider put on the dependent numeric.
                     let new = match new {
@@ -7982,6 +8305,9 @@ impl Construction {
         let Some(slot) = self.path_slot(i) else {
             return false;
         };
+        if let PathDef::On { path } | PathDef::OnParam { path, .. } = d {
+            self.unmeasured_paths.remove(&path);
+        }
         let new = d.update(self, &self.paths[slot].1);
         if new.same(&self.paths[slot].1) {
             return false;

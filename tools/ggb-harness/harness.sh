@@ -207,10 +207,12 @@ case "$cmd" in
       trap 'rm -rf "$probe"' EXIT
       cp="$build/classes:$(classpath)"
       src="$here/src/main/java/geokernel/harness"
-      sources=("$src/ToolPointer.java" "$src/Session.java" "$src/Json.java" "$src/GiacOracle.java" "$src/ProverOracle.java")
+      sources=("$src/ToolPointer.java" "$src/Session.java" "$src/Json.java" "$src/GiacOracle.java" "$src/ProverOracle.java"
+        "$src/HistoryApp.java" "$here/src/desktop/java/geokernel/harness/DesktopHistory.java")
       harness_revision="$(cat "${sources[@]}" | sha256sum)"
-      javac --release 17 -cp "$cp" -d "$probe" "${sources[@]}"
-      java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.ToolPointer --parity \
+      javac --release 17 -encoding UTF-8 -cp "$cp" -d "$probe" "${sources[@]}" \
+        "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/main/undo/FileAppState.java"
+      java "${java_opts[@]}" -Djava.io.tmpdir="$probe" -cp "$probe:$cp" geokernel.harness.ToolPointer --parity \
         "$here/cases/pointer/parity-scenarios.json" \
         "$repo/crates/geo-mcp/tests/fixtures/parity_scenario_capture.json" "$commit" "${harness_revision%% *}"
       exit
@@ -336,7 +338,7 @@ case "$cmd" in
     trap 'rm -rf "$probe"' EXIT
     cp="$build/classes:$(classpath)"
     src="$here/src/main/java/geokernel/harness"
-    javac --release 17 -cp "$cp" -d "$probe" "$src/ToolPointer.java" "$src/Session.java" "$src/Json.java" "$src/GiacOracle.java" "$src/ProverOracle.java"
+    javac --release 17 -cp "$cp" -d "$probe" "$src/ToolPointer.java" "$src/Session.java" "$src/Json.java" "$src/GiacOracle.java" "$src/ProverOracle.java" "$src/HistoryApp.java"
     java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.ToolPointer \
       "$here/cases/pointer/tool_pointer.json" "$repo/crates/geo-mcp/tests/fixtures/pointer_scenarios.json" \
       "$repo/crates/geo-mcp/tests/fixtures/tool_pointer_capture.json" "$GEOGEBRA_REV"
@@ -410,8 +412,10 @@ case "$cmd" in
     trap 'rm -rf "$probe"' EXIT
     cp="$build/classes:$(classpath)"
     src="$here/src/main/java/geokernel/harness"
-    javac --release 17 -cp "$cp" -d "$probe" "$src/Json.java" "$src/ProtocolRows.java"
-    java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.ProtocolRows \
+    javac --release 17 -encoding UTF-8 -cp "$cp" -d "$probe" "$src/Json.java" "$src/ProtocolRows.java" \
+      "$src/HistoryApp.java" "$here/src/desktop/java/geokernel/harness/DesktopHistory.java" \
+      "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/main/undo/FileAppState.java"
+    java "${java_opts[@]}" -Djava.io.tmpdir="$probe" -cp "$probe:$cp" geokernel.harness.ProtocolRows \
       "$here/cases/protocol/inputs.json" "$repo/crates/geo-app-core/tests/fixtures/protocol.json"
     ;;
   clipboard)
@@ -421,7 +425,7 @@ case "$cmd" in
     cp="$build/classes:$(classpath)"
     src="$here/src/main/java/geokernel/harness"
     javac --release 17 -encoding UTF-8 -cp "$cp" -d "$probe" "$src/Json.java" "$src/ClipboardProbe.java" \
-      "$here/src/desktop/java/geokernel/harness/ClipboardHistory.java" \
+      "$src/HistoryApp.java" "$here/src/desktop/java/geokernel/harness/DesktopHistory.java" \
       "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/main/undo/FileAppState.java" \
       "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/util/CopyPasteD.java"
     java "${java_opts[@]}" -Djava.io.tmpdir="$probe" -cp "$probe:$cp" geokernel.harness.ClipboardProbe \

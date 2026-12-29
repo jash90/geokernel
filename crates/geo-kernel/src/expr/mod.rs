@@ -1740,6 +1740,8 @@ pub(crate) struct Table {
     /// it last computed (see [`distributions`]), by index. One that no
     /// longer does is removed where the list is read.
     armed: Vec<usize>,
+    /// See [`set_waiting_list`].
+    waiting_list: Option<u32>,
     /// Whether the last update stepped a distribution state that depends
     /// on its history.
     distribution_history: bool,
@@ -3421,6 +3423,28 @@ fn update_lists(c: &mut Construction, id: Id, d: ExprDef) -> ((Value, bool), boo
     items.clear();
     let mut out = evaluate_lists(c, Some(id), d, &lists, &mut items);
     let previous = entry(c, d);
+    if c.exprs.waiting_list == Some(d.index) {
+        let kept = match (
+            previous.nodes[previous.root as usize],
+            out.raw,
+            previous.raw,
+        ) {
+            (Node::List(first, len), Raw::List(new), Raw::List(old)) => keep_computed_items(
+                previous,
+                (first, len),
+                &mut items,
+                (0, new),
+                &previous.items,
+                (0, old),
+            ),
+            _ => false,
+        };
+        if !kept {
+            items.clear();
+            items.extend_from_slice(&previous.items);
+            out.raw = previous.raw;
+        }
+    }
     if previous.indexes_conic() {
         let old = previous.items.first();
         if c.children(id).next().is_none() {
@@ -5812,6 +5836,82 @@ pub(crate) fn independent_list(c: &Construction, id: Id) -> bool {
         && c.reads(id)
             .iter()
             .all(|&item| c.label(item).starts_with("\0function") && c.reads(item).is_empty())
+}
+
+/// The expression of an item of a list literal.
+fn list_item(e: &Entry, item: u32) -> Node {
+    match e.nodes[item as usize] {
+        Node::Item(value) => e.nodes[value as usize],
+        node => node,
+    }
+}
+
+/// Whether `d` is a list literal with an object in it. The reference's list
+/// holds the object itself (`AlgoDependentList`), so its new value is in the
+/// list before the list is updated.
+pub(crate) fn lists_objects(c: &Construction, d: ExprDef) -> bool {
+    let e = entry(c, d);
+    let mut pending = vec![e.nodes[e.root as usize]];
+    while let Some(node) = pending.pop() {
+        match node {
+            Node::List(first, len) => {
+                pending.extend((first..first + len).map(|item| list_item(e, item)))
+            }
+            Node::Obj(_) | Node::ItemObject(_) | Node::FunctionObject(_) => {
+                return matches!(e.nodes[e.root as usize], Node::List(..));
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+/// Names the list whose next update only takes the new values of the objects
+/// in it, or `None` once that is done: the list waits for its own update, and
+/// so do the algorithms of its other elements.
+pub(crate) fn set_waiting_list(c: &mut Construction, list: Option<ExprDef>) {
+    c.exprs.waiting_list = list.map(|d| d.index);
+}
+
+/// Puts the elements that the list literal `run` of `e` computes back into
+/// `items`, as they were in `old`. `slots` and `old_slots` are the elements in
+/// both. Returns whether the lists have the elements of the literal.
+fn keep_computed_items(
+    e: &Entry,
+    run: (u32, u32),
+    items: &mut Vec<Slot>,
+    slots: (u32, u32),
+    old: &[Slot],
+    old_slots: (u32, u32),
+) -> bool {
+    let (first, len) = run;
+    if slots.1 != len || old_slots.1 != len {
+        return false;
+    }
+    for k in 0..len {
+        let at = (slots.0 + k) as usize;
+        let previous = &old[(old_slots.0 + k) as usize];
+        let node = list_item(e, first + k);
+        if matches!(
+            node,
+            Node::Obj(_) | Node::ItemObject(_) | Node::FunctionObject(_)
+        ) {
+            continue;
+        }
+        if let (Node::List(first, len), Some(slots), Some(old_slots)) =
+            (node, items[at].run(), previous.run())
+        {
+            if keep_computed_items(e, (first, len), items, slots, old, old_slots) {
+                continue;
+            }
+        }
+        items[at] = previous.clone();
+        if let Some((start, len)) = previous.run() {
+            items[at].start = items.len() as u32;
+            list::copy_tree(old, start, len, items, None);
+        }
+    }
+    true
 }
 
 pub(crate) fn literal_list_source(c: &Construction, id: Id) -> Option<&str> {

@@ -157,13 +157,14 @@ fn zoom(w: &mut Workbench, args: &[&str], factor: fn(f64) -> f64) -> Result<(), 
     let number = read[0]
         .number(&w.construction)
         .ok_or_else(|| argument_error(args[0]))?;
-    let zero = number.abs() < PRECISION;
+    let zero = |number: f64| number.abs() < PRECISION;
     if let Some(center) = read.get(1) {
         let center = point(w, args[1], center)?;
-        if !zero {
+        // `zoomIn2` looks at the factor itself, also for `ZoomOut`.
+        if !zero(factor(number)) {
             w.zoom_about(factor(number), center);
         }
-    } else if zero {
+    } else if zero(number) {
         return Err(argument_error(args[0]));
     } else {
         w.zoom_middle(factor(number));
