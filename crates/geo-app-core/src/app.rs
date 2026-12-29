@@ -662,6 +662,15 @@ impl App {
         }
     }
 
+    /// The object that a drag or a press on a slider holds is gone, or a
+    /// script lets go of it: the step of what it did ends here.
+    pub fn drop_drag(&mut self) {
+        let dragged = self.drag.take().is_some();
+        if self.press_slider.take().is_some() || dragged {
+            self.wb.end_gesture();
+        }
+    }
+
     /// Chooses the input profile (for example the touch one).
     pub fn set_metrics(&mut self, metrics: Metrics) {
         self.metrics = metrics;
@@ -867,10 +876,7 @@ impl App {
             self.decor = decor;
         }
         if self.wb.take_script_drag_cancellation() {
-            if self.drag.take().is_some() {
-                self.wb.end_gesture();
-            }
-            self.press_slider = None;
+            self.drop_drag();
         }
         if let Some(labels) = self.wb.take_script_selection() {
             let last = labels.last().and_then(|l| self.wb.construction().id(l));

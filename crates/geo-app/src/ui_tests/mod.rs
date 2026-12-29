@@ -39,6 +39,7 @@ mod property_window_controls;
 mod protocol;
 mod recorded_steps;
 mod save_refusal;
+mod slider_press;
 mod spreadsheet;
 mod tangents;
 mod tool_feedback;

@@ -233,30 +233,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             }
         }
     }
-    // Ids are only valid until the construction is rebuilt (undo, redo,
-    // delete, open): a drag or a half-finished tool must not outlive that.
-    if app.seen_rebuilds != app.wb.rebuilds() {
-        app.script_zoom = None;
-        app.seen_rebuilds = app.wb.rebuilds();
-        if app.drag.take().is_some() {
-            // a deletion by a script leaves the step of the drag open
-            app.wb.end_gesture();
-        }
-        app.press_slider = None;
-        app.tool_press = None;
-        app.touch_target = None;
-        app.pinch = None;
-        app.label_rects.borrow_mut().clear();
-        app.text_rects.borrow_mut().clear();
-        gesture.forget_target();
-        // A tool's picks are labels: they outlive the rebuild unless one
-        // of them went (a change from outside takes an unfinished tool use
-        // back, a failed one puts it back as it was).
-        let c = app.wb.construction();
-        if app.tool.picks().iter().any(|p| c.id(p.label()).is_none()) {
-            app.reset_tool();
-        }
-    }
+    forget_rebuilt(app, &mut gesture);
     let mut cam = app.camera.unwrap_or(Camera::STANDARD);
     // A view whose bounds are fixed (`isZoomable` is false) does not zoom.
     let zoomable = app.wb.view_bounds().is_none();
@@ -513,6 +490,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             .is_some_and(|id| interact::leaves_tool(c, id, tool))
         {
             app.select_tool(Tool::Move);
+            // Taking back an unfinished tool use rebuilds the construction
+            // before the press takes hold of anything.
+            forget_rebuilt(app, &mut gesture);
         }
         if let Some(id) = button {
             run_button_script(app, ui, id);
@@ -2239,16 +2219,37 @@ enum Target {
     Object(Id),
 }
 
+/// Ids are only valid until the construction is rebuilt (undo, redo, delete,
+/// open): a drag or a half-finished tool must not outlive that.
+fn forget_rebuilt(app: &mut App, gesture: &mut Gesture) {
+    if app.seen_rebuilds == app.wb.rebuilds() {
+        return;
+    }
+    app.script_zoom = None;
+    app.seen_rebuilds = app.wb.rebuilds();
+    app.drop_drag();
+    app.tool_press = None;
+    app.touch_target = None;
+    app.pinch = None;
+    app.label_rects.borrow_mut().clear();
+    app.text_rects.borrow_mut().clear();
+    gesture.forget_target();
+    // A tool's picks are labels: they outlive the rebuild unless one of them
+    // went (a change from outside takes an unfinished tool use back, a failed
+    // one puts it back as it was).
+    let c = app.wb.construction();
+    if app.tool.picks().iter().any(|p| c.id(p.label()).is_none()) {
+        app.reset_tool();
+    }
+}
+
 /// Puts back or ends the drag that the automaton ended.
 /// A script of this frame may have rebuilt the construction: the ids the
 /// frame still holds go (the next frame does the rest, `seen_rebuilds`).
 fn forget_stale_ids(app: &mut App) {
     if app.seen_rebuilds != app.wb.rebuilds() {
         app.hovered = None;
-        if app.drag.take().is_some() {
-            app.wb.end_gesture();
-        }
-        app.press_slider = None;
+        app.drop_drag();
         app.touch_target = None;
     }
 }
