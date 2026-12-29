@@ -112,7 +112,7 @@ pub fn load_with_assets(
         let slider = slider_assignment_target(&c, raw);
         let before = c.len();
         let step_before = c.step();
-        let first = exec(&mut c, raw).map_err(|message| ScriptError {
+        let first = exec_line(&mut c, raw, exec_in_journal).map_err(|message| ScriptError {
             line: i + 1,
             message,
         })?;
@@ -171,6 +171,14 @@ impl Drop for FileLabels {
 /// Internal arguments and dependent endpoints can precede the first
 /// command output in construction order.
 pub fn exec(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
+    exec_line(c, raw, |c, raw| exec_new(c, |c| exec_in_journal(c, raw)))
+}
+
+fn exec_line(
+    c: &mut Construction,
+    raw: &str,
+    run: impl FnOnce(&mut Construction, &str) -> Result<Option<Id>, String>,
+) -> Result<Option<Id>, String> {
     // A standalone script can replace an object too. A redefinition with
     // readers rebuilds the document even when the pair is unrelated.
     let target = c
@@ -185,11 +193,38 @@ pub fn exec(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
             })
         })
         .and_then(|id| c.tangents_before(id));
-    let result = exec_in_journal(c, raw)?;
+    let result = run(c, raw)?;
     if let Some(before) = tangents.filter(|_| result == target) {
         c.read_tangents_from(&before, false);
     }
     Ok(result)
+}
+
+/// Runs `make`, a line that is new and not replayed. Its commands are refused
+/// where the reference's are for the values of that moment: `Spline` with a
+/// degree that its list has no points for, and `Locus` when a spline throws
+/// in the copy of the construction it samples (see [`crate::SplineFault`]).
+/// A replay makes both, as their inputs changed after they were made.
+pub fn exec_new(
+    c: &mut Construction,
+    make: impl FnOnce(&mut Construction) -> Result<Option<Id>, String>,
+) -> Result<Option<Id>, String> {
+    let checkpoint = c.has_splines().then(|| c.checkpoint());
+    let before = c.len();
+    let outer = std::mem::replace(&mut c.new_line, true);
+    c.refused_locus = None;
+    let made = make(c);
+    c.new_line = outer;
+    let Some(refusal) = c.refused_locus.take() else {
+        return made;
+    };
+    // Without a new object the line was refused, and its locus discarded.
+    if let (Ok(_), Some(checkpoint)) = (&made, checkpoint) {
+        if c.len() == before || c.rollback(checkpoint).is_err() {
+            return made;
+        }
+    }
+    Err(refusal)
 }
 
 /// Executes one definition when the caller owns the journal and restores
@@ -508,6 +543,10 @@ fn execute_assignment(
                     define_assignment(c, &name, rhs, colon, Some(id))
                 });
             }
+            c.sets_constants = c.has_splines()
+                && c.file_definition(id).is_some_and(|old| {
+                    writes_other_constants(c, old, &format!("{original} = {rhs}"))
+                });
             return c
                 .redefine(id, false, |c| {
                     define_assignment(c, name, rhs, colon, Some(id))

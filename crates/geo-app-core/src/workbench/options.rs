@@ -93,6 +93,18 @@ impl Workbench {
             }
         }
         self.apply_options();
+        // the options whose dialogs call `updateConstruction(false)`
+        if matches!(
+            option,
+            Opt::Rounding
+                | Opt::AngleUnit
+                | Opt::Coordinates
+                | Opt::Continuity
+                | Opt::AlgebraStyle
+                | Opt::SpreadsheetStyle
+        ) {
+            self.update_unsettled();
+        }
         self.version += 1;
         Ok(())
     }
