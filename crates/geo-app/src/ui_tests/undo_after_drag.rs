@@ -1057,7 +1057,9 @@ fn a_shaky_click_of_the_point_tool_is_no_step() {
     ]);
 }
 
-/// Escape takes the drag back but not the point that the press made.
+/// The drag of the point that the press made goes on after Escape, and the
+/// point and its drag are one step (recorded: `escape_with_the_point_tool`,
+/// see `recorded_steps`).
 #[test]
 fn escape_in_the_drag_of_a_new_point_leaves_the_point_and_its_step() {
     let mut h = harness("A = (0, 0)");
@@ -1071,8 +1073,10 @@ fn escape_in_the_drag_of_a_new_point_leaves_the_point_and_its_step() {
     assert_eq!(point(&h, "B"), (-2.0, 2.0));
     h.key_press(egui::Key::Escape);
     h.run();
-    button(&mut h, world(-2.0, 2.0), false);
-    assert_eq!(point(&h, "B"), (-3.0, 1.0));
+    assert_eq!(point(&h, "B"), (-2.0, 2.0));
+    moved(&mut h, world(-1.0, 2.0));
+    button(&mut h, world(-1.0, 2.0), false);
+    assert_eq!(point(&h, "B"), (-1.0, 2.0));
     assert_eq!(h.state().wb.undo_depth(), (1, 0));
     undo(&mut h);
     assert_eq!(labels(&h), ["A"]);

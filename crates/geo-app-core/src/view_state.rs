@@ -26,6 +26,7 @@ struct ViewState {
     view: Option<(crate::geom::Rect, crate::interact::ViewTransform)>,
     press_view: Option<(crate::geom::Rect, crate::interact::ViewTransform)>,
     press_slider: Option<crate::interact::Drag>,
+    press_vector: Option<crate::interact::Drag>,
     tool_press: Option<crate::toolpress::ToolPress>,
     erasing: bool,
     view_gesture: crate::camera::ViewGesture,
@@ -82,6 +83,7 @@ impl ViewState {
             view: None,
             press_view: None,
             press_slider: None,
+            press_vector: None,
             tool_press: None,
             erasing: false,
             view_gesture: Default::default(),
@@ -120,6 +122,7 @@ impl ViewState {
         swap(&mut self.view, &mut app.view);
         swap(&mut self.press_view, &mut app.press_view);
         swap(&mut self.press_slider, &mut app.press_slider);
+        swap(&mut self.press_vector, &mut app.press_vector);
         swap(&mut self.tool_press, &mut app.tool_press);
         swap(&mut self.erasing, &mut app.erasing);
         swap(&mut self.view_gesture, &mut app.view_gesture);

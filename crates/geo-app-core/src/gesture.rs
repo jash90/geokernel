@@ -399,6 +399,11 @@ impl Gesture {
         self.press.is_some()
     }
 
+    /// The held press is a drag, also one that takes hold of nothing.
+    pub fn dragging(&self) -> bool {
+        self.press.is_some() && self.mode.is_some()
+    }
+
     /// The latest press (held or just released) was made by a finger, not
     /// the mouse (a finger is first reported as a touch, then as the
     /// mouse).

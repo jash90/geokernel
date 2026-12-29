@@ -18,8 +18,12 @@ pub(crate) fn tag(c: &Construction, id: Id) -> Option<Option<[f64; 3]>> {
 /// Where the vector `id` is drawn from when it was given a start point
 /// (`DrawVector.updateStartPoint`): that point, the origin for a point at
 /// infinity, and nothing for an undefined one. `None` leaves the start to
-/// the kernel (`vector::start`).
+/// the kernel (`vector::start`). A start point that a press made is not
+/// drawn before the next update (`Construction::set_vector_start`).
 pub fn vector(c: &Construction, id: Id) -> Option<Option<(f64, f64)>> {
+    if c.start_is_undrawn(id) {
+        return Some(Some((0.0, 0.0)));
+    }
     c.vector_anchor(id)
 }
 

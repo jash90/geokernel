@@ -613,8 +613,11 @@ impl App {
             ToggleVisible => self.toggle_selection_visible(),
             ToggleLabels => self.toggle_selection_labels(),
             Action::Delete => return self.delete_selection(),
+            // The Move tool is on already while an object is dragged or
+            // pressed, so Escape changes nothing and the drag goes on.
+            Leave if self.drags_object() || self.holds_object() => {}
             Leave => {
-                // Abandon a drag and put the point (or the label) back.
+                // Abandon a turn and put the object back.
                 if self.drag.is_some() {
                     self.cancel_drag();
                 } else {

@@ -432,7 +432,11 @@ impl Workbench {
         if self.unshared {
             return log.deep_copy();
         }
-        log.clone()
+        let mut copy = log.clone();
+        if std::ptr::eq(log, &self.log) {
+            self.record_points_left_behind(&mut copy);
+        }
+        copy
     }
 
     /// The undo state of a journal snapshot: the journal and the camera
@@ -3341,6 +3345,7 @@ impl Workbench {
         if !in_tool {
             self.keep_place(id, Self::value_place);
         }
+        let (x, y) = self.construction.unmeasured_path(id).unwrap_or((x, y));
         // Compared by bits, as the kernel does: `0` to `-0` is a change.
         let bits = |v: Value| match v {
             Value::Point { x, y } | Value::Vector { x, y } => Some([x, y, 1.0].map(f64::to_bits)),
@@ -3455,7 +3460,9 @@ impl Workbench {
     pub fn translate(&mut self, ids: &[Id], (dx, dy): (f64, f64)) -> bool {
         const MIN_PRECISION: f64 = 1e-5;
         let free = |c: &Construction, id: Id| {
-            id.index() < c.len() && matches!(c.def(id), Def::FreePoint { .. })
+            id.index() < c.len()
+                && (matches!(c.def(id), Def::FreePoint { .. })
+                    || crate::interact::free_vector(c, id))
         };
         if self.tool_use_pending() && ids.iter().any(|&id| free(&self.construction, id)) {
             self.cancel_tool_use();
@@ -3466,7 +3473,8 @@ impl Workbench {
             if !free(&self.construction, id) {
                 continue;
             }
-            let Value::Point { x, y } = self.construction.value(id) else {
+            let (Value::Point { x, y } | Value::Vector { x, y }) = self.construction.value(id)
+            else {
                 continue;
             };
             let (mut x1, mut y1) = (x + dx, y + dy);
@@ -4193,6 +4201,9 @@ mod undo_of_strokes_tests;
 mod unlabelled_equation_tests;
 #[cfg(test)]
 mod unseen_group_tests;
+mod vector_drag;
+#[cfg(test)]
+mod vector_drag_tests;
 mod vector_polygon;
 mod views;
 #[cfg(test)]

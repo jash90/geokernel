@@ -1645,6 +1645,7 @@ impl Workbench {
             .without_unseen(c)
             .unwrap_or_else(|| self.log.clone());
         log.forget_tool_conditions(c.replaced_tool_conditions().map(|id| c.label(id)));
+        self.record_points_left_behind(&mut log);
         let mut text = format!(
             "{SNAPSHOT_HEADER}{SNAPSHOT_VERSION}\n{}",
             log.to_labelled_script()

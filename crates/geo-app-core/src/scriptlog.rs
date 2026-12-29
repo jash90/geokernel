@@ -44,6 +44,7 @@ use crate::bound::Bound;
 use geo_import::export::{Origin, Origins};
 use geo_import::SpreadsheetTrace;
 use geo_kernel::algo::measure::MeasureDef;
+use geo_kernel::algo::vector::VectorDef;
 pub(crate) use geo_kernel::bound::{rename_line, rename_words, renaming, NewName};
 pub(crate) use geo_kernel::kernel::brace_twin;
 use geo_kernel::kernel::control::{decode_text, encode_text, visibility_boolean};
@@ -3225,6 +3226,15 @@ impl Log {
         if !labels.iter().any(|l| l == label) {
             return None;
         }
+        let new_vector = self.gives_start(label, at) && {
+            // The definitions can be compared: both read the objects before.
+            let (mut before, _) = probe.rebuild().ok()?;
+            let made = exec_definition(&mut before, &old.line).ok();
+            let was = made.and(before.id(label)).map(|id| before.def(id));
+            let free = |def: Def| matches!(def, Def::Vector(VectorDef::Free { .. }));
+            let now = c.id(label).map(|id| c.def(id));
+            was != now && !(was.is_some_and(free) && now.is_some_and(free))
+        };
         // The form of an equation goes with the last equation.
         let formless = c
             .id(label)
@@ -3263,6 +3273,19 @@ impl Log {
                         | Property::RetainedSliderValue { label: owner, .. }
                         | Property::UndefinedValue { label: owner }
                         if owner == label) => {}
+                // A new vector has the start point of its command only
+                // (`Construction.copyStyleForRedefine`).
+                Op::SavedProperty(property)
+                    if new_vector
+                        && matches!(property.as_ref(),
+                            Property::Appearance { label: owner, .. } if owner == label) =>
+                {
+                    let mut property = property.clone();
+                    if let Property::Appearance { style, .. } = &mut *property {
+                        geo_kernel::kernel::vector_starts::without_start_point(style);
+                    }
+                    next.ops.push(Op::SavedProperty(property));
+                }
                 Op::SavedProperty(property) if matches!(**property, Property::Update { .. }) => {
                     let mut property = property.clone();
                     if let Property::Update { drawn, .. } = &mut *property {
@@ -3281,6 +3304,15 @@ impl Log {
         }
         next.note_removed(gone);
         Some(next)
+    }
+
+    /// Whether an entry after `at` gives the vector `label` a start point.
+    fn gives_start(&self, label: &str, at: usize) -> bool {
+        self.ops.items()[at + 1..].iter().any(|op| {
+            matches!(op, Op::SavedProperty(property) if matches!(property.as_ref(),
+                Property::Appearance { label: owner, style } if owner == label
+                    && geo_kernel::kernel::vector_starts::has_start_point(style)))
+        })
     }
 
     /// Moves a command and its readers past the definitions of new inputs.
