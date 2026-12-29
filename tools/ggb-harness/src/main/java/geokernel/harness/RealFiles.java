@@ -217,8 +217,11 @@ public final class RealFiles {
             object.put("class", geo.getTypeString());
             object.put("random", isRandom(geo) || geo.getAllPredecessors().stream().anyMatch(RealFiles::isRandom));
             object.put("definition", guarded(() -> geo.getDefinition(StringTemplate.defaultTemplate)));
+            // Reading the style sets the animation speed of a number that has none
+            // (GeoNumeric.getAnimationSpeed), and getXML then writes an animation tag.
+            var savedXml = guarded(geo::getXML);
             object.put("style", guarded(() -> ExportSnapshot.describeStyle(geo)));
-            object.put("xml", guarded(geo::getXML));
+            object.put("xml", savedXml);
             objects.put(label, object);
             for (EventType type : new EventType[] {EventType.CLICK, EventType.UPDATE}) {
                 var script = geo.getScript(type);

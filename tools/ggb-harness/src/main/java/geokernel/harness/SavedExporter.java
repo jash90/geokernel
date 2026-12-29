@@ -347,6 +347,9 @@ public final class SavedExporter {
         // The state to save, and what GeoGebra computes in it.
         Map<String, Object> objects = new LinkedHashMap<>();
         boolean typedSnapshot = Boolean.TRUE.equals(input.get("typed_snapshot"));
+        // Schema 5 tells an infinite number from an undefined one.
+        boolean infiniteValues = Boolean.TRUE.equals(input.get("infinite_values"));
+        Session.recordInfinity = infiniteValues;
         Iterable<GeoElement> saved = reloaded
                 ? kernel.getConstruction().getGeoSetConstructionOrder() : created;
         for (GeoElement geo : saved) {
@@ -366,7 +369,7 @@ public final class SavedExporter {
             Files.writeString(outDir.resolve(id + ".xml"), app.getXML(), StandardCharsets.UTF_8);
         }
         Map<String, Object> snapshot = new LinkedHashMap<>();
-        snapshot.put("schema", 2L);
+        snapshot.put("schema", infiniteValues ? 5L : 2L);
         snapshot.put("id", id);
         snapshot.put("script", script);
         snapshot.put("objects", objects);
@@ -813,6 +816,9 @@ public final class SavedExporter {
         // Opt in to the typed forms while keeping the legacy snapshots reproducible.
         if (typedSnapshot && (geo instanceof GeoRay || geo instanceof GeoFunctionNVar
                 || geo instanceof GeoButton || geo instanceof GeoInputBox)) {
+            return Session.describe(geo, Session.typeOf(geo));
+        }
+        if (Session.recordInfinity && geo instanceof GeoNumeric number && Double.isInfinite(number.getDouble())) {
             return Session.describe(geo, Session.typeOf(geo));
         }
         if (geo instanceof org.geogebra.common.kernel.geos.GeoImage image) {

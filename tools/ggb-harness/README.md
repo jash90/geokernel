@@ -281,7 +281,8 @@ A file the reader gives up is recorded as `failed`; one whose labelled objects
 are only 3D objects or CAS cells as `3d-cas`. Otherwise the recording holds,
 for every labelled object, its class, definition, `random` (it or an input is
 random), the presentation of `ExportSnapshot.describeStyle` and the XML the
-reference saves back, the labels of JavaScript scripts (recorded, not run),
+reference saves back (read first: the style getters set the animation speed of
+a number that has none, and it then saves an `<animation>`), the labels of JavaScript scripts (recorded, not run),
 and a list of steps with the state before and after each one. A state holds
 the value of every object as `ExportSnapshot.describe` gives it, `defined`,
 `visible` (`isEuclidianVisible`), the value text and the drawn caption.
@@ -657,7 +658,8 @@ algebra processor (so `P = Intersect(f, k)` gives both points), applies the
 `move` and other edit steps, then writes the construction file
 (`golden/ggb/saved/<id>.xml` or `<id>.ggb` when `archive` is true) and what GeoGebra computes in that state
 (`<id>.snapshot`, golden field format, not read by the golden loader). A case
-may set `angle_unit` (`degree` or `radiant`). A `style` step sets presentation
+may set `angle_unit` (`degree` or `radiant`), and `infinite_values` to record an
+infinite number as such (schema 5) and not as an undefined one. A `style` step sets presentation
 properties through the setters of the element (colour, opacity, line, point
 and fill style, layer, flags, dynamic colour, slider placement and so on);
 the `styles` topic has one fixture per family of kinds for the export oracle.
