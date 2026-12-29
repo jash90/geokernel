@@ -9,16 +9,67 @@ use super::Workbench;
 use crate::bound::Bound;
 use geo_import::protocol::{NavigationBar, ProtocolSettings, DEFAULT_COLUMNS};
 use geo_kernel::kernel::{Construction, Id, Kind};
-use geo_kernel::script::{assignment_label, assignment_target, find_top_level, unquoted};
+use geo_kernel::script::{
+    assignment_label, assignment_target, find_top_level, unquoted, writes_other_constants,
+};
+
+/// Every id by the place of its element. The outputs of one command stay
+/// together behind the object that opens their element, in the order the
+/// protocol rows have (`output_rank`, then the id). An object in no element
+/// (a helper) stays behind the object made before it, as in
+/// `Construction::arrange_protocol`. The stable sort finds a nearly sorted
+/// list, and runs once per change, not per reader.
+fn construction_order(c: &Construction) -> Vec<Id> {
+    let mut place = (0, 0);
+    let mut placed: Vec<((usize, u8), Id)> = c
+        .ids()
+        .map(|id| {
+            if let Some(index) = c.protocol_index(id) {
+                place = (index + 1, crate::protocol::output_rank(c, id));
+            }
+            (place, id)
+        })
+        .collect();
+    placed.sort_by_key(|&(place, _)| place);
+    placed.into_iter().map(|(_, id)| id).collect()
+}
 
 /// What the construction was like before a line redefined an object.
 pub(super) struct Redefinition {
     target: Id,
+    /// `GeoElement.isIndependent`.
     was_free: bool,
+    /// `GeoElement.hasChildren`: something is computed from the object, as
+    /// the sides of a polygon are.
+    had_children: bool,
+    kind: Kind,
+    /// The label flag of the object before the line: a text that replaces a
+    /// number or a boolean takes it over.
+    label_shown: bool,
     rhs: Option<String>,
 }
 
+/// `AlgebraProcessor.compatibleTypes` (112919f): a free object of the kind
+/// `old` is set to the value of a free object of the kind `new`. Another
+/// pair goes to `Construction.replace`.
+fn compatible_types(old: Kind, new: Kind) -> bool {
+    let class = |kind| match kind {
+        Kind::Angle => Kind::Number,
+        Kind::Circle => Kind::Conic,
+        Kind::Vector => Kind::List,
+        kind => kind,
+    };
+    class(old) == class(new)
+}
+
 impl Workbench {
+    /// The protocol can move an object without changing its id. Cache the
+    /// order only for documents that have recorded such a move.
+    pub(super) fn ids_in_protocol_order(&self) -> &[Id] {
+        self.protocol_ids
+            .get_or_init(|| construction_order(&self.construction))
+    }
+
     /// The current step: the position of the last element that is shown, -1
     /// when nothing is.
     pub fn construction_step(&self) -> i32 {
@@ -160,10 +211,21 @@ impl Workbench {
             return false;
         }
         let before = self.state(self.copy(&self.log));
+        let ids = self.ids_in_protocol_order().to_vec();
+        let all_shown = from.max(to) as i64 <= i64::from(self.construction.step());
         if !self.construction.move_protocol_element(from, to) {
             return false;
         }
+        // `Construction.moveInConstructionList` tells the views of a move
+        // only when it takes an element across the current step.
+        if all_shown {
+            self.view_ids.get_or_insert(ids);
+        } else {
+            self.view_ids = None;
+            self.row_order_at = None;
+        }
         self.log.protocol.keep_order(&self.construction);
+        self.protocol_ids.take();
         self.log
             .grow_after_step(&mut self.construction, &mut self.boundary_outputs);
         self.settle_output_labels();
@@ -339,28 +401,115 @@ impl Workbench {
         let c = &self.construction;
         Some(Redefinition {
             target,
-            was_free: c.def(target).is_free(),
+            was_free: c.is_independent(target),
+            had_children: c.kind(target) == Kind::Polygon
+                || c.algorithm_dependents(target).next().is_some(),
+            kind: c.kind(target),
+            label_shown: c.drawing_style(target).show_label,
             rhs: self.log.rhs_of(c.label(target)).map(str::to_owned),
         })
     }
 
-    /// Puts a redefined object where the reference does.
+    /// Puts an object redefined in place where the reference does.
     pub(super) fn order_redefinition(&mut self, before: &Redefinition) {
-        let c = &mut self.construction;
-        let label = c.label(before.target);
-        let same = before.rhs.as_deref() == self.log.rhs_of(label);
-        let still_free = before.was_free && c.def(before.target).is_free();
-        // The sides and vertices of a polygon keep their place with it.
-        let polygon = c.kind(before.target) == Kind::Polygon;
-        if !same && !still_free && !polygon && c.replace_protocol_element(before.target) {
-            self.log.protocol.keep_order(c);
+        self.place_redefinition(before);
+        self.carry_label_flag_to_text(before);
+    }
+
+    /// Puts an object redefined by building the construction again where
+    /// the reference does.
+    pub(super) fn order_replayed(&mut self, before: Option<Redefinition>, label: &str) {
+        if let Some((before, target)) = before.zip(self.construction.id(label)) {
+            self.place_redefinition(&Redefinition { target, ..before });
         }
+    }
+
+    fn place_redefinition(&mut self, before: &Redefinition) {
+        let c = &mut self.construction;
+        let target = before.target;
+        let label = c.label(target);
+        let now = self.log.rhs_of(label);
+        // `AlgebraProcessor` sets a free object to the value of a free
+        // object of a compatible class (`compatibleTypes`).
+        let free = [before.was_free, c.is_independent(target)];
+        let set = free == [true; 2] && compatible_types(before.kind, c.kind(target));
+        // `Construction.replace` leaves the same definition alone, and puts
+        // other constants into the algorithm that is there (`softRedefine`).
+        let kept = before.rhs.as_deref() == now
+            || free == [false; 2]
+                && before.rhs.as_deref().zip(now).is_some_and(|(old, now)| {
+                    let line = |rhs| format!("{label} = {rhs}");
+                    writes_other_constants(c, &line(old), &line(now))
+                });
+        if set || kept {
+            return;
+        }
+        if before.had_children {
+            // The reference builds the construction again, the view as well.
+            self.view_ids = None;
+        } else if let Some(ids) = &mut self.view_ids {
+            ids.retain(|&id| id != target);
+        }
+        // Without an algorithm child (`!oldGeo.hasChildren()`; a slider that
+        // names the object at an end is none) Construction.replace (112919f)
+        // removes the old object and adds the new one at the end of the
+        // construction list (`addToConstructionList(newGeo, true)`). With
+        // one the object only goes behind what it reads. It keeps its place
+        // when its children went with the old definition, and so do the
+        // sides and vertices of a polygon with it.
+        let keeps_place = before.had_children
+            && (c.kind(target) == Kind::Polygon || c.algorithm_dependents(target).next().is_none());
+        if !keeps_place && c.replace_protocol_element(target) {
+            self.log.protocol.keep_order(c);
+            // `object_ids` lists the object at its new place at once, as
+            // the reference's set in construction order does.
+            self.protocol_ids.take();
+        }
+    }
+
+    /// A text typed over a free number, angle or boolean keeps the label
+    /// flag of the object it replaces (k=2 or k=true, then k="abc").
+    ///
+    /// Reference (112919f): a text is no `compatibleTypes` partner of a
+    /// number or a boolean, so AlgebraProcessor hands the pair to
+    /// Construction.replace. Its `!oldGeo.hasChildren()` branch (a slider
+    /// that names the object at an end is a listener, no child) calls
+    /// `copyStyleForRedefine` (Construction.java:1502, 1807), and
+    /// `newGeo.setAllVisualProperties(oldGeo, false)` there overwrites the
+    /// class defaults of the new GeoText with the flags of the old object:
+    /// it stays hidden and its label flag stays set. A copy and paste of the
+    /// slider before the line changes neither object, so it changes nothing.
+    ///
+    /// The kernel keeps a drawing style that is stored, but a number that
+    /// was never styled has none, and the text would read the default of
+    /// its own class (no label). The flag is stored as an edit of the label,
+    /// so the journal, undo and redo, and a saved file all carry it.
+    fn carry_label_flag_to_text(&mut self, before: &Redefinition) {
+        let c = &mut self.construction;
+        let target = before.target;
+        let was_scalar = before.kind.is_number() || before.kind == Kind::Boolean;
+        if c.kind(target) != Kind::Text || !was_scalar {
+            return;
+        }
+        let mut style = c.drawing_style(target);
+        if style.show_label == before.label_shown {
+            return;
+        }
+        style.show_label = before.label_shown;
+        style.label_edited = true;
+        c.set_drawing_style(target, style);
+        self.log
+            .record_saved_property(geo_kernel::script::saved::Property::DrawingStyle {
+                label: c.label(target).to_owned(),
+                style,
+            });
     }
 
     /// Notes the order after a change that added objects (or a step line).
     /// `mid_step`: the change began before the last step, so a replay would
     /// add them elsewhere.
     pub(super) fn note_protocol_order(&mut self, mid_step: bool) {
+        self.protocol_ids.take();
         if mid_step || !self.construction.at_last_step() {
             self.log.protocol.keep_order(&self.construction);
         } else {

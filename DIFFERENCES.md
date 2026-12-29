@@ -481,18 +481,41 @@ The container test of the same name in `tests/export.rs` opens the saved files i
 
 `crates/geo-golden/tests/clipboard.rs` compares copy, cut, paste, duplicate, delete,
 the insert of another document and the selection commands with `CopyPasteD` and
-`SelectionManager` in 311 recorded cases. The `clipboard-step-*` cases
+`SelectionManager` in 403 recorded cases. The `clipboard-step-*` cases
 check the step after copies of the point alone or together with some or
 all of its inputs. An input absent from the destination cannot bind to a
 fresh label allocated at the end of the paste. The `clipboard-input-*`
 and `clipboard-list-*` cases cover unlabelled algorithm inputs and list
 visibility when an undo file omits the show flag.
 
+The `clipboard-slider-*` cases distinguish a slider's ends from its
+algorithm inputs. A free slider listens to the numbers at its ends
+(`GeoNumeric.minMaxListeners`). Selecting parents or children skips that
+link. Copying or cutting the slider alone leaves those numbers behind.
+The pasted slider reads the names in its new document. An absent name
+leaves the end open. An explicitly selected end travels with the slider
+and the first selected label takes the first free index. A number used
+in a formula still counts as a parent. The tests in
+`workbench/clipboard/tests.rs` also check what survives a save and reload.
+Changing the class of an end with no algorithm children detaches its old
+value. A formula reading the end can instead cause a reload of the entire
+construction. The `replace` and `repeated` cases compare these paths after
+paste, reload and undo. The Java probe uses the file checkpoints of Desktop
+(`FileAppState`), which keep successive writes of the same XML.
+
+The `clipboard-scripts-*` and `clipboard-style-*` cases check
+`Kernel.setSaveScriptsToXML` and `GeoElement.getShowObjectConditionXML`.
+A boolean or a text keeps its scripts and the names in them. Other
+objects leave the scripts behind, including buttons and input boxes.
+The destination asks for consent to run a pasted script unless the
+same script is already allowed there. A copy keeps the base colour and
+drops the dynamic channels and the visibility condition. Insert File
+keeps both expressions. The tests in `workbench/clipboard/tests/scripts.rs`
+also cover consent and controls loaded from a file.
+
 | Area | Reference | geokernel |
 | --- | --- | --- |
 | Groups, mind maps | `addSubGeos` follows groups and mind maps. | The port has neither. Forced: phase-2 scope (Notes): groups and mind maps are made only by the Notes app; the desktop app has no command, tool or menu row that makes them. |
-| Scripts, dynamic colours and conditions of a copy | Copied objects leave their scripts behind (`Kernel.setSaveScriptsToXML`), but a boolean and a text keep them, with the names they have. Copies omit the dynamic colours and the condition to show an object as well (`GeoElement.getShowObjectConditionXML`). Insert File keeps both. | Buttons, input boxes and other objects leave their scripts behind, and a boolean or a text keeps the ones it has now (`clipboard-scripts-*`; for the controls of a file `a_copied_button_or_input_box_leaves_its_scripts_behind`). Scripts copied in a document that was not allowed to run them wait for a new consent where they are pasted (`a_script_pasted_from_another_document_asks_again`), unless the same scripts are allowed there already (`a_script_that_is_allowed_already_does_not_ask_again`). Copies keep the base colour and drop the dynamic channels and the visibility condition. Inserting a file keeps both expressions (`clipboard-style-*`, `copied_style_keeps_the_base_color_while_an_insert_keeps_the_expressions`). |
-| A slider and its ends | Recorded: the end of a slider is not its parent (`GeoNumeric.minMaxListeners`). A cut of the slider leaves the objects at its ends, and a copy does not take them along. The pasted slider reads the objects of these names in its document, and has an open end without them. The commands that select parents or children do not follow the ends. | A copy takes the objects at the ends along, so a paste into a changed document makes `k_{1}` beside `w_{1}`, and a cut of the slider deletes them with all that reads them. The selection commands follow the ends. Open. |
 | Size of a pasted Office equation | The converter sets no clipboard equation size or depth limit. | Forced: documented resource bounds (64 KiB of XML and 48 MathML levels). |
 
 ### Shortcuts and menu rows of the reference that do nothing here

@@ -31,10 +31,41 @@ fn reads_another(
 ) -> bool {
     before.id(label).is_some_and(|slider| {
         before.slider_bound_sources(slider)[end].as_deref() == Some(source)
-            && !inputs(before, slider)
+            && !slider_inputs(before, slider)
                 .into_iter()
                 .any(|input| gone.contains(before.label(input)))
     })
+}
+
+/// [`inputs`] with the boolean ends of the slider `id`. A GeoBoolean end
+/// registers no min/max listener (`GeoNumeric.setIntervalMin` does so for
+/// a GeoNumeric only), so the kernel keeps no edge to it and `reads` leaves
+/// it out. The slider still names it: a copy without it or its deletion
+/// loses that end like any other.
+fn slider_inputs(c: &Construction, id: geo_kernel::Id) -> BTreeSet<geo_kernel::Id> {
+    let mut all = inputs(c, id);
+    for end in c.slider_boolean_inputs(id).into_iter().flatten() {
+        // an unnamed boolean expression stands for what it reads
+        if all.insert(end) && super::is_internal_label(c.label(end)) {
+            all.extend(inputs(c, end));
+        }
+    }
+    all
+}
+
+/// The 0 or 1 of the boolean at the end `end` of a slider, when `source`
+/// is that end. `numeric_value` reads numeric expressions only, but the
+/// reference keeps reading the removed GeoBoolean as a number.
+fn boolean_end_value(
+    source: &str,
+    (label, end): (&str, usize),
+    before: &Construction,
+) -> Option<f64> {
+    let slider = before.id(label)?;
+    before.slider_boolean_inputs(slider)[end]?;
+    (before.slider_bound_sources(slider)[end].as_deref() == Some(source))
+        .then(|| before.slider_bound_values(slider)[end])
+        .flatten()
 }
 
 /// The value that `source` had as a constant of the same kind: it makes the
@@ -74,10 +105,30 @@ pub(super) fn outliving(
     let before = before.filter(|_| !gone.is_empty())?;
     let mut changed = false;
     let mut keep = |source: &mut String, end: Option<(&str, usize)>| {
+        // An end that Construction.replace detached (its object became
+        // another class without an algorithm child) is the constant it kept:
+        // the name in the line means the new object, which the slider never
+        // read. A deletion, or a copy that leaves the object out, writes
+        // that constant, not the value the name has now.
+        let detached = end.and_then(|(label, at)| {
+            let slider = before.id(label)?;
+            (*before.frozen_slider_ends(slider).get(at)?)
+                .then(|| before.slider_bound_sources(slider)[at].clone())
+                .flatten()
+        });
+        if let Some(constant) = detached {
+            if reads_removed(source, gone) {
+                *source = constant;
+                changed = true;
+            }
+            return;
+        }
         if reads_removed(source, gone)
             && !end.is_some_and(|end| reads_another(source, end, gone, before))
         {
-            let value = before.numeric_value(source);
+            let value = before
+                .numeric_value(source)
+                .or_else(|| boolean_end_value(source, end?, before));
             let value = value.filter(|_| end.is_none() || !open);
             *source = constant(source, value, before);
             changed = true;
@@ -230,7 +281,7 @@ impl Log {
         id: geo_kernel::Id,
         removed: impl Fn(&str) -> bool,
     ) -> bool {
-        inputs(c, id)
+        slider_inputs(c, id)
             .into_iter()
             .any(|parent| removed(c.label(parent)))
     }

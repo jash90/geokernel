@@ -310,6 +310,10 @@ impl App {
             .last()
             .and_then(|label| self.wb.construction().id(label));
         self.prune_property_selection();
+        if cut {
+            self.property_selection
+                .remember_cut(self.wb.version(), labels);
+        }
         self.wb.selected = last;
         self.cancel_cas_edit();
         self.reload_spreadsheet_selection();
@@ -319,19 +323,45 @@ impl App {
     /// Copies the selected objects (`CopyPasteD.copyToXML`). An empty
     /// selection keeps what the clipboard holds.
     pub fn copy_selection(&mut self) -> bool {
+        self.copy_for_edit(false)
+    }
+
+    fn copy_for_edit(&mut self, cut: bool) -> bool {
         // The objects of an unfinished tool use are no objects of the document.
         self.reset_tool();
         let c = self.wb.construction();
-        let labels: Vec<String> = self
-            .selected_ids_in_order()
-            .into_iter()
-            .map(|id| c.label(id).to_owned())
-            .collect();
+        // CopyPasteD.copyToXML writes the XML in construction order, but
+        // beforeSavingToXML lists the labels in the order of the selection
+        // and CopyPaste.handleLabels renames the pasted objects in that
+        // order. When k and k_{1} are both selected, the first one gets
+        // the first available index even if it was constructed last. The
+        // copy itself is taken in construction order; only the order in
+        // which a paste reserves the names follows the selection.
+        let selected = self.selected_ids();
+        let mut ordered = selected.clone();
+        ordered.sort_unstable();
+        let label = |id: &Id| c.label(*id).to_owned();
+        let labels: Vec<String> = ordered.iter().map(label).collect();
         match self.wb.copy_objects(&labels) {
-            Ok(Some(copied)) => {
+            Ok(Some(mut copied)) => {
+                if ordered != selected {
+                    let reserved: Vec<String> = selected.iter().map(label).collect();
+                    copied.reserve_in_selection_order(&reserved);
+                }
                 self.clipboard = Some(copied);
                 self.move_tool();
                 true
+            }
+            Ok(None)
+                if !selected.is_empty()
+                    && selected
+                        .iter()
+                        .all(|&id| self.wb.clipboard_skips_slider(id)) =>
+            {
+                // CopyPasteD clears its previous XML before filtering out
+                // locked sliders. A cut still runs deleteSelectedObjects.
+                self.clipboard = None;
+                cut
             }
             Ok(None) => false,
             Err(error) => {
@@ -344,7 +374,7 @@ impl App {
     /// Copies the selected objects and deletes them with the inputs of their
     /// commands (`CopyPaste.handleCutCopy`).
     pub fn cut_selection(&mut self) -> bool {
-        self.copy_selection() && self.delete_selected(true)
+        self.copy_for_edit(true) && self.delete_selected(true)
     }
 
     /// Pastes the copied objects, with no undo step of their own; nothing

@@ -702,15 +702,25 @@ python3 -I tools/ggb-harness/cases/clipboard/make.py
 GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh clipboard
 ```
 
-compiles the desktop's `CopyPasteD` from the checkout and records what copy, cut,
+compiles the desktop's `CopyPasteD` and `FileAppState` from the checkout and records what copy, cut,
 paste, duplicate and the commands of the Edit menu leave of each document to
 `crates/geo-golden/tests/fixtures/clipboard.json`. `crates/geo-golden/tests/clipboard.rs`
-compares the workbench with it. The step `insert` runs `CopyPasteD.insertFrom` with the
+compares the workbench with it. For independent numbers each state records
+the finite ends of the interval (`min` and `max`). The test compares these
+and the value with the same numerical tolerance as the golden cases.
+The step `insert` runs `CopyPasteD.insertFrom` with the
 duplicate labels `AppD.insertFile` collects; the question and the message of the window
 are not part of it. The steps `scripts` and `click` set and run the scripts of an object.
 
-The step `mode` sets a tool, `tool-click` clicks an object with it. `opened` starts the undo list and marks the document saved, as
-after opening a file. `pan` and `axes` each store one undo step that changes no object: `pan`
+The step `mode` sets a tool and `tool-click` clicks an object with it. The
+`opened` step reads the construction XML again before initializing undo and
+marking the document saved. The `run` step asks the algebra processor to store
+undo as the desktop input bar does. `ClipboardHistory` uses the synchronous
+headless manager with the file checkpoints of Desktop. Two identical writes
+still occupy two places in the undo list, including two assignments that clamp
+a slider to the same endpoint.
+
+`pan` and `axes` each store one undo step that changes no object. `pan`
 moves the view by 50 pixels, `axes` hides the axes. Cases with `pan` or `axes` record the view
 too, and from `opened` on every state records whether the document counts as saved.
 

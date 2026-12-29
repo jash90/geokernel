@@ -1111,9 +1111,19 @@ impl App {
             self.reset_tool();
             return true;
         }
+        let cut = self.property_selection.take_cut(self.wb.version());
         if self.wb.undo() {
             self.kept_rectangle = None;
-            self.prune_property_selection();
+            if let Some(labels) = cut {
+                // UndoManager recalls selected names after reading the file.
+                let ids: Vec<_> = labels
+                    .iter()
+                    .filter_map(|name| self.wb.construction().id(name))
+                    .collect();
+                self.select_objects(&ids);
+            } else {
+                self.prune_property_selection();
+            }
             self.cancel_cas_edit();
             self.reload_spreadsheet_selection();
             return true;

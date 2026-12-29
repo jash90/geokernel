@@ -104,6 +104,658 @@ fn bare_label_reads_leave_the_journal_version_and_undo_unchanged() {
     assert_eq!(w.snapshot_text(), text);
 }
 
+/// The number `k` and the slider `w` in the construction order k, w, with
+/// the value and both ends of `w`.
+fn check_end_follows(w: &Workbench, [value, min, max]: [f64; 3], at: &str) {
+    let c = w.construction();
+    let order: Vec<&str> = c.protocol_elements().map(|id| c.label(id)).collect();
+    assert_eq!(order, ["k", "w"], "{at}");
+    let id = c.id("w").unwrap_or_else(|| panic!("{at}: no w"));
+    match c.value(id) {
+        geo_kernel::Value::Number(v) => assert!((v - value).abs() < 1e-9, "{at}: w = {v}"),
+        other => panic!("{at}: w is {other:?}"),
+    }
+    let bounds = c.slider_bounds(id);
+    for (end, bound) in [min, max].into_iter().enumerate() {
+        assert!(
+            bounds[end].is_some_and(|b| (b - bound).abs() < 1e-9),
+            "{at}: end {end} of {bounds:?}"
+        );
+    }
+}
+
+/// `k` is the number `value`, which `w` follows from `value` to `value + 10`.
+fn check_numeric_end(w: &Workbench, value: f64, at: &str) {
+    let c = w.construction();
+    let k = c.id("k").unwrap_or_else(|| panic!("{at}: no k"));
+    assert_eq!(c.kind(k), Kind::Number, "{at}");
+    assert_eq!(c.value(k), geo_kernel::Value::Number(value), "{at}");
+    check_end_follows(w, [value, value, value + 10.], at);
+}
+
+/// Desktop 112919f probe: k=false (or true), w=Slider(k,k+10), k=false
+/// typed again, k=4, SetValue(k,7), undo, redo. The repeated boolean is set
+/// in place (AlgebraProcessor: both independent, one class). `k + 10` is an
+/// algorithm child, so k=4 makes Construction.replace build the construction
+/// again with k once, in its place: 4/4/14, then 7/7/17.
+#[test]
+fn a_value_typed_again_does_not_keep_a_slider_end_from_its_redefinition() {
+    for (start, again) in [
+        ("false", "false"),
+        ("true", "false"),
+        ("true", "true"),
+        ("false", "true"),
+    ] {
+        let at = format!("{start}, {again}");
+        let mut w = Workbench::from_script(&format!("k={start}\nw=Slider(k,k+10)")).unwrap();
+        w.run_line(&format!("k={again}")).unwrap();
+        let c = w.construction();
+        assert_eq!(c.kind(c.id("k").unwrap()), Kind::Boolean, "{at}");
+        w.run_line("k=4").unwrap();
+        check_numeric_end(&w, 4., &format!("{at}: redefined"));
+        assert_eq!(w.log.rhs_of("k"), Some("4"), "{at}");
+        assert_eq!(
+            w.log.definitions().filter(|(l, _)| *l == "k").count(),
+            1,
+            "{at}"
+        );
+        w.run_line("SetValue(k,7)").unwrap();
+        check_numeric_end(&w, 7., &format!("{at}: set"));
+        assert!(w.undo(), "{at}");
+        check_numeric_end(&w, 4., &format!("{at}: undo"));
+        assert!(w.redo(), "{at}");
+        check_numeric_end(&w, 7., &format!("{at}: redo"));
+    }
+}
+
+/// Desktop 112919f probe: k=2, w=Slider(k,k+10), k=false, k=4, SetValue(k,7),
+/// undo, redo. Both redefinitions build the construction again, and the
+/// order stays k, w: 2 in 0..10, then 4/4/14 and 7/7/17.
+#[test]
+fn a_slider_end_follows_two_redefinitions_of_its_number() {
+    let mut w = Workbench::from_script("k=2\nw=Slider(k,k+10)").unwrap();
+    w.run_line("k=false").unwrap();
+    check_end_follows(&w, [2., 0., 10.], "boolean");
+    w.run_line("k=4").unwrap();
+    check_numeric_end(&w, 4., "redefined");
+    w.run_line("SetValue(k,7)").unwrap();
+    check_numeric_end(&w, 7., "set");
+    assert!(w.undo());
+    check_numeric_end(&w, 4., "undo");
+    assert!(w.redo());
+    check_numeric_end(&w, 7., "redo");
+}
+
+/// Only a literal of the class of the first entry is a value set in place.
+/// A later entry that changes the class or reads an object is a definition
+/// of its own, and the journal still refuses to move the object over it.
+#[test]
+fn a_later_definition_still_keeps_an_object_from_moving() {
+    let w = Workbench::from_script("k=false\nw=Slider(k,k+10)").unwrap();
+    let journal = |line: &str| {
+        let mut log = w.log.clone();
+        log.push_definition(vec!["k".to_owned()], line.to_owned());
+        log
+    };
+    let moved = journal("k = true").replaced("k", "k = 4").expect("moved");
+    assert_eq!(moved.rhs_of("k"), Some("4"));
+    assert_eq!(moved.definitions().filter(|(l, _)| *l == "k").count(), 1);
+    // The class changed in between: the ends of w can have been cut there.
+    assert!(journal("k = 2").replaced("k", "k = 4").is_none());
+    // A new dependency: the object cannot run before what it reads.
+    assert!(journal("k = w > 3").replaced("k", "k = 4").is_none());
+    assert!(journal("k = !false").replaced("k", "k = 4").is_none());
+    // A marker of the journal is not a plain value.
+    assert!(journal("k = true # note").replaced("k", "k = 4").is_none());
+
+    let numbers = Workbench::from_script("k=2\nw=Slider(k,k+10)").unwrap();
+    let mut log = numbers.log.clone();
+    log.push_definition(vec!["k".to_owned()], "k = 3".to_owned());
+    assert!(log.replaced("k", "k = false").is_some());
+    log.push_definition(vec!["k".to_owned()], "k = w + 1".to_owned());
+    assert!(log.replaced("k", "k = false").is_none());
+}
+
+/// Types `line` and returns whether it stored an undo step. A line that
+/// stores none leaves the journal as it was.
+fn typed_stores_a_step(w: &mut Workbench, line: &str) -> bool {
+    let (steps, text) = (w.undo_depth().0, w.snapshot_text());
+    w.run_line(line).unwrap();
+    let stored = w.undo_depth().0 - steps;
+    assert!(stored <= 1, "{line}: {stored} steps");
+    if stored == 0 {
+        assert_eq!(w.snapshot_text(), text, "{line}");
+    }
+    stored == 1
+}
+
+fn has(w: &Workbench, label: &str) -> bool {
+    w.construction().id(label).is_some()
+}
+
+/// Desktop 112919f, compiled FileAppState in the headless harness: k=false
+/// (or true), P=(2,2), k=false again; the first undo keeps P, the second
+/// removes it. AlgebraInputD evaluates with storeUndo = true and
+/// UndoManagerD keeps the checkpoint, as FileAppState.equalsTo is always
+/// false: the same literal is a step although the XML is the same. Typing
+/// it once more is one more step, and so it is with w=Slider(k,10) between
+/// k and P.
+#[test]
+fn a_boolean_literal_typed_again_stores_a_step() {
+    for value in ["false", "true"] {
+        for slider in [false, true] {
+            let at = format!("{value}, slider {slider}");
+            let is = |w: &Workbench, at: &str| {
+                let c = w.construction();
+                let k = c.id("k").unwrap_or_else(|| panic!("{at}: no k"));
+                assert_eq!(c.value(k), Value::Bool(value == "true"), "{at}");
+                assert_eq!(has(w, "w"), slider, "{at}");
+            };
+            let mut w = Workbench::default();
+            w.run_line(&format!("k={value}")).unwrap();
+            if slider {
+                w.run_line("w=Slider(k,10)").unwrap();
+            }
+            w.run_line("P=(2,2)").unwrap();
+            let steps = w.undo_depth().0;
+            for _ in 0..2 {
+                assert!(typed_stores_a_step(&mut w, &format!("k={value}")), "{at}");
+                is(&w, &at);
+            }
+            assert_eq!(w.undo_depth(), (steps + 2, 0), "{at}");
+            // each literal is taken back alone, and P stays
+            assert!(w.undo(), "{at}");
+            assert_eq!(w.undo_depth(), (steps + 1, 1), "{at}");
+            assert!(has(&w, "P"), "{at}: first undo");
+            is(&w, &at);
+            assert!(w.undo(), "{at}");
+            assert_eq!(w.undo_depth(), (steps, 2), "{at}");
+            assert!(has(&w, "P"), "{at}: second undo");
+            is(&w, &at);
+            // only the step before them removes P
+            assert!(w.undo(), "{at}");
+            assert_eq!(w.undo_depth(), (steps - 1, 3), "{at}");
+            assert!(!has(&w, "P"), "{at}: third undo");
+            is(&w, &at);
+            assert!(w.redo(), "{at}");
+            assert!(has(&w, "P"), "{at}: first redo");
+            assert!(w.redo(), "{at}");
+            assert!(has(&w, "P"), "{at}: second redo");
+            is(&w, &at);
+            assert!(w.redo(), "{at}");
+            assert_eq!(w.undo_depth(), (steps + 2, 0), "{at}");
+            assert!(has(&w, "P"), "{at}: third redo");
+            is(&w, &at);
+            assert!(!w.redo(), "{at}");
+        }
+    }
+}
+
+/// The same probe with k=2, and with a slider: k=Slider(0,10), P=(2,2), k=0
+/// is a step although the value stays, and so is every k=0 typed after it
+/// (each undo keeps P until the steps of the literals are used up).
+#[test]
+fn a_numeric_literal_typed_again_stores_a_step() {
+    for slider in [false, true] {
+        let at = format!("slider {slider}");
+        let is_two = |w: &Workbench, at: &str| {
+            let c = w.construction();
+            let k = c.id("k").unwrap_or_else(|| panic!("{at}: no k"));
+            assert!(
+                matches!(c.value(k), Value::Number(v) if (v - 2.0).abs() < 1e-9),
+                "{at}: {:?}",
+                c.value(k)
+            );
+            assert_eq!(has(w, "w"), slider, "{at}");
+        };
+        let mut w = Workbench::default();
+        w.run_line("k=2").unwrap();
+        if slider {
+            w.run_line("w=Slider(k,10)").unwrap();
+        }
+        w.run_line("P=(2,2)").unwrap();
+        let steps = w.undo_depth().0;
+        for _ in 0..2 {
+            assert!(typed_stores_a_step(&mut w, "k=2"), "{at}");
+        }
+        let c = w.construction();
+        assert_eq!(c.value(c.id("k").unwrap()), Value::Number(2.), "{at}");
+        assert_eq!(w.undo_depth(), (steps + 2, 0), "{at}");
+        assert!(w.undo(), "{at}");
+        assert!(has(&w, "P"), "{at}: first undo");
+        is_two(&w, &at);
+        assert!(w.undo(), "{at}");
+        assert!(has(&w, "P"), "{at}: second undo");
+        is_two(&w, &at);
+        assert!(w.undo(), "{at}");
+        assert_eq!(w.undo_depth(), (steps - 1, 3), "{at}");
+        assert!(!has(&w, "P"), "{at}: third undo");
+        assert!(has(&w, "k"), "{at}");
+        is_two(&w, &at);
+        assert!(w.redo(), "{at}");
+        assert!(has(&w, "P"), "{at}: first redo");
+        assert!(w.redo(), "{at}");
+        assert!(w.redo(), "{at}");
+        assert_eq!(w.undo_depth(), (steps + 2, 0), "{at}");
+        assert!(has(&w, "P"), "{at}: third redo");
+        is_two(&w, &at);
+    }
+
+    let mut w = Workbench::default();
+    w.run_line("k=Slider(0,10)").unwrap();
+    w.run_line("P=(2,2)").unwrap();
+    let steps = w.undo_depth().0;
+    assert!(typed_stores_a_step(&mut w, "k=0"));
+    for _ in 0..2 {
+        assert!(typed_stores_a_step(&mut w, "k=0"));
+    }
+    // the slider keeps its one name, with P after it
+    assert_eq!(labels(&w), ["k", "P"]);
+    for undone in 1..=3 {
+        assert!(w.undo(), "undo {undone}");
+        assert_eq!(w.undo_depth(), (steps + 3 - undone, undone));
+        assert!(has(&w, "P"), "undo {undone}");
+        assert_eq!(labels(&w), ["k", "P"], "undo {undone}");
+    }
+    assert!(w.undo());
+    assert!(!has(&w, "P"));
+    assert!(has(&w, "k"));
+    for redone in 1..=4 {
+        assert!(w.redo(), "redo {redone}");
+        assert!(has(&w, "P"), "redo {redone}");
+    }
+    assert!(!w.redo());
+    assert_eq!(labels(&w), ["k", "P"]);
+}
+
+/// A slider that was given the value it has, twice, is still the one object
+/// `k` when it is typed as a slider again, and when another value follows.
+#[test]
+fn a_slider_keeps_its_label_when_it_is_retyped_after_a_repeated_literal() {
+    let mut w = Workbench::default();
+    w.run_line("k=Slider(0,10)").unwrap();
+    w.run_line("P=(2,2)").unwrap();
+    for _ in 0..2 {
+        assert!(typed_stores_a_step(&mut w, "k=0"));
+    }
+    let steps = w.undo_depth().0;
+    let value = |w: &Workbench| w.construction().value(w.construction().id("k").unwrap());
+    w.run_line("k=Slider(0,10)").unwrap();
+    assert_eq!(labels(&w), ["k", "P"], "typed as a slider again");
+    let retyped = value(&w);
+    assert!(typed_stores_a_step(&mut w, "k=3"));
+    assert_eq!(labels(&w), ["k", "P"], "another value");
+    let c = w.construction();
+    assert_eq!(c.kind(c.id("k").unwrap()), Kind::Number);
+    assert!(matches!(value(&w), Value::Number(v) if (v - 3.0).abs() < 1e-9));
+    assert!(w.undo());
+    assert_eq!(value(&w), retyped, "undo of the value");
+    assert_eq!(labels(&w), ["k", "P"], "undo of the value");
+    while w.undo_depth().0 > steps {
+        assert!(w.undo());
+        assert_eq!(labels(&w), ["k", "P"]);
+    }
+    assert!(w.redo());
+    assert_eq!(labels(&w), ["k", "P"], "redo");
+}
+
+/// Desktop 112919f, the same harness: a `SetValue` typed in the input bar is
+/// a step also when the value and the definition stay, and when a slider
+/// clamps to the value it has. P=(2,2) before it survives the first undo.
+#[test]
+fn a_typed_set_value_to_the_same_value_stores_a_step() {
+    let slider: &[&str] = &["k=Slider(0,10)"];
+    // the first set takes the literal away; the next ones change nothing
+    let boolean: &[&str] = &["k=false", "SetValue(k,false)"];
+    for (first, set) in [
+        (slider, "SetValue(k,0)"),
+        (slider, "SetValue(k,k)"),
+        // past the end of the slider: clamped to the value it has
+        (slider, "SetValue(k,-5)"),
+        (boolean, "SetValue(k,false)"),
+        (boolean, "SetValue(k,7)"),
+    ] {
+        let at = format!("{first:?}, {set}");
+        let mut w = Workbench::default();
+        for line in first {
+            w.run_line(line).unwrap();
+        }
+        w.run_line("P=(2,2)").unwrap();
+        let value = |w: &Workbench| w.construction().value(w.construction().id("k").unwrap());
+        let before = value(&w);
+        let steps = w.undo_depth().0;
+        for typed in 1..=2 {
+            w.run_line(set).unwrap();
+            assert_eq!(w.undo_depth(), (steps + typed, 0), "{at}");
+            assert_eq!(value(&w), before, "{at}");
+        }
+        assert!(w.undo(), "{at}");
+        assert!(has(&w, "P"), "{at}: first undo");
+        assert!(w.undo(), "{at}");
+        assert_eq!(w.undo_depth(), (steps, 2), "{at}");
+        assert!(has(&w, "P"), "{at}: second undo");
+        assert_eq!(value(&w), before, "{at}");
+        assert!(w.undo(), "{at}");
+        assert!(!has(&w, "P"), "{at}: third undo");
+        assert!(has(&w, "k"), "{at}");
+        assert!(w.redo(), "{at}");
+        assert!(has(&w, "P"), "{at}: first redo");
+        assert!(w.redo(), "{at}");
+        assert!(w.redo(), "{at}");
+        assert_eq!(w.undo_depth(), (steps + 2, 0), "{at}");
+        assert_eq!(value(&w), before, "{at}");
+    }
+}
+
+/// What is not typed keeps the rule it had: the internal `set_value`, a
+/// script line (`run_command`) and a value set by hand store no step for
+/// the value the object has, a typed line that fails stores none, and
+/// `SetConstructionStep` is still no checkpoint of its own.
+#[test]
+fn only_a_typed_set_value_stores_the_step_of_an_unchanged_value() {
+    let mut w = Workbench::default();
+    w.run_line("k=Slider(0,10)").unwrap();
+    w.run_line("P=(2,2)").unwrap();
+    w.run_line("SetValue(k,0)").unwrap();
+    let depth = w.undo_depth();
+    let text = w.snapshot_text();
+
+    w.set_value("k", "0").unwrap();
+    assert_eq!(w.undo_depth(), depth, "the internal set");
+    let k = w.construction().id("k").unwrap();
+    assert!(!w.set_number(k, 0.0));
+    assert_eq!(w.undo_depth(), depth, "a value set by hand");
+    w.set_scripts_allowed(true);
+    w.run_command("SetValue(k,0)").unwrap();
+    assert_eq!(w.undo_depth(), depth, "a script line");
+    assert_eq!(w.snapshot_text(), text);
+
+    // a line that fails invents no step
+    assert!(w.run_line("SetValue(nope,0)").is_err());
+    assert!(w.run_line("SetValue(k)").is_err());
+    for _ in 0..2 {
+        assert!(w.run_line("SetColor(P,1,0,0,1)").is_err());
+    }
+    assert_eq!(w.undo_depth(), depth, "a failed line");
+    assert_eq!(w.snapshot_text(), text);
+
+    // one typed set is one step, also when it changes the value
+    w.run_line("SetValue(k,4)").unwrap();
+    assert_eq!(w.undo_depth(), (depth.0 + 1, 0));
+    assert!(w.undo());
+    assert_eq!(w.undo_depth(), (depth.0, 1));
+    assert!(has(&w, "P"));
+
+    // the step command stores no checkpoint, as before
+    let mut w = Workbench::default();
+    w.run_line("k=2").unwrap();
+    w.run_line("P=(2,2)").unwrap();
+    let depth = w.undo_depth().0;
+    w.run_line("SetConstructionStep(1)").unwrap();
+    assert_eq!(w.undo_depth().0, depth);
+}
+
+/// What the probes of the typed commands read of the point `A`: its value,
+/// whether it is fixed, its caption, its colour, whether its label shows
+/// and whether it is hidden.
+type LookOfA = (
+    Value,
+    Option<bool>,
+    Option<String>,
+    Option<[u8; 3]>,
+    bool,
+    bool,
+);
+
+/// `None` when the document has no `A`.
+fn look_of_a(w: &Workbench) -> Option<LookOfA> {
+    let c = w.construction();
+    let a = c.id("A")?;
+    let (appearance, drawing) = (c.appearance(a), c.drawing_style(a));
+    Some((
+        c.value(a),
+        appearance.fixed,
+        appearance.caption.clone(),
+        drawing.color,
+        drawing.show_label,
+        w.log.hidden.contains("A"),
+    ))
+}
+
+/// The six commands probed with `A=(1,2)`, each written so that typing it
+/// again changes nothing.
+const REPEATED_EDITS: [&str; 6] = [
+    "SetCoords(A,1,2)",
+    "SetFixed(A,true)",
+    "SetColor(A,1,0,0)",
+    "SetCaption(A,\"ZZZ\")",
+    "ShowLabel(A,true)",
+    "SetVisibleInView(A,1,true)",
+];
+
+/// Desktop 112919f, the real FileAppState and AlgebraProcessor: A=(1,2),
+/// then one of the commands typed twice. Each typed line is a checkpoint
+/// (`storeUndo && geoElements != null`, and a scripting command gives an
+/// empty array), also the second one, which leaves A as it is. The first
+/// undo keeps the current state, the second gives A=(1,2) as it was typed,
+/// the third removes A.
+#[test]
+fn an_object_edit_typed_again_stores_a_step() {
+    let at_one_two = |look: &LookOfA| {
+        matches!(&look.0, Value::Point { x, y }
+            if (*x - 1.0).abs() < 1e-9 && (*y - 2.0).abs() < 1e-9)
+    };
+    // what each command leaves on A
+    let set: [fn(&LookOfA) -> bool; 6] = [
+        |_| true,
+        |look| look.1 == Some(true),
+        |look| look.3 == Some([255, 0, 0]),
+        |look| look.2.as_deref() == Some("ZZZ"),
+        |look| look.4,
+        |look| !look.5,
+    ];
+    for (line, set) in REPEATED_EDITS.into_iter().zip(set) {
+        let mut w = Workbench::default();
+        w.run_line("A=(1,2)").unwrap();
+        assert_eq!(w.undo_depth(), (1, 0), "{line}");
+        let created = look_of_a(&w).unwrap_or_else(|| panic!("{line}: no A"));
+        assert!(at_one_two(&created), "{line}: {created:?}");
+
+        // the first typed line is a step, whether or not it changes A
+        w.run_line(line).unwrap();
+        assert_eq!(w.undo_depth(), (2, 0), "{line}: first");
+        let first = look_of_a(&w).unwrap_or_else(|| panic!("{line}: no A"));
+        assert!(at_one_two(&first), "{line}: {first:?}");
+        assert!(set(&first), "{line}: {first:?}");
+
+        // typed again it changes nothing, and is a step all the same
+        w.run_line(line).unwrap();
+        assert_eq!(w.undo_depth(), (3, 0), "{line}: again");
+        assert_eq!(look_of_a(&w).as_ref(), Some(&first), "{line}: again");
+
+        assert!(w.undo(), "{line}");
+        assert_eq!(w.undo_depth(), (2, 1), "{line}: first undo");
+        assert_eq!(look_of_a(&w).as_ref(), Some(&first), "{line}: first undo");
+        assert!(w.undo(), "{line}");
+        assert_eq!(w.undo_depth(), (1, 2), "{line}: second undo");
+        assert_eq!(
+            look_of_a(&w).as_ref(),
+            Some(&created),
+            "{line}: second undo"
+        );
+        assert!(w.undo(), "{line}");
+        assert_eq!(w.undo_depth(), (0, 3), "{line}: third undo");
+        assert_eq!(look_of_a(&w), None, "{line}: third undo");
+
+        assert!(w.redo(), "{line}");
+        assert_eq!(w.undo_depth(), (1, 2), "{line}: first redo");
+        assert_eq!(look_of_a(&w).as_ref(), Some(&created), "{line}: first redo");
+        assert!(w.redo(), "{line}");
+        assert_eq!(w.undo_depth(), (2, 1), "{line}: second redo");
+        assert_eq!(look_of_a(&w).as_ref(), Some(&first), "{line}: second redo");
+        assert!(w.redo(), "{line}");
+        assert_eq!(w.undo_depth(), (3, 0), "{line}: third redo");
+        assert_eq!(look_of_a(&w).as_ref(), Some(&first), "{line}: third redo");
+        assert!(!w.redo(), "{line}");
+    }
+}
+
+/// Only the typed line asks for the step of an unchanged object. The
+/// internal `set_coords`, a script line (`run_command`), the click script
+/// and a typed line that fails store none.
+#[test]
+fn only_a_typed_edit_stores_the_step_of_an_unchanged_object() {
+    let mut w = Workbench::default();
+    w.run_line("A=(1,2)").unwrap();
+    for (typed, line) in REPEATED_EDITS.into_iter().enumerate() {
+        w.run_line(line).unwrap();
+        assert_eq!(w.undo_depth(), (typed + 2, 0), "{line}");
+    }
+    let depth = w.undo_depth();
+    let text = w.snapshot_text();
+    let look = look_of_a(&w);
+    assert!(look.is_some());
+
+    // the internal call
+    let a = w.construction().id("A").unwrap();
+    w.set_coords(a, 1.0, 2.0).unwrap();
+    assert_eq!(w.undo_depth(), depth, "the internal call");
+
+    // a script line
+    w.set_scripts_allowed(true);
+    for line in REPEATED_EDITS {
+        w.run_command(line).unwrap();
+        assert_eq!(w.undo_depth(), depth, "{line}: a script line");
+    }
+
+    // a typed line that fails invents no step
+    for line in [
+        "SetCoords(A,1)",
+        "SetCoords(nope,1,2)",
+        "SetFixed(A)",
+        "SetColor(A)",
+        "SetCaption(A)",
+        "ShowLabel(A)",
+        "SetVisibleInView(A,1)",
+    ] {
+        assert!(w.run_line(line).is_err(), "{line}");
+        assert_eq!(w.undo_depth(), depth, "{line}: a failed line");
+    }
+    assert_eq!(w.snapshot_text(), text);
+    assert_eq!(look_of_a(&w), look);
+
+    // Two successful typed edits, including an unchanged layer.
+    w.run_line("SetLayer(A,0)").unwrap();
+    w.run_line("SetLayer(A,0)").unwrap();
+    assert_eq!(w.undo_depth(), (depth.0 + 2, 0));
+
+    // the click script: its step is the one of the click, and a click
+    // that changes nothing has none
+    w.attach_script("A", "click", &REPEATED_EDITS.join("\n"))
+        .unwrap();
+    let depth = w.undo_depth();
+    assert!(!w.click("A", None).unwrap());
+    assert_eq!(w.undo_depth(), depth, "a click");
+    assert_eq!(look_of_a(&w), look);
+
+    // typed after all that, each is still exactly one step
+    for (typed, line) in REPEATED_EDITS.into_iter().enumerate() {
+        w.run_line(line).unwrap();
+        assert_eq!(w.undo_depth(), (depth.0 + typed + 1, 0), "{line}");
+    }
+    assert_eq!(look_of_a(&w), look);
+}
+
+/// The update script of an object runs once for a literal typed again and
+/// once for a typed set to the same value; either is one step with what
+/// the script changes.
+#[test]
+fn a_repeated_assignment_runs_the_update_script_once_in_its_one_step() {
+    for line in ["k=2", "SetValue(k,2)"] {
+        let mut w = Workbench::default();
+        for typed in ["k=2", "n=0", "P=(2,2)"] {
+            w.run_line(typed).unwrap();
+        }
+        w.set_scripts_allowed(true);
+        w.attach_script("k", "update", "SetValue(n,n+1)").unwrap();
+        // the set leaves a plain value, which the next one does not change
+        if line.starts_with("SetValue") {
+            w.run_line(line).unwrap();
+        }
+        let count = |w: &Workbench| w.construction().numeric_value("n").unwrap();
+        let (steps, n) = (w.undo_depth().0, count(&w));
+        w.run_line(line).unwrap();
+        assert!(
+            (count(&w) - (n + 1.0)).abs() < 1e-9,
+            "{line}: {}",
+            count(&w)
+        );
+        assert_eq!(w.undo_depth(), (steps + 1, 0), "{line}");
+        assert!(w.undo(), "{line}");
+        assert!((count(&w) - n).abs() < 1e-9, "{line}: undo");
+        assert!(has(&w, "P"), "{line}");
+        assert!(w.redo(), "{line}");
+        assert!((count(&w) - (n + 1.0)).abs() < 1e-9, "{line}: redo");
+    }
+}
+
+/// A changed value, a value set since the literal (GeoNumeric.setValue and
+/// GeoBoolean.setValue clear the definition, so the literal changes the XML
+/// again) and a checkbox that never had an expression are steps, and so is
+/// the literal typed once more after each of them.
+#[test]
+fn an_assignment_that_changes_the_value_or_the_definition_keeps_its_step() {
+    for (first, next) in [
+        ("false", "true"),
+        ("true", "false"),
+        ("2", "3"),
+        ("2", "false"),
+    ] {
+        let at = format!("{first}, {next}");
+        let mut w = Workbench::default();
+        w.run_line(&format!("k={first}")).unwrap();
+        w.run_line("P=(2,2)").unwrap();
+        let before = w.construction().value(w.construction().id("k").unwrap());
+        assert!(typed_stores_a_step(&mut w, &format!("k={next}")), "{at}");
+        let now = w.construction().value(w.construction().id("k").unwrap());
+        assert_ne!(now, before, "{at}");
+        assert!(w.undo(), "{at}");
+        assert!(has(&w, "P"), "{at}");
+        let undone = w.construction().value(w.construction().id("k").unwrap());
+        assert_eq!(undone, before, "{at}");
+    }
+
+    // SetValue(k, 2) on the literal k=2 removes the expression.
+    let mut w = Workbench::default();
+    w.run_line("k=2").unwrap();
+    w.run_line("P=(2,2)").unwrap();
+    w.run_line("SetValue(k,2)").unwrap();
+    assert!(typed_stores_a_step(&mut w, "k=2"));
+    // the literal that is there again is one more checkpoint
+    assert!(typed_stores_a_step(&mut w, "k=2"));
+    assert!(w.undo());
+    assert!(has(&w, "P"));
+    assert!(w.undo());
+    assert!(has(&w, "P"));
+
+    // The boolean is false again, but by a value set.
+    let mut w = Workbench::default();
+    w.run_line("k=false").unwrap();
+    w.run_line("P=(2,2)").unwrap();
+    w.run_line("SetValue(k,true)").unwrap();
+    w.run_line("SetValue(k,false)").unwrap();
+    assert!(typed_stores_a_step(&mut w, "k=false"));
+    assert!(typed_stores_a_step(&mut w, "k=false"));
+    assert!(w.undo());
+    assert!(has(&w, "P"));
+    assert!(w.undo());
+    assert!(has(&w, "P"));
+
+    // A checkbox of the tool shows false and has no expression.
+    let mut w = Workbench::from_script("b = $checkBox(false, _)\nP = (2, 2)").unwrap();
+    assert!(typed_stores_a_step(&mut w, "b=false"));
+}
+
 #[test]
 fn failed_line_changes_nothing() {
     let mut w = triangle();

@@ -2871,7 +2871,9 @@ impl Converter {
         deferred_checks: Option<&mut Vec<SavedCheck<'a>>>,
     ) -> Result<(), ImportError> {
         let expression = self.expressions.remove(&el.label);
-        if matches!(el.kind.as_str(), "numeric" | "point")
+        // A Boolean saved as `true` or `false` keeps its definition too
+        // (`GeoBoolean`, 112919f), until `setValue` clears it.
+        if matches!(el.kind.as_str(), "numeric" | "point" | "boolean")
             && expression.as_deref().is_some_and(|exp| {
                 has_saved_literal(el, exp)
                     || (el.kind == "numeric" && exp.trim().parse::<f64>().is_ok_and(f64::is_finite))
@@ -4646,6 +4648,21 @@ pub fn slider_value_on_read(c: &Construction, id: Id, shown: Option<[f64; 2]>) -
         return Some(Property::UndefinedValue {
             label: c.label(id).to_owned(),
         });
+    }
+    // A GeoBoolean endpoint registers no min/max listener, so the saved
+    // value can lie outside the interval the boolean gives now. The
+    // reader's setIntervalMin/Max run resolveMinMax, which sets the value
+    // again between two active ordered ends. Other endpoints have already
+    // cut the value when they changed.
+    if let Some(max) = max {
+        // `min <= max` after the check above, and both are finite.
+        let inside = value.clamp(min, max);
+        if inside != value && c.slider_boolean_inputs(id).iter().any(Option::is_some) {
+            return Some(Property::RetainedSliderValue {
+                label: c.label(id).to_owned(),
+                value: inside,
+            });
+        }
     }
     (max.is_none() && value < min && min.is_finite()).then(|| Property::RetainedSliderValue {
         label: c.label(id).to_owned(),

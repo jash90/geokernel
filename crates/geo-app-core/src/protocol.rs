@@ -350,7 +350,7 @@ fn key(wb: &Workbench) -> (u64, u64, u64) {
 
 /// A regular polygon makes its first two sides before its vertices
 /// (`AlgoPolygonRegularND`).
-fn output_rank(c: &Construction, id: Id) -> u8 {
+pub(crate) fn output_rank(c: &Construction, id: Id) -> u8 {
     match c.def(id) {
         Def::Polygon(PolygonDef::RegularSide { k, .. }) if k < 2 => 1,
         Def::Polygon(PolygonDef::RegularVertex { .. }) => 2,
@@ -695,9 +695,8 @@ mod tests {
     }
 
     /// Where a case goes another way from some action on, and why.
-    const DIFFERENT: [(&str, usize); 3] = [
+    const DIFFERENT: [(&str, usize); 2] = [
         // A command of another kind is no new definition of the object here.
-        ("redefine-childless", 6),
         ("redefine-parent", 6),
         ("redefine-later-input", 6),
     ];

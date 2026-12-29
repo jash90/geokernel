@@ -186,6 +186,8 @@ fn new_objects_of_the_program_have_the_same_journal() {
     for line in typed_in("saved-new-look-002", "script") {
         wb.run_line(&line).unwrap();
     }
+    // `b1` and `c1` replace sides of the polygon: the last line has them where
+    // the recorded file has them.
     let journal = include_str!("../../tests/fixtures/new_objects.journal");
     // by lines: a checkout on Windows ends them with "\r\n"
     assert!(wb.snapshot_text().lines().eq(journal.lines()));

@@ -30,6 +30,10 @@ pub(super) struct SliderOptions {
     /// Last private input displaced at either end. Alternating the
     /// same two expressions must not grow their dependency subgraphs.
     pub(super) previous_bounds: [Option<Id>; 2],
+    /// Ends that lost their object when it was redefined as another
+    /// class. The journal line of the slider still names that object,
+    /// so the file writer takes the constant kept here instead.
+    pub(super) frozen: [bool; 2],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -42,6 +46,10 @@ pub(super) struct ScalarStyle {
 pub(super) enum Bound {
     Literal(f64),
     Object(Id),
+    /// GeoBoolean is a GeoNumberValue, but setIntervalMin/Max
+    /// registers listeners only on GeoNumeric. Query the boolean's
+    /// current value without scheduling a clamp when it changes.
+    Boolean(Id),
     /// An endpoint that reads the slider or is computed after its formula.
     /// No edge in the dependency order. Its update resolves the slider
     /// afterwards, in the order that GeoNumeric notifies listeners.
@@ -51,7 +59,7 @@ pub(super) enum Bound {
 impl Bound {
     fn input(self) -> Option<Id> {
         match self {
-            Self::Object(id) | Self::Passive(id) => Some(id),
+            Self::Object(id) | Self::Passive(id) | Self::Boolean(id) => Some(id),
             Self::Literal(_) => None,
         }
     }
@@ -59,8 +67,9 @@ impl Bound {
     fn value(self, c: &Construction) -> f64 {
         match self {
             Self::Literal(v) => v,
-            Self::Object(id) | Self::Passive(id) => match c.value(id) {
+            Self::Object(id) | Self::Passive(id) | Self::Boolean(id) => match c.value(id) {
                 Value::Number(v) => v,
+                Value::Bool(v) => f64::from(u8::from(v)),
                 _ => f64::NAN,
             },
         }
@@ -75,7 +84,7 @@ impl Bound {
 
     pub(super) fn exists_before(self, len: usize) -> bool {
         match self {
-            Self::Object(id) | Self::Passive(id) => {
+            Self::Object(id) | Self::Passive(id) | Self::Boolean(id) => {
                 id.index() < len || super::axis::get(id).is_some()
             }
             Self::Literal(_) => true,
@@ -103,6 +112,185 @@ impl Construction {
                 let (_, min, max) = self.sliders[slot];
                 [Some(min), Some(max)]
             })
+    }
+
+    /// The endpoints of the slider `id` that are booleans. GeoBoolean is a
+    /// GeoNumberValue, so CmdSlider and the XML reader hand it to
+    /// GeoNumeric.setIntervalMin/Max as it is. Only a GeoNumeric endpoint
+    /// registers a min/max listener, hence these are absent from `reads`
+    /// and a change of the boolean does not resolve the interval. Copy,
+    /// deletion and the next file read have to ask for them here.
+    pub fn slider_boolean_inputs(&self, id: Id) -> [Option<Id>; 2] {
+        self.saved_slider_bounds
+            .get(&id)
+            .map_or([None; 2], |bounds| {
+                bounds.map(|bound| match bound {
+                    Some(Bound::Boolean(input)) => Some(input),
+                    _ => None,
+                })
+            })
+    }
+
+    /// The ends of the slider `id` that kept a constant when their object
+    /// changed class (see [`Self::freeze_slider_ends`]).
+    pub fn frozen_slider_ends(&self, id: Id) -> [bool; 2] {
+        self.slider_animation_options
+            .get(&id)
+            .map_or([false; 2], |options| options.frozen)
+    }
+
+    /// The slider ends that name `input` and cannot follow it to the class
+    /// `next`, with the value each has now: a boolean end when `input`
+    /// stops being a boolean, a numeric end when it stops being a number
+    /// or an angle (a boolean, a vector, a text, a point, a list: only a
+    /// GeoNumeric takes the listeners over in GeoNumeric.moveDependencies,
+    /// 112919f). Sorted, so that the constants are made in the same order
+    /// on every replay.
+    pub(super) fn slider_ends_losing(&self, input: Id, next: Kind) -> Vec<(Id, usize, f64)> {
+        let mut ends = Vec::new();
+        for (&owner, bounds) in &self.saved_slider_bounds {
+            if owner == input {
+                continue;
+            }
+            for (end, bound) in bounds.iter().enumerate() {
+                let lost = match *bound {
+                    Some(Bound::Boolean(id)) => id == input && next != Kind::Boolean,
+                    Some(Bound::Object(id) | Bound::Passive(id)) => {
+                        id == input && !next.is_number()
+                    }
+                    _ => false,
+                };
+                if let Some(bound) = bound.filter(|_| lost) {
+                    ends.push((owner, end, bound.value(self)));
+                }
+            }
+        }
+        ends.sort_unstable_by_key(|&(owner, end, _)| (owner, end));
+        ends
+    }
+
+    /// Construction.replace of an object by one of another class (boolean
+    /// to number or back) builds the construction from XML in which the
+    /// slider no longer finds its former end: the reference (112919f)
+    /// writes the old boolean as the literal `false`/`true` and the old
+    /// number as its value from then on. The interval is not resolved
+    /// (the value stays, even outside), no min/max listener remains, and
+    /// later values of the redefined object do not reach the slider. This
+    /// is what a deletion of the end leaves, with the source kept: a
+    /// literal boolean is still a GeoBoolean, so the next file read cuts
+    /// the value as for any boolean end.
+    ///
+    /// Only the `!oldGeo.hasChildren()` branch of Construction.replace
+    /// does this (reference/Construction.java:1496-1528): the caller checks
+    /// that no algorithm reads `input`, and [`Self::follow_slider_ends`]
+    /// handles the rebuild otherwise. The literal boolean is one hidden
+    /// object for each detached end, made at the same place of every
+    /// replay of the redefinition; a detached end no longer names `input`,
+    /// so a later class change makes no further one.
+    ///
+    /// The new class does not matter in that branch: `moveDependencies`
+    /// is only overridden by GeoNumeric (reference/GeoNumeric.java:1725),
+    /// so a number that becomes a vector, a text, a point or a list leaves
+    /// its old value at the end like one that becomes a boolean.
+    pub(super) fn freeze_slider_ends(
+        &mut self,
+        input: Id,
+        ends: Vec<(Id, usize, f64)>,
+        was_boolean: bool,
+    ) {
+        for (owner, end, value) in ends {
+            let Some(current) = self
+                .saved_slider_bounds
+                .get(&owner)
+                .and_then(|bounds| bounds[end])
+                .filter(|bound| bound.input() == Some(input))
+            else {
+                continue;
+            };
+            let source = match value {
+                _ if !was_boolean => None,
+                1.0 => Some("true"),
+                0.0 => Some("false"),
+                _ => None,
+            };
+            let frozen = source
+                .and_then(|source| {
+                    let mark = self.checkpoint();
+                    match self.slider_bound(None, source) {
+                        Ok(bound @ Bound::Boolean(_)) => Some(bound),
+                        _ => {
+                            self.discard_since(mark);
+                            None
+                        }
+                    }
+                })
+                .unwrap_or(Bound::Literal(value));
+            if let Some(bounds) = self.saved_slider_bounds.get_mut(&owner) {
+                bounds[end] = Some(frozen);
+            }
+            // The listener goes unless the other end or a formula of the
+            // slider still reads the object.
+            if matches!(current, Bound::Object(_)) && !self.reads(owner).contains(&input) {
+                self.children[input.0].remove(owner);
+            }
+            self.slider_animation_options
+                .entry(owner)
+                .or_default()
+                .frozen[end] = true;
+        }
+    }
+
+    /// The other branch of Construction.replace (112919f): `input` has an
+    /// algorithm child, so the construction is built again from XML in
+    /// which the slider still names it. The end takes the class `input` has
+    /// now: a number registers the min/max listener, a boolean is read
+    /// without one. setIntervalMin/Max of that read resolve the interval
+    /// (GeoNumeric.resolveMinMax). Returns the sliders whose value moved.
+    /// No object is made here.
+    pub(super) fn follow_slider_ends(&mut self, input: Id, ends: Vec<(Id, usize, f64)>) -> Vec<Id> {
+        let kind = self.kind(input);
+        let mut moved = Vec::new();
+        for (owner, end, _) in ends {
+            let Some(current) = self
+                .saved_slider_bounds
+                .get(&owner)
+                .and_then(|bounds| bounds[end])
+                .filter(|bound| bound.input() == Some(input))
+            else {
+                continue;
+            };
+            let next = match kind {
+                Kind::Boolean => Bound::Boolean(input),
+                // A listener made after its slider must not reorder it.
+                Kind::Number | Kind::Angle if self.dependency_needs_reorder(input, owner) => {
+                    Bound::Passive(input)
+                }
+                Kind::Number | Kind::Angle => Bound::Object(input),
+                // evaluateToNumeric gives no number: the end stays undefined
+                _ => continue,
+            };
+            if let Some(bounds) = self.saved_slider_bounds.get_mut(&owner) {
+                bounds[end] = Some(next);
+            }
+            if matches!(next, Bound::Object(_)) {
+                self.children[input.0].insert(owner);
+            } else if matches!(current, Bound::Object(_)) && !self.reads(owner).contains(&input) {
+                self.children[input.0].remove(owner);
+            }
+            if self.update_slider_bounds(owner) && !moved.contains(&owner) {
+                moved.push(owner);
+            }
+        }
+        moved
+    }
+
+    /// Whether AlgebraProcessor.evaluateToNumeric would give a GeoBoolean
+    /// for this endpoint text: a boolean object or a boolean expression.
+    pub fn is_boolean_slider_endpoint(&self, source: &str) -> bool {
+        match self.resolve_label(source) {
+            Some(id) => self.kind(id) == Kind::Boolean,
+            None => crate::expr::is_boolean_argument(self, source),
+        }
     }
 
     /// GeoNumeric copies the independent endpoints of a replacement
@@ -328,7 +516,7 @@ impl Construction {
                 bounds.map(|bound| {
                     bound.map(|bound| match bound {
                         Bound::Literal(v) => bound_source(v),
-                        Bound::Object(id) | Bound::Passive(id) => {
+                        Bound::Object(id) | Bound::Passive(id) | Bound::Boolean(id) => {
                             let label = self.label(id);
                             if label.starts_with('\0') {
                                 self.construction_source(id).unwrap_or(label).to_owned()
@@ -483,6 +671,7 @@ impl Construction {
         }
         if let Some(options) = self.slider_animation_options.get_mut(&id) {
             options.inherited = None;
+            options.frozen = [false; 2];
         }
         if let Some(previous) = detached {
             if let Some(inputs) = self
@@ -594,6 +783,9 @@ impl Construction {
                     }
                 }
             }
+        }
+        if let Some(options) = self.slider_animation_options.get_mut(&id) {
+            options.frozen = [false; 2];
         }
         let mut requires_replay = false;
         // CmdSlider sets the lower endpoint first. That can make the
@@ -849,7 +1041,12 @@ impl Construction {
             id
         } else {
             let mut label = format!("\0bound{}", self.len());
-            if !crate::expr::argument_object(self, source, &label, Kind::Number) {
+            // A boolean expression such as `a > 2` is a dependent GeoBoolean
+            // in resArgs. It bounds the slider by 0 or 1 like a named one.
+            // A numeric expression is tried first and stays as it was.
+            if !crate::expr::argument_object(self, source, &label, Kind::Number)
+                && !crate::expr::argument_object(self, source, &label, Kind::Boolean)
+            {
                 // a command that reads geometry in place: `Distance(A, (0, 0))`
                 label = crate::script::saved_argument(self, source, 0)
                     .ok()
@@ -860,6 +1057,9 @@ impl Construction {
             self.remember_construction_source(id, source);
             id
         };
+        if self.kind(id) == Kind::Boolean {
+            return Ok(Bound::Boolean(id));
+        }
         // an angle endpoint, `0°`, bounds an angle slider (`GeoAngle` is a
         // `GeoNumberValue`)
         if !matches!(self.kind(id), Kind::Number | Kind::Angle) {
@@ -925,13 +1125,15 @@ impl Construction {
         let mark = self.checkpoint();
         let before = self.len();
         let bound = self.slider_bound(owner, text)?;
-        if let Bound::Object(next) | Bound::Passive(next) = bound {
+        if let Bound::Object(next) | Bound::Passive(next) | Bound::Boolean(next) = bound {
             if self.same_private_bound(prev, next, before) {
                 self.discard_since(mark);
-                return Ok(if matches!(bound, Bound::Passive(_)) {
-                    Bound::Passive(prev)
-                } else {
-                    Bound::Object(prev)
+                return Ok(match bound {
+                    Bound::Passive(_) => Bound::Passive(prev),
+                    // A private boolean expression is reused like a
+                    // numeric one and still registers no listener.
+                    Bound::Boolean(_) => Bound::Boolean(prev),
+                    _ => Bound::Object(prev),
                 });
             }
         }
@@ -982,7 +1184,7 @@ impl Construction {
         let bound = self.edited_slider_bound(owner, index, source)?;
         let angle = match bound {
             Bound::Object(id) | Bound::Passive(id) => self.kind(id) == Kind::Angle,
-            Bound::Literal(_) => false,
+            Bound::Literal(_) | Bound::Boolean(_) => false,
         };
         if replace {
             if let Bound::Object(id) = bound {
@@ -1439,6 +1641,579 @@ mod tests {
         assert_eq!(outlives("w", "k"), Ok(true));
         assert_eq!(outlives("a", "b"), Ok(true));
         assert_eq!(outlives("d", "w"), Ok(false));
+    }
+
+    fn number(c: &crate::Construction, label: &str) -> f64 {
+        match c.value(c.id(label).unwrap()) {
+            Value::Number(value) => value,
+            other => panic!("{label} is {other:?}"),
+        }
+    }
+
+    fn assert_bounds(c: &crate::Construction, label: &str, expected: [f64; 2]) {
+        let bounds = c.slider_bounds(c.id(label).unwrap());
+        for (bound, expected) in bounds.into_iter().zip(expected) {
+            let bound = bound.unwrap_or_else(|| panic!("{label}: {bounds:?}"));
+            assert!((bound - expected).abs() < 1e-9, "{label}: {bounds:?}");
+        }
+    }
+
+    /// CmdSlider passes a GeoBoolean (a GeoNumberValue) to setIntervalMin,
+    /// which registers a listener on a GeoNumeric only: the minimum follows
+    /// the boolean, the value waits for the next set or file read.
+    #[test]
+    fn a_boolean_minimum_is_read_without_a_listener() {
+        let mut c = script::load("k = false\nw = Slider(k, 10)\nd = 2 w").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        assert_eq!(c.kind(w), crate::Kind::Number);
+        assert_eq!(c.slider_boolean_inputs(w), [Some(k), None]);
+        assert_eq!(c.slider_bound_sources(w)[0].as_deref(), Some("k"));
+        // no `If(k, 1, 0)` in between and no listener edge
+        assert!(!c.reads(w).contains(&k), "{:?}", c.reads(w));
+        assert!(c.ids().all(|id| !c.reads(id).contains(&k)));
+        assert_bounds(&c, "w", [0.0, 10.0]);
+        assert!(number(&c, "w").abs() < 1e-9);
+        c.set_boolean(k, true).unwrap();
+        assert_bounds(&c, "w", [1.0, 10.0]);
+        assert!(number(&c, "w").abs() < 1e-9);
+        assert!(number(&c, "d").abs() < 1e-9);
+        // GeoNumeric.setValue still cuts at the active minimum
+        c.set_number(w, 0.5).unwrap();
+        assert!((number(&c, "w") - 1.0).abs() < 1e-9);
+        assert!((number(&c, "d") - 2.0).abs() < 1e-9);
+        c.set_boolean(k, false).unwrap();
+        assert_bounds(&c, "w", [0.0, 10.0]);
+        assert!((number(&c, "w") - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_boolean_maximum_is_read_without_a_listener() {
+        let mut c = script::load("k = true\nw = Slider(-2, k)\nd = 2 w").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        assert_eq!(c.slider_boolean_inputs(w), [None, Some(k)]);
+        assert_bounds(&c, "w", [-2.0, 1.0]);
+        c.set_number(w, 1.0).unwrap();
+        assert!((number(&c, "w") - 1.0).abs() < 1e-9);
+        c.set_boolean(k, false).unwrap();
+        assert_bounds(&c, "w", [-2.0, 0.0]);
+        assert!((number(&c, "w") - 1.0).abs() < 1e-9);
+        assert!((number(&c, "d") - 2.0).abs() < 1e-9);
+        // setIntervalMax of a file read resolves the interval
+        c.restore_slider_bounds(w, [Some("-2"), Some("k")]).unwrap();
+        assert_eq!(c.slider_boolean_inputs(w), [None, Some(k)]);
+        assert!(number(&c, "w").abs() < 1e-9);
+        assert!(number(&c, "d").abs() < 1e-9);
+    }
+
+    /// resArgs makes a dependent GeoBoolean of a comparison. It is no
+    /// GeoNumeric either, so it bounds the slider without a listener.
+    #[test]
+    fn a_boolean_expression_bounds_a_slider_without_a_listener() {
+        let mut c = script::load("a = 1\nw = Slider(a > 2, 10)").unwrap();
+        let [a, w] = ["a", "w"].map(|label| c.id(label).unwrap());
+        assert!(c.slider_boolean_inputs(w)[0].is_some());
+        assert!(c.is_boolean_slider_endpoint("a > 2"));
+        assert!(!c.is_boolean_slider_endpoint("a + 2"));
+        assert_bounds(&c, "w", [0.0, 10.0]);
+        c.set_number(a, 3.0).unwrap();
+        assert_bounds(&c, "w", [1.0, 10.0]);
+        assert!(number(&c, "w").abs() < 1e-9);
+    }
+
+    /// The numeric operand of the other places is unchanged: a boolean
+    /// step is still the number 0 or 1, and a numeric end still listens.
+    #[test]
+    fn a_numeric_end_still_clamps_next_to_a_boolean_one() {
+        let mut c = script::load("k = true\nm = 5\nw = Slider(k, m)").unwrap();
+        let [k, m, w] = ["k", "m", "w"].map(|label| c.id(label).unwrap());
+        assert_eq!(c.slider_boolean_inputs(w), [Some(k), None]);
+        assert!(c.reads(w).contains(&m) && !c.reads(w).contains(&k));
+        c.set_number(w, 4.0).unwrap();
+        c.set_number(m, 3.0).unwrap();
+        assert!((number(&c, "w") - 3.0).abs() < 1e-9);
+    }
+
+    /// AlgebraProcessor probe (112919f): k=false, w=Slider(k,10), k=3,
+    /// SetValue(k,5). The XML of w has min="false" from the redefinition
+    /// on: the minimum and the value stay 0 and nothing listens to k.
+    #[test]
+    fn a_boolean_end_is_frozen_when_its_object_becomes_a_number() {
+        let mut c = script::load("k = false\nw = Slider(k, 10)\nd = 2 w").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        script::exec(&mut c, "k = 3").unwrap();
+        assert_eq!(c.id("k"), Some(k));
+        assert_eq!(c.kind(k), crate::Kind::Number);
+        assert_eq!(c.slider_bound_sources(w)[0].as_deref(), Some("false"));
+        assert_eq!(c.frozen_slider_ends(w), [true, false]);
+        // a literal boolean, not `k`, and still no listener
+        assert!(c.slider_boolean_inputs(w)[0].is_some_and(|end| end != k));
+        assert!(c.ids().all(|id| !c.reads(id).contains(&k)));
+        assert_bounds(&c, "w", [0.0, 10.0]);
+        c.set_number(k, 5.0).unwrap();
+        assert_bounds(&c, "w", [0.0, 10.0]);
+        assert!(number(&c, "w").abs() < 1e-9);
+        assert!(number(&c, "d").abs() < 1e-9);
+    }
+
+    /// The same with SetValue(k,true) before k=3: min="true", and the
+    /// value stays 0 below it until setIntervalMin of the next file read.
+    /// A maximum is frozen the same way.
+    #[test]
+    fn a_frozen_boolean_end_keeps_the_value_until_the_next_read() {
+        let mut c = script::load("k = false\nw = Slider(k, 10)").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        c.set_boolean(k, true).unwrap();
+        script::exec(&mut c, "k = 3").unwrap();
+        c.set_number(k, 5.0).unwrap();
+        assert_eq!(c.slider_bound_sources(w)[0].as_deref(), Some("true"));
+        assert_bounds(&c, "w", [1.0, 10.0]);
+        assert!(number(&c, "w").abs() < 1e-9);
+        c.restore_slider_bounds(w, [Some("true"), Some("10")])
+            .unwrap();
+        assert_bounds(&c, "w", [1.0, 10.0]);
+        assert!((number(&c, "w") - 1.0).abs() < 1e-9);
+
+        let mut c = script::load("k = true\nw = Slider(-2, k)").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        script::exec(&mut c, "k = 3").unwrap();
+        c.set_number(k, -1.0).unwrap();
+        assert_eq!(c.slider_bound_sources(w)[1].as_deref(), Some("true"));
+        assert_eq!(c.frozen_slider_ends(w), [false, true]);
+        assert_bounds(&c, "w", [-2.0, 1.0]);
+        assert!(number(&c, "w").abs() < 1e-9);
+    }
+
+    /// k=2, w=Slider(k,10), k=false, k=3, SetValue(k,6): the XML has
+    /// min="2" from k=false on, the listener is gone, w stays 2.
+    #[test]
+    fn a_numeric_end_is_frozen_when_its_object_becomes_a_boolean() {
+        let mut c = script::load("k = 2\nw = Slider(k, 10)\nd = 2 w").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        assert!(c.reads(w).contains(&k));
+        script::exec(&mut c, "k = false").unwrap();
+        assert_eq!(c.id("k"), Some(k));
+        assert_eq!(c.kind(k), crate::Kind::Boolean);
+        assert_eq!(c.slider_literal_bounds(w), [Some(2.0), Some(10.0)]);
+        assert_eq!(c.slider_bound_sources(w)[0].as_deref(), Some("2"));
+        assert_eq!(c.slider_boolean_inputs(w), [None, None]);
+        assert_eq!(c.frozen_slider_ends(w), [true, false]);
+        assert!(!c.reads(w).contains(&k));
+        assert!(c.direct_dependents(k).next().is_none());
+        script::exec(&mut c, "k = 3").unwrap();
+        c.set_number(k, 6.0).unwrap();
+        assert_bounds(&c, "w", [2.0, 10.0]);
+        assert!((number(&c, "w") - 2.0).abs() < 1e-9);
+        assert!((number(&c, "d") - 4.0).abs() < 1e-9);
+    }
+
+    /// Desktop 112919f: k=2, w=Slider(k,10), then k=(1,2) or k="abc". The
+    /// listener of w is no algorithm child, so Construction.replace takes
+    /// its `!oldGeo.hasChildren()` branch for any new class, and only a
+    /// GeoNumeric takes the listeners over (GeoNumeric.moveDependencies):
+    /// w keeps min 2, max 10 and the value 2, and nothing reads k.
+    #[test]
+    fn a_numeric_end_is_frozen_when_its_object_becomes_a_vector_or_a_text() {
+        for (typed, kind) in [
+            ("k = (1, 2)", crate::Kind::Vector),
+            (r#"k = "abc""#, crate::Kind::Text),
+        ] {
+            let mut c = script::load("k = 2\nw = Slider(k, 10)\nd = 2 w").unwrap();
+            let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+            assert!(c.reads(w).contains(&k), "{typed}");
+            assert!(c.algorithm_dependents(k).next().is_none(), "{typed}");
+            script::exec(&mut c, typed).unwrap();
+            assert_eq!(c.id("k"), Some(k), "{typed}");
+            assert_eq!(c.kind(k), kind, "{typed}");
+            assert_eq!(c.kind(w), crate::Kind::Number, "{typed}");
+            assert_eq!(
+                c.slider_literal_bounds(w),
+                [Some(2.0), Some(10.0)],
+                "{typed}"
+            );
+            assert_eq!(
+                c.slider_bound_sources(w)[0].as_deref(),
+                Some("2"),
+                "{typed}"
+            );
+            assert_eq!(c.slider_boolean_inputs(w), [None, None], "{typed}");
+            assert_eq!(c.frozen_slider_ends(w), [true, false], "{typed}");
+            assert!(!c.reads(w).contains(&k), "{typed}");
+            assert!(c.direct_dependents(k).next().is_none(), "{typed}");
+            assert_bounds(&c, "w", [2.0, 10.0]);
+            assert!((number(&c, "w") - 2.0).abs() < 1e-9, "{typed}");
+            assert!((number(&c, "d") - 4.0).abs() < 1e-9, "{typed}");
+            // the slider still moves inside the interval it kept
+            c.set_number(w, 1.0).unwrap();
+            assert!((number(&c, "w") - 2.0).abs() < 1e-9, "{typed}");
+            c.set_number(w, 5.0).unwrap();
+            assert!((number(&c, "d") - 10.0).abs() < 1e-9, "{typed}");
+        }
+    }
+
+    /// The other ends and classes: a maximum, both ends at once, an angle
+    /// end, and a point as the new class.
+    #[test]
+    fn every_numeric_end_is_frozen_by_a_class_that_is_no_number() {
+        let mut c = script::load("K = 2\nw = Slider(-10, K)").unwrap();
+        let [k, w] = ["K", "w"].map(|label| c.id(label).unwrap());
+        script::exec(&mut c, "K = (1, 2)").unwrap();
+        assert_eq!(c.kind(k), crate::Kind::Point);
+        assert_eq!(c.frozen_slider_ends(w), [false, true]);
+        assert_eq!(c.slider_literal_bounds(w), [Some(-10.0), Some(2.0)]);
+        assert!(!c.reads(w).contains(&k));
+        assert_bounds(&c, "w", [-10.0, 2.0]);
+
+        let mut c = script::load("k = 2\nw = Slider(k, k)\nd = 2 w").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        script::exec(&mut c, "k = (1, 2)").unwrap();
+        assert_eq!(c.kind(k), crate::Kind::Vector);
+        assert_eq!(c.frozen_slider_ends(w), [true, true]);
+        assert_eq!(c.slider_literal_bounds(w), [Some(2.0), Some(2.0)]);
+        assert!(c.direct_dependents(k).next().is_none());
+        assert!((number(&c, "w") - 2.0).abs() < 1e-9);
+        assert!((number(&c, "d") - 4.0).abs() < 1e-9);
+
+        // GeoAngle is a GeoNumeric: its listener is left behind the same way
+        let mut c = script::load("k = 30°\nw = Slider(k, 90°)").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        assert!(c.reads(w).contains(&k));
+        let before = c.slider_bounds(w);
+        script::exec(&mut c, "k = (1, 2)").unwrap();
+        assert_eq!(c.kind(k), crate::Kind::Vector);
+        assert_eq!(c.frozen_slider_ends(w), [true, false]);
+        assert!(!c.reads(w).contains(&k));
+        let after = c.slider_bounds(w);
+        for end in 0..2 {
+            let (old, new) = (before[end].unwrap(), after[end].unwrap());
+            assert!((old - new).abs() < 1e-9, "end {end}: {old} {new}");
+        }
+        assert!((after[0].unwrap() - 30f64.to_radians()).abs() < 1e-9);
+    }
+
+    /// Only the listener is exempt. With an algorithm child of k the
+    /// reference builds the construction again (`oldGeo.hasChildren()`), so
+    /// the kernel still refuses to replace in place and detaches nothing;
+    /// that reader is not touched.
+    #[test]
+    fn a_numeric_end_is_not_detached_by_a_vector_while_an_algorithm_reads_it() {
+        for typed in ["k = (1, 2)", r#"k = "abc""#] {
+            let mut c = script::load("k = 2\nw = Slider(k, 10)\ne = k + 1").unwrap();
+            let [k, w, e] = ["k", "w", "e"].map(|label| c.id(label).unwrap());
+            let count = c.len();
+            let error = script::exec(&mut c, typed).unwrap_err();
+            assert!(error.contains("requires the original"), "{typed}: {error}");
+            assert_eq!(c.len(), count, "{typed}");
+            assert_eq!(c.kind(k), crate::Kind::Number, "{typed}");
+            assert_eq!(c.frozen_slider_ends(w), [false, false], "{typed}");
+            assert_eq!(
+                c.slider_bound_sources(w)[0].as_deref(),
+                Some("k"),
+                "{typed}"
+            );
+            assert!(
+                c.reads(w).contains(&k) && c.reads(e).contains(&k),
+                "{typed}"
+            );
+            assert_bounds(&c, "w", [2.0, 10.0]);
+            assert!((number(&c, "e") - 3.0).abs() < 1e-9, "{typed}");
+        }
+    }
+
+    /// Desktop 112919f: k=2, w=Slider(k,10), k=Point({1,2}), k=Point({3,4}).
+    /// The point is the output of AlgoPointsFromList on an unlabelled
+    /// literal list (CmdPoint). Construction.replace takes its
+    /// `!oldGeo.hasChildren()` branch both times, and a GeoPoint takes no
+    /// min/max listener over (GeoNumeric.moveDependencies): w keeps min 2,
+    /// max 10 and the value 2, k is (1, 2) and then (3, 4), nothing reads k.
+    #[test]
+    fn a_numeric_end_is_frozen_when_its_object_becomes_a_point_of_a_list() {
+        let mut c = script::load("k = 2\nw = Slider(k, 10)\nd = 2 w").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        assert!(c.reads(w).contains(&k));
+        for (typed, [x, y]) in [
+            ("k = Point({1, 2})", [1.0, 2.0]),
+            ("k = Point({3, 4})", [3.0, 4.0]),
+            ("k = Point({1, 2})", [1.0, 2.0]),
+        ] {
+            script::exec(&mut c, typed).unwrap_or_else(|e| panic!("{typed}: {e}"));
+            assert_eq!(c.id("k"), Some(k), "{typed}");
+            assert_eq!(c.kind(k), crate::Kind::Point, "{typed}");
+            let (px, py) = c.point(k).unwrap_or_else(|| panic!("{typed}: no point"));
+            assert!(
+                (px - x).abs() < 1e-9 && (py - y).abs() < 1e-9,
+                "{typed}: {px} {py}"
+            );
+            assert_eq!(c.kind(w), crate::Kind::Number, "{typed}");
+            assert_eq!(
+                c.slider_literal_bounds(w),
+                [Some(2.0), Some(10.0)],
+                "{typed}"
+            );
+            assert_eq!(
+                c.slider_bound_sources(w)[0].as_deref(),
+                Some("2"),
+                "{typed}"
+            );
+            assert_eq!(c.slider_boolean_inputs(w), [None, None], "{typed}");
+            assert_eq!(c.frozen_slider_ends(w), [true, false], "{typed}");
+            assert!(!c.reads(w).contains(&k), "{typed}");
+            assert!(c.direct_dependents(k).next().is_none(), "{typed}");
+            assert_bounds(&c, "w", [2.0, 10.0]);
+            assert!((number(&c, "w") - 2.0).abs() < 1e-9, "{typed}");
+            assert!((number(&c, "d") - 4.0).abs() < 1e-9, "{typed}");
+        }
+        // the slider still moves inside the interval it kept
+        c.set_number(w, 5.0).unwrap();
+        assert!((number(&c, "d") - 10.0).abs() < 1e-9);
+    }
+
+    /// The same from a boolean: k=true, w=Slider(k,10), k=Point({0,1}),
+    /// k=Point({2,-1}). A GeoBoolean end has no listener at all, and w
+    /// keeps the minimum 1 as the literal `true`.
+    #[test]
+    fn a_boolean_end_is_frozen_when_its_object_becomes_a_point_of_a_list() {
+        let mut c = script::load("k = true\nw = Slider(k, 10)").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        assert_bounds(&c, "w", [1.0, 10.0]);
+        let value = number(&c, "w");
+        for (typed, [x, y]) in [
+            ("k = Point({0, 1})", [0.0, 1.0]),
+            ("k = Point({2, -1})", [2.0, -1.0]),
+        ] {
+            script::exec(&mut c, typed).unwrap_or_else(|e| panic!("{typed}: {e}"));
+            assert_eq!(c.id("k"), Some(k), "{typed}");
+            assert_eq!(c.kind(k), crate::Kind::Point, "{typed}");
+            let (px, py) = c.point(k).unwrap_or_else(|| panic!("{typed}: no point"));
+            assert!(
+                (px - x).abs() < 1e-9 && (py - y).abs() < 1e-9,
+                "{typed}: {px} {py}"
+            );
+            assert_eq!(
+                c.slider_bound_sources(w)[0].as_deref(),
+                Some("true"),
+                "{typed}"
+            );
+            assert_eq!(c.frozen_slider_ends(w), [true, false], "{typed}");
+            // a literal boolean, not `k`, and nothing reads the point
+            assert!(
+                c.slider_boolean_inputs(w)[0].is_some_and(|end| end != k),
+                "{typed}"
+            );
+            assert!(c.ids().all(|id| !c.reads(id).contains(&k)), "{typed}");
+            assert_bounds(&c, "w", [1.0, 10.0]);
+            assert!((number(&c, "w") - value).abs() < 1e-9, "{typed}");
+        }
+    }
+
+    /// Every object has one evaluation rank and one proof rank of its own.
+    fn assert_orders_are_permutations(c: &crate::Construction, at: &str) {
+        let expected: Vec<usize> = (0..c.len()).collect();
+        let mut evaluation: Vec<usize> = c.ids().map(|id| c.evaluation_rank(id)).collect();
+        evaluation.sort_unstable();
+        assert_eq!(evaluation, expected, "{at}: evaluation ranks");
+        let mut proof: Vec<usize> = c.ids().map(|id| c.proof_rank(id)).collect();
+        proof.sort_unstable();
+        assert_eq!(proof, expected, "{at}: proof ranks");
+    }
+
+    /// Desktop 112919f: k=true, w=Slider(k,10), a second slider on the same
+    /// boolean (the pasted copy of w names k too), k=Point({0,1}),
+    /// k=Point({2,-1}). Both assignments take the `!oldGeo.hasChildren()`
+    /// branch of Construction.replace: a GeoBoolean end is no algorithm
+    /// child and the anonymous list is a new input, so there is no cycle.
+    ///
+    /// The first assignment stages its order before each detached end makes
+    /// its hidden `true`. With two or more of them the second assignment
+    /// used to find its new list filed under the rank slot of the first
+    /// constant, count the edge list -> k twice, and refuse a cycle.
+    #[test]
+    fn hidden_constants_of_detached_ends_keep_the_orders_whole() {
+        let sliders = ["w", "s", "t"];
+        for count in 1..=sliders.len() {
+            let mut source = "k = true".to_owned();
+            for (label, max) in sliders[..count].iter().zip([10, 5, 7]) {
+                source.push_str(&format!("\n{label} = Slider(k, {max})"));
+            }
+            let mut c = script::load(&source).unwrap();
+            let k = c.id("k").unwrap();
+            assert_orders_are_permutations(&c, &format!("{count}: made"));
+            for (typed, [x, y]) in [
+                ("k = Point({0, 1})", [0.0, 1.0]),
+                ("k = Point({2, -1})", [2.0, -1.0]),
+                ("k = Point({-3, 4})", [-3.0, 4.0]),
+            ] {
+                let at = format!("{count}: {typed}");
+                script::exec(&mut c, typed).unwrap_or_else(|e| panic!("{at}: {e}"));
+                assert_eq!(c.id("k"), Some(k), "{at}");
+                let (px, py) = c.point(k).unwrap_or_else(|| panic!("{at}: no point"));
+                assert!((px - x).abs() < 1e-9 && (py - y).abs() < 1e-9, "{at}");
+                assert_orders_are_permutations(&c, &at);
+                // the one edge of the replacement: its list comes first
+                let reads = c.reads(k);
+                assert_eq!(reads.len(), 1, "{at}");
+                assert!(
+                    c.evaluation_rank(reads[0]) < c.evaluation_rank(k),
+                    "{at}: evaluation"
+                );
+                assert!(c.proof_rank(reads[0]) < c.proof_rank(k), "{at}: proof");
+                for label in &sliders[..count] {
+                    let id = c.id(label).unwrap();
+                    assert_eq!(
+                        c.slider_bound_sources(id)[0].as_deref(),
+                        Some("true"),
+                        "{at}: {label}"
+                    );
+                    assert_eq!(c.frozen_slider_ends(id), [true, false], "{at}: {label}");
+                    assert!(
+                        c.slider_boolean_inputs(id)[0].is_some_and(|end| end != k),
+                        "{at}: {label}"
+                    );
+                    assert!((number(&c, label) - 1.0).abs() < 1e-9, "{at}: {label}");
+                }
+                assert!(c.ids().all(|id| !c.reads(id).contains(&k)), "{at}");
+            }
+        }
+    }
+
+    /// The same document afterwards: a replacement that needs a reorder and
+    /// has no cycle is installed, and a genuine cycle through the edge that
+    /// reorder added is still refused with nothing changed.
+    #[test]
+    fn a_real_cycle_is_still_refused_after_detached_ends_made_constants() {
+        let source = "k = true\nw = Slider(k, 10)\ns = Slider(k, 5)\np = 1\nq = 5";
+        let mut c = script::load(source).unwrap();
+        script::exec(&mut c, "k = Point({0, 1})").unwrap();
+        script::exec(&mut c, "k = Point({2, -1})").unwrap();
+        let [p, q] = ["p", "q"].map(|label| c.id(label).unwrap());
+
+        // no cycle: p now reads the later q and moves behind it
+        script::exec(&mut c, "p = q + 1").unwrap();
+        assert!((number(&c, "p") - 6.0).abs() < 1e-9);
+        assert!(c.reads(p).contains(&q));
+        assert!(c.evaluation_rank(q) < c.evaluation_rank(p));
+        assert_orders_are_permutations(&c, "reordered");
+
+        let is_cycle = |error: &str| {
+            error.contains("dependency cycle") || error.contains("cannot read itself")
+        };
+        let count = c.len();
+        for typed in ["q = p + 1", "q = 2 p"] {
+            let error = script::exec(&mut c, typed).unwrap_err();
+            assert!(is_cycle(&error), "{typed}: {error}");
+            assert_eq!(c.len(), count, "{typed}");
+            assert!((number(&c, "q") - 5.0).abs() < 1e-9, "{typed}");
+            assert!((number(&c, "p") - 6.0).abs() < 1e-9, "{typed}");
+            assert!(c.reads(p).contains(&q), "{typed}");
+            assert!(!c.reads(q).contains(&p), "{typed}");
+            assert_orders_are_permutations(&c, typed);
+        }
+        // the graph is intact: q still drives p, and the sliders kept 1
+        c.set_number(q, 8.0).unwrap();
+        assert!((number(&c, "p") - 9.0).abs() < 1e-9);
+        for label in ["w", "s"] {
+            assert!((number(&c, label) - 1.0).abs() < 1e-9, "{label}");
+        }
+    }
+
+    /// Only that shape is exempt. An algorithm child of k (the reference
+    /// builds the construction again), or a list that reads another object,
+    /// is still refused in place: nothing is made, detached or retyped.
+    #[test]
+    fn a_point_of_a_list_is_not_installed_over_an_algorithm_input_or_from_a_live_list() {
+        for (script, typed) in [
+            ("k = 2\nw = Slider(k, 10)\ne = k + 1", "k = Point({1, 2})"),
+            ("a = 1\nk = 2\nw = Slider(k, 10)", "k = Point({a, 2})"),
+        ] {
+            let mut c = script::load(script).unwrap();
+            let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+            let count = c.len();
+            let error = script::exec(&mut c, typed).unwrap_err();
+            assert!(
+                error.contains("cannot be installed in place"),
+                "{typed}: {error}"
+            );
+            assert_eq!(c.len(), count, "{typed}");
+            assert_eq!(c.kind(k), crate::Kind::Number, "{typed}");
+            assert_eq!(c.frozen_slider_ends(w), [false, false], "{typed}");
+            assert_eq!(
+                c.slider_bound_sources(w)[0].as_deref(),
+                Some("k"),
+                "{typed}"
+            );
+            assert!(c.reads(w).contains(&k), "{typed}");
+            assert_bounds(&c, "w", [2.0, 10.0]);
+        }
+    }
+
+    /// A new value or definition of the same class leaves the end live:
+    /// a number goes on listening, a boolean is read without a listener.
+    #[test]
+    fn an_end_follows_an_object_redefined_in_its_class() {
+        let mut c = script::load("k = 2\nw = Slider(k, 10)").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        script::exec(&mut c, "k = 3").unwrap();
+        assert!((number(&c, "w") - 3.0).abs() < 1e-9);
+        c.set_number(k, 5.0).unwrap();
+        assert!((number(&c, "w") - 5.0).abs() < 1e-9);
+        assert_eq!(c.slider_bound_sources(w)[0].as_deref(), Some("k"));
+        assert_eq!(c.frozen_slider_ends(w), [false, false]);
+
+        let mut c = script::load("k = true\nw = Slider(k, 10)").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        script::exec(&mut c, "k = false").unwrap();
+        assert_eq!(c.slider_boolean_inputs(w), [Some(k), None]);
+        assert_bounds(&c, "w", [0.0, 10.0]);
+        c.set_boolean(k, true).unwrap();
+        assert_bounds(&c, "w", [1.0, 10.0]);
+        assert_eq!(c.frozen_slider_ends(w), [false, false]);
+        assert!((number(&c, "w") - 1.0).abs() < 1e-9);
+    }
+
+    /// Construction.replace (112919f) detaches an end only in its
+    /// `!oldGeo.hasChildren()` branch. In k=false, w=Slider(k,k+10) the sum
+    /// is an algorithm child of k, so k=3 builds the construction again
+    /// instead: the kernel refuses to replace in place (the document
+    /// replays its journal), freezes nothing and makes no hidden object.
+    #[test]
+    fn an_end_is_not_detached_while_an_algorithm_reads_its_object() {
+        for (start, typed, ends) in [
+            ("false", "k = 3", [0.0, 10.0]),
+            ("2", "k = false", [2.0, 12.0]),
+        ] {
+            let mut c = script::load(&format!("k = {start}\nw = Slider(k, k + 10)")).unwrap();
+            let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+            assert!(c.algorithm_dependents(k).next().is_some(), "{start}");
+            let (count, kind) = (c.len(), c.kind(k));
+            let error = script::exec(&mut c, typed).unwrap_err();
+            assert!(error.contains("requires the original"), "{start}: {error}");
+            assert_eq!(c.len(), count, "{start}");
+            assert_eq!(c.kind(k), kind, "{start}");
+            assert_eq!(c.frozen_slider_ends(w), [false, false], "{start}");
+            assert_eq!(
+                c.slider_bound_sources(w)[0].as_deref(),
+                Some("k"),
+                "{start}"
+            );
+            assert_bounds(&c, "w", ends);
+        }
+    }
+
+    /// The listener of a slider is no algorithm (GeoElement.hasChildren
+    /// looks at the algorithm list alone): with it and nothing else at k,
+    /// both ends that name k are detached, each with its own constant.
+    #[test]
+    fn both_ends_are_detached_when_only_the_slider_listens() {
+        let mut c = script::load("k = 2\nw = Slider(k, k)\nd = 2 w").unwrap();
+        let [k, w] = ["k", "w"].map(|label| c.id(label).unwrap());
+        assert!(c.algorithm_dependents(k).next().is_none());
+        script::exec(&mut c, "k = false").unwrap();
+        assert_eq!(c.frozen_slider_ends(w), [true, true]);
+        assert_eq!(c.slider_literal_bounds(w), [Some(2.0), Some(2.0)]);
+        assert!(c.direct_dependents(k).next().is_none());
+        script::exec(&mut c, "k = 7").unwrap();
+        assert_bounds(&c, "w", [2.0, 2.0]);
+        assert!((number(&c, "w") - 2.0).abs() < 1e-9);
+        assert!((number(&c, "d") - 4.0).abs() < 1e-9);
     }
 
     /// `Slider(0°, 180°)` makes an angle (`CmdSlider`), whose endpoints keep

@@ -275,8 +275,18 @@ impl Workbench {
         }
         match (kind, value) {
             (Kind::Number | Kind::Angle, value) => {
+                // `setValueIndependent`: a numeric target (an angle is a
+                // `GeoNumeric` too) takes `evaluateDouble` of any
+                // `NumberValue`. A boolean is one (`GeoBoolean` implements
+                // `GeoNumberValue`, `MyBoolean.isNumberValue`), and its
+                // `getDouble` is 1 for true and 0 for false. It never reads
+                // the defined flag and `setUndefined` leaves the value
+                // false, so an undefined boolean is 0 and not `?`. A number
+                // is read first, exactly as before; the written `true`, a
+                // named boolean and a boolean expression all come here.
                 let v = value
                     .number(&self.construction)
+                    .or_else(|| value.boolean(&self.construction).map(f64::from))
                     .ok_or_else(|| argument_error(from))?;
                 if v.is_nan() || !def.is_free() {
                     // `setValue(?)` leaves a free number undefined.
@@ -319,11 +329,20 @@ impl Workbench {
                     })
                     .ok_or_else(|| argument_error(from))?;
                 if def.is_free() {
-                    self.changed(&[id], |w| w.set_boolean(id, b));
+                    // `GeoBoolean.set` goes through `setValue`, which calls
+                    // `setDefinition(null)` first (112919f): a Boolean typed
+                    // as `k = false` loses its `<expression>` with the first
+                    // set, also `SetValue(k, false)`, `SetValue(k, 0)` or
+                    // `SetValue(k, 7)`, and that is an undo step. A second
+                    // set to the same value finds no definition and changes
+                    // nothing, as a free number without its decimal does.
+                    self.changed(&[id], |w| w.set_boolean_value(id, b));
                 } else {
                     // The checkbox of the toolbar makes a free boolean; its
                     // definition delivers the update event.
                     self.define(&format!("{label} = $checkBox({b}, _)"))?;
+                    // the new object has no literal of the file either
+                    self.discard_boolean_literal(&label);
                 }
                 Ok(())
             }

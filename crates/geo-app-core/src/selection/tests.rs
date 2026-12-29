@@ -227,6 +227,47 @@ fn copying_keeps_the_selection_and_pasting_clears_it() {
 }
 
 #[test]
+fn cut_recalls_the_previous_selection_only_on_immediate_undo() {
+    let mut app = app("k=2\nm=4\nw=Slider(k,m,k/10)\nd=2w");
+    select(&mut app, &["w", "k"]);
+    assert!(app.cut_selection());
+    assert!(app.selected_labels().is_empty());
+    assert!(app.undo());
+    assert_eq!(app.selected_labels(), ["w", "k"]);
+    assert_eq!(app.wb.selected, Some(id(&app, "k")));
+    assert!(app.redo());
+    assert!(app.selected_labels().is_empty());
+    assert!(app.undo());
+    assert!(app.selected_labels().is_empty());
+    select(&mut app, &["w"]);
+    assert!(app.cut_selection());
+    app.wb.run_line("w=7").unwrap();
+    assert!(app.selected_labels().is_empty());
+    assert!(app.undo());
+    assert!(app.undo());
+    assert!(app.selected_labels().is_empty());
+}
+
+#[test]
+fn cut_skips_a_locked_angle_on_copy_and_still_deletes_it() {
+    let mut app = app("k=2\nw=Slider(k*10°,40°,1°)\nd=2w");
+    select(&mut app, &["k"]);
+    assert!(app.copy_selection());
+    select(&mut app, &[]);
+    assert!(!app.copy_selection());
+    assert!(app.can_paste());
+    select(&mut app, &["w"]);
+    assert!(app.cut_selection());
+    assert!(!app.can_paste());
+    assert!(app.wb.construction().id("k").is_some());
+    assert!(app.wb.construction().id("w").is_none());
+    assert!(app.wb.construction().id("d").is_none());
+    assert!(app.undo());
+    assert_eq!(app.selected_labels(), ["w"]);
+    assert!(app.wb.construction().id("d").is_some());
+}
+
+#[test]
 fn cutting_and_duplicating() {
     let mut app = app(TRIANGLE);
     select(&mut app, &["M"]);
@@ -308,6 +349,92 @@ fn a_copy_takes_the_objects_in_the_order_of_the_construction() {
     assert!(app.copy_selection());
     let labels = app.clipboard.as_ref().unwrap().labels().to_vec();
     assert_eq!(labels, ["A_{2}", "A_{10}"]);
+}
+
+fn assert_point(app: &App, label: &str, expected: (f64, f64)) {
+    let c = app.wb.construction();
+    let (x, y) = c.point(id(app, label)).unwrap();
+    assert!(
+        (x - expected.0).abs() <= 1e-9 && (y - expected.1).abs() <= 1e-9,
+        "{label} = ({x}, {y}), expected {expected:?}"
+    );
+}
+
+fn object_labels(app: &App) -> Vec<String> {
+    let c = app.wb.construction();
+    let labels = app.wb.object_ids().map(|id| c.label(id).to_owned());
+    labels.collect()
+}
+
+/// CopyPasteD (Desktop 112919f): `copyToXML` writes the objects in
+/// construction order, `handleLabels` names them in selection order.
+#[test]
+fn a_paste_reserves_the_names_in_the_order_of_the_selection() {
+    const SOURCE: &str = "A_{2} = (0, 0)\nA_{10} = (1, 0)";
+    // The selection, then the new labels of `A_{2}` and `A_{10}`.
+    for (selection, origin, unit) in [
+        (["A_{10}", "A_{2}"], "A_{3}", "A_{1}"),
+        (["A_{2}", "A_{10}"], "A_{1}", "A_{3}"),
+    ] {
+        let mut app = app(SOURCE);
+        select(&mut app, &selection);
+        assert!(app.copy_selection());
+        // The copy itself stays in construction order.
+        let copied = app.clipboard.clone().unwrap();
+        assert_eq!(copied.labels(), ["A_{2}", "A_{10}"], "{selection:?}");
+        // Another document that has both names: the same pattern, and the
+        // returned labels follow `labels()`.
+        let mut other = Workbench::from_script("A_{2} = (5, 5)\nA_{10} = (6, 6)").unwrap();
+        let mut clipboard = copied.clone();
+        let pasted = other.paste_objects(&mut clipboard).unwrap();
+        assert_eq!(pasted, [origin, unit], "{selection:?}");
+        let c = other.construction();
+        let point = |label: &str| c.point(c.id(label).unwrap()).unwrap();
+        let (first, second) = (point(origin), point(unit));
+        assert!(first.0.abs() <= 1e-9 && first.1.abs() <= 1e-9, "{first:?}");
+        assert!(
+            (second.0 - 1.).abs() <= 1e-9 && second.1.abs() <= 1e-9,
+            "{second:?}"
+        );
+        // The same document.
+        assert!(app.paste());
+        assert_eq!(
+            object_labels(&app),
+            ["A_{2}", "A_{10}", origin, unit],
+            "{selection:?}"
+        );
+        assert_point(&app, origin, (0., 0.));
+        assert_point(&app, unit, (1., 0.));
+        assert_point(&app, "A_{2}", (0., 0.));
+        assert_point(&app, "A_{10}", (1., 0.));
+    }
+}
+
+/// CopyPasteD (Desktop 112919f): the slider selected first takes the first
+/// free index, although the number it reads was constructed before it.
+#[test]
+fn a_slider_selected_before_its_input_is_named_first() {
+    let mut app = app("k_{1} = 2\nk = Slider(k_{1}, 10)\nd = 2k");
+    select(&mut app, &["k", "k_{1}"]);
+    assert!(app.copy_selection());
+    let copied = app.clipboard.as_ref().unwrap().labels().to_vec();
+    assert_eq!(copied[..2], ["k_{1}", "k"]);
+    app.wb = Workbench::from_script("k = 7").unwrap();
+    assert!(app.paste());
+    let mut labels = object_labels(&app);
+    labels.sort();
+    assert_eq!(labels, ["d", "k", "k_{1}", "k_{2}"]);
+    let number = |app: &App, label: &str| app.wb.construction().numeric_value(label).unwrap();
+    assert!((number(&app, "k") - 7.).abs() <= 1e-9);
+    assert!((number(&app, "k_{2}") - 2.).abs() <= 1e-9);
+    let c = app.wb.construction();
+    let slider = id(&app, "k_{1}");
+    assert_eq!(c.slider_bound_sources(slider)[0].as_deref(), Some("k_{2}"));
+    assert!((number(&app, "d") - 2. * number(&app, "k_{1}")).abs() <= 1e-9);
+    app.wb.run_line("SetValue(k_{1}, 5)").unwrap();
+    assert!((number(&app, "k_{1}") - 5.).abs() <= 1e-9);
+    assert!((number(&app, "d") - 10.).abs() <= 1e-9);
+    assert!((number(&app, "k") - 7.).abs() <= 1e-9);
 }
 
 #[test]

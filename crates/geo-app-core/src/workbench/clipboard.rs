@@ -34,6 +34,12 @@ pub struct Clipboard {
     clip: Clip,
     /// The copied objects in the order in which a paste labels them.
     labels: Vec<String>,
+    /// The selected objects in the order they were selected, when that is
+    /// not their order in `labels`; empty otherwise. A paste gives them
+    /// their names first, in this order (`CopyPaste.handleLabels` walks the
+    /// labels in the order of the selection, while the XML and so the new
+    /// objects are in construction order).
+    reservation: Vec<String>,
     /// Copied with the others, but not shown by the copies.
     hide: BTreeSet<String>,
     /// The other outputs of the copied lines, in the order of the copy: a
@@ -56,8 +62,8 @@ pub struct Clipboard {
     /// leaves the input in the source document.
     steps: Vec<(String, String)>,
     speeds: Vec<(String, String)>,
-    /// Endpoints written as expressions by the source after deletion.
-    /// Paste reads them just once, like the step and the speed.
+    /// Endpoints that refer to objects outside the selection or already
+    /// deleted in the source. Paste resolves them in the destination.
     detached_bounds: Vec<(String, [Option<String>; 2])>,
     /// The order of the pairs of tangents, among those of conics.
     tangents: Vec<(String, ConicIntersectionOrder)>,
@@ -75,6 +81,43 @@ impl Clipboard {
     /// The labels of everything the copy holds.
     pub fn labels(&self) -> &[String] {
         &self.labels
+    }
+
+    /// Makes a paste reserve the names of the copied objects of `selected`
+    /// in the order of `selected`, the order of the selection
+    /// (`CopyPasteD.beforeSavingToXML` and `CopyPaste.handleLabels`).
+    /// `labels()` and the order of the pasted objects stay as they are.
+    /// Labels the copy does not hold are skipped, and nothing is kept when
+    /// the order is the one of `labels()` already.
+    pub(crate) fn reserve_in_selection_order(&mut self, selected: &[String]) {
+        let place: HashMap<&str, usize> = self
+            .labels
+            .iter()
+            .enumerate()
+            .map(|(at, label)| (label.as_str(), at))
+            .collect();
+        let mut seen = BTreeSet::new();
+        let mut order = Vec::new();
+        let mut ascending = true;
+        for label in selected {
+            let Some(&at) = place.get(label.as_str()) else {
+                continue;
+            };
+            if !seen.insert(at) {
+                continue;
+            }
+            ascending &= order.last().is_none_or(|&last| last < at);
+            order.push(at);
+        }
+        let reservation = if ascending {
+            Vec::new()
+        } else {
+            order
+                .into_iter()
+                .map(|at| self.labels[at].clone())
+                .collect()
+        };
+        self.reservation = reservation;
     }
 
     fn restore_slider_inputs(
@@ -191,7 +234,20 @@ impl Clipboard {
             let mut bounds = c.slider_bound_sources(id);
             for (end, source) in bounds.iter_mut().zip(detached) {
                 if let Some(text) = source {
-                    *end = input(text).filter(|s| c.numeric_value(s).is_some());
+                    // AlgebraProcessor.evaluateToNumeric returns null for
+                    // a missing name, but a GeoNumeric(NaN) for a point,
+                    // text or list. Only a missing end gets the default
+                    // interval when the visible slider is read again.
+                    *end = input(text).and_then(|s| {
+                        // A GeoBoolean is a GeoNumberValue too, named
+                        // or as an expression: it bounds by 0 or 1.
+                        if c.numeric_value(&s).is_some() || c.is_boolean_slider_endpoint(&s) {
+                            Some(s)
+                        } else {
+                            (!geo_kernel::expr::names_missing_object(c, &s))
+                                .then(|| "NaN".to_owned())
+                        }
+                    });
                 }
             }
             let edit = Property::SliderBounds {
@@ -252,7 +308,7 @@ impl<'a> Graph<'a> {
         }
         let mut parents = vec![Vec::new(); c.len()];
         for id in c.ids() {
-            for child in c.direct_dependents(id) {
+            for child in c.algorithm_dependents(id) {
                 if let Some(list) = parents.get_mut(child.index()) {
                     list.push(id);
                 }
@@ -437,7 +493,7 @@ impl Workbench {
     }
 
     /// Copies the objects `selected` (`CopyPasteD.copyToXML`). `None` when
-    /// nothing of them can be copied; the clipboard then keeps what it has.
+    /// no selected object can be copied.
     pub fn copy_objects(&self, selected: &[String]) -> Result<Option<Clipboard>, String> {
         self.copy_selection(selected, false)
     }
@@ -456,6 +512,18 @@ impl Workbench {
         Ok(clipboard)
     }
 
+    /// CopyPasteD.removeFixedSliders checks isLockedPosition. A
+    /// dependent number uses the object lock instead of the slider lock.
+    pub(crate) fn clipboard_skips_slider(&self, id: Id) -> bool {
+        let c = &self.construction;
+        c.kind(id).is_number()
+            && if c.def(id).is_free() {
+                c.slider_style(id).fixed
+            } else {
+                self.fixed(id)
+            }
+    }
+
     fn copy_selection(
         &self,
         selected: &[String],
@@ -471,15 +539,10 @@ impl Workbench {
             .filter(|id| id.index() < c.len())
             .collect();
         for id in selected.iter().filter_map(|label| c.id(label)) {
-            // CopyPasteD.removeFixedSliders checks isLockedPosition.
-            // A dependent number uses the object lock, not the slider lock.
-            let fixed_slider = c.kind(id).is_number()
-                && if c.def(id).is_free() {
-                    c.slider_style(id).fixed
-                } else {
-                    self.fixed(id)
-                };
-            if chosen.contains(&id) && (inserting || !fixed_slider) && graph.entry(id).is_some() {
+            if chosen.contains(&id)
+                && (inserting || !self.clipboard_skips_slider(id))
+                && graph.entry(id).is_some()
+            {
                 objects.push(id);
             }
         }
@@ -528,7 +591,7 @@ impl Workbench {
         // `addAlgosDependentFromInside`: the lines that read nothing else.
         let mut checked = BTreeSet::new();
         for &id in objects.list.iter().rev() {
-            for child in c.direct_dependents(id) {
+            for child in c.algorithm_dependents(id) {
                 // Without a label the command is in no file.
                 let listed = |_: &_| !c.awaits_first_label(child);
                 let Some((at, entry)) = graph.entry(child).filter(listed) else {
@@ -687,7 +750,13 @@ impl Workbench {
             .map(label)
             .collect();
         let copied: BTreeSet<String> = labels.iter().cloned().collect();
-        let clip = log.clip(c, &copied, inserting)?;
+        // The XML contains the formula of a dependent number without
+        // the transient interval that CmdSlider can attach to it.
+        let clip = log
+            .without_formula_sliders(c)
+            .as_ref()
+            .unwrap_or(&log)
+            .clip(c, &copied, inserting)?;
         let asks_for_scripts =
             clip.has_ggbscripts && self.script_consent() != super::script::Consent::Allowed;
         let reads = objects
@@ -746,8 +815,22 @@ impl Workbench {
                 .iter()
                 .filter_map(|label| {
                     let id = c.id(label)?;
-                    let inputs = c.appearance(id).detached_slider.as_ref()?;
-                    Some((label.clone(), inputs.bounds.clone()))
+                    if !c.is_free_scalar(id) || !c.has_slider_track(id) {
+                        return None;
+                    }
+                    let prior = c.appearance(id).detached_slider.as_deref();
+                    let mut bounds = prior
+                        .map(|inputs| inputs.bounds.clone())
+                        .unwrap_or_default();
+                    if Log::slider_lost_input(c, id, |name| !copied.contains(name)) {
+                        for (bound, source) in bounds.iter_mut().zip(c.slider_bound_sources(id)) {
+                            if bound.is_none() {
+                                *bound = source.filter(|s| !c.constant_numeric_argument(s));
+                            }
+                        }
+                    }
+                    (prior.is_some() || bounds.iter().any(Option::is_some))
+                        .then(|| (label.clone(), bounds))
                 })
                 .collect(),
             steps: labels
@@ -804,6 +887,7 @@ impl Workbench {
                 .collect(),
             view: self.active_view(),
             labels,
+            reservation: Vec::new(),
             source: self.clipboard_source(),
             asks_for_scripts,
         }))
@@ -902,12 +986,21 @@ impl Workbench {
         } else {
             BTreeSet::new()
         };
-        for label in &clipboard.labels {
+        // `handleLabels` names the selected objects first, in the order of
+        // the selection. The first pass only reserves those names; the
+        // second one names the rest and lists every copy in the order of
+        // `Clipboard::labels`, the order the objects are created in.
+        let early = clipboard.reservation.len();
+        let order = clipboard.reservation.iter().chain(&clipboard.labels);
+        for (at, label) in order.enumerate() {
+            let listed = at >= early;
             if fast && clipboard.shared.contains(label) {
                 continue;
             }
             if let Some(new) = names.get(label) {
-                pasted.push(new.clone());
+                if listed {
+                    pasted.push(new.clone());
+                }
                 continue;
             }
             let is_free =
@@ -923,7 +1016,9 @@ impl Workbench {
             };
             used.insert(new.clone());
             names.insert(label.clone(), new.clone());
-            pasted.push(new);
+            if listed {
+                pasted.push(new);
+            }
         }
         (names, pasted, moved)
     }
@@ -1405,7 +1500,7 @@ impl Workbench {
             }
         }
         let mut seen = self.closure(ids, |id| {
-            let mut children: Vec<Id> = c.direct_dependents(id).collect();
+            let mut children: Vec<Id> = c.algorithm_dependents(id).collect();
             children.extend(sides.get(&id).into_iter().flatten());
             children
         });

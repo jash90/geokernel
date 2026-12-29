@@ -421,8 +421,10 @@ case "$cmd" in
     cp="$build/classes:$(classpath)"
     src="$here/src/main/java/geokernel/harness"
     javac --release 17 -encoding UTF-8 -cp "$cp" -d "$probe" "$src/Json.java" "$src/ClipboardProbe.java" \
+      "$here/src/desktop/java/geokernel/harness/ClipboardHistory.java" \
+      "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/main/undo/FileAppState.java" \
       "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/util/CopyPasteD.java"
-    java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.ClipboardProbe \
+    java "${java_opts[@]}" -Djava.io.tmpdir="$probe" -cp "$probe:$cp" geokernel.harness.ClipboardProbe \
       "$here/cases/clipboard/inputs.json" "$repo/crates/geo-golden/tests/fixtures/clipboard.json" "$commit"
     ;;
   two-views)

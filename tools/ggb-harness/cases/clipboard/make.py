@@ -687,6 +687,159 @@ for title, lines, names in [
         "steps": [["select", *names], ["copy"], ["paste"], ["store"], ["undo"], ["redo"]],
     })
 
+# SelectionManager follows construction algorithms. Endpoints of a
+# free slider are listeners. CopyPasteD resolves their names in the
+# destination after reading any explicitly copied inputs.
+SLIDER = ["k=2", "m=4", "b=2k", "w=Slider(k,m,k/10)", "d=2w"]
+SELECT_W = ["select", "w"]
+OTHER_SLIDER = ["k=3", "m=10"]
+MOVE_K = ["run", "SetValue(k,3)"]
+
+
+def slider_case(title, steps, script=SLIDER, other=None):
+    case = {"id": "clipboard-slider-" + title, "script": script, "steps": steps}
+    if other is not None:
+        case["other"] = other
+    CASES.append(case)
+
+
+for title, steps in [
+    ("ancestors", [SELECT_W, ["ancestors"]]),
+    ("descendants", [["select", "k"], ["descendants"]]),
+    ("reader", [["select", "d"], ["ancestors"], ["descendants"]]),
+    ("same", [SELECT_W, ["copy"], ["paste"], ["paste"], MOVE_K, ["undo"], ["redo"]]),
+    ("changed", [SELECT_W, ["copy"], MOVE_K, ["paste"], ["undo"], ["redo"]]),
+    ("duplicate", [SELECT_W, ["duplicate"], MOVE_K]),
+    ("cut", [SELECT_W, ["cut"], ["undo"], ["redo"], ["undo"]]),
+    ("delete", [SELECT_W, ["delete"], ["undo"], ["redo"]]),
+    ("cut-paste", [SELECT_W, ["cut"], ["paste"], MOVE_K, ["undo"], ["redo"]]),
+    ("cut-end", [["select", "k"], ["cut"], ["undo"], MOVE_K, ["undo"], ["redo"]]),
+    ("cut-reader", [["select", "d"], ["cut"], ["undo"], ["redo"]]),
+    ("reselect", [SELECT_W, ["cut"], ["select", "m"], ["undo"], ["redo"]]),
+    ("cleared", [SELECT_W, ["cut"], ["select"], ["undo"]]),
+    ("rename", [SELECT_W, ["copy"], ["run", 'Rename(k,"n")'], ["paste"],
+                ["run", "SetValue(n,3)"], ["undo"], ["redo"]]),
+    ("lost-end", [SELECT_W, ["copy"], ["select", "k"], ["delete"], ["paste"],
+                  ["undo"], ["redo"]]),
+]:
+    slider_case(title, steps)
+
+for target, other in [("empty", []), ("conflict", OTHER_SLIDER)]:
+    for source, inputs in [("alone", []), ("min", ["k"]), ("max", ["m"]),
+                           ("both", ["k", "m"])]:
+        steps = [["select", "w", *inputs], ["copy"], ["other"], ["paste"],
+                 ["run", "SetValue(w,10)"]]
+        if other or "k" in inputs:
+            steps.append(["run", "SetValue(k,4)"])
+        steps += [["run", "SetValue(w,-10)"], ["undo"], ["redo"]]
+        slider_case(target + "-" + source, steps, other=other)
+
+for title, definition in [
+    ("expressions", "w=Slider(k+1,m+2,k/10)"),
+    ("dependent", "w=Slider(0,b,0.1,2)"),
+    ("mixed", "w=Slider(k,b,k/10,m/10)"),
+]:
+    script = SLIDER[:3] + [definition, "d=2w"]
+    slider_case(title, [SELECT_W, ["copy"], ["other"], ["paste"], ["store"],
+                        ["undo"], ["redo"]], script, [])
+    slider_case(title + "-live", [SELECT_W, ["copy"], ["other"], ["paste"], ["paste"],
+                                  ["run", "SetValue(k,5)"], ["run", "SetValue(m,7)"],
+                                  ["undo"], ["redo"]], script, OTHER_SLIDER + ["b=8"])
+
+# A real formula input still counts even if it is also a slider end.
+MIXED = SLIDER[:3] + ["w=Slider(0,b,0.1,2)", "d=3w", "h=Slider(0,10,k/10)",
+                      "e=b+w", "q=Slider(0,d)", "r=d+q"]
+for name, action in [("b", "descendants"), ("e", "ancestors"), ("r", "ancestors")]:
+    slider_case("formula-" + name, [["select", name], [action]], MIXED)
+
+# A cut can delete a slider that removeFixedSliders omitted from the copy.
+LOCKED = SLIDER[:3] + ["w=Slider(k*10°,m*10°,k*1°)", "d=2w"]
+for action in ["cut", "copy", "duplicate"]:
+    slider_case("angle-" + action, [["select", "k"], ["copy"], SELECT_W, [action],
+                                    ["paste"], ["undo"], ["redo"]], LOCKED)
+slider_case("angle-reader", [["select", "d"], ["copy"], ["other"], ["paste"],
+                             ["store"], ["undo"], ["redo"]], LOCKED, [])
+slider_case("empty-selection", [["select", "k"], ["copy"], ["select"], ["copy"],
+                                ["paste"]])
+
+# A named, non-numeric object reads as an anonymous undefined end.
+COPY_OTHER = [SELECT_W, ["copy"], ["other"], ["paste"], ["store"]]
+UNDO_REDO = [["undo"], ["redo"]]
+for kind, arg in [("point", "(1,2)"), ("list", "{1,2}"), ("undefined", "?")]:
+    slider_case("target-" + kind, COPY_OTHER + UNDO_REDO, other=["k=" + arg, "m=10"])
+
+# The same number can be a real input to the expression and a listener
+# of the slider. Only the expression is written for a dependent number.
+FORMULA_SLIDER = SLIDER[:3] + ["w=2b", *SLIDER[3:]]
+slider_case("expression-parents", [SELECT_W, ["ancestors"]], FORMULA_SLIDER)
+slider_case("expression-copy", COPY_OTHER + UNDO_REDO, FORMULA_SLIDER, OTHER_SLIDER)
+
+# A checkbox is a NumberValue but does not notify min/max listeners.
+CHANGE_CHECKBOX = [["run", "SetValue(k,true)"], *UNDO_REDO]
+slider_case("checkbox-paste", COPY_OTHER + CHANGE_CHECKBOX,
+            ["k=-1", "w=Slider(k,10)", "d=2w"], ["k=false"])
+slider_case("checkbox-bound", [SELECT_W, ["copy"], ["paste"], ["store"],
+                               *CHANGE_CHECKBOX], ["k=false", "w=Slider(k,10)", "d=2w"])
+
+# When two names compete for the same index, the first selected wins it.
+for order, (i, j) in [("forward", (0, 1)), ("reverse", (1, 0))]:
+    names = ["k_{1}", "k"]
+    slider_case("indices-" + order, [["select", names[i], names[j]], *COPY_OTHER[1:],
+                                     *UNDO_REDO],
+                ["k_{1}=2", "k=Slider(k_{1},10,k_{1}/10)", "d=2k"], ["k=7"])
+    names = ["A_{2}", "A_{10}"]
+    CASES.append({
+        "id": "clipboard-reserved-indices-" + order,
+        "script": ["A_{2}=(0,0)", "A_{10}=(1,0)"],
+        "steps": [["select", names[i], names[j]], ["copy"], ["paste"], ["store"], *UNDO_REDO],
+    })
+
+# Change the class of an end while the slider is its only reader, and
+# while the expression of the other end also reads it. Construction.replace
+# takes different paths. Observe the next edit, reload or paste in each.
+for end, slider in [("min", "w=Slider(k,10)"), ("max", "w=Slider(-10,k)"),
+                    ("two", "w=Slider(k,k+10)")]:
+    for kind, first, change in [
+        ("boolean", "k=false", ["k=3"]),
+        ("toggled", "k=true", ["k=false", "k=4"]),
+        ("number", "k=2", ["k=false"]),
+    ]:
+        for action, more in [("history", UNDO_REDO), ("read", [["opened"]]),
+                             ("copy", COPY_OTHER)]:
+            steps = [["run", line] for line in change]
+            steps += [["run", "SetValue(k,7)"], *more, ["run", "SetValue(k,8)"]]
+            slider_case(f"replace-{end}-{kind}-{action}", steps, [first, slider],
+                        ["k=6"] if action == "copy" else None)
+
+# FileAppState keeps a typed assignment even if its value and XML match
+# the last checkpoint. The point makes the second undo observable.
+for title, first, assignment in [
+    ("false", "k=false", "k=false"),
+    ("true", "k=true", "SetValue(k,true)"),
+    ("number", "k=2", "k=2"),
+    ("set", "k=2", "SetValue(k,2)"),
+    ("slider", "k=Slider(0,10)", "k=0"),
+]:
+    slider_case("repeated-" + title, [["run", assignment], ["opened"],
+                                      ["run", assignment], *UNDO_REDO,
+                                      ["run", "P=(2,2)"], ["run", assignment],
+                                      ["undo"], ["undo"], ["redo"]],
+                [first, "w=Slider(k,10)"])
+
+# Two changes after a paste exercise the hidden constants of both sliders.
+# The same changes without a paste check the independent history of the end.
+for title, first, slider, change, again in [
+    ("number-text", "k=2", "w=Slider(k,10)", 'k="a"', 'k="b"'),
+    ("number-vector", "k=2", "w=Slider(-10,k)", "k=Vector((1,2))", "k=Vector((3,4))"),
+    ("number-point", "k=2", "w=Slider(k,10)", "k=Point({1,2})", "k=Point({3,4})"),
+    ("boolean-text", "k=true", "w=Slider(-10,k)", 'k="yes"', 'k="no"'),
+    ("boolean-point", "k=true", "w=Slider(k,10)", "k=Point({0,1})", "k=Point({2,-1})"),
+    ("boolean-angle", "k=false", "w=Slider(-10,k)", "k=30°", "k=90°"),
+]:
+    for mode, before in [("single", []), ("paste", [SELECT_W, ["copy"], ["paste"]])]:
+        steps = before + [["run", change], ["run", again], ["undo"], ["redo"], ["opened"]]
+        slider_case(f"retype-{title}-{mode}", steps, [first, slider])
+
 if __name__ == "__main__":
     path = pathlib.Path(__file__).with_name("inputs.json")
     path.write_text("[\n" + ",\n".join(json.dumps(case) for case in CASES) + "\n]\n")

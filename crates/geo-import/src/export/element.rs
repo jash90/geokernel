@@ -183,6 +183,7 @@ impl<'a> Writer<'a> {
         // placed one for it.
         let numeric = c.slider_bound_sources(id);
         let literals = c.slider_literal_bounds(id);
+        let frozen = c.frozen_slider_ends(id);
         let slider_command = script::split_comment(line)
             .0
             .split_once([':', '='])
@@ -206,6 +207,15 @@ impl<'a> Writer<'a> {
             def @ Def::AngleObject(_) if def.is_free() => numeric.clone(),
             _ => [None, None],
         };
+        // An end which lost its input on a change of class keeps a
+        // constant. The old name can come from the Slider command, or
+        // from the saved bounds of a pasted slider. Writing it in either
+        // case would bind the end to an unrelated object on reload.
+        for i in 0..2 {
+            if frozen[i] {
+                bounds[i].clone_from(&numeric[i]);
+            }
+        }
         // A pasted slider can have two missing endpoint labels.
         // Its XML still has a visible slider, without min or max.
         let bounded = bounds.iter().any(Option::is_some)

@@ -202,6 +202,945 @@ fn a_new_label_does_not_capture_an_unselected_animation_input() {
     }
 }
 
+#[test]
+fn pasted_slider_listeners_follow_the_destination_even_after_a_save() {
+    let source = wb("k=2\nm=4\nw=Slider(k,m,k/10,k/2)\nd=2w");
+    for selected in [true, false] {
+        let selection = if selected {
+            &["w", "k"][..]
+        } else {
+            &["w"][..]
+        };
+        let mut clipboard = copy(&source, selection);
+        let mut target = wb("k=3\nm=10");
+        paste(&mut target, &mut clipboard);
+        let input = if selected { "k_{1}" } else { "k" };
+        let check = |w: &Workbench, lo: f64| {
+            let c = w.construction();
+            let id = c.id("w").unwrap();
+            assert_eq!(
+                c.slider_bound_sources(id),
+                [Some(input.into()), Some("m".into())]
+            );
+            assert_eq!(c.slider_bounds(id), [Some(lo), Some(10.)]);
+            assert_eq!(c.slider_step_value(id), lo / 10.);
+            assert_eq!(c.slider_speed_value(id), lo / 2.);
+            assert_eq!(c.value(id), geo_kernel::Value::Number(lo));
+            assert_eq!(
+                c.value(c.id("d").unwrap()),
+                geo_kernel::Value::Number(2. * lo)
+            );
+        };
+        let lo = if selected { 2. } else { 3. };
+        check(&target, lo);
+        let mut target = reopened(&target);
+        check(&target, lo);
+        target.run_line(&format!("SetValue({input},6)")).unwrap();
+        check(&target, 6.);
+        check(&reopened(&target), 6.);
+    }
+}
+
+#[test]
+fn a_wrong_type_is_an_undefined_endpoint_and_a_missing_name_gets_the_default_on_read() {
+    let source = wb("k=2\nm=4\nw=Slider(k,m)");
+    for (script, name, after) in [
+        ("k=(1,2)\nm=10", Some("NaN"), None),
+        ("m=10", None, Some(-5.)),
+    ] {
+        let mut clip = copy(&source, &["w"]);
+        let mut target = wb(script);
+        target.paste_objects(&mut clip).unwrap();
+        let c = target.construction();
+        let id = c.id("w").unwrap();
+        assert_eq!(c.slider_bound_sources(id)[0].as_deref(), name);
+        assert_eq!(c.slider_bounds(id), [None, Some(10.)]);
+        let check = |w: &Workbench| {
+            let c = w.construction();
+            assert_eq!(c.slider_bounds(c.id("w").unwrap()), [after, Some(10.)]);
+        };
+        check(&reopened(&target));
+        assert!(target.undo());
+        assert!(target.redo());
+        check(&target);
+        check(&reopened(&target));
+    }
+}
+
+/// The value and one active end (0 the minimum, 1 the maximum) of sliders.
+fn check_sliders(w: &Workbench, labels: &[String], value: f64, end: usize, bound: f64, at: &str) {
+    let c = w.construction();
+    for label in labels {
+        let id = c.id(label).unwrap_or_else(|| panic!("{at}: no {label}"));
+        match c.value(id) {
+            geo_kernel::Value::Number(v) => {
+                assert!((v - value).abs() < 1e-9, "{at}: {label} = {v}")
+            }
+            other => panic!("{at}: {label} is {other:?}"),
+        }
+        let bounds = c.slider_bounds(id);
+        assert!(
+            bounds[end].is_some_and(|b| (b - bound).abs() < 1e-9),
+            "{at}: {label} {bounds:?}"
+        );
+    }
+}
+
+/// ClipboardProbe (Desktop 112919f): k=false, w=Slider(k,10), d=2w, copy
+/// and paste w, SetValue(k,true). A GeoBoolean end registers no min/max
+/// listener (GeoNumeric.setIntervalMin does so for a GeoNumeric only), so
+/// both sliders stay 0 above the new minimum 1. Undo reads 0 and minimum 0
+/// again. Redo reads the XML with k=true, where setIntervalMin resolves
+/// the interval: 1 and minimum 1.
+#[test]
+fn a_boolean_slider_end_cuts_the_value_only_when_its_file_is_read() {
+    let mut w = wb("k=false\nw=Slider(k,10)\nd=2w");
+    let mut clipboard = copy(&w, &["w"]);
+    let pasted = w.paste_objects(&mut clipboard).unwrap();
+    let copy_label = pasted
+        .iter()
+        .find(|label| label.starts_with('w'))
+        .expect("a pasted slider")
+        .clone();
+    assert_ne!(copy_label, "w");
+    // the unselected boolean is not copied: both sliders name `k`
+    assert!(w.construction().id("k_{1}").is_none());
+    let sliders = ["w".to_owned(), copy_label];
+    for label in &sliders {
+        let c = w.construction();
+        let id = c.id(label).unwrap();
+        assert_eq!(
+            c.slider_bound_sources(id)[0].as_deref(),
+            Some("k"),
+            "{label}"
+        );
+        assert_eq!(c.slider_boolean_inputs(id)[0], c.id("k"), "{label}");
+    }
+    check_sliders(&w, &sliders, 0., 0, 0., "pasted");
+    w.run_line("SetValue(k,true)").unwrap();
+    check_sliders(&w, &sliders, 0., 0, 1., "set");
+    assert!(w.undo());
+    check_sliders(&w, &sliders, 0., 0, 0., "undo");
+    assert!(w.redo());
+    check_sliders(&w, &sliders, 1., 0, 1., "redo");
+    let c = w.construction();
+    assert_eq!(c.value(c.id("d").unwrap()), geo_kernel::Value::Number(2.));
+    // the same steps again give the same values
+    assert!(w.undo());
+    check_sliders(&w, &sliders, 0., 0, 0., "second undo");
+    assert!(w.redo());
+    check_sliders(&w, &sliders, 1., 0, 1., "second redo");
+    let mut again = reopened(&w);
+    check_sliders(&again, &sliders, 1., 0, 1., "reopened");
+    // still no listener after the file read
+    again.run_line("SetValue(k,false)").unwrap();
+    check_sliders(&again, &sliders, 1., 0, 0., "reopened and set");
+}
+
+/// ClipboardProbe (Desktop 112919f): the source has the number k=-1, the
+/// destination the boolean k=false. The pasted minimum names the boolean
+/// of the destination and behaves as one made there.
+#[test]
+fn a_pasted_numeric_end_that_names_a_boolean_follows_the_same_steps() {
+    let source = wb("k=-1\nw=Slider(k,10)\nd=2w");
+    let mut clipboard = copy(&source, &["w"]);
+    let mut target = wb("k=false");
+    target.paste_objects(&mut clipboard).unwrap();
+    let sliders = ["w".to_owned()];
+    let c = target.construction();
+    let id = c.id("w").unwrap();
+    assert_eq!(c.slider_boolean_inputs(id)[0], c.id("k"));
+    check_sliders(&target, &sliders, 0., 0, 0., "pasted");
+    target.run_line("SetValue(k,true)").unwrap();
+    check_sliders(&target, &sliders, 0., 0, 1., "set");
+    assert!(target.undo());
+    check_sliders(&target, &sliders, 0., 0, 0., "undo");
+    assert!(target.redo());
+    check_sliders(&target, &sliders, 1., 0, 1., "redo");
+    check_sliders(&reopened(&target), &sliders, 1., 0, 1., "reopened");
+}
+
+/// The file read alone (no undo step in between) and the maximum:
+/// ConsElementXMLHandler.processMinMaxList calls setIntervalMin and
+/// setIntervalMax, each of which runs GeoNumeric.resolveMinMax.
+#[test]
+fn reading_a_file_resolves_a_boolean_minimum_or_maximum() {
+    let mut low = wb("k=false\nw=Slider(k,10)\nd=2w");
+    let sliders = ["w".to_owned()];
+    low.run_line("SetValue(k,true)").unwrap();
+    check_sliders(&low, &sliders, 0., 0, 1., "minimum set");
+    check_sliders(&reopened(&low), &sliders, 1., 0, 1., "minimum read");
+
+    let mut high = wb("k=true\nw=Slider(-2,k)\nd=2w");
+    high.run_line("SetValue(w,1)").unwrap();
+    check_sliders(&high, &sliders, 1., 1, 1., "maximum");
+    high.run_line("SetValue(k,false)").unwrap();
+    check_sliders(&high, &sliders, 1., 1, 0., "maximum set");
+    assert!(high.undo());
+    check_sliders(&high, &sliders, 1., 1, 1., "maximum undo");
+    assert!(high.redo());
+    check_sliders(&high, &sliders, 0., 1, 0., "maximum redo");
+    let c = high.construction();
+    assert_eq!(c.value(c.id("d").unwrap()), geo_kernel::Value::Number(0.));
+    check_sliders(&reopened(&high), &sliders, 0., 1, 0., "maximum read");
+}
+
+/// A slider is no dependent of the boolean at its end (there is no
+/// algorithm between them), so it outlives the boolean with the 0 or 1 the
+/// removed GeoBoolean still gives.
+#[test]
+fn deleting_a_boolean_end_leaves_the_slider_with_its_interval() {
+    let mut w = wb("k=true\nw=Slider(k,10)\nd=2w");
+    let sliders = ["w".to_owned()];
+    check_sliders(&w, &sliders, 1., 0, 1., "made");
+    assert!(w.delete_objects(&["k".to_owned()], false));
+    assert!(w.construction().id("k").is_none());
+    check_sliders(&w, &sliders, 1., 0, 1., "deleted");
+    check_sliders(&w, &sliders, 1., 1, 10., "deleted");
+    let c = w.construction();
+    assert_eq!(c.value(c.id("d").unwrap()), geo_kernel::Value::Number(2.));
+    assert!(w.undo());
+    let c = w.construction();
+    let id = c.id("w").unwrap();
+    assert_eq!(c.slider_boolean_inputs(id)[0], c.id("k"));
+    check_sliders(&w, &sliders, 1., 0, 1., "restored");
+}
+
+/// The value, the minimum and the minimum's source of the slider `w`, which
+/// does not listen to `k`.
+fn check_frozen(w: &Workbench, value: f64, min: f64, source: &str, at: &str) {
+    check_sliders(w, &["w".to_owned()], value, 0, min, at);
+    let c = w.construction();
+    let id = c.id("w").unwrap();
+    assert_eq!(
+        c.slider_bound_sources(id)[0].as_deref(),
+        Some(source),
+        "{at}"
+    );
+    assert!(!c.reads(id).contains(&c.id("k").unwrap()), "{at}");
+}
+
+/// AlgebraProcessor probe (Desktop 112919f): k=false, w=Slider(k,10), k=3,
+/// SetValue(k,5), undo, redo, reload, SetValue(k,7). Construction.replace
+/// builds w without the GeoBoolean it named: its XML has min="false" from
+/// the redefinition on (min="true" for k=true), no listener is registered,
+/// and the minimum and the value never follow the number k.
+#[test]
+fn a_boolean_end_is_a_constant_once_its_object_is_a_number() {
+    for (start, end) in [("false", 0.), ("true", 1.)] {
+        let mut w = wb(&format!("k={start}\nw=Slider(k,10)\nd=2w"));
+        w.run_line("k=3").unwrap();
+        check_frozen(&w, end, end, start, "redefined");
+        w.run_line("SetValue(k,5)").unwrap();
+        check_frozen(&w, end, end, start, "set");
+        assert!(w.undo());
+        check_frozen(&w, end, end, start, "undo");
+        assert!(w.redo());
+        check_frozen(&w, end, end, start, "redo");
+        let mut again = reopened(&w);
+        check_frozen(&again, end, end, start, "reopened");
+        again.run_line("SetValue(k,7)").unwrap();
+        check_frozen(&again, end, end, start, "reopened and set");
+    }
+}
+
+/// A pasted slider also has a saved SliderBounds entry. Like the
+/// original it writes the constant, even while k still names a number.
+#[test]
+fn the_pasted_slider_keeps_the_detached_end_when_saved() {
+    for (start, end) in [("false", 0.), ("true", 1.)] {
+        let mut w = wb(&format!(
+            "k={start}
+w=Slider(k,10)"
+        ));
+        let mut clipboard = copy(&w, &["w"]);
+        let pasted = w.paste_objects(&mut clipboard).unwrap();
+        let [copy_label] = pasted.as_slice() else {
+            panic!("expected just the slider, got {pasted:?}");
+        };
+        assert_ne!(copy_label, "w");
+        w.run_line("k=3").unwrap();
+        w.run_line("SetValue(k,7)").unwrap();
+        let sliders = ["w".to_owned(), copy_label.clone()];
+        check_sliders(&w, &sliders, end, 0, end, "redefined");
+        let mut loaded = reopened(&w);
+        check_sliders(&loaded, &sliders, end, 0, end, "reopened");
+        loaded.run_line("SetValue(k,9)").unwrap();
+        check_sliders(&loaded, &sliders, end, 0, end, "changed again");
+    }
+}
+
+/// The same probe with SetValue(k,true) before k=3: the constant is `true`
+/// and the value stays 0 below it (no resolveMinMax) until an undo step or
+/// a file is read, where setIntervalMin cuts it to 1.
+#[test]
+fn a_frozen_boolean_end_cuts_the_value_only_when_its_file_is_read() {
+    let mut w = wb("k=false\nw=Slider(k,10)\nd=2w");
+    w.run_line("SetValue(k,true)").unwrap();
+    w.run_line("k=3").unwrap();
+    check_frozen(&w, 0., 1., "true", "redefined");
+    w.run_line("SetValue(k,5)").unwrap();
+    check_frozen(&w, 0., 1., "true", "set");
+    check_frozen(&reopened(&w), 1., 1., "true", "reopened");
+    assert!(w.undo());
+    check_frozen(&w, 1., 1., "true", "undo");
+    assert!(w.redo());
+    check_frozen(&w, 1., 1., "true", "redo");
+}
+
+/// k=2, w=Slider(k,10), k=false, k=3, SetValue(k,6): the XML has min="2"
+/// from k=false on, and the minimum and the value stay 2.
+#[test]
+fn a_numeric_end_is_a_constant_once_its_object_is_a_boolean() {
+    let mut w = wb("k=2\nw=Slider(k,10)\nd=2w");
+    w.run_line("k=false").unwrap();
+    assert_eq!(
+        w.construction().kind(w.construction().id("k").unwrap()),
+        Kind::Boolean
+    );
+    check_frozen(&w, 2., 2., "2", "redefined");
+    w.run_line("k=3").unwrap();
+    w.run_line("SetValue(k,6)").unwrap();
+    check_frozen(&w, 2., 2., "2", "set");
+    assert!(w.undo());
+    check_frozen(&w, 2., 2., "2", "undo");
+    assert!(w.redo());
+    check_frozen(&w, 2., 2., "2", "redo");
+    let mut again = reopened(&w);
+    check_frozen(&again, 2., 2., "2", "reopened");
+    again.run_line("SetValue(k,7)").unwrap();
+    check_frozen(&again, 2., 2., "2", "reopened and set");
+    let c = again.construction();
+    assert_eq!(c.value(c.id("d").unwrap()), geo_kernel::Value::Number(4.));
+}
+
+/// A redefinition in the same class keeps the end: a number is followed
+/// (2, 3, 5), a boolean is read without a listener and without a cut.
+#[test]
+fn an_end_stays_live_when_its_object_keeps_its_class() {
+    let sliders = ["w".to_owned()];
+    let mut w = wb("k=2\nw=Slider(k,10)\nd=2w");
+    check_sliders(&w, &sliders, 2., 0, 2., "made");
+    w.run_line("k=3").unwrap();
+    check_sliders(&w, &sliders, 3., 0, 3., "redefined");
+    w.run_line("SetValue(k,5)").unwrap();
+    check_sliders(&w, &sliders, 5., 0, 5., "set");
+
+    let mut w = wb("k=true\nw=Slider(k,10)\nd=2w");
+    w.run_line("k=false").unwrap();
+    check_sliders(&w, &sliders, 1., 0, 0., "redefined");
+    w.run_line("SetValue(w,0)").unwrap();
+    w.run_line("SetValue(k,true)").unwrap();
+    check_sliders(&w, &sliders, 0., 0, 1., "set");
+    let c = w.construction();
+    assert_eq!(c.slider_boolean_inputs(c.id("w").unwrap())[0], c.id("k"));
+}
+
+/// The construction order (the protocol), which a file is written in.
+fn construction_order(w: &Workbench) -> String {
+    let c = w.construction();
+    let labels: Vec<&str> = c.protocol_elements().map(|id| c.label(id)).collect();
+    labels.join(" ")
+}
+
+/// The same order through an undo and its redo, and in the saved file.
+fn check_order_everywhere(w: &mut Workbench, order: &str, before: &str, at: &str) {
+    assert_eq!(construction_order(w), order, "{at}");
+    assert!(w.undo(), "{at}");
+    assert_eq!(construction_order(w), before, "{at}: undo");
+    assert!(w.redo(), "{at}");
+    assert_eq!(construction_order(w), order, "{at}: redo");
+    assert_eq!(construction_order(&reopened(w)), order, "{at}: reopened");
+}
+
+/// The labels `Workbench::object_ids` gives the clients of the document
+/// (the reference's `getGeoSetConstructionOrder()`).
+fn live_order(w: &Workbench) -> String {
+    let c = w.construction();
+    let labels: Vec<&str> = w.object_ids().map(|id| c.label(id)).collect();
+    labels.join(" ")
+}
+
+/// The live objects are in `order` now, after an undo and its redo, in the
+/// saved file and in the journal text; an undo lists them as `before`.
+fn check_live_everywhere(w: &mut Workbench, order: &str, before: &str, at: &str) {
+    assert_eq!(live_order(w), order, "{at}");
+    assert!(w.undo(), "{at}");
+    assert_eq!(live_order(w), before, "{at}: undo");
+    assert!(w.redo(), "{at}");
+    assert_eq!(live_order(w), order, "{at}: redo");
+    assert_eq!(live_order(&reopened(w)), order, "{at}: reopened");
+    let mut journal = Workbench::default();
+    journal.restore_text(&w.snapshot_text()).unwrap();
+    assert_eq!(live_order(&journal), order, "{at}: journal");
+    // A reader that only looks for the first object finds the same one.
+    let c = w.construction();
+    let first = w.object_ids().next().map(|id| c.label(id));
+    assert_eq!(first, order.split(' ').next(), "{at}");
+}
+
+/// Desktop 112919f after k=false, w=Slider(k,10), k=3, SetValue(k,7):
+/// getGeoSetConstructionOrder() is w, k. The outputs of a command stay
+/// behind the object that opens their element, a helper and a blank cell
+/// are still left out, and a later object is listed last.
+#[test]
+fn the_live_objects_follow_a_changed_construction_order() {
+    let mut w = wb("A=(0,0)\nB=(4,0)\nC=(0,3)\nk=false\np=Polygon(A,B,C)\nw=Slider(k,10)");
+    let labels = |ids: Vec<Id>| -> Vec<String> {
+        let c = w.construction();
+        ids.into_iter().map(|id| c.label(id).to_owned()).collect()
+    };
+    // Every listed object in the order it was made in: k is the fourth.
+    let made = labels(crate::scriptlog::object_ids(w.construction()).collect());
+    assert_eq!(labels(w.object_ids().collect()), made);
+    assert_eq!(made[3], "k");
+    assert!(made.len() > 6, "the sides of the polygon: {made:?}");
+    w.run_line("k=3").unwrap();
+    let mut moved = made.clone();
+    moved.remove(3);
+    moved.push("k".to_owned());
+    assert_eq!(live_order(&w), moved.join(" "));
+    // The ids are the ones the objects had: only their order is another.
+    let c = w.construction();
+    let ids: Vec<Id> = w.object_ids().collect();
+    let mut sorted = ids.clone();
+    sorted.sort_unstable();
+    let by_creation: Vec<Id> = crate::scriptlog::object_ids(c).collect();
+    assert_eq!(sorted, by_creation);
+    assert_eq!(ids.last(), c.id("k").as_ref());
+    w.run_line("SetValue(k,7)").unwrap();
+    check_live_everywhere(&mut w, &moved.join(" "), &moved.join(" "), "set");
+    w.run_line("m=1").unwrap();
+    moved.push("m".to_owned());
+    check_live_everywhere(
+        &mut w,
+        &moved.join(" "),
+        &moved[..moved.len() - 1].join(" "),
+        "added",
+    );
+    // A move in the protocol is seen at once, and taken back by its undo.
+    let last = moved.len() - 1;
+    let from = w
+        .construction()
+        .protocol_index(w.construction().id("m").unwrap());
+    let to = w
+        .construction()
+        .protocol_index(w.construction().id("k").unwrap());
+    assert!(w.move_protocol_element(from.unwrap(), to.unwrap()));
+    moved.swap(last - 1, last);
+    assert_eq!(live_order(&w), moved.join(" "));
+    assert!(w.undo());
+    moved.swap(last - 1, last);
+    assert_eq!(live_order(&w), moved.join(" "));
+}
+
+/// CopyPasteD (Desktop 112919f) reads getGeoSetConstructionOrder(): the
+/// copy of a document with a changed order lists its objects in the order
+/// of its own construction too.
+#[test]
+fn a_copy_of_a_changed_construction_order_is_listed_in_order() {
+    let mut from = wb("k=false\nw=Slider(k,10)\nd=2w");
+    from.run_line("k=3").unwrap();
+    assert_eq!(live_order(&from), "w d k");
+    let mut clipboard = copy(&from, &["w", "d", "k"]);
+    let mut target = wb("m=1");
+    target.paste_objects(&mut clipboard).unwrap();
+    assert_eq!(live_order(&target), construction_order(&target));
+}
+
+/// Construction.replace (Desktop 112919f, Construction.java:1496-1528): k
+/// has no algorithm child (a slider end is a listener or, for a GeoBoolean,
+/// nothing), so the old k is removed and the new one is added at the end of
+/// the construction list. Probe: k=false, w=Slider(k,10), k=3, SetValue(k,5)
+/// gives the order w, k with the minimum 0 (1 for k=true).
+#[test]
+fn a_detached_boolean_end_puts_its_object_last_in_the_construction() {
+    for (start, end) in [("false", 0.), ("true", 1.)] {
+        let mut w = wb(&format!("k={start}\nw=Slider(k,10)\nd=2w"));
+        assert_eq!(construction_order(&w), "k w d", "{start}");
+        w.run_line("k=3").unwrap();
+        check_order_everywhere(&mut w, "w d k", "k w d", start);
+        check_live_everywhere(&mut w, "w d k", "k w d", start);
+        w.run_line("SetValue(k,5)").unwrap();
+        check_order_everywhere(&mut w, "w d k", "w d k", start);
+        check_live_everywhere(&mut w, "w d k", "w d k", start);
+        check_frozen(&w, end, end, start, "set");
+        let mut again = reopened(&w);
+        check_frozen(&again, end, end, start, "reopened");
+        again.run_line("SetValue(k,7)").unwrap();
+        assert_eq!(construction_order(&again), "w d k", "{start}");
+        assert_eq!(live_order(&again), "w d k", "{start}");
+        check_frozen(&again, end, end, start, "reopened and set");
+    }
+}
+
+/// k=2, w=Slider(k,10), k=false, k=3, SetValue(k,6): the listener of w is
+/// no algorithm child either, so the order is w, k and the minimum stays 2.
+#[test]
+fn a_detached_numeric_end_puts_its_object_last_in_the_construction() {
+    let mut w = wb("k=2\nw=Slider(k,10)\nd=2w");
+    w.run_line("k=false").unwrap();
+    check_order_everywhere(&mut w, "w d k", "k w d", "boolean");
+    check_live_everywhere(&mut w, "w d k", "k w d", "boolean");
+    check_frozen(&w, 2., 2., "2", "boolean");
+    w.run_line("k=3").unwrap();
+    assert_eq!(construction_order(&w), "w d k");
+    assert_eq!(live_order(&w), "w d k");
+    w.run_line("SetValue(k,6)").unwrap();
+    check_order_everywhere(&mut w, "w d k", "w d k", "set");
+    check_live_everywhere(&mut w, "w d k", "w d k", "set");
+    check_frozen(&w, 2., 2., "2", "set");
+    check_frozen(&reopened(&w), 2., 2., "2", "reopened");
+}
+
+/// The maximum of w=Slider(-10,k) is detached the same way.
+#[test]
+fn a_detached_maximum_puts_its_object_last_in_the_construction() {
+    let sliders = ["w".to_owned()];
+    for (start, typed, max, source) in [("true", "k=3", 1., "true"), ("2", "k=false", 2., "2")] {
+        let mut w = wb(&format!("k={start}\nw=Slider(-10,k)"));
+        w.run_line(typed).unwrap();
+        check_order_everywhere(&mut w, "w k", "k w", start);
+        check_live_everywhere(&mut w, "w k", "k w", start);
+        w.run_line("k=3").unwrap();
+        w.run_line("SetValue(k,5)").unwrap();
+        for again in [&w, &reopened(&w)] {
+            assert_eq!(construction_order(again), "w k", "{start}");
+            assert_eq!(live_order(again), "w k", "{start}");
+            check_sliders(again, &sliders, 0., 1, max, start);
+            let c = again.construction();
+            let id = c.id("w").unwrap();
+            assert_eq!(
+                c.slider_bound_sources(id)[1].as_deref(),
+                Some(source),
+                "{start}"
+            );
+            assert!(!c.reads(id).contains(&c.id("k").unwrap()), "{start}");
+        }
+    }
+}
+
+/// Every slider of `sliders` is 2 in the constant interval from 2 to 10,
+/// reads nothing, and `k` is an object of `kind`. `replayed`: the document
+/// ran the redefinition itself, so the ends are marked as detached (a file
+/// has the constant alone).
+fn check_detached(w: &Workbench, sliders: &[String], kind: Kind, replayed: bool, at: &str) {
+    check_sliders(w, sliders, 2., 0, 2., at);
+    check_sliders(w, sliders, 2., 1, 10., at);
+    let c = w.construction();
+    let k = c.id("k").unwrap_or_else(|| panic!("{at}: no k"));
+    assert_eq!(c.kind(k), kind, "{at}");
+    for label in sliders {
+        let id = c.id(label).unwrap();
+        assert_eq!(
+            c.slider_bound_sources(id)[0].as_deref(),
+            Some("2"),
+            "{at}: {label}"
+        );
+        assert!(!c.reads(id).contains(&k), "{at}: {label}");
+        assert_eq!(c.slider_boolean_inputs(id), [None, None], "{at}: {label}");
+        if replayed {
+            assert_eq!(c.frozen_slider_ends(id), [true, false], "{at}: {label}");
+        }
+    }
+}
+
+/// Desktop 112919f probe: k=2, w=Slider(k,10), then k=(1,2) or k="abc",
+/// also after a copy and paste of w. The min/max listener of a slider is no
+/// algorithm child (`!oldGeo.hasChildren()`, Construction.java:1496), and
+/// GeoNumeric.moveDependencies only hands the listeners to another
+/// GeoNumeric: w is first with min 2, max 10 and the value 2, k is last as
+/// a vector or a text, through undo, redo, a file and the journal.
+#[test]
+fn a_numeric_end_detached_by_a_vector_or_a_text_puts_its_object_last() {
+    for (typed, kind) in [("k=(1,2)", Kind::Vector), ("k=\"abc\"", Kind::Text)] {
+        for pasted in [false, true] {
+            let at = format!("{typed}, pasted {pasted}");
+            let mut w = wb("k=2\nw=Slider(k,10)");
+            if pasted {
+                let mut clipboard = copy(&w, &["w"]);
+                let made = w.paste_objects(&mut clipboard).unwrap();
+                assert!(made.iter().any(|l| l.starts_with('w') && l != "w"), "{at}");
+            }
+            // every slider that names k at its minimum, the pasted one too
+            let sliders: Vec<String> = {
+                let c = w.construction();
+                c.ids()
+                    .filter(|&id| c.slider_bound_sources(id)[0].as_deref() == Some("k"))
+                    .map(|id| c.label(id).to_owned())
+                    .collect()
+            };
+            assert!(sliders.iter().any(|l| l == "w"), "{at}: {sliders:?}");
+            let last = |order: String| {
+                let mut labels: Vec<&str> = order.split(' ').filter(|l| *l != "k").collect();
+                labels.push("k");
+                labels.join(" ")
+            };
+            let (made, live) = (construction_order(&w), live_order(&w));
+            assert!(made.starts_with("k "), "{at}: {made}");
+            let steps = w.undo_depth().0;
+
+            w.run_line(typed).unwrap();
+            assert_eq!(w.undo_depth().0, steps + 1, "{at}");
+            check_detached(&w, &sliders, kind, true, &format!("{at}: redefined"));
+            if kind == Kind::Text {
+                let c = w.construction();
+                assert_eq!(c.text(c.id("k").unwrap()), Some("abc"), "{at}");
+            }
+            assert!(construction_order(&w).starts_with("w "), "{at}");
+            assert!(construction_order(&w).ends_with(" k"), "{at}");
+
+            // undo: the number k again, in its place, and the ends listen
+            assert!(w.undo(), "{at}");
+            {
+                let c = w.construction();
+                let k = c.id("k").unwrap();
+                assert_eq!(c.kind(k), Kind::Number, "{at}: undo");
+                assert_eq!(c.value(k), geo_kernel::Value::Number(2.), "{at}: undo");
+                for label in &sliders {
+                    let id = c.id(label).unwrap();
+                    assert_eq!(
+                        c.slider_bound_sources(id)[0].as_deref(),
+                        Some("k"),
+                        "{at}: undo {label}"
+                    );
+                    assert!(c.reads(id).contains(&k), "{at}: undo {label}");
+                    assert_eq!(c.frozen_slider_ends(id), [false, false], "{at}: {label}");
+                }
+            }
+            check_sliders(&w, &sliders, 2., 0, 2., &format!("{at}: undo"));
+            assert_eq!(construction_order(&w), made, "{at}: undo");
+            assert!(w.redo(), "{at}");
+            check_detached(&w, &sliders, kind, true, &format!("{at}: redo"));
+
+            check_order_everywhere(&mut w, &last(made.clone()), &made, &at);
+            check_live_everywhere(&mut w, &last(live.clone()), &live, &at);
+            check_detached(&w, &sliders, kind, true, &format!("{at}: after the steps"));
+
+            // the file and the journal text (the native save)
+            let again = reopened(&w);
+            check_detached(&again, &sliders, kind, false, &format!("{at}: reopened"));
+            assert_eq!(construction_order(&again), last(made.clone()), "{at}");
+            let mut journal = Workbench::default();
+            journal.restore_text(&w.snapshot_text()).unwrap();
+            check_detached(&journal, &sliders, kind, true, &format!("{at}: journal"));
+            assert_eq!(construction_order(&journal), last(made), "{at}: journal");
+            // a second file round trip gives the same again
+            let twice = reopened(&again);
+            check_detached(
+                &twice,
+                &sliders,
+                kind,
+                false,
+                &format!("{at}: reopened twice"),
+            );
+        }
+    }
+}
+
+/// `k` is the point `(x, y)` that Construction.replace added under the name
+/// of a hidden number or boolean: it keeps that object's visual style, so
+/// it is not drawn while its label flag is set, and nothing reads it.
+fn check_list_point(w: &Workbench, [x, y]: [f64; 2], at: &str) {
+    let c = w.construction();
+    let k = c.id("k").unwrap_or_else(|| panic!("{at}: no k"));
+    assert_eq!(c.kind(k), Kind::Point, "{at}");
+    match c.value(k) {
+        geo_kernel::Value::Point { x: px, y: py } => assert!(
+            (px - x).abs() < 1e-9 && (py - y).abs() < 1e-9,
+            "{at}: k = ({px}, {py})"
+        ),
+        other => panic!("{at}: k is {other:?}"),
+    }
+    assert!(!w.is_visible(k), "{at}: k is drawn");
+    assert!(c.drawing_style(k).show_label, "{at}: the label flag of k");
+    assert!(c.direct_dependents(k).next().is_none(), "{at}");
+}
+
+/// Desktop 112919f probe: k=2, w=Slider(k,10), k=Point({1,2}),
+/// k=Point({3,4}), undo, redo, save and reopen, also after a copy and paste
+/// of w. CmdPoint gives the output of AlgoPointsFromList on the unlabelled
+/// list; the listener of w is no algorithm child of k and the first point
+/// has no child at all, so Construction.replace takes its
+/// `!oldGeo.hasChildren()` branch both times (Construction.java:1496) and
+/// GeoNumeric.moveDependencies hands the listener to no GeoPoint. w is
+/// first with the value 2, min 2 and max 10; k is last, a hidden point with
+/// its label flag set, at (1,2), (3,4), (1,2) and (3,4) again.
+#[test]
+fn a_numeric_end_detached_by_a_point_of_a_list_survives_undo_and_a_file() {
+    for pasted in [false, true] {
+        let at = format!("pasted {pasted}");
+        // The input bar starts free scalar objects without a slider hidden.
+        let mut w = Workbench::default();
+        w.run_line("k=2").unwrap();
+        w.run_line("w=Slider(k,10)").unwrap();
+        assert!(!w.show_flag(w.construction().id("k").unwrap()));
+        if pasted {
+            let mut clipboard = copy(&w, &["w"]);
+            let made = w.paste_objects(&mut clipboard).unwrap();
+            assert!(made.iter().any(|l| l.starts_with('w') && l != "w"), "{at}");
+        }
+        // every slider that names k at its minimum, the pasted one too
+        let sliders: Vec<String> = {
+            let c = w.construction();
+            c.ids()
+                .filter(|&id| c.slider_bound_sources(id)[0].as_deref() == Some("k"))
+                .map(|id| c.label(id).to_owned())
+                .collect()
+        };
+        assert!(sliders.iter().any(|l| l == "w"), "{at}: {sliders:?}");
+        let made = construction_order(&w);
+        assert!(made.starts_with("k "), "{at}: {made}");
+        let last = {
+            let mut labels: Vec<&str> = made.split(' ').filter(|l| *l != "k").collect();
+            labels.push("k");
+            labels.join(" ")
+        };
+        let steps = w.undo_depth().0;
+
+        w.run_line("k=Point({1,2})")
+            .unwrap_or_else(|e| panic!("{at}: {e}"));
+        assert_eq!(w.undo_depth().0, steps + 1, "{at}");
+        check_detached(&w, &sliders, Kind::Point, true, &format!("{at}: first"));
+        check_list_point(&w, [1., 2.], &format!("{at}: first"));
+        assert_eq!(construction_order(&w), last, "{at}: first");
+
+        w.run_line("k=Point({3,4})")
+            .unwrap_or_else(|e| panic!("{at}: {e}"));
+        assert_eq!(w.undo_depth().0, steps + 2, "{at}");
+        check_detached(&w, &sliders, Kind::Point, true, &format!("{at}: second"));
+        check_list_point(&w, [3., 4.], &format!("{at}: second"));
+        assert_eq!(construction_order(&w), last, "{at}: second");
+
+        // undo and redo of the second definition: the ends stay detached
+        assert!(w.undo(), "{at}");
+        check_detached(&w, &sliders, Kind::Point, true, &format!("{at}: undo"));
+        check_list_point(&w, [1., 2.], &format!("{at}: undo"));
+        assert_eq!(construction_order(&w), last, "{at}: undo");
+        assert!(w.redo(), "{at}");
+        check_detached(&w, &sliders, Kind::Point, true, &format!("{at}: redo"));
+        check_list_point(&w, [3., 4.], &format!("{at}: redo"));
+        assert_eq!(construction_order(&w), last, "{at}: redo");
+
+        // the file and the journal text (the native save)
+        let again = reopened(&w);
+        check_detached(&again, &sliders, Kind::Point, false, &format!("{at}: file"));
+        check_list_point(&again, [3., 4.], &format!("{at}: file"));
+        assert_eq!(construction_order(&again), last, "{at}: file");
+        let mut journal = Workbench::default();
+        journal.restore_text(&w.snapshot_text()).unwrap();
+        check_detached(
+            &journal,
+            &sliders,
+            Kind::Point,
+            true,
+            &format!("{at}: journal"),
+        );
+        check_list_point(&journal, [3., 4.], &format!("{at}: journal"));
+        assert_eq!(construction_order(&journal), last, "{at}: journal");
+        // a second file round trip gives the same again
+        let twice = reopened(&again);
+        check_detached(
+            &twice,
+            &sliders,
+            Kind::Point,
+            false,
+            &format!("{at}: twice"),
+        );
+        check_list_point(&twice, [3., 4.], &format!("{at}: twice"));
+
+        // both steps back: the number k again, in its place, and the ends listen
+        assert!(w.undo(), "{at}");
+        assert!(w.undo(), "{at}");
+        {
+            let c = w.construction();
+            let k = c.id("k").unwrap();
+            assert_eq!(c.kind(k), Kind::Number, "{at}: undone");
+            assert_eq!(c.value(k), geo_kernel::Value::Number(2.), "{at}: undone");
+            for label in &sliders {
+                let id = c.id(label).unwrap();
+                assert_eq!(
+                    c.slider_bound_sources(id)[0].as_deref(),
+                    Some("k"),
+                    "{at}: undone {label}"
+                );
+                assert!(c.reads(id).contains(&k), "{at}: undone {label}");
+                assert_eq!(c.frozen_slider_ends(id), [false, false], "{at}: {label}");
+            }
+        }
+        check_sliders(&w, &sliders, 2., 0, 2., &format!("{at}: undone"));
+        assert_eq!(construction_order(&w), made, "{at}: undone");
+        assert!(w.redo(), "{at}");
+        check_list_point(&w, [1., 2.], &format!("{at}: redone once"));
+        assert!(w.redo(), "{at}");
+        check_detached(&w, &sliders, Kind::Point, true, &format!("{at}: redone"));
+        check_list_point(&w, [3., 4.], &format!("{at}: redone"));
+        assert_eq!(construction_order(&w), last, "{at}: redone");
+    }
+}
+
+/// The same probe from a GeoBoolean: k=true, w=Slider(k,10), k=Point({0,1}),
+/// k=Point({2,-1}). The end registered no listener; w keeps the minimum 1
+/// (min="true" in its XML) and the value 1 through undo, redo and a file.
+#[test]
+fn a_pasted_boolean_minimum_keeps_its_constant_after_two_point_assignments() {
+    let mut w = Workbench::default();
+    w.run_line("k=true").unwrap();
+    w.run_line("w=Slider(k,10)").unwrap();
+    let mut clipboard = copy(&w, &["w"]);
+    let mut sliders = w.paste_objects(&mut clipboard).unwrap();
+    assert_eq!(sliders.len(), 1);
+    sliders.push("w".to_string());
+    w.run_line("k=Point({0,1})").unwrap();
+    check_sliders(&w, &sliders, 1., 0, 1., "first point");
+    w.run_line("k=Point({2,-1})").unwrap();
+    check_list_point(&w, [2., -1.], "second point");
+    check_sliders(&w, &sliders, 1., 0, 1., "second point");
+    assert!(w.undo());
+    check_list_point(&w, [0., 1.], "undo");
+    assert!(w.redo());
+    check_list_point(&w, [2., -1.], "redo");
+    let file = reopened(&w);
+    check_list_point(&file, [2., -1.], "reopened");
+    check_sliders(&file, &sliders, 1., 0, 1., "reopened");
+}
+
+#[test]
+fn a_boolean_end_detached_by_a_point_of_a_list_keeps_its_minimum() {
+    let mut w = wb("k=true\nw=Slider(k,10)");
+    check_sliders(&w, &["w".to_owned()], 1., 0, 1., "made");
+    w.run_line("k=Point({0,1})").unwrap();
+    check_frozen(&w, 1., 1., "true", "first");
+    check_list_point(&w, [0., 1.], "first");
+    assert_eq!(construction_order(&w), "w k");
+    w.run_line("k=Point({2,-1})").unwrap();
+    check_frozen(&w, 1., 1., "true", "second");
+    check_list_point(&w, [2., -1.], "second");
+    assert_eq!(construction_order(&w), "w k");
+    assert!(w.undo());
+    check_frozen(&w, 1., 1., "true", "undo");
+    check_list_point(&w, [0., 1.], "undo");
+    assert!(w.redo());
+    check_frozen(&w, 1., 1., "true", "redo");
+    check_list_point(&w, [2., -1.], "redo");
+    let again = reopened(&w);
+    check_frozen(&again, 1., 1., "true", "file");
+    check_list_point(&again, [2., -1.], "file");
+    assert_eq!(construction_order(&again), "w k");
+    let mut journal = Workbench::default();
+    journal.restore_text(&w.snapshot_text()).unwrap();
+    check_frozen(&journal, 1., 1., "true", "journal");
+    check_list_point(&journal, [2., -1.], "journal");
+}
+
+/// The value and both ends of the slider `w`.
+fn check_interval(w: &Workbench, [value, min, max]: [f64; 3], at: &str) {
+    let sliders = ["w".to_owned()];
+    check_sliders(w, &sliders, value, 0, min, at);
+    check_sliders(w, &sliders, value, 1, max, at);
+}
+
+/// Desktop 112919f: in k=false, w=Slider(k,k+10) the sum is an algorithm
+/// child of k (`oldGeo.hasChildren()`), so k=3 builds the construction again
+/// from its XML. k keeps its place before w, the ends name the number, and
+/// w follows it: 3/3/13, then 7/7/17 and 8/8/18 after SetValue(k,7) and
+/// SetValue(k,8).
+#[test]
+fn an_end_with_an_algorithm_child_follows_the_rebuilt_object() {
+    let mut w = wb("k=false\nw=Slider(k,k+10)");
+    check_interval(&w, [0., 0., 10.], "made");
+    w.run_line("k=3").unwrap();
+    assert_eq!(construction_order(&w), "k w");
+    check_interval(&w, [3., 3., 13.], "redefined");
+    let c = w.construction();
+    let id = c.id("w").unwrap();
+    assert_eq!(c.slider_bound_sources(id)[0].as_deref(), Some("k"));
+    assert_eq!(c.frozen_slider_ends(id), [false, false]);
+    assert!(c.reads(id).contains(&c.id("k").unwrap()));
+    w.run_line("SetValue(k,7)").unwrap();
+    check_interval(&w, [7., 7., 17.], "seven");
+    w.run_line("SetValue(k,8)").unwrap();
+    check_interval(&w, [8., 8., 18.], "eight");
+    assert!(w.undo());
+    check_interval(&w, [7., 7., 17.], "undo");
+    assert!(w.redo());
+    check_interval(&w, [8., 8., 18.], "redo");
+    assert_eq!(construction_order(&w), "k w");
+    let mut again = reopened(&w);
+    assert_eq!(construction_order(&again), "k w");
+    check_interval(&again, [8., 8., 18.], "reopened");
+    again.run_line("SetValue(k,9)").unwrap();
+    check_interval(&again, [9., 9., 19.], "reopened and set");
+}
+
+/// Desktop 112919f: k=2, w=Slider(k,k+10), k=false keeps the order k, w.
+/// The XML that is read again has the value 2 of w, which the new interval
+/// from 0 to 10 leaves, and the minimum is the boolean k.
+#[test]
+fn a_numeric_end_with_an_algorithm_child_becomes_a_boolean_end() {
+    let mut w = wb("k=2\nw=Slider(k,k+10)");
+    check_interval(&w, [2., 2., 12.], "made");
+    w.run_line("k=false").unwrap();
+    assert_eq!(construction_order(&w), "k w");
+    check_interval(&w, [2., 0., 10.], "redefined");
+    let c = w.construction();
+    let id = c.id("w").unwrap();
+    assert_eq!(c.slider_boolean_inputs(id)[0], c.id("k"));
+    assert_eq!(c.frozen_slider_ends(id), [false, false]);
+    assert!(w.undo());
+    assert_eq!(construction_order(&w), "k w");
+    check_interval(&w, [2., 2., 12.], "undo");
+    assert!(w.redo());
+    assert_eq!(construction_order(&w), "k w");
+    check_interval(&w, [2., 0., 10.], "redo");
+    let again = reopened(&w);
+    assert_eq!(construction_order(&again), "k w");
+    check_interval(&again, [2., 0., 10.], "reopened");
+}
+
+/// CopyPasteD (Desktop 112919f): the copy of w has the constant its detached
+/// end kept. Pasted next to another k=6 it does not take that k for its
+/// minimum, though the line that made w names `k`.
+#[test]
+fn a_pasted_slider_keeps_the_constant_of_its_detached_end() {
+    let sliders = ["w".to_owned()];
+    for (start, typed, end, source) in [("false", "k=3", 0., "false"), ("2", "k=false", 2., "2")] {
+        let mut from = wb(&format!("k={start}\nw=Slider(k,10)"));
+        from.run_line(typed).unwrap();
+        let mut clipboard = copy(&from, &["w"]);
+        let mut target = wb("k=6");
+        target.paste_objects(&mut clipboard).unwrap();
+        target.run_line("SetValue(k,7)").unwrap();
+        for again in [&target, &reopened(&target)] {
+            check_sliders(again, &sliders, end, 0, end, start);
+            let c = again.construction();
+            let id = c.id("w").unwrap();
+            assert_eq!(
+                c.slider_bound_sources(id)[0].as_deref(),
+                Some(source),
+                "{start}"
+            );
+            assert!(!c.reads(id).contains(&c.id("k").unwrap()), "{start}");
+            assert_ne!(c.slider_boolean_inputs(id)[0], c.id("k"), "{start}");
+        }
+    }
+}
+
+/// Deleting the redefined k leaves the constant too, not the number that
+/// the name has now.
+#[test]
+fn deleting_the_redefined_object_leaves_the_detached_constant() {
+    let sliders = ["w".to_owned()];
+    let mut w = wb("k=false\nw=Slider(k,10)\nd=2w");
+    w.run_line("k=3").unwrap();
+    assert!(w.delete_objects(&["k".to_owned()], false));
+    assert!(w.construction().id("k").is_none());
+    check_sliders(&w, &sliders, 0., 0, 0., "deleted");
+    check_sliders(&w, &sliders, 0., 1, 10., "deleted");
+    assert_eq!(construction_order(&w), "w d");
+    check_sliders(&reopened(&w), &sliders, 0., 0, 0., "reopened");
+}
+
 fn wb(script: &str) -> Workbench {
     Workbench::from_script(script).unwrap()
 }

@@ -14,12 +14,14 @@ import org.geogebra.common.euclidian.Hits;
 import org.geogebra.common.factories.AwtFactoryCommon;
 import org.geogebra.common.jre.headless.AppCommon;
 import org.geogebra.common.jre.headless.LocalizationCommon;
+import org.geogebra.common.kernel.Construction;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.geos.GeoNumeric;
 import org.geogebra.common.kernel.geos.GeoPoint;
 import org.geogebra.common.main.App;
 import org.geogebra.common.main.UndoRedoMode;
 import org.geogebra.common.main.settings.config.AppConfigDefault;
+import org.geogebra.common.main.undo.UndoManager;
 import org.geogebra.common.plugin.EventType;
 import org.geogebra.common.plugin.ScriptType;
 import org.geogebra.common.util.CopyPaste;
@@ -40,6 +42,19 @@ public final class ClipboardProbe {
             super(new LocalizationCommon(2), new AwtFactoryCommon(), new AppConfigDefault());
             setUndoRedoMode(UndoRedoMode.GUI);
             setUndoActive(true);
+        }
+
+        // The shared harness also builds without the desktop sources.
+        // ClipboardHistory and CopyPasteD are compiled for this run only.
+        @Override
+        public UndoManager getUndoManager(Construction construction) {
+            try {
+                return Class.forName("geokernel.harness.ClipboardHistory")
+                        .asSubclass(UndoManager.class).getConstructor(Construction.class)
+                        .newInstance(construction);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("missing desktop clipboard history", e);
+            }
         }
 
         @Override
@@ -63,15 +78,15 @@ public final class ClipboardProbe {
         var app = new Probe();
         app.copyPaste = copyPaste;
         for (Object line : (List<?>) script) {
-            run(app, line.toString());
+            run(app, line.toString(), false);
         }
         app.storeUndoInfo();
         return app;
     }
 
-    private static void run(Probe app, String line) throws Exception {
+    private static void run(Probe app, String line, boolean storeUndo) throws Exception {
         var made = app.getKernel().getAlgebraProcessor()
-                .processAlgebraCommandNoExceptionHandling(line, false,
+                .processAlgebraCommandNoExceptionHandling(line, storeUndo,
                         app.getDefaultErrorHandler(), false, null);
         if (made == null && !line.startsWith("Set")) {
             throw new IllegalStateException(line);
@@ -103,10 +118,7 @@ public final class ClipboardProbe {
                         selection.addSelectedGeo(geo(app, label), false, false);
                     }
                 }
-                case "run" -> {
-                    run(app, step.get(1).toString());
-                    app.storeUndoInfo();
-                }
+                case "run" -> run(app, step.get(1).toString(), true);
                 case "hide" -> {
                     for (Object label : step.subList(1, step.size())) {
                         geo(app, label).setEuclidianVisible(false);
@@ -134,8 +146,11 @@ public final class ClipboardProbe {
                     app = other;
                 }
                 case "back" -> app = first;
-                // `GFileHandler.loadXML` and `AppD.loadXML` end so
+                // GFileHandler.loadXML and AppD.loadXML initialize the undo
+                // history at the end of reading the construction. With
+                // opened, read the XML first, just as the test app does.
                 case "opened" -> {
+                    app.setXML(app.getXML(), true);
                     app.getKernel().initUndoInfo();
                     app.setSaved();
                     opened = true;
@@ -287,6 +302,16 @@ public final class ClipboardProbe {
                 object.put("y", point.getInhomY());
             } else if (geo instanceof GeoNumeric number && geo.isDefined()) {
                 object.put("value", number.getValue());
+            }
+            if (geo instanceof GeoNumeric number && number.isIndependent()) {
+                double min = number.getIntervalMin();
+                double max = number.getIntervalMax();
+                if (Double.isFinite(min)) {
+                    object.put("min", min);
+                }
+                if (Double.isFinite(max)) {
+                    object.put("max", max);
+                }
             }
             var scripts = scripts(geo);
             if (!scripts.isEmpty()) {

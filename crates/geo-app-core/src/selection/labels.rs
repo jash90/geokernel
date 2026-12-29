@@ -7,11 +7,25 @@ use std::collections::HashSet;
 pub struct Labels {
     order: Vec<String>,
     members: HashSet<String>,
+    // CopyPaste.handleCutCopy restores the old selection, including
+    // objects that have just been removed. Only the next undo can
+    // resolve their names. They must not select newly created objects.
+    cut: Option<(u64, Vec<String>)>,
 }
 
 impl Labels {
+    pub(crate) fn remember_cut(&mut self, version: u64, labels: Vec<String>) {
+        self.cut = Some((version, labels));
+    }
+
+    pub(crate) fn take_cut(&mut self, version: u64) -> Option<Vec<String>> {
+        let (before, labels) = self.cut.take()?;
+        (version == before).then_some(labels)
+    }
+
     /// Adds `label` at the end; one already there keeps its place.
     pub fn insert(&mut self, label: String) -> bool {
+        self.cut = None;
         if self.members.contains(&label) {
             return false;
         }
@@ -21,6 +35,7 @@ impl Labels {
     }
 
     pub fn remove(&mut self, label: &str) -> bool {
+        self.cut = None;
         if !self.members.remove(label) {
             return false;
         }
@@ -45,6 +60,7 @@ impl Labels {
     }
 
     pub fn clear(&mut self) {
+        self.cut = None;
         self.order.clear();
         self.members.clear();
     }

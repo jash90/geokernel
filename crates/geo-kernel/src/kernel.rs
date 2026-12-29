@@ -1698,6 +1698,29 @@ struct ReplacementOrder {
 const MAX_REDEFINITION_EDGES: usize = 1_000_000;
 
 impl EvaluationOrder {
+    /// Extends an installed order to `len` objects: every object past its
+    /// end keeps the rank of its index, which is what a missing entry
+    /// already means to `evaluation_rank` and `proof_rank`. An empty order
+    /// is the identity and stays empty.
+    ///
+    /// A redefinition stages its order for the objects before the staged
+    /// one, and may append hidden objects (the literal boolean of each
+    /// detached slider end) before installing it. Appending to such a
+    /// short order would file the next object under the rank slot of an
+    /// older one, so the order stops being a permutation and a later
+    /// reorder counts one edge twice and reports a cycle that is not there.
+    fn cover(&mut self, len: usize) {
+        if self.ids.is_empty() {
+            return;
+        }
+        for i in self.ids.len()..len {
+            self.ids.push(i);
+        }
+        for i in self.ranks.len()..len {
+            self.ranks.push(i);
+        }
+    }
+
     fn discard_since(&mut self, len: usize) {
         if self
             .ids
@@ -2944,6 +2967,21 @@ impl Construction {
         self.children(id)
     }
 
+    /// The construction algorithms reached by SelectionManager and
+    /// CopyPaste. An endpoint listener does not make an algorithm, but
+    /// a formula using that same endpoint must still be included.
+    pub fn algorithm_dependents(&self, id: Id) -> impl Iterator<Item = Id> + '_ {
+        self.direct_dependents(id)
+            .filter(move |&child| !self.is_slider_listener(id, child))
+    }
+
+    fn is_slider_listener(&self, parent: Id, child: Id) -> bool {
+        self.saved_slider_bounds.contains_key(&child)
+            && (self.is_free_scalar(child)
+                || self.slider_bound_parents(child).any(|end| end == parent)
+                    && !self.read_ids(&self.def(child)).contains(&parent))
+    }
+
     /// Whether `child` stays when `parent` is deleted: its edge only updates
     /// a spreadsheet lookup or range, or it is a slider, which listens to
     /// the objects at its ends (`GeoNumeric.minMaxListeners`).
@@ -3784,6 +3822,22 @@ impl Construction {
                 && !old.is_free()
                 && def.free_scalar().is_some()
                 && (new_bounds.is_some() || self.has_slider_bounds(id));
+            // `k = Point({1, 2})` typed over a free number or boolean, or
+            // over the point an earlier `Point({..})` made. CmdPoint
+            // (112919f, reference/CmdPoint.java:58) gives the one output of
+            // an AlgoPointsFromList whose only input is the unlabelled
+            // literal list. Construction.replace
+            // (reference/Construction.java:1496) removes the old object and
+            // adds that point under its name whenever `!oldGeo.hasChildren()`
+            // whatever the new class is, and a min/max listener of a slider
+            // is no algorithm child. Only this shape is let through: any
+            // algorithm reader of the old object, a list that reads another
+            // object, a named list or a list of several rows keeps the
+            // refusals below.
+            let list_point = self.is_literal_list_point(def, checkpoint.len)
+                && self.algorithm_dependents(id).next().is_none()
+                && (self.is_literal_list_point(old, 0)
+                    || old.is_free() && (old.kind().is_number() || old.kind() == Kind::Boolean));
             let compatible = scalar_slider
                 || parametric
                 || same_algorithm
@@ -3791,7 +3845,8 @@ impl Construction {
                 || free_equation
                 || image
                 || childless_vector
-                || childless_numeric_locus;
+                || childless_numeric_locus
+                || list_point;
             if !redefinable(old) && !compatible {
                 self.redefined_chart = self.redefined_parts_of(id, new);
                 return Err(refuse("this definition cannot be replaced in place"));
@@ -3808,6 +3863,18 @@ impl Construction {
             if !redefinable(def) && !compatible {
                 return Err(refuse("this replacement cannot be installed in place"));
             }
+            // Construction.replace (112919f, reference/Construction.java:1496)
+            // asks `!oldGeo.hasChildren()` whatever the class of the new
+            // object is, and `newGeo.moveDependencies(oldGeo)` only moves the
+            // min/max listeners when the new object is a GeoNumeric
+            // (reference/GeoNumeric.java:1725): a vector, a text, a point, a
+            // list or any other class leaves each slider with the number it
+            // had at that end, exactly as a boolean does. A boolean can also
+            // be followed through a rebuild (`follow_slider_ends`); any other
+            // class gives no number there, so it needs the childless branch.
+            let detaches_slider_ends = old.kind().is_number()
+                && !def.kind().is_number()
+                && (def.kind() == Kind::Boolean || self.algorithm_dependents(id).next().is_none());
             // The input box itself accepts either numeric class. Keep
             // checking any other reader, even during journal replay.
             if def.kind() != old.kind()
@@ -3817,7 +3884,15 @@ impl Construction {
                         && input_kind(def.kind()) == Kind::Number
                         && self.symbolic_mode(child)
                         && self.input_box_link(child) == Some(id);
-                    !numeric_box && !self.is_flexible_cell_dependency(child, id)
+                    // A free slider only listens to the number at its end
+                    // (GeoNumeric.minMaxListeners). It keeps the value of
+                    // that end when the number becomes an object of a class
+                    // that is no number, see `freeze_slider_ends`. Every
+                    // other reader is still checked here.
+                    let frozen_end = detaches_slider_ends
+                        && self.is_free_scalar(child)
+                        && self.slider_bound_parents(child).any(|end| end == id);
+                    !numeric_box && !frozen_end && !self.is_flexible_cell_dependency(child, id)
                 })
             {
                 return Err(refuse("a dependent object requires the original kind"));
@@ -3893,6 +3968,21 @@ impl Construction {
                 return Err(error);
             }
         };
+        // Read while the old object still has its value.
+        let lost_ends = if old.kind() == def.kind() {
+            Vec::new()
+        } else {
+            self.slider_ends_losing(id, def.kind())
+        };
+        // Construction.replace (112919f) only takes the branch that removes
+        // the old object and adds the new one under its name when
+        // `!oldGeo.hasChildren()`, and hasChildren counts algorithms alone:
+        // a slider registered in minMaxListeners is none, and a GeoBoolean
+        // end registers nothing. With an algorithm child (the `k + 10` of
+        // `Slider(k, k + 10)`) the construction is built again from XML that
+        // still names the object, so the ends follow its new class. Read
+        // before the edges of the old definition change.
+        let detach_ends = !lost_ends.is_empty() && self.algorithm_dependents(id).next().is_none();
         let from_formula = !old.is_free() && old.kind().is_number() && def.free_scalar().is_some();
         let formula_step = from_formula.then(|| self.fixed_slider_step(id)).flatten();
         let inherited = if bounds.is_none() {
@@ -4162,6 +4252,18 @@ impl Construction {
                 }
             }
         }
+        // Before the children of the new object update: a slider that named
+        // the old one at an end keeps that end and is not resolved again.
+        // Without an algorithm child the end is detached; with one it names
+        // the rebuilt object and the read resolves the interval again.
+        let followed_sliders = if lost_ends.is_empty() {
+            Vec::new()
+        } else if detach_ends {
+            self.freeze_slider_ends(id, lost_ends, old.kind() == Kind::Boolean);
+            Vec::new()
+        } else {
+            self.follow_slider_ends(id, lost_ends)
+        };
         expr::replace_free_decimal(self, id, decimal, fraction);
         self.remove_file_definition(id);
         self.remove_construction_source(id);
@@ -4173,6 +4275,14 @@ impl Construction {
         if let Some(order) = order {
             if self.install_replacement_order(order) {
                 self.refresh_circle_hints(&mut dirty);
+            }
+        }
+        // A slider cut by an end that follows the new class: it and its
+        // readers update with the redefinition.
+        for owner in followed_sliders {
+            dirty.insert(self.evaluation_rank(owner));
+            for reader in self.children[owner.0].iter() {
+                dirty.insert(self.evaluation_rank(reader));
             }
         }
         if from_formula && old.kind() != def.kind() {
@@ -4314,6 +4424,22 @@ impl Construction {
         Ok(Some(id))
     }
 
+    /// Whether `def` is the single output of `Point({x, y})` on an anonymous
+    /// literal list made at index `from` or later: the list is hidden, reads
+    /// no object (so nothing can change it afterwards) and has one coordinate
+    /// row, hence the command has no other output.
+    fn is_literal_list_point(&self, def: Def, from: usize) -> bool {
+        let Def::Point(PointDef::Coordinates { list, slot: 0 }) = def else {
+            return false;
+        };
+        list.0 >= from
+            && self.exists(list)
+            && self.label(list).starts_with('\0')
+            && self.kind(list) == Kind::List
+            && self.reads(list).is_empty()
+            && expr::coordinate_rows(self, list).is_some_and(|rows| rows.len() == 1)
+    }
+
     /// For a changed definition, Construction.replace skips the XML rebuild
     /// for compatible edits on constant inputs and objects without dependents.
     /// AlgebraProcessor updates independent values in place.
@@ -4440,11 +4566,19 @@ impl Construction {
     }
 
     fn install_replacement_order(&mut self, order: ReplacementOrder) -> bool {
+        // The order may have been staged for fewer objects than exist now
+        // (`redefine` stages it before the detached slider ends make their
+        // hidden constants). Those later objects read nothing older that
+        // was reordered, so they keep their index as rank. The graph and
+        // the cycle checks that produced `order` are unchanged.
+        let len = self.len();
         self.proof_order = order.proof;
+        self.proof_order.cover(len);
         let Some(evaluation) = order.evaluation else {
             return false;
         };
         self.evaluation_order = evaluation;
+        self.evaluation_order.cover(len);
         true
     }
 
@@ -4999,10 +5133,9 @@ impl Construction {
         self.labels.push(label.to_string());
         self.children.push(Children::default());
         for order in [&mut self.evaluation_order, &mut self.proof_order] {
-            if !order.ids.is_empty() {
-                order.ids.push(id.0);
-                order.ranks.push(id.0);
-            }
+            // Up to and including the new object: an order shorter than the
+            // construction must not take `id` for an older object's slot.
+            order.cover(id.0 + 1);
         }
         self.by_label.insert(label.to_string(), id);
         // The image of a limited path that keeps its type starts with the
@@ -6152,11 +6285,7 @@ impl Construction {
             {
                 continue;
             }
-            if self.saved_slider_bounds.contains_key(&child)
-                && (self.is_free_scalar(child)
-                    || self.slider_bound_parents(child).any(|end| end == parent)
-                        && !self.read_ids(&self.def(child)).contains(&parent))
-            {
+            if self.is_slider_listener(parent, child) {
                 sliders.push(child);
             } else {
                 dirty.insert(self.evaluation_rank(child));
@@ -6453,7 +6582,7 @@ impl Construction {
                     }
                 }
                 Def::Measure(MeasureDef::Attach(d)) if d.keep_value(self, self.values[i]) => {
-                    continue
+                    continue;
                 }
                 Def::Expr(d) => {
                     if !self.update_expr(i, d) {
@@ -9002,6 +9131,11 @@ impl Construction {
                 .map(|(_, r)| r.coeffs.clone()),
             _ => None,
         }
+    }
+
+    /// `GeoElement.isIndependent`: made of constants, by no command.
+    pub fn is_independent(&self, id: Id) -> bool {
+        expr::independent_definition(self, self.def(id)) || self.is_independent_list(id)
     }
 
     /// Whether a line or conic equation has no construction dependencies.

@@ -83,6 +83,44 @@ pub const MAX_WORK: u64 = geo_kernel::expr::MAX_EVALUATION_WORK;
 /// The dependencies a change may follow to find the objects to update.
 const MAX_DEPENDENTS: usize = 1 << 20;
 
+/// An object edit in the input bar stores an undo step even when it
+/// leaves the object as it was (Desktop 112919f, AlgebraProcessor and
+/// FileAppState). View changes and actions such as opening a dialog or
+/// requesting a script have their own rules.
+fn typed_object_edit(line: &str) -> bool {
+    let Some((name, _)) = call(line) else {
+        return false;
+    };
+    commands::lookup(name).is_some_and(|command| {
+        matches!(
+            command.name,
+            "SetValue"
+                | "SetCoords"
+                | "SetFixed"
+                | "SetCaption"
+                | "SetColor"
+                | "SetBackgroundColor"
+                | "SetDynamicColor"
+                | "SetLayer"
+                | "ShowLayer"
+                | "HideLayer"
+                | "SetDecoration"
+                | "SetFilling"
+                | "SetLineOpacity"
+                | "SetLineStyle"
+                | "SetLineThickness"
+                | "SetPointSize"
+                | "SetPointStyle"
+                | "SetLabelMode"
+                | "SetTooltipMode"
+                | "SetTrace"
+                | "ShowLabel"
+                | "SetConditionToShowObject"
+                | "SetVisibleInView"
+        )
+    })
+}
+
 /// Whether the user allowed the scripts of this document.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Consent {
@@ -343,11 +381,20 @@ impl Workbench {
         if !commands::typed(line) {
             return None;
         }
+        // AlgebraInputD asks AlgebraProcessor to store the edit for
+        // every non-null result. A successful script action returns an
+        // empty array. FileAppState.equalsTo is always false, so even
+        // repeating a command unchanged stores another step. A click,
+        // drag or internal script line still uses its own group.
+        let typed_set = typed_object_edit(line);
         Some(self.outside_tool_use(|w| {
             let top = w.start();
             let group = w.begin_group();
             let result = w.charged_line().and_then(|()| w.script_line(line));
-            w.end_group(group);
+            // A line that failed or whose run was stopped by a bound
+            // invents no step.
+            let store = typed_set && result.is_ok() && !w.stopped();
+            w.end_group_storing(group, store);
             w.finish(top);
             result
         }))
@@ -456,6 +503,15 @@ impl Workbench {
     /// document changed and no drag is open (the step of the drag covers
     /// it then).
     pub(crate) fn end_group(&mut self, group: Option<Group>) {
+        self.end_group_storing(group, false);
+    }
+
+    /// [`Self::end_group`] where `store` asks for the step although the
+    /// document is as it was: the checkpoint of a command typed
+    /// in the input bar (see `typed_command`). It is still one step, so a
+    /// change is not recorded twice; an inner group (`None`) is left to
+    /// the outer one, and an open drag to the step of the drag.
+    fn end_group_storing(&mut self, group: Option<Group>, store: bool) {
         let replaced = self.construction.take_replaced_tool_conditions();
         self.log
             .forget_tool_conditions(replaced.map(|id| self.construction.label(id)));
@@ -472,10 +528,10 @@ impl Workbench {
                 self.note_change();
             }
             self.keep_view_in_last_step();
-        } else if changed || self.script_view.touched() || self.other_view_touched() {
+        } else if changed || store || self.script_view.touched() || self.other_view_touched() {
             let mut before = group.before;
             self.keep_view_before(&mut before);
-            if changed {
+            if changed || store {
                 if let Some(base) = self.take_trace_base() {
                     before.log = base;
                 }

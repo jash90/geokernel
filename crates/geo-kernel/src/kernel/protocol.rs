@@ -166,7 +166,7 @@ impl Construction {
         let Some(from) = self.protocol_index(id) else {
             return false;
         };
-        if self.children(id).next().is_none() {
+        if self.algorithm_dependents(id).next().is_none() {
             return from < self.step && self.place_protocol_element(from, self.step - 1);
         }
         let latest = self.largest_read_index(id, from as i32);
