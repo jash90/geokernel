@@ -5,6 +5,7 @@
 //! definitions ran.
 
 mod element;
+pub use element::is_simple_number;
 mod frozen;
 mod helpers;
 mod layout;
@@ -219,6 +220,13 @@ pub struct ObjectStyle {
     pub widget_icon_path: Option<(Kind, String)>,
     /// Additional file properties without live fields.
     pub preserved: Option<Box<crate::properties::Properties>>,
+}
+
+impl ObjectStyle {
+    /// The object was made here and is in no file yet.
+    pub(crate) fn is_made(&self) -> bool {
+        !self.untagged && self.show_label.is_none()
+    }
 }
 
 /// `<lineStyle type= thickness= typeHidden= opacity= drawArrow=>`.
@@ -500,11 +508,9 @@ fn slotted_roots(c: &Construction) -> Result<HashSet<Id>, ExportError> {
         let mut all = [&command.labelled[..], &command.lost[..]].concat();
         all.sort_unstable();
         all.dedup();
-        let differs = if command.lost.is_empty() {
-            command.grown && gap(&command.labelled)
-        } else {
-            gap(&command.labelled) || gap(&all)
-        };
+        // Each slot of the opened file has a point again, so that a slot
+        // without one here is no empty slot of the file.
+        let differs = gap(&all) && (command.grown || !command.lost.is_empty());
         if twice || grows && differs {
             return Err(failure(
                 "the points of a root command do not match its roots, \
@@ -1260,7 +1266,7 @@ impl Writer<'_> {
             Def::AngleObject(_) if def.is_free() => return Ok(()),
             Def::Number(value)
                 if c.construction_source(id).is_none()
-                    || (saved_style.is_some()
+                    || (saved_style.is_some_and(|style| !style.is_made())
                         && !c.is_blank_cell(id)
                         && c.construction_source(id)
                             .is_some_and(|source| source.trim().parse::<f64>().is_ok())) =>
@@ -2534,6 +2540,170 @@ mod tests {
         let mut resaved = journal.clone();
         resaved[10].0 = saved;
         assert!(export(&resaved).contains(&union_command(slots)));
+    }
+
+    /// The file of a root command whose `slots` are its outputs, with `b`
+    /// and the `reader` of its points.
+    fn roots_file(b: &str, slots: &str, reader: (&str, &str, &str)) -> String {
+        let (label, exp, kind) = reader;
+        let points: String = slots
+            .split('"')
+            .skip(1)
+            .step_by(2)
+            .filter(|name| !name.is_empty())
+            .map(|name| format!("<element type=\"point\" label=\"{name}\"/>\n"))
+            .collect();
+        format!(
+            "<geogebra format=\"5.0\"><construction>\n\
+             <element type=\"numeric\" label=\"b\"><value val=\"{b}\"/></element>\n\
+             <expression label=\"f\" exp=\"f(x) = sin(x)\" type=\"function\"/>\n\
+             <element type=\"function\" label=\"f\"/>\n\
+             <command name=\"Roots\"><input a0=\"f\" a1=\"1\" a2=\"b\"/>\n\
+             <output {slots}/></command>\n{points}\
+             <expression label=\"{label}\" exp=\"{exp}\" type=\"{kind}\"/>\n\
+             <element type=\"{kind}\" label=\"{label}\"/>\n\
+             </construction></geogebra>"
+        )
+    }
+
+    /// The line the reader has for the root command of `file`.
+    fn roots_line(file: &[u8]) -> String {
+        let imported = crate::import(file).unwrap();
+        let line = imported.script.iter().find(|line| line.contains("Roots("));
+        line.expect("the line of the root command").clone()
+    }
+
+    /// The kernel of the lines of a file, read as such.
+    fn opened(lines: &[&str]) -> Construction {
+        let mut c = Construction::new();
+        c.set_file_labels(true);
+        for line in lines {
+            geo_kernel::script::exec(&mut c, line).unwrap();
+        }
+        c.end_file_slots();
+        c
+    }
+
+    /// The saved outputs of the root command, and the file.
+    fn saved_roots(c: &Construction, journal: &[(&str, Vec<String>)]) -> (String, Vec<u8>) {
+        let definitions = journal
+            .iter()
+            .map(|(line, outputs)| Definition { line, outputs });
+        let bytes = ggb(c, definitions, &Presentation::default()).unwrap();
+        let xml = archive::extract_xml(&bytes).unwrap().into_owned();
+        let output = xml
+            .split_once("<command name=\"Roots\">")
+            .and_then(|(_, rest)| rest.lines().find(|line| line.starts_with("<output ")))
+            .unwrap_or_else(|| panic!("{xml}"));
+        (output.to_owned(), bytes)
+    }
+
+    fn root_points(c: &Construction) -> usize {
+        c.ids()
+            .filter(|&id| matches!(c.def(id), Def::Analysis(def) if def.removable_slot().is_some()))
+            .count()
+    }
+
+    /// Desktop 112919f, measured: `P=(1,1)`, `k=2`, `b=10`, `f(x)=sin(x)`,
+    /// `{A,B,C}=Roots(f,1,b)`, `n=x(B)`, `SetValue(b,2)`, save and open give
+    /// `a0="" a1="B" a2=""`, and the opened file is saved with the same three
+    /// attributes. `AlgoRootsPolynomial.setLabels` makes a point for each
+    /// label of the line, the empty ones too, and
+    /// `AlgoElement.getCmdOutputXML` writes one attribute for each output.
+    /// The reader made no point for the last slot behind an empty first one,
+    /// so that the file was saved as `a0="" a1="B"`.
+    #[test]
+    fn a_vacant_last_slot_behind_an_empty_first_slot_is_saved_again() {
+        const SAVED: &str = r#"<output a0="" a1="B" a2=""/>"#;
+        let reader = ("n", "x(B)", "numeric");
+        let mut file = roots_file("2", r#"a0="" a1="B" a2="""#, reader).into_bytes();
+        // Saved and opened again and again: the last slot stays.
+        for round in 0..3 {
+            let line = roots_line(&file);
+            assert!(line.starts_with("{, B, } = Roots("), "{round}: {line}");
+            let c = opened(&["b = 2", "f(x) = sin(x)", line.as_str(), "n = x(B)"]);
+            // The hidden first point, `B` and the point of the last slot.
+            assert_eq!(root_points(&c), 3, "{round}");
+            assert_eq!(c.value(c.id("B").unwrap()), Value::Undefined, "{round}");
+            let journal = [
+                ("b = 2", vec!["b".to_owned()]),
+                ("f(x) = sin(x)", vec!["f".to_owned()]),
+                (line.as_str(), vec!["B".to_owned()]),
+                ("n = x(B)", vec!["n".to_owned()]),
+            ];
+            let (output, bytes) = saved_roots(&c, &journal);
+            assert_eq!(output, SAVED, "{round}");
+            file = bytes;
+        }
+    }
+
+    /// Desktop 112919f, the next recorded step: `SetValue(b,4)` after the
+    /// reload is saved as `a0="A" a1="B" a2=""`. The first root labels the
+    /// hidden point of the first slot, `B` stays for `n`, and the point of
+    /// the last slot is written without a name.
+    #[test]
+    fn a_vacant_last_slot_is_saved_behind_the_first_root_that_returned() {
+        let reader = ("n", "x(B)", "numeric");
+        let file = roots_file("2", r#"a0="" a1="B" a2="""#, reader);
+        let line = roots_line(file.as_bytes());
+        let mut c = opened(&["b = 2", "f(x) = sin(x)", line.as_str(), "n = x(B)"]);
+        let mut groups = geo_kernel::script::BoundaryOutputs::default();
+        groups.record(&c, &line, c.id("B").unwrap(), 1);
+        let b = c.id("b").unwrap();
+        c.set_number(b, 4.0).unwrap();
+        groups.grow(&mut c, b, |_, _, _| {});
+        let Some(Value::Point { x, .. }) = c.id("A").map(|id| c.value(id)) else {
+            panic!("the first root has no point");
+        };
+        // Desktop 112919f, b = 4 after opening with b = 2. At b = 10
+        // the search uses different samples and returns 3.141592653612576.
+        assert!((x - 3.1415928959590937).abs() < 1e-9, "{x}");
+        assert_eq!(root_points(&c), 3);
+        // One command of the file: the first point and `B` are its outputs.
+        let journal = [
+            ("b = 4", vec!["b".to_owned()]),
+            ("f(x) = sin(x)", vec!["f".to_owned()]),
+            (line.as_str(), vec!["A".to_owned(), "B".to_owned()]),
+            ("n = x(B)", vec!["n".to_owned()]),
+        ];
+        let (output, _) = saved_roots(&c, &journal);
+        assert_eq!(output, r#"<output a0="A" a1="B" a2=""/>"#);
+    }
+
+    /// The files that end with a name are read and saved as before: `C` read
+    /// by `n = x(C)`, and `B` and `C` read by `Q = (x(B), x(C))`. Their
+    /// commands get no point for a slot that the file does not have.
+    #[test]
+    fn an_empty_first_slot_before_a_named_last_one_is_saved_as_before() {
+        for (slots, reader, labels) in [
+            (
+                r#"a0="" a1="" a2="C""#,
+                ("n", "x(C)", "numeric"),
+                &["C"][..],
+            ),
+            (
+                r#"a0="" a1="B" a2="C""#,
+                ("Q", "(x(B), x(C))", "point"),
+                &["B", "C"],
+            ),
+        ] {
+            let file = roots_file("2", slots, reader);
+            let line = roots_line(file.as_bytes());
+            let read = format!("{} = {}", reader.0, reader.1);
+            let c = opened(&["b = 2", "f(x) = sin(x)", line.as_str(), read.as_str()]);
+            assert_eq!(root_points(&c), 3, "{slots}");
+            let journal = [
+                ("b = 2", vec!["b".to_owned()]),
+                ("f(x) = sin(x)", vec!["f".to_owned()]),
+                (
+                    line.as_str(),
+                    labels.iter().map(|&label| label.to_owned()).collect(),
+                ),
+                (read.as_str(), vec![reader.0.to_owned()]),
+            ];
+            let (output, _) = saved_roots(&c, &journal);
+            assert_eq!(output, format!("<output {slots}/>"), "{slots}");
+        }
     }
 
     #[test]

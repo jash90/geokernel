@@ -713,6 +713,42 @@ the clipboard probe, `DesktopHistory` keeps separate checkpoints even for
 identical XML. An undo after a typed `SetConstructionStep(2)` therefore
 returns to the last step with the last object still present.
 
+### Output slots of root commands
+
+```sh
+python3 -I tools/ggb-harness/cases/slots/make.py
+GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh slots
+```
+
+records how `Roots`, `Root`, `Extremum` and `Intersect` in an interval lose and regain
+their points while a document is edited, saved, opened, undone and redone, to
+`crates/geo-app-core/tests/fixtures/output_slots.json`
+(`crates/geo-app-core/src/workbench/output_slot_tests.rs`). Each state has the saved
+output slots of the commands, every object in the order of
+`getGeoSetConstructionOrder` with its numbers (none when it is undefined), the slider
+inputs that read a point, and whether the line was refused. The undo states are those of
+`DesktopHistory`. `GGB_SLOTS_CASES` and `GGB_SLOTS_OUT` name other files.
+
+### New definitions of existing objects
+
+```sh
+python3 tools/ggb-harness/cases/redefinitions/make.py
+GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh redefinitions
+```
+
+records to `crates/geo-golden/tests/fixtures/redefinitions.json` what a new
+definition does to an object, to the objects that read it and to the
+construction order, also after undo, redo and reopening.
+`crates/geo-golden/tests/redefinitions.rs` compares the workbench with it and
+lists the cases that differ. The step `type` goes through the algebra
+processor as `AlgebraInputD` does, and `edit` as the redefine dialog
+(`RedefineInputHandler`). Each state has the objects with their places, whether
+they are free, their values, the rows of the algebra view and the state of undo
+and redo. `number` and `point` move an object without an undo step.
+
+`make.py --all FILE` writes every pair of an old and a new definition with
+every reader. `harness.sh redefinitions FILE RECORDING` records another file.
+
 ### Object clipboard and selection commands
 
 ```sh

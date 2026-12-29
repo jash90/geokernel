@@ -63,8 +63,8 @@ fn fit_line_clicks_make_one_line_that_undoes_and_redoes() {
     redo(&mut h);
     assert_eq!(labels(&h), ["A", "B", "C", "f"]);
     assert_eq!(h.state().tool.tool(), Tool::FitLine);
-    // A click on a list of points is the line of the list.
-    let mut h = harness("l = {(1, -1), (2, -3), (3, -5)}\n");
+    // A click on a list of points that is shown is the line of the list.
+    let mut h = harness("l = {(1, -1), (2, -3), (3, -5)}\nSetVisibleInView(l, 1, true)\n");
     h.state_mut().select_tool(Tool::FitLine);
     click(&mut h, world(2.0, -3.0));
     assert_eq!(labels(&h), ["l", "f"]);

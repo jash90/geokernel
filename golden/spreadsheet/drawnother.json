@@ -1,0 +1,3111 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-drawnother-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": {},
+          "flags": { "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A1 = (1, 2)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A2 = 4",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A2": "4" },
+          "flags": { "A1": "show drawn label", "A2": "label", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A3: y = x",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A2": "4", "A3": "y = x" },
+          "flags": { "A1": "show drawn label", "A2": "label", "A3": "show drawn locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A4 = \"abc\"",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A2": "4", "A3": "y = x", "A4": "abc" },
+          "flags": { "A1": "show drawn label", "A2": "label", "A3": "show drawn locked", "A4": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A5 = {1, 2}",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A2": "4", "A3": "y = x", "A4": "abc", "A5": "{1, 2}" },
+          "flags": { "A1": "show drawn label", "A2": "label", "A3": "show drawn locked", "A4": "show drawn", "A5": "", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "B1",
+          "at_end": "B1",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "(1, 2)", "A2": "4", "A3": "y = x", "A4": "abc", "A5": "{1, 2}", "B1": "(1, 2)" },
+          "flags": { "A1": "show drawn label", "A2": "label", "A3": "show drawn locked", "A4": "show drawn", "A5": "", "B1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A2",
+          "target": "A2",
+          "at": "B2",
+          "at_end": "B2",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "(1, 2)", "A2": "4", "A3": "y = x", "A4": "abc", "A5": "{1, 2}", "B1": "(1, 2)", "B2": "4" },
+          "flags": { "A1": "show drawn label", "A2": "label", "A3": "show drawn locked", "A4": "show drawn", "A5": "", "B1": "show drawn label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A3",
+          "target": "A4",
+          "at": "B3",
+          "at_end": "B4",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "(1, 2)", "A2": "4", "A3": "y = x", "A4": "abc", "A5": "{1, 2}", "B1": "(1, 2)", "B2": "4", "B3": "y = x", "B4": "abc" },
+          "flags": { "A1": "show drawn label", "A2": "label", "A3": "show drawn locked", "A4": "show drawn", "A5": "", "B1": "show drawn label auxiliary", "B2": "label auxiliary", "B3": "show drawn auxiliary locked", "B4": "show drawn auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "(1, 2)", "A2": "4", "A3": "y = x", "A4": "abc", "A5": "{1, 2}", "B1": "(1, 2)", "B2": "4", "B3": "y = x", "B4": "abc" },
+          "flags": { "A1": "show drawn label", "A2": "label", "A3": "show drawn locked", "A4": "show drawn", "A5": "", "B1": "show drawn label auxiliary", "B2": "label auxiliary", "B3": "show drawn auxiliary locked", "B4": "show drawn auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": {},
+          "flags": { "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A1 = (1, 1)",
+          "observe": [],
+          "cells": { "A1": "(1, 1)" },
+          "flags": { "A1": "show drawn label", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A2 = (2, 2)",
+          "observe": [],
+          "cells": { "A1": "(1, 1)", "A2": "(2, 2)" },
+          "flags": { "A1": "show drawn label", "A2": "show drawn label", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "(1, 1)", "A2": "(2, 2)", "A3": "(3, 3)", "A4": "(4, 4)" },
+          "flags": { "A1": "show drawn label", "A2": "show drawn label", "A3": "show drawn label", "A4": "show drawn label", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "(1, 1)", "A2": "(2, 2)", "A3": "(3, 3)", "A4": "(4, 4)" },
+          "flags": { "A1": "show drawn label", "A2": "show drawn label", "A3": "show drawn label", "A4": "show drawn label", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": {},
+          "flags": { "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A1 = (1, 2)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A2 = 4",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A2": "4" },
+          "flags": { "A1": "show drawn label", "A2": "label", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A3 = \"abc\"",
+          "observe": [],
+          "cells": { "A1": "(1, 2)", "A2": "4", "A3": "abc" },
+          "flags": { "A1": "show drawn label", "A2": "label", "A3": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x",
+          "cells": { "A1": "y = x", "A2": "4", "A3": "abc" },
+          "flags": { "A1": "show drawn label", "A2": "label", "A3": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "(1,2)",
+          "cells": { "A1": "y = x", "A2": "(1, 2)", "A3": "abc" },
+          "flags": { "A1": "show drawn label", "A2": "label", "A3": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "abc d",
+          "cells": { "A1": "y = x", "A2": "(1, 2)", "A3": "abc d" },
+          "flags": { "A1": "show drawn label", "A2": "label", "A3": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "y = x", "A2": "(1, 2)", "A3": "abc d" },
+          "flags": { "A1": "show drawn label", "A2": "label", "A3": "show drawn", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1",
+          "cells": { "A1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "?" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "5",
+          "cells": { "A1": "5" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "?", "B1": "?" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "5", "B1": "5" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "5", "B1": "5" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1",
+          "cells": { "A1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "?" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)", "B1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "?", "B1": "?" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "(1, 2)", "B1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "B1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1",
+          "cells": { "A1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "?" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "\"abc\"",
+          "cells": { "A1": "abc", "B1": "abc" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "?", "B1": "?" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "abc", "B1": "abc" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "abc", "B1": "abc" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1",
+          "cells": { "A1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "?" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "abc d",
+          "cells": { "A1": "?" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": {},
+          "flags": {},
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "?", "B1": "?" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "?", "B1": "?" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1",
+          "cells": { "A1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "?" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "y=x",
+          "cells": { "A1": "y = x", "B1": "y = x" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "?", "B1": "?" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "y = x", "B1": "y = x" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "y = x", "B1": "y = x" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1",
+          "cells": { "A1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "?" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=x^2",
+          "cells": { "A1": "x²", "B1": "x²" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "?", "B1": "?" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "x²", "B1": "x²" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x²", "B1": "x²" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1",
+          "cells": { "A1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=Sum(B1:B3)",
+          "cells": { "A1": "?", "C1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "?", "B1": "?", "C1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "?", "B1": "?", "C1": "?" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "5",
+          "cells": { "A1": "5", "B1": "5", "C1": "5" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "?", "B1": "?", "C1": "?" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "5", "B1": "5", "C1": "5" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "5", "B1": "5", "C1": "5" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1",
+          "cells": { "A1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=Sum(B1:B3)",
+          "cells": { "A1": "?", "C1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "?", "B1": "?", "C1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "?", "B1": "?", "C1": "?" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "(1,2)",
+          "cells": { "A1": "(1, 2)", "B1": "(1, 2)", "C1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "label auxiliary", "C1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "?", "B1": "?", "C1": "?" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "(1, 2)", "B1": "(1, 2)", "C1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "label auxiliary", "C1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(1, 2)", "B1": "(1, 2)", "C1": "(1, 2)" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "label auxiliary", "C1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1",
+          "cells": { "A1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=Sum(B1:B3)",
+          "cells": { "A1": "?", "C1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "?", "B1": "?", "C1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "?", "B1": "?", "C1": "?" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "\"abc\"",
+          "cells": { "A1": "abc", "B1": "abc", "C1": "abc" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "label auxiliary", "C1": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "?", "B1": "?", "C1": "?" },
+          "flags": { "A1": "label auxiliary", "B1": "label auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "abc", "B1": "abc", "C1": "abc" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "label auxiliary", "C1": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "abc", "B1": "abc", "C1": "abc" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "label auxiliary", "C1": "show drawn auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=Sum(B1:B3)",
+          "cells": { "C1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "=Cell(5,1)",
+          "cells": { "C1": "0", "C2": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "C1": "0", "C2": "?" },
+          "flags": { "C1": "label auxiliary", "C2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B2": "5", "C1": "5", "C2": "?" },
+          "flags": { "B2": "label auxiliary", "C1": "label auxiliary", "C2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "E1",
+          "input": "5",
+          "cells": { "B2": "5", "C1": "5", "C2": "5", "E1": "5" },
+          "flags": { "B2": "label auxiliary", "C1": "label auxiliary", "C2": "label auxiliary", "E1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "B2": "5", "C1": "5", "C2": "?" },
+          "flags": { "B2": "label auxiliary", "C1": "label auxiliary", "C2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "B2": "5", "C1": "5", "C2": "5", "E1": "5" },
+          "flags": { "B2": "label auxiliary", "C1": "label auxiliary", "C2": "label auxiliary", "E1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "B2": "5", "C1": "5", "C2": "5", "E1": "5" },
+          "flags": { "B2": "label auxiliary", "C1": "label auxiliary", "C2": "label auxiliary", "E1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=Length(B1:B3)",
+          "cells": { "C1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "C1": "0" },
+          "flags": { "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "(1,2)",
+          "cells": { "B2": "(1, 2)", "C1": "1" },
+          "flags": { "B2": "show drawn label auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "C1": "0" },
+          "flags": { "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "B2": "(1, 2)", "C1": "1" },
+          "flags": { "B2": "show drawn label auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "B2": "(1, 2)", "C1": "1" },
+          "flags": { "B2": "show drawn label auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=Length(B1:B3)",
+          "cells": { "C1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "C1": "0" },
+          "flags": { "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "\"abc\"",
+          "cells": { "B2": "abc", "C1": "1" },
+          "flags": { "B2": "auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "C1": "0" },
+          "flags": { "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "B2": "abc", "C1": "1" },
+          "flags": { "B2": "auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "B2": "abc", "C1": "1" },
+          "flags": { "B2": "auxiliary", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=Length(B1:B3)",
+          "cells": { "C1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "C1": "0" },
+          "flags": { "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "abc d",
+          "cells": { "B2": "abc d", "C1": "1" },
+          "flags": { "B2": "", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "C1": "0" },
+          "flags": { "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "B2": "abc d", "C1": "1" },
+          "flags": { "B2": "", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "B2": "abc d", "C1": "1" },
+          "flags": { "B2": "", "C1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "cell": "A1",
+          "target": "B2",
+          "mode": "list",
+          "labels": [
+            "n",
+            "l1"
+          ],
+          "definitions": { "l1": "{A1, B1, A2, B2}" },
+          "shown": { "n": false, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "l1": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 2.0 },
+                { "type": "number", "defined": true, "value": 7.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "n",
+            "l1"
+          ],
+          "definitions": { "l1": "{A1, B1, A2, B2}" },
+          "shown": { "n": false, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "l1": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 2.0 },
+                { "type": "number", "defined": true, "value": 7.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n",
+            "l1"
+          ],
+          "definitions": { "l1": "{A1, B1, A2, B2}" },
+          "shown": { "n": false, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "l1": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 2.0 },
+                { "type": "number", "defined": true, "value": 7.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "cell": "A1",
+          "target": "B2",
+          "mode": "list_of_points",
+          "labels": [
+            "n",
+            "A",
+            "B",
+            "l1"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "l1": "{A, B}" },
+          "shown": { "n": false, "A": true, "B": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A": "show drawn label", "A1": "label auxiliary", "A2": "label auxiliary", "B": "show drawn label", "B1": "label auxiliary", "B2": "label auxiliary", "l1": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "n",
+            "A",
+            "B",
+            "l1"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "l1": "{A, B}" },
+          "shown": { "n": false, "A": true, "B": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A": "show drawn label", "A1": "label auxiliary", "A2": "label auxiliary", "B": "show drawn label", "B1": "label auxiliary", "B2": "label auxiliary", "l1": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n",
+            "A",
+            "B",
+            "l1"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "l1": "{A, B}" },
+          "shown": { "n": false, "A": true, "B": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A": "show drawn label", "A1": "label auxiliary", "A2": "label auxiliary", "B": "show drawn label", "B1": "label auxiliary", "B2": "label auxiliary", "l1": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "cell": "A1",
+          "target": "B2",
+          "mode": "matrix",
+          "labels": [
+            "n",
+            "m1"
+          ],
+          "definitions": { "m1": "{{A1, B1}, {A2, B2}}" },
+          "shown": { "n": false, "m1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "m1": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "m1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 1.0 },
+                    { "type": "number", "defined": true, "value": 4.0 }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 2.0 },
+                    { "type": "number", "defined": true, "value": 7.0 }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "n",
+            "m1"
+          ],
+          "definitions": { "m1": "{{A1, B1}, {A2, B2}}" },
+          "shown": { "n": false, "m1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "m1": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "m1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 1.0 },
+                    { "type": "number", "defined": true, "value": 4.0 }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 2.0 },
+                    { "type": "number", "defined": true, "value": 7.0 }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n",
+            "m1"
+          ],
+          "definitions": { "m1": "{{A1, B1}, {A2, B2}}" },
+          "shown": { "n": false, "m1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "m1": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "m1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 1.0 },
+                    { "type": "number", "defined": true, "value": 4.0 }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 2.0 },
+                    { "type": "number", "defined": true, "value": 7.0 }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "cell": "A1",
+          "target": "B2",
+          "mode": "table_text",
+          "labels": [
+            "n",
+            "text1"
+          ],
+          "definitions": { "text1": "TableText({{A1, B1}, {A2, B2}}, \"|_ll\")" },
+          "shown": { "n": false, "text1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label", "text1": "show drawn" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "text1": { "type": "text", "defined": true, "text": "{\\begin{array}{|l|l|}\\hline \\textcolor{#1C1C1F}{1}&\\textcolor{#1C1C1F}{4} \\\\ \\hline \\textcolor{#1C1C1F}{2}&\\textcolor{#1C1C1F}{7} \\\\ \\hline \\end{array}}" }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "n",
+            "text1"
+          ],
+          "definitions": { "text1": "TableText({{A1, B1}, {A2, B2}}, \"|_ll\")" },
+          "shown": { "n": false, "text1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label", "text1": "show drawn" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "text1": { "type": "text", "defined": true, "text": "{\\begin{array}{|l|l|}\\hline \\textcolor{#1C1C1F}{1}&\\textcolor{#1C1C1F}{4} \\\\ \\hline \\textcolor{#1C1C1F}{2}&\\textcolor{#1C1C1F}{7} \\\\ \\hline \\end{array}}" }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n",
+            "text1"
+          ],
+          "definitions": { "text1": "TableText({{A1, B1}, {A2, B2}}, \"|_ll\")" },
+          "shown": { "n": false, "text1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label", "text1": "show drawn" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "text1": { "type": "text", "defined": true, "text": "{\\begin{array}{|l|l|}\\hline \\textcolor{#1C1C1F}{1}&\\textcolor{#1C1C1F}{4} \\\\ \\hline \\textcolor{#1C1C1F}{2}&\\textcolor{#1C1C1F}{7} \\\\ \\hline \\end{array}}" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-021",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "cell": "A1",
+          "target": "B2",
+          "mode": "polyline",
+          "labels": [
+            "n",
+            "A",
+            "B",
+            "f"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "f": "Polyline({A, B})" },
+          "shown": { "n": false, "A": true, "B": true, "f": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A": "show drawn label", "A1": "label auxiliary", "A2": "label auxiliary", "B": "show drawn label", "B1": "label auxiliary", "B2": "label auxiliary", "f": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "f": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [1.0, 4.0],
+                [2.0, 7.0]
+              ],
+              "length": 3.1622776601683795
+            }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "n",
+            "A",
+            "B",
+            "f"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "f": "Polyline({A, B})" },
+          "shown": { "n": false, "A": true, "B": true, "f": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A": "show drawn label", "A1": "label auxiliary", "A2": "label auxiliary", "B": "show drawn label", "B1": "label auxiliary", "B2": "label auxiliary", "f": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "f": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [1.0, 4.0],
+                [2.0, 7.0]
+              ],
+              "length": 3.1622776601683795
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n",
+            "A",
+            "B",
+            "f"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "f": "Polyline({A, B})" },
+          "shown": { "n": false, "A": true, "B": true, "f": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A": "show drawn label", "A1": "label auxiliary", "A2": "label auxiliary", "B": "show drawn label", "B1": "label auxiliary", "B2": "label auxiliary", "f": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "f": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [1.0, 4.0],
+                [2.0, 7.0]
+              ],
+              "length": 3.1622776601683795
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-022",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "cell": "A1",
+          "target": "B2",
+          "mode": "list",
+          "by_value": true,
+          "labels": [
+            "n",
+            "l1"
+          ],
+          "definitions": {},
+          "shown": { "n": false, "l1": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "l1": "show", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 2.0 },
+                { "type": "number", "defined": true, "value": 7.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "n",
+            "l1"
+          ],
+          "definitions": {},
+          "shown": { "n": false, "l1": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "l1": "", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 2.0 },
+                { "type": "number", "defined": true, "value": 7.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n",
+            "l1"
+          ],
+          "definitions": {},
+          "shown": { "n": false, "l1": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "l1": "", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 2.0 },
+                { "type": "number", "defined": true, "value": 7.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-023",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "cell": "A1",
+          "target": "B2",
+          "mode": "list_of_points",
+          "by_value": true,
+          "labels": [
+            "n",
+            "A",
+            "B",
+            "l1"
+          ],
+          "definitions": { "l1": "{A, B}" },
+          "shown": { "n": false, "A": true, "B": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A": "show drawn label", "A1": "label auxiliary", "A2": "label auxiliary", "B": "show drawn label", "B1": "label auxiliary", "B2": "label auxiliary", "l1": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "n",
+            "A",
+            "B",
+            "l1"
+          ],
+          "definitions": { "l1": "{A, B}" },
+          "shown": { "n": false, "A": true, "B": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A": "show drawn label", "A1": "label auxiliary", "A2": "label auxiliary", "B": "show drawn label", "B1": "label auxiliary", "B2": "label auxiliary", "l1": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n",
+            "A",
+            "B",
+            "l1"
+          ],
+          "definitions": { "l1": "{A, B}" },
+          "shown": { "n": false, "A": true, "B": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A": "show drawn label", "A1": "label auxiliary", "A2": "label auxiliary", "B": "show drawn label", "B1": "label auxiliary", "B2": "label auxiliary", "l1": "show drawn", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-024",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "cell": "A1",
+          "target": "B2",
+          "mode": "matrix",
+          "by_value": true,
+          "labels": [
+            "n",
+            "m1"
+          ],
+          "definitions": {},
+          "shown": { "n": false, "m1": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "m1": "show", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "m1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 1.0 },
+                    { "type": "number", "defined": true, "value": 4.0 }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 2.0 },
+                    { "type": "number", "defined": true, "value": 7.0 }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "n",
+            "m1"
+          ],
+          "definitions": {},
+          "shown": { "n": false, "m1": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "m1": "", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "m1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 1.0 },
+                    { "type": "number", "defined": true, "value": 4.0 }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 2.0 },
+                    { "type": "number", "defined": true, "value": 7.0 }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n",
+            "m1"
+          ],
+          "definitions": {},
+          "shown": { "n": false, "m1": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "m1": "", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 },
+            "m1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 1.0 },
+                    { "type": "number", "defined": true, "value": 4.0 }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "defined": true,
+                  "elements": [
+                    { "type": "number", "defined": true, "value": 2.0 },
+                    { "type": "number", "defined": true, "value": 7.0 }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-025",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "auto",
+          "cell": "A1",
+          "target": "B2",
+          "mode": "sum",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "A3": "Sum(A1:A2)", "B3": "Sum(B1:B2)" },
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "11" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "label", "B1": "label auxiliary", "B2": "label auxiliary", "B3": "label", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "A3": "Sum(A1:A2)", "B3": "Sum(B1:B2)" },
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "11" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "label", "B1": "label auxiliary", "B2": "label auxiliary", "B3": "label", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "A3": "Sum(A1:A2)", "B3": "Sum(B1:B2)" },
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "11" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "A3": "label", "B1": "label auxiliary", "B2": "label auxiliary", "B3": "label", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-026",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "auto_target",
+          "at": "D1",
+          "cell": "A1",
+          "target": "B2",
+          "mode": "mean",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "mean(A1:B2)" },
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7", "D1": "3.5" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "D1": "label", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "n"
+          ],
+          "definitions": {},
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "mean(A1:B2)" },
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7", "D1": "3.5" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "D1": "label", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "n"
+          ],
+          "definitions": { "D1": "mean(A1:B2)" },
+          "shown": { "n": false },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7", "D1": "3.5" },
+          "flags": { "A1": "label auxiliary", "A2": "label auxiliary", "B1": "label auxiliary", "B2": "label auxiliary", "D1": "label", "n": "label" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-027",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "trace",
+          "object": "A",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "B1": "y(A)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "B1": "y(A)" },
+          "flags": { "A": "show drawn label", "A1": "", "B1": "" },
+          "outputs": {}
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ],
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "A3": "4", "B1": "y(A)", "B2": "3", "B3": "5" },
+          "flags": { "A": "show drawn label", "A1": "", "A2": "label auxiliary", "A3": "label auxiliary", "B1": "", "B2": "label auxiliary", "B3": "label auxiliary" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "B1": "y(A)" },
+          "flags": { "A": "show drawn label", "A1": "", "B1": "" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "A3": "4", "B1": "y(A)", "B2": "3", "B3": "5" },
+          "flags": { "A": "show drawn label", "A1": "", "A2": "label auxiliary", "A3": "label auxiliary", "B1": "", "B2": "label auxiliary", "B3": "label auxiliary" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "A3": "4", "B1": "y(A)", "B2": "3", "B3": "5" },
+          "flags": { "A": "show drawn label", "A1": "", "A2": "label auxiliary", "A3": "label auxiliary", "B1": "", "B2": "label auxiliary", "B3": "label auxiliary" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-028",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "trace",
+          "object": "A",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "B1": "y(A)" },
+          "outputs": {}
+        },
+        {
+          "action": "trace_option",
+          "object": "A",
+          "mode": "copy",
+          "value": true,
+          "traces": {
+            "A": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": true, "pause": false }
+          },
+          "cells": { "A1": "A" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "traces": {
+            "A": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": true, "pause": false }
+          },
+          "cells": { "A1": "A" },
+          "flags": { "A": "show drawn label", "A1": "" },
+          "outputs": {}
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ],
+          "traces": {
+            "A": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": true, "pause": false }
+          },
+          "cells": { "A1": "A", "A2": "(2, 3)", "A3": "(4, 5)" },
+          "flags": { "A": "show drawn label", "A1": "", "A2": "show drawn auxiliary", "A3": "show drawn auxiliary" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "traces": {
+            "A": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": true, "pause": false }
+          },
+          "cells": { "A1": "A" },
+          "flags": { "A": "show drawn label", "A1": "" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "traces": {
+            "A": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": true, "pause": false }
+          },
+          "cells": { "A1": "A", "A2": "(2, 3)", "A3": "(4, 5)" },
+          "flags": { "A": "show drawn label", "A1": "", "A2": "show drawn auxiliary", "A3": "show drawn auxiliary" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "traces": {
+            "A": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": true, "pause": false }
+          },
+          "cells": { "A1": "A", "A2": "(2, 3)", "A3": "(4, 5)" },
+          "flags": { "A": "show drawn label", "A1": "", "A2": "show drawn auxiliary", "A3": "show drawn auxiliary" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-029",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "m = 1",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "trace",
+          "object": "m",
+          "traces": {
+            "m": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "m" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "traces": {
+            "m": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "m" },
+          "flags": { "A1": "", "m": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "trace_move",
+          "object": "m",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ],
+          "traces": {
+            "m": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "m", "A2": "2", "A3": "3" },
+          "flags": { "A1": "", "A2": "label auxiliary", "A3": "label auxiliary", "m": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "traces": {
+            "m": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "m" },
+          "flags": { "A1": "", "m": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "traces": {
+            "m": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "m", "A2": "2", "A3": "3" },
+          "flags": { "A1": "", "A2": "label auxiliary", "A3": "label auxiliary", "m": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "traces": {
+            "m": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "m", "A2": "2", "A3": "3" },
+          "flags": { "A1": "", "A2": "label auxiliary", "A3": "label auxiliary", "m": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-030",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": {},
+          "flags": { "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "L = {(1, 2), (3, 4)}",
+          "observe": [],
+          "cells": {},
+          "flags": { "L": "", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "M = {(n, 2), (3, 4)}",
+          "observe": [],
+          "cells": {},
+          "flags": { "L": "", "M": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": {},
+          "flags": { "L": "", "M": "show drawn", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-031",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A1 = (1, 2)",
+          "observe": [],
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(1, 2)" },
+          "flags": { "A1": "show drawn label", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "H9",
+          "input": "1",
+          "cells": { "A1": "(1, 2)", "H9": "1" },
+          "flags": { "A1": "show drawn label", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "a1",
+          "cells": { "B1": "(1, 2)", "H9": "1" },
+          "flags": { "B1": "show drawn label auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "(1, 2)", "H9": "1" },
+          "flags": { "A1": "show drawn label", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "B1": "(1, 2)", "H9": "1" },
+          "flags": { "B1": "show drawn label auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "B1": "(1, 2)", "H9": "1" },
+          "flags": { "B1": "show drawn label auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-032",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A1 = \"abc\"",
+          "observe": [],
+          "cells": { "A1": "abc" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "abc" },
+          "flags": { "A1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "H9",
+          "input": "1",
+          "cells": { "A1": "abc", "H9": "1" },
+          "flags": { "A1": "show drawn", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "a1",
+          "cells": { "B1": "abc", "H9": "1" },
+          "flags": { "B1": "auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "abc", "H9": "1" },
+          "flags": { "A1": "show drawn", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "B1": "abc", "H9": "1" },
+          "flags": { "B1": "auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "B1": "abc", "H9": "1" },
+          "flags": { "B1": "auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-033",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A1 = 4",
+          "observe": [],
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "4" },
+          "flags": { "A1": "label", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "H9",
+          "input": "1",
+          "cells": { "A1": "4", "H9": "1" },
+          "flags": { "A1": "label", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "a1",
+          "cells": { "B1": "4", "H9": "1" },
+          "flags": { "B1": "label auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "4", "H9": "1" },
+          "flags": { "A1": "label", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "B1": "4", "H9": "1" },
+          "flags": { "B1": "label auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "B1": "4", "H9": "1" },
+          "flags": { "B1": "label auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnother-034",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A1: y = x",
+          "observe": [],
+          "cells": { "A1": "y = x" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "y = x" },
+          "flags": { "A1": "show drawn locked", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "H9",
+          "input": "1",
+          "cells": { "A1": "y = x", "H9": "1" },
+          "flags": { "A1": "show drawn locked", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "a1",
+          "cells": { "B1": "y = x", "H9": "1" },
+          "flags": { "B1": "show drawn auxiliary locked", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "y = x", "H9": "1" },
+          "flags": { "A1": "show drawn locked", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "B1": "y = x", "H9": "1" },
+          "flags": { "B1": "show drawn auxiliary locked", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "B1": "y = x", "H9": "1" },
+          "flags": { "B1": "show drawn auxiliary locked", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

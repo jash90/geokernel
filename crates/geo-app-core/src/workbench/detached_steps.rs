@@ -82,6 +82,242 @@ impl Workbench {
         })
     }
 
+    /// Refuses the replay `next` of a new definition of `target` when an end,
+    /// the increment or the speed of a slider that read `target` as a number
+    /// expression is no number expression with the new object.
+    ///
+    /// Desktop 112919f. `Construction.replace` builds the construction again
+    /// from its XML, where these are expressions of the `<slider>` and the
+    /// `<animation>` tags that are evaluated with the new object.
+    /// `ExpressionNodeEvaluator.handleXcoord` throws `illegalArgument` for
+    /// `x(C)` of a number or a boolean ("Illegal argument x(C=2)"), the read
+    /// fails and the old construction comes back ("Redefinition failed").
+    /// The replay of the journal drops such a property and goes on
+    /// (`Property::restore`), which took the new definition.
+    ///
+    /// The texts are those the export writes, checked as the replay checks
+    /// them (`Construction::numeric_value`): one that was no number
+    /// expression before refuses nothing, and one that stays one
+    /// (`If(IsDefined(C), 1, 0)`, `x(C)` of another point) is kept. So is the
+    /// name of a boolean alone: `evaluateToNumeric` takes it as 0 or 1
+    /// (`k = 2`, `Slider(k, k + 10)`, then `k = false`).
+    pub(super) fn check_slider_inputs(
+        &self,
+        target: Id,
+        next: &Construction,
+    ) -> Result<(), String> {
+        let old = &self.construction;
+        let name = old.label(target);
+        let is_boolean = next
+            .id(name)
+            .is_some_and(|id| next.kind(id) == Kind::Boolean);
+        expr::with_evaluation_budget(expr::MAX_EVALUATION_WORK, || {
+            for prev in old.ids().filter(|&id| old.has_slider_track(id)) {
+                let label = old.label(prev);
+                // A slider that went with the old definition reads nothing.
+                if prev == target || next.id(label).is_none_or(|id| !next.kind(id).is_number()) {
+                    continue;
+                }
+                for text in self.slider_input_texts(prev).iter().flatten() {
+                    if reads_name(old, text, name)
+                        && old.numeric_value(text).is_some()
+                        && next.numeric_value(text).is_none()
+                        && !(is_boolean && text.trim() == name)
+                    {
+                        return Err(format!(
+                            "illegal argument `{text}`: the slider `{label}` reads `{name}`"
+                        ));
+                    }
+                }
+            }
+            Ok(())
+        })
+    }
+
+    /// `GeoElement.hasChildren`: an algorithm reads the object. An end, a step
+    /// or a speed of a slider that is an expression with the object is one,
+    /// also while the document has only its text; the name alone is none.
+    pub(super) fn has_algorithm_child(&self, target: Id) -> bool {
+        let c = &self.construction;
+        if c.is_slider_input(target) || c.algorithm_dependents(target).next().is_some() {
+            return true;
+        }
+        let name = c.label(target);
+        c.ids()
+            .filter(|&id| id != target && c.has_slider_track(id))
+            .any(|id| {
+                self.slider_input_texts(id)
+                    .iter()
+                    .flatten()
+                    .any(|text| text.trim() != name && reads_name(c, text, name))
+            })
+    }
+
+    /// The lower end, the upper end, the increment and the speed of the
+    /// slider `prev` as the export writes them: the live expressions come
+    /// before those of the file. A step the reader of a file made automatic
+    /// (it was undefined then) is no text any more, as in the `<animation>`
+    /// tag the reference writes after that read.
+    fn slider_input_texts(&self, prev: Id) -> [Option<String>; 4] {
+        let old = &self.construction;
+        let label = old.label(prev);
+        let file = self
+            .label_presentation
+            .slider_animation
+            .get(label)
+            .or_else(|| self.saved_style(label)?.animation.as_deref());
+        let [min, max] = old.slider_bound_sources(prev);
+        let step = old.slider_step_source(prev).or_else(|| {
+            file.and_then(|saved| saved.step.as_deref())
+                .filter(|_| !old.automatic_option(prev))
+        });
+        let speed = old
+            .slider_speed_source(prev)
+            .or_else(|| file.and_then(|saved| saved.speed.clone()));
+        [min, max, step.map(str::to_owned), speed]
+    }
+
+    /// Whether `Construction.replace` of the reference moves the command of
+    /// the root point `target` behind the second entry of that point before
+    /// it replaces it.
+    ///
+    /// Desktop 112919f, measured for the third point of `Roots(f, 1, b)`
+    /// that a file read without a root (`b` 2, 4 and 7), beside the speed
+    /// `d = Slider(0, 5, 0.1, k x(C))` and beside the lower end
+    /// `d = Slider(k x(C), 10)`. With `k` made behind the command, `C = 2`
+    /// and `C = true` are refused and leave another construction
+    /// ([`Self::root_detached_by_refusal`]), and `C = (3, 2)` is the typed
+    /// point. With `k` made before the command, or an input that names `C`
+    /// alone (`x(C)` as speed, increment or lower end), the refusal changes
+    /// nothing and the typed point has no value
+    /// (`unread_root_redefinition`). The reference files give the reason
+    /// for the order:
+    ///
+    /// * `Construction.replace` calls `prepareReplace` before it takes the
+    ///   XML it restores after a failure (`oldXML`), and `prepareReplace`
+    ///   ends in `updateConstructionOrder(oldGeo, newGeo)`. The new object
+    ///   has the index `ceList.size()`, so `oldGeo` is moved to
+    ///   `min(oldGeo.getMaxConstructionIndex(), maxPredIndex)`.
+    /// * For an output that is `AlgoElement.getMaxConstructionIndex`: one
+    ///   less than the lowest index of the algorithms that read an output.
+    ///   The number of a speed or of an end is in no construction list, so
+    ///   its index is the highest index of its inputs
+    ///   (`AlgoElement.getConstructionIndex`). `C` itself has the index of
+    ///   the command; an input made behind the command has a higher one,
+    ///   and only then is there room to move.
+    /// * The point is listed a second time right behind the command
+    ///   (`Construction::is_twice_listed_root`), so the move puts the
+    ///   command behind that entry: the XML has the free element of `C`
+    ///   before the command, and the typed coordinates are no longer read
+    ///   before those of a second element.
+    ///
+    /// The guard is as narrow as what was measured: the point is listed
+    /// twice, undefined, read by sliders only, no upper end or increment
+    /// reads it, and every lower end and speed that reads it names an object
+    /// made behind it that is no output of its command. Another reader, a
+    /// defined point, or an input of the outputs and earlier objects alone
+    /// keep what they had.
+    pub(super) fn root_moved_by_later_input(&self, target: Id) -> bool {
+        !self.construction.value(target).is_defined() && self.later_input_moves_root(target)
+    }
+
+    /// [`Self::root_moved_by_later_input`] without its condition on the value
+    /// of the point: the order of the construction alone, which is the same
+    /// for a twice listed root that has its root again
+    /// ([`Self::root_copied_by_refusal`]).
+    pub(super) fn later_input_moves_root(&self, target: Id) -> bool {
+        let c = &self.construction;
+        if !c.is_twice_listed_root(target) || !c.read_only_by_sliders(target) {
+            return false;
+        }
+        let name = c.label(target);
+        let command = c.output_owner(target).unwrap_or(target);
+        let late = |text: &str| {
+            expr::expression_names(text).into_iter().any(|token| {
+                c.resolve_label(token).is_some_and(|input| {
+                    input.index() > target.index()
+                        && c.output_owner(input).unwrap_or(input) != command
+                })
+            })
+        };
+        let mut moved = false;
+        for prev in c.ids().filter(|&id| id != target && c.has_slider_track(id)) {
+            let [min, max, step, speed] = self.slider_input_texts(prev);
+            if [max, step]
+                .iter()
+                .flatten()
+                .any(|text| reads_name(c, text, name))
+            {
+                return false;
+            }
+            for text in [min, speed].iter().flatten() {
+                if !reads_name(c, text, name) {
+                    continue;
+                }
+                if !late(text.as_str()) {
+                    return false;
+                }
+                moved = true;
+            }
+        }
+        moved
+    }
+
+    /// The typed form of what `target` is after the slider check
+    /// ([`Self::check_slider_inputs`]) refused `line` for it, a free point
+    /// without a value, or `None` where the refusal changes nothing
+    /// ([`Self::root_moved_by_later_input`]).
+    ///
+    /// Desktop 112919f, measured with `C = 2` and `C = true`: "Redefinition
+    /// failed" both times, and the reference restores the XML it took after
+    /// the move. `C` is independent and undefined, and the command stays
+    /// behind it with its other points (`a0="A" a1="" a2=""` for `b = 4`,
+    /// an undefined `A` for `b = 2`, `A` and `B` with their roots for
+    /// `b = 7`); the speed is still `k * x(C)`. `Log::with_root_detached`
+    /// writes that journal. What the read of that XML makes of the command
+    /// was measured, not derived: the handler is not among the reference
+    /// files.
+    pub(super) fn root_detached_by_refusal(&self, target: Id, line: &str) -> Option<String> {
+        if !self.root_moved_by_later_input(target) {
+            return None;
+        }
+        // The same line `unread_root_redefinition` writes for a typed point
+        // while the root is lost; it is never its own replacement.
+        let free = format!("{} = $point(?, ?)", self.construction.label(target));
+        (line.trim() != free).then_some(free)
+    }
+
+    /// The coordinates of the free point that a refusal of the slider check
+    /// ([`Self::check_slider_inputs`]) leaves beside the root point `target`,
+    /// or `None` where the refusal changes nothing.
+    ///
+    /// Desktop 112919f, measured with `SetValue(b, 2)`, 4 or 7, save and
+    /// reload, `SetValue(b, 10)`, then `C = 2` or `C = true`, beside the
+    /// speed and the lower end `k x(C)` with `k` made behind the command:
+    /// "Redefinition failed", `C` is still the third point of the command
+    /// with its root, `d` still reads `C`, and a free point `C_{1}` with the
+    /// coordinates of `C` stands before the command.
+    ///
+    /// The reason is the one of [`Self::root_moved_by_later_input`]: the
+    /// point is listed twice since the file was read, `prepareReplace` moved
+    /// the command behind the second entry, and the XML restored after the
+    /// failure has a free element `C` with the coordinates of that time
+    /// before the command. Here the command has all its roots, so
+    /// `AlgoRootsPolynomial.setLabels` names its third point `C` as well and
+    /// `GeoElement.setLabel` moves the object that holds the name out of the
+    /// way (`doRenameLabel(getFreeLabel(...))`, an indexed label). With an
+    /// undefined `C` the command had no point to name, and the free one kept
+    /// the label ([`Self::root_detached_by_refusal`]).
+    ///
+    /// The guard is the measured one: the order of the undefined case, and a
+    /// point that has finite coordinates.
+    pub(super) fn root_copied_by_refusal(&self, target: Id) -> Option<(f64, f64)> {
+        let geo_kernel::Value::Point { x, y } = self.construction.value(target) else {
+            return None;
+        };
+        (x.is_finite() && y.is_finite() && self.later_input_moves_root(target)).then_some((x, y))
+    }
+
     pub(super) fn replace_slider_inputs(&mut self, previous: ReplacedInputs) {
         let c = self.construction();
         let kind = c.kind(previous.target);

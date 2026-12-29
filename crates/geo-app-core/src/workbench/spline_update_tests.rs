@@ -440,3 +440,18 @@ fn generated_updates_are_replayed_exactly() {
     }
     assert!(threw > 50, "only {threw} updates ended with an exception");
 }
+
+/// Changing only the degree keeps the spline's earlier point counts
+/// (funcrest-splinefault-052).
+#[test]
+fn replacing_a_spline_constant_keeps_the_input_history() {
+    let mut wb = document(&format!(
+        "n = 6\nl0 = {THREES}\ns = Spline(l0, 4)\nP = Point(s, 0.5)\nt = Spline(l0)\nQ = Point(t, 0.5)"
+    ));
+    run_all(&mut wb, &["!SetValue(n, 2)", "SetValue(n, 6)"]);
+    for line in ["s = Spline(l0, 5)", "t = Spline(l0, 4)", "SetValue(n, 7)"] {
+        wb.run_line(line).unwrap();
+        assert!(!is_defined(&wb, "s"), "{line}");
+        assert!(!is_defined(&wb, "P"), "{line}");
+    }
+}

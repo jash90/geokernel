@@ -17,6 +17,19 @@ use crate::expr::math::java_round;
 use crate::tol::STANDARD_PRECISION;
 use std::f64::consts::PI;
 
+/// What a line asks the application for the look of an object
+/// ([`Construction::take_look_requests`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LookRequest {
+    /// `setEuclidianVisible(false)`.
+    Hide,
+    /// `setAuxiliaryObject(true)`.
+    Auxiliary,
+    /// The object took the place of a deleted one: nothing of the look of
+    /// that is left.
+    New,
+}
+
 /// How an animated object runs through its interval (the codes of saved
 /// files).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -688,16 +701,20 @@ impl Construction {
 
     /// Asks the application to hide `id`, as a command that hides an input
     /// does (`setEuclidianVisible(false)`); see
-    /// [`Construction::take_hidden_requests`].
+    /// [`Construction::take_look_requests`].
     pub(crate) fn request_hidden(&mut self, id: Id) {
-        self.hidden_requests.push(id);
+        self.request_look(id, LookRequest::Hide);
     }
 
-    /// The objects commands asked to hide since the last call, oldest first.
-    /// Visibility belongs to the application, which applies the requests of
-    /// the lines it runs.
-    pub fn take_hidden_requests(&mut self) -> Vec<Id> {
-        std::mem::take(&mut self.hidden_requests)
+    pub(crate) fn request_look(&mut self, id: Id, look: LookRequest) {
+        self.look_requests.push((id, look));
+    }
+
+    /// What commands asked for the look of objects since the last call,
+    /// oldest first. The look belongs to the application, which applies the
+    /// requests of the lines it runs.
+    pub fn take_look_requests(&mut self) -> Vec<(Id, LookRequest)> {
+        std::mem::take(&mut self.look_requests)
     }
 
     /// Whether `id` is a free number or angle (`update_number` sets it).
@@ -871,15 +888,273 @@ impl Construction {
                 }
             }
         }
+        self.read_late_root_readers();
+        // One pass per XML read, so that a typed line only looks its
+        // target up (`is_twice_listed_root`).
+        self.twice_listed_roots = self
+            .ids()
+            .filter(|&id| {
+                matches!(self.def(id), Def::Analysis(d)
+                    if d.interval_root_slot().is_some_and(|slot| slot > 0))
+                    && !self.value(id).is_defined()
+                    && !self.label(id).starts_with('\0')
+                    && self.read_only_by_sliders(id)
+            })
+            .collect();
+    }
+
+    /// The objects of the construction that read a later output of a root
+    /// command which the XML read found without a root. The return of the
+    /// root does not update them, nor does its loss, until the next read.
+    ///
+    /// Desktop 112919f, measured with `n = x(C)`, `Q = (x(C), 1)`,
+    /// `Q = C + (1, 1)`, `Line(P, C)` and `Midpoint(P, C)` on
+    /// `{A, B, C} = Roots(f, 1, b)`, saved at `b = 2`, 4 or 7: after
+    /// `SetValue(b, 10)` the three roots are back and each reader stays
+    /// undefined, although its input is still `C`. Another XML read or
+    /// `UpdateConstruction()` computes it.
+    ///
+    /// `AlgoRoots.initPoints` detaches a later point that has no root
+    /// (`setParentAlgorithm(null)`) while the command is read, before the
+    /// file names a reader. `GeoElement.addToUpdateSets` then puts the
+    /// algorithm of the reader into the update set of the point and stops,
+    /// because it climbs through `algoParent` only. The next `initPoints`
+    /// attaches the point again, but no update set above it gets the reader,
+    /// so the cascade of `b` (`AlgoElement.updateCascadeAlgos`, which only
+    /// calls `update` on the outputs) never reaches it. A reader that is in
+    /// those sets by another input is updated with the command: `x(C) + b`,
+    /// `(x(A), x(C))` through the first point, which is never detached, and
+    /// `(x(B), x(C))` when `B` had its root in the file. `x(C) + k` follows
+    /// `k` alone and keeps its number when `C` loses its root again.
+    ///
+    /// The edges go into the set that the speeds use: the cascade skips
+    /// them, `refresh_inactive_speeds` visits their readers and the next
+    /// read builds the set anew. One pass per XML read; an edit only looks
+    /// an edge up. A reader typed after the read is left alone (not
+    /// measured), as is an object without a label.
+    fn read_late_root_readers(&mut self) {
+        let mut inactive = Vec::new();
+        // The outputs of one command read the same inputs.
+        let mut above: Option<(Vec<Id>, Option<std::collections::BTreeSet<Id>>)> = None;
+        for parent in self.ids() {
+            if !self.missing_interval_output(parent) {
+                continue;
+            }
+            for child in self.children(parent) {
+                if !self.is_late_root_reader(parent, child) {
+                    continue;
+                }
+                let inputs = self.read_ids(&self.def(parent));
+                let known = matches!(&above, Some((of, _)) if *of == inputs);
+                if !known {
+                    let objects =
+                        self.attached_ancestors(&inputs, |id| self.missing_interval_output(id));
+                    above = Some((inputs, objects));
+                }
+                // Too many objects to look at: the reader is updated as before.
+                let Some((_, Some(objects))) = &above else {
+                    continue;
+                };
+                let detached = |id| self.missing_interval_output(id);
+                if !self.follows_attached_inputs(child, objects, detached) {
+                    inactive.push((parent, child));
+                }
+            }
+        }
+        self.inactive_speed_inputs.extend(inactive);
+    }
+
+    /// Whether the file that made this construction can have another value of
+    /// `reader` than its inputs give, as [`Self::read_late_root_readers`] says:
+    /// `reader` is computed from later points of root commands, and nothing
+    /// else connects it to what those commands read.
+    ///
+    /// Desktop 112919f, recorded with `n = x(C)`, `n = x(C) + k` and
+    /// `m = n + 1` on `Roots`, `Extremum` and `Intersect` in an interval: the
+    /// reader is saved undefined beside a root that came back, and with the
+    /// number it had beside a root that was lost. Reading the file computes
+    /// it. This read cannot know which roots the file before had, so that
+    /// every later point counts as detached then. True only for these two
+    /// changes: the reader is defined and `saved` is not, or the other way
+    /// round while one of those points has no root. A walk that is too long
+    /// is no proof.
+    pub fn reads_late_roots_only(&self, reader: Id, saved: bool) -> bool {
+        if self.label(reader).starts_with('\0') || self.late_root(reader) {
+            return false;
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        let mut pending = vec![reader];
+        let mut roots = Vec::new();
+        while let Some(id) = pending.pop() {
+            for parent in self.read_ids(&self.def(id)) {
+                if !seen.insert(parent) {
+                    continue;
+                }
+                if seen.len() > Self::MAX_UPDATE_SET_WALK {
+                    return false;
+                }
+                match self.late_root(parent) {
+                    true => roots.push(parent),
+                    false => pending.push(parent),
+                }
+            }
+        }
+        let lost = roots.iter().any(|&root| !self.value(root).is_defined());
+        !roots.is_empty()
+            && self.value(reader).is_defined() != saved
+            && lost == saved
+            && roots.iter().all(|&root| {
+                self.attached_ancestors(&self.read_ids(&self.def(root)), |id| self.late_root(id))
+                    .is_some_and(|above| above.is_disjoint(&seen))
+            })
+    }
+
+    /// Whether `id` is a point behind the first one of a command that removes
+    /// its points without a root.
+    fn late_root(&self, id: Id) -> bool {
+        match self.def(id) {
+            Def::Analysis(d) => d.removable_slot().is_some_and(|slot| slot > 0),
+            Def::IntersectBoundary(d) => d.interval_index().is_some_and(|slot| slot > 0),
+            _ => false,
+        }
+    }
+
+    /// Whether the labelled object `child` computes from the output `parent`
+    /// of a root command and is no output of such a command itself. The
+    /// expressions of a slider have their own rules
+    /// (`read_slider_speed_inputs`).
+    fn is_late_root_reader(&self, parent: Id, child: Id) -> bool {
+        let def = self.def(child);
+        let output = match def {
+            Def::Analysis(d) => d.removable_slot().is_some(),
+            Def::IntersectBoundary(d) => d.interval_index().is_some(),
+            _ => false,
+        };
+        !output && !self.label(child).starts_with('\0') && self.read_ids(&def).contains(&parent)
+    }
+
+    /// The most objects one reader or one command is followed through.
+    const MAX_UPDATE_SET_WALK: usize = 4096;
+
+    /// `inputs` and everything they are computed from, not through an
+    /// output that the read detached (`detached`): the objects whose
+    /// cascade updates the command. `None` when there are too many.
+    fn attached_ancestors(
+        &self,
+        inputs: &[Id],
+        detached: impl Fn(Id) -> bool,
+    ) -> Option<std::collections::BTreeSet<Id>> {
+        let mut seen = std::collections::BTreeSet::new();
+        let mut pending = Vec::new();
+        for &input in inputs {
+            if !detached(input) && seen.insert(input) {
+                pending.push(input);
+            }
+        }
+        while let Some(id) = pending.pop() {
+            for parent in self.read_ids(&self.def(id)) {
+                if detached(parent) || !seen.insert(parent) {
+                    continue;
+                }
+                if seen.len() > Self::MAX_UPDATE_SET_WALK {
+                    return None;
+                }
+                pending.push(parent);
+            }
+        }
+        Some(seen)
+    }
+
+    /// Whether the update set of an object of `above` has `reader`: one of
+    /// them is reached from it without passing a detached output
+    /// (`detached`). A walk that is too long counts as reaching one.
+    fn follows_attached_inputs(
+        &self,
+        reader: Id,
+        above: &std::collections::BTreeSet<Id>,
+        detached: impl Fn(Id) -> bool,
+    ) -> bool {
+        let mut seen = std::collections::BTreeSet::new();
+        let mut pending = vec![reader];
+        while let Some(id) = pending.pop() {
+            for parent in self.read_ids(&self.def(id)) {
+                if detached(parent) {
+                    continue;
+                }
+                if above.contains(&parent) {
+                    return true;
+                }
+                if seen.insert(parent) {
+                    if seen.len() > Self::MAX_UPDATE_SET_WALK {
+                        return true;
+                    }
+                    pending.push(parent);
+                }
+            }
+        }
+        false
     }
 
     fn missing_interval_output(&self, parent: Id) -> bool {
-        !self.value(parent).is_defined()
-            && match self.def(parent) {
-                Def::Analysis(d) => d.removable_slot().is_some_and(|slot| slot > 0),
-                Def::IntersectBoundary(d) => d.interval_index().is_some_and(|slot| slot > 0),
-                _ => false,
+        !self.value(parent).is_defined() && self.late_root(parent)
+    }
+
+    /// Whether `id` is a later point of `Roots(f, a, b)` that the last XML
+    /// read found without a root while only sliders read it (a speed, a
+    /// step or an end of the interval), whatever its value is now.
+    ///
+    /// Desktop 112919f. `AlgoRoots.initPoints` detaches such a point while
+    /// the command is read (`setParentAlgorithm(null)`: the numbers of the
+    /// sliders are read later, so nothing reads it yet), so it is
+    /// independent (`GeoElement.isIndependent`) when the labels of the file
+    /// are set, and the construction lists it once more beside the command.
+    /// The next `initPoints` attaches it again, but the second entry stays
+    /// until the next read: the file and the XML that
+    /// `Construction.replace` builds have two elements of the point, the
+    /// second one with the coordinates it has then. For a real algorithm
+    /// reader the replacement takes the typed value. A file read with all
+    /// the roots gives one element. Only `Roots` on an interval was probed.
+    pub fn is_twice_listed_root(&self, id: Id) -> bool {
+        self.twice_listed_roots.contains(&id)
+            && matches!(self.def(id), Def::Analysis(d) if d.interval_root_slot().is_some())
+    }
+
+    /// Takes over from `old`, which a replay of the journal without a read
+    /// takes the place of, the objects that do not follow a returned root
+    /// ([`Self::read_late_root_readers`]) with the values they have. `name`
+    /// gives the present label of an object that has no new definition. A new
+    /// name of the root updates the reader.
+    pub fn carry_unreached_readers_from<'a>(
+        &mut self,
+        old: &'a Construction,
+        name: impl Fn(&'a str) -> Option<&'a str>,
+    ) {
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        for &(parent, reader) in &old.inactive_speed_inputs {
+            let now = |id| {
+                let label = old.label(id);
+                name(label)
+                    .filter(|_| !label.starts_with('\0'))
+                    .and_then(|label| self.id(label))
+            };
+            let renamed = now(parent).is_some_and(|id| self.label(id) != old.label(parent));
+            let Some((parent, id)) = now(parent).zip(now(reader)) else {
+                continue;
+            };
+            if !self.reads(id).contains(&parent) {
+                continue;
             }
+            self.inactive_speed_inputs.insert((parent, id));
+            if renamed {
+                continue;
+            }
+            self.values[id.0] = old.value(reader);
+            for child in self.children[id.0].iter() {
+                dirty.insert(self.evaluation_rank(child));
+            }
+        }
+        self.propagate_dirty(dirty, 0);
     }
 
     /// UpdateConstruction visits these algorithms directly, even

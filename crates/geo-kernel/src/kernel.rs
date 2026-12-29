@@ -55,6 +55,9 @@ mod protocol;
 mod random;
 mod rigid;
 mod slider;
+/// A slider endpoint no longer gives a number. During a redefinition
+/// replay this can be reported before the other slider inputs are read.
+pub const INVALID_SLIDER_ENDPOINT: &str = "endpoint is not a supported number expression";
 #[cfg(test)]
 mod slider_redefinition_tests;
 pub mod tangent_pairs;
@@ -1106,7 +1109,7 @@ pub struct Checkpoint {
     image_assets: usize,
     step: usize,
     tool_lines: usize,
-    hidden_requests: usize,
+    look_requests: usize,
     /// How many rollbacks the construction had made when it was taken.
     generation: u64,
     protocol: Option<ProtocolCheckpoint>,
@@ -1417,9 +1420,9 @@ pub struct Construction {
     /// GeoGebra's `GeoPoint.animationValue`, the normalized path parameter
     /// (0 to 1) of its last `setCoords`.
     path_animation_values: std::collections::BTreeMap<Id, f64>,
-    /// Objects commands asked to hide (see
-    /// [`Construction::take_hidden_requests`]).
-    hidden_requests: Vec<Id>,
+    /// What commands asked for the look of objects (see
+    /// [`Construction::take_look_requests`]).
+    look_requests: Vec<(Id, animation::LookRequest)>,
     /// The frozen points of the pen strokes.
     pub(crate) strokes: std::collections::BTreeMap<Id, algo::stroke::StrokeData>,
     pub(crate) attached_stroke_points: usize,
@@ -1462,6 +1465,9 @@ pub struct Construction {
     /// Whether the lines of that file are being read: an output they list
     /// without a label takes a default one.
     file_slots: bool,
+    /// The lines come from a journal, which has the names that the empty
+    /// slots of a root command got ([`Self::replay_file_lines`]).
+    replayed_slots: bool,
     /// A replay receives the actual output labels from the journal or XML.
     explicit_labels: bool,
     /// Whether a list with all names in quotes makes a command that is not
@@ -1651,7 +1657,13 @@ pub struct Construction {
     transient_slider_inputs: BTreeSet<Id>,
     // A speed loaded with a missing interval root keeps the point
     // but receives no cascade from that slot until a fresh XML read.
+    // The same holds for an object of the file that reads such a point
+    // (`read_late_root_readers`): the pair is the point and its reader.
     inactive_speed_inputs: BTreeSet<(Id, Id)>,
+    // Interval roots that the last XML read left without a root while
+    // only sliders read them: the reference lists such a point twice
+    // until the next read (`Construction::is_twice_listed_root`).
+    twice_listed_roots: BTreeSet<Id>,
     // Detached private speed expressions still occupy their journal
     // positions, but no longer hold a root label after an XML snapshot.
     retired_speed_readers: BTreeSet<Id>,
@@ -2046,6 +2058,7 @@ impl Construction {
         self.values[id.0] = Value::Undefined;
         self.blank_cells.insert(id);
         self.request_hidden(id);
+        self.request_look(id, animation::LookRequest::Auxiliary);
         Ok(())
     }
 
@@ -2077,9 +2090,13 @@ impl Construction {
         let label = self.label(id);
         self.is_blank_cell(id)
             && self.children(id).any(|child| {
-                self.construction_source(child)
-                    .is_some_and(|source| crate::spreadsheet::names_cell(source, label))
+                let names = |source: &str| crate::spreadsheet::names_cell(source, label);
+                self.construction_source(child).is_some_and(names)
                     || self.equation_names_cell(child, label)
+                    || self
+                        .spreadsheet_editor_input(child)
+                        .and_then(|input| input.trim().strip_prefix('='))
+                        .is_some_and(names)
             })
     }
 
@@ -2587,6 +2604,19 @@ impl Construction {
     pub fn set_file_labels(&mut self, on: bool) {
         self.file_labels = on;
         self.file_slots = on;
+        self.replayed_slots = !on;
+    }
+
+    /// The lines of the file run again: the points of a root command without
+    /// a name in its line have none.
+    pub fn replay_file_lines(&mut self) {
+        self.replayed_slots = true;
+    }
+
+    /// Whether a point of a root command that the file does not name takes
+    /// the next default name.
+    pub(crate) fn names_root_slots(&self) -> bool {
+        self.file_slots && !self.replayed_slots
     }
 
     /// The file ends here. An output that a later line lists without a label
@@ -2891,33 +2921,37 @@ impl Construction {
     }
 
     pub fn drawing_style(&self, id: Id) -> DrawingStyle {
-        self.drawing_styles.get(&id).copied().unwrap_or_else(|| {
-            let mut style = DrawingStyle::default();
-            if self.exists(id) {
-                match self.kind(id) {
-                    Kind::PieChart => {
-                        style.show_label = false;
-                        style.line_thickness = 0;
-                    }
-                    Kind::Text => style.show_label = false,
-                    Kind::Point if self.turtle(id).is_some() => {
-                        style.line_thickness = DrawingStyle::GRAPHICS_THICKNESS;
-                    }
-                    Kind::Number | Kind::Angle if self.has_slider_bounds(id) => {
-                        style.line_thickness = 10;
-                    }
-                    Kind::Number => style.line_thickness = 4,
-                    Kind::Point | Kind::Boolean | Kind::Button | Kind::InputBox | Kind::Image => {}
-                    Kind::Function if matches!(self.def(id), Def::Chart(_)) => {}
-                    Kind::Polygon | Kind::Locus => {
-                        style.show_label = false;
-                        style.line_thickness = DrawingStyle::GRAPHICS_THICKNESS;
-                    }
-                    _ => style.line_thickness = DrawingStyle::GRAPHICS_THICKNESS,
+        let own = self.drawing_styles.get(&id).copied();
+        own.unwrap_or_else(|| self.default_drawing_style(id))
+    }
+
+    /// The style of an object of this kind that nothing styled.
+    pub fn default_drawing_style(&self, id: Id) -> DrawingStyle {
+        let mut style = DrawingStyle::default();
+        if self.exists(id) {
+            match self.kind(id) {
+                Kind::PieChart => {
+                    style.show_label = false;
+                    style.line_thickness = 0;
                 }
+                Kind::Text => style.show_label = false,
+                Kind::Point if self.turtle(id).is_some() => {
+                    style.line_thickness = DrawingStyle::GRAPHICS_THICKNESS;
+                }
+                Kind::Number | Kind::Angle if self.has_slider_bounds(id) => {
+                    style.line_thickness = 10;
+                }
+                Kind::Number => style.line_thickness = 4,
+                Kind::Point | Kind::Boolean | Kind::Button | Kind::InputBox | Kind::Image => {}
+                Kind::Function if matches!(self.def(id), Def::Chart(_)) => {}
+                Kind::Polygon | Kind::Locus => {
+                    style.show_label = false;
+                    style.line_thickness = DrawingStyle::GRAPHICS_THICKNESS;
+                }
+                _ => style.line_thickness = DrawingStyle::GRAPHICS_THICKNESS,
             }
-            style
-        })
+        }
+        style
     }
 
     pub fn set_drawing_style(&mut self, id: Id, mut style: DrawingStyle) {
@@ -3135,7 +3169,7 @@ impl Construction {
             image_assets: self.images.asset_count(),
             step: self.step,
             tool_lines: self.tool_lines,
-            hidden_requests: self.hidden_requests.len(),
+            look_requests: self.look_requests.len(),
             generation: self.generation,
             protocol: self.protocol_checkpoint(),
         }
@@ -3311,8 +3345,8 @@ impl Construction {
             .split_off(&Id(at.len));
         self.discard_arbitrary_constants_since(at.len);
         self.path_animation_values.split_off(&Id(at.len));
-        self.hidden_requests.truncate(at.hidden_requests);
-        self.hidden_requests.retain(|id| id.0 < at.len);
+        self.look_requests.truncate(at.look_requests);
+        self.look_requests.retain(|(id, _)| id.0 < at.len);
         self.slider_styles.split_off(&Id(at.len));
         self.slider_default_slots.split_off(&Id(at.len));
         self.slider_labels.split_off(&Id(at.len));
@@ -3418,6 +3452,7 @@ impl Construction {
         });
         self.transient_slider_inputs.retain(|id| id.0 < at.len);
         self.retired_speed_readers.retain(|id| id.0 < at.len);
+        self.twice_listed_roots.retain(|id| id.0 < at.len);
         self.inactive_speed_inputs
             .retain(|(parent, speed)| parent.0 < at.len && speed.0 < at.len);
         self.saved_slider_bounds.retain(|&id, bounds| {
@@ -3710,6 +3745,9 @@ impl Construction {
 
     fn count_redefinition(&mut self, id: Id) {
         *self.redefinitions.entry(id).or_default() += 1;
+        // A new algorithm follows each of its inputs.
+        self.inactive_speed_inputs
+            .retain(|&(_, reader)| reader != id);
     }
 
     fn replace_definition(
@@ -10343,7 +10381,7 @@ mod tests {
         assert!(c.number(n).unwrap().abs() < 1e-10);
 
         c.rollback(checkpoint).unwrap();
-        assert!(c.take_hidden_requests().is_empty());
+        assert!(c.take_look_requests().is_empty());
         c.move_point(s, 12.0, -2.0).unwrap();
         assert_eq!(c.point(b), Some((6.0, 0.0)));
         assert_eq!(c.number(n), Some(6.0));

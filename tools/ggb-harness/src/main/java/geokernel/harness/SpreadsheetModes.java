@@ -8,11 +8,13 @@ import java.util.function.BooleanSupplier;
 
 import org.geogebra.common.euclidian.EuclidianConstants;
 import org.geogebra.common.gui.view.spreadsheet.CellRangeProcessor;
+import org.geogebra.common.gui.view.spreadsheet.CellRangeUtil;
 import org.geogebra.common.gui.view.spreadsheet.CopyPasteCut;
 import org.geogebra.common.gui.view.spreadsheet.CreateObjectModel;
 import org.geogebra.common.gui.view.spreadsheet.DataImport;
 import org.geogebra.common.gui.view.spreadsheet.MyTable;
 import org.geogebra.common.gui.view.spreadsheet.RelativeCopy;
+import org.geogebra.common.gui.view.spreadsheet.SpreadsheetContextMenu;
 import org.geogebra.common.gui.view.spreadsheet.SpreadsheetModeProcessor;
 import org.geogebra.common.gui.view.spreadsheet.SpreadsheetToolProcessor;
 import org.geogebra.common.kernel.StringTemplate;
@@ -24,6 +26,7 @@ import org.geogebra.common.main.MyError;
 import org.geogebra.common.spreadsheet.core.SelectionType;
 import org.geogebra.common.spreadsheet.core.TabularRange;
 import org.geogebra.common.spreadsheet.style.CellFormatInterface;
+import org.geogebra.common.util.debug.Log;
 
 /**
  * The modes of the spreadsheet toolbar and the block edits of the grid, run
@@ -36,6 +39,7 @@ final class SpreadsheetModes {
     private final Clipboard clipboard;
     private final CellRangeProcessor ranges;
     private SelectionType selection = SelectionType.CELLS;
+    private TabularRange selected;
     private boolean copied;
 
     SpreadsheetModes(App app) {
@@ -43,6 +47,10 @@ final class SpreadsheetModes {
         this.table = (MyTable) Proxy.newProxyInstance(MyTable.class.getClassLoader(),
                 new Class<?>[] {MyTable.class}, (proxy, method, args) -> switch (method.getName()) {
                     case "getSelectionType" -> selection;
+                    case "getApplication" -> app;
+                    case "getFirstSelection" -> selected;
+                    case "getSelectedRanges" -> List.of(selected);
+                    case "getCellRangeProcessor" -> ranges();
                     case "getCopyPasteCut" -> clipboard();
                     case "getCellFormatHandler" -> format();
                     case "repaint", "selectionChanged", "setTableMode", "changeSelection" -> null;
@@ -58,6 +66,10 @@ final class SpreadsheetModes {
 
     private CopyPasteCut clipboard() {
         return clipboard;
+    }
+
+    private CellRangeProcessor ranges() {
+        return ranges;
     }
 
     private CellFormatInterface format() {
@@ -139,6 +151,8 @@ final class SpreadsheetModes {
                 selection = SelectionType.CELLS;
                 app.storeUndoInfo();
             }
+            case "show_object" -> menu(range).cmdShowObject();
+            case "show_label" -> menu(range).cmdShowLabel();
             case "fix" -> app.getKernel().lookupLabel((String) action.get("cell")).setFixed(true);
             default -> {
                 return false;
@@ -152,13 +166,20 @@ final class SpreadsheetModes {
      * A copy over used cells. When a reader of such a cell cannot follow, the
      * redefinition fails with an error that nothing on the way catches: it
      * ends the mouse or key event of the desktop sheet
-     * (SpreadsheetMouseListenerD.mouseReleased) before its undo point.
+     * (SpreadsheetMouseListenerD.mouseReleased) before its undo point. Any
+     * other exception ends the copy where it is (RelativeCopy.doDragCopy):
+     * AppCommon's debug logger would throw on it.
      */
-    private static boolean replaced(BooleanSupplier copy) {
+    static boolean replaced(BooleanSupplier copy) {
+        Log logger = Log.getLogger();
+        Log.Level level = logger.getLogLevel();
+        logger.setLogLevel(Log.Level.ERROR);
         try {
             return copy.getAsBoolean();
         } catch (MyError error) {
             return false;
+        } finally {
+            logger.setLogLevel(level);
         }
     }
 
@@ -166,6 +187,36 @@ final class SpreadsheetModes {
         if (modified) {
             app.storeUndoInfo();
         }
+    }
+
+    /** The context menu of the selected cells, without its items. */
+    private SpreadsheetContextMenu<Object> menu(TabularRange range) {
+        selected = range;
+        app.getSelectionManager().setSelectedGeos(
+                CellRangeUtil.toGeoList(range, app.getSpreadsheetTableModel()));
+        return new SpreadsheetContextMenu<>(table, new SpreadsheetToolProcessor(app, format)) {
+            @Override public void setTitle(String title) {
+                // no window
+            }
+
+            @Override public void addMenuItem(MenuCommand command, String text, boolean enabled) {
+                // no window
+            }
+
+            @Override public void addCheckBoxMenuItem(MenuCommand command, String text,
+                    boolean isSelected) {
+                // no window
+            }
+
+            @Override public Object addSubMenu(String text, MenuCommand command) {
+                return this;
+            }
+
+            @Override public void addSubMenuItem(Object menu, MenuCommand cmdString, String text,
+                    boolean enabled) {
+                // no window
+            }
+        };
     }
 
     /** The labels that are not cells, and the definitions of all objects. */

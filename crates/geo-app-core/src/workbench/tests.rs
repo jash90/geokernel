@@ -219,33 +219,34 @@ fn a_slider_end_follows_two_redefinitions_of_its_number() {
 }
 
 /// Only a literal of the class of the first entry is a value set in place.
-/// A later entry that changes the class or reads an object is a definition
-/// of its own, and the journal still refuses to move the object over it.
+/// `Construction.replace` reads each object once, with its last definition:
+/// the earlier ones go, also those of another class and those that read
+/// something (`other-interval-*` in the recording of the redefinitions).
 #[test]
-fn a_later_definition_still_keeps_an_object_from_moving() {
+fn earlier_definitions_of_an_object_go_with_its_first_line() {
     let w = Workbench::from_script("k=false\nw=Slider(k,k+10)").unwrap();
-    let journal = |line: &str| {
+    for line in [
+        "k = true",
+        "k = 2",
+        "k = w > 3",
+        "k = !false",
+        "k = true # note",
+    ] {
         let mut log = w.log.clone();
         log.push_definition(vec!["k".to_owned()], line.to_owned());
-        log
-    };
-    let moved = journal("k = true").replaced("k", "k = 4").expect("moved");
-    assert_eq!(moved.rhs_of("k"), Some("4"));
-    assert_eq!(moved.definitions().filter(|(l, _)| *l == "k").count(), 1);
-    // The class changed in between: the ends of w can have been cut there.
-    assert!(journal("k = 2").replaced("k", "k = 4").is_none());
-    // A new dependency: the object cannot run before what it reads.
-    assert!(journal("k = w > 3").replaced("k", "k = 4").is_none());
-    assert!(journal("k = !false").replaced("k", "k = 4").is_none());
-    // A marker of the journal is not a plain value.
-    assert!(journal("k = true # note").replaced("k", "k = 4").is_none());
-
-    let numbers = Workbench::from_script("k=2\nw=Slider(k,k+10)").unwrap();
-    let mut log = numbers.log.clone();
-    log.push_definition(vec!["k".to_owned()], "k = 3".to_owned());
-    assert!(log.replaced("k", "k = false").is_some());
-    log.push_definition(vec!["k".to_owned()], "k = w + 1".to_owned());
-    assert!(log.replaced("k", "k = false").is_none());
+        let moved = log.replaced("k", "k = 4").expect(line);
+        assert_eq!(moved.rhs_of("k"), Some("4"), "{line}");
+        let lines: Vec<_> = moved.definitions().map(|(label, _)| label).collect();
+        assert_eq!(lines, ["k", "w"], "{line}");
+    }
+    // The other outputs of a command would lose their line.
+    let pair = Workbench::from_script("c: x^2 + y^2 = 4\nl: y = 0\nP = Intersect(c, l)").unwrap();
+    let mut log = pair.log.clone();
+    log.push_definition(
+        vec!["P_{1}".to_owned(), "P_{2}".to_owned()],
+        "{P_{1}, P_{2}} = Intersect(l, c)".to_owned(),
+    );
+    assert!(log.replaced("P_{1}", "P_{1} = (1, 1)").is_none());
 }
 
 /// Types `line` and returns whether it stored an undo step. A line that
@@ -804,7 +805,36 @@ fn failed_line_changes_nothing() {
     assert_eq!(w.version(), v);
     assert_eq!(w.history.len(), 0);
     assert!(!w.can_undo());
-    assert!(w.run_line("A = A + (9, 9)").is_err());
+    // a dependent object cannot take the value of a definition that reads it
+    let before = w.snapshot_text();
+    assert_eq!(
+        w.run_line("Mc = Translate(Mc, (9, 9))"),
+        Err("Circular definition".to_owned())
+    );
+    assert_eq!(w.snapshot_text(), before);
+}
+
+/// A free object takes the value once (`itself-point-02-*` in the recording
+/// of the redefinitions).
+#[test]
+fn a_free_point_takes_the_value_of_a_definition_that_reads_it() {
+    let mut w = triangle();
+    let a = w.construction().id("A").unwrap();
+    let Value::Point { x, y } = w.construction().value(a) else {
+        panic!("a point");
+    };
+    w.run_line("A = A + (9, 9)").unwrap();
+    let c = w.construction();
+    assert_eq!(
+        c.value(a),
+        Value::Point {
+            x: x + 9.0,
+            y: y + 9.0
+        }
+    );
+    assert!(c.is_independent(a));
+    assert!(w.undo());
+    assert_eq!(w.construction().value(a), Value::Point { x, y });
 }
 
 #[test]
@@ -822,6 +852,63 @@ fn redefinition_keeps_the_object_and_survives_undo_and_replay() {
     assert_eq!(w.construction().value(a), Value::Point { x: 9.0, y: 9.0 });
     let (restored, _) = crate::scriptlog::Log::load(&text).unwrap();
     assert_eq!(restored.value(a), Value::Point { x: 9.0, y: 9.0 });
+}
+
+/// Desktop 112919f: `{A, B, C} = Roots(f, 1, b)`, then `k = 2`, then
+/// `C = (k, 2)`. `Construction.replace` builds the construction again with
+/// the new definition behind `k`, so `C` is the dependent point (2, 2) and
+/// follows `SetValue(k, 3)` to (3, 2). The replay used to look for the new
+/// inputs among the arguments of a call only and refused a coordinate pair
+/// with "this definition cannot be replaced in place".
+#[test]
+fn an_output_redefined_by_coordinates_follows_a_number_made_after_its_command() {
+    const ROOTS: &str = "P = (1, 1)\nb = 10\nf(x) = sin(x)\n{A, B, C} = Roots(f, 1, b)";
+    let at = |w: &Workbench| {
+        let c = w.construction();
+        match c.id("C").map(|id| c.value(id)) {
+            Some(Value::Point { x, y }) => (x, y),
+            _ => (f64::NAN, f64::NAN),
+        }
+    };
+    let near = |w: &Workbench, (x, y): (f64, f64)| {
+        let (cx, cy) = at(w);
+        (cx - x).abs() < 1e-9 && (cy - y).abs() < 1e-9
+    };
+    // `k` once, inside a coordinate expression, and twice.
+    for (line, first, second) in [
+        ("C = (k, 2)", (2., 2.), (3., 2.)),
+        ("C = (k + 1, 2)", (3., 2.), (4., 2.)),
+        ("C = (k, k + 1)", (2., 3.), (3., 4.)),
+    ] {
+        let mut w = Workbench::from_script(ROOTS).unwrap();
+        w.run_line("k = 2").unwrap();
+        let root = at(&w);
+        assert!(root.0.is_finite(), "{line}");
+        w.run_line(line).unwrap();
+        assert!(near(&w, first), "{line}: {:?}", at(&w));
+        let c = w.construction();
+        assert!(!c.def(c.id("C").unwrap()).is_free(), "{line}");
+        let k = c.id("k").unwrap();
+        assert!(w.set_number(k, 3.0), "{line}");
+        assert!(near(&w, second), "{line}: {:?}", at(&w));
+        // The number and the definition are one undo step each.
+        assert!(w.undo(), "{line}");
+        assert!(near(&w, first), "{line}: {:?}", at(&w));
+        assert!(w.undo(), "{line}");
+        assert!(near(&w, root), "{line}: {:?}", at(&w));
+        assert_eq!(w.construction().numeric_value("k"), Some(2.0), "{line}");
+        assert!(w.redo(), "{line}");
+        assert!(near(&w, first), "{line}: {:?}", at(&w));
+    }
+    // A number that reads the root cannot come before it: the circular
+    // definition stays refused and nothing changes.
+    let mut w = Workbench::from_script(ROOTS).unwrap();
+    w.run_line("k = x(C)").unwrap();
+    let root = at(&w);
+    assert!(w.run_line("C = (k, 2)").is_err());
+    assert!(near(&w, root), "{:?}", at(&w));
+    let k = w.construction().numeric_value("k").unwrap();
+    assert!((k - root.0).abs() < 1e-9, "{k}");
 }
 
 #[test]
@@ -4985,4 +5072,205 @@ fn undo_repositions_anonymous_anchors_on_the_current_circle() {
     check(&w, 0., 2.);
     assert!(w.set_number(w.construction().id("n").unwrap(), 3.));
     check(&w, 6., -4.);
+}
+
+/// The recorded document (`b`, `f(x) = sin(x)`, `j = 0`) with `lines` typed
+/// after it.
+fn typed_after_sine(b: &str, lines: &[&str]) -> Workbench {
+    let mut w = Workbench::default();
+    let first = format!("b = {b}");
+    for line in [first.as_str(), "f(x) = sin(x)", "j = 0"]
+        .iter()
+        .chain(lines)
+    {
+        w.run_line(line).unwrap();
+    }
+    w
+}
+
+/// The labelled points in the order they were made.
+fn point_labels(w: &Workbench) -> String {
+    let c = w.construction();
+    let points = c
+        .ids()
+        .filter(|&id| c.kind(id) == Kind::Point && !c.label(id).starts_with('\0'));
+    points.map(|id| c.label(id)).collect::<Vec<_>>().join(" ")
+}
+
+/// The saved output slots of the first `Roots` command, `_` for an empty one.
+fn root_slots(w: &Workbench) -> String {
+    let bytes = w.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    let command = xml.split_once("<command name=\"Roots\">").unwrap().1;
+    let output = command.split_once("<output ").unwrap().1;
+    let slots = output.split_once("/>").unwrap().0.split_whitespace();
+    slots
+        .map(|slot| match slot.split('"').nth(1) {
+            Some("") | None => "_",
+            Some(label) => label,
+        })
+        .collect()
+}
+
+/// Desktop 112919f. A typed `Roots(f, 1, b)` gives `AlgoRoots` no labels, so
+/// `LabelManager.setLabels(null, points)` names every point with
+/// `setLabel(null)`: the next free point names, not indexed ones. One typed
+/// name still makes the indexed labels.
+#[test]
+fn a_typed_bare_roots_command_takes_the_next_free_point_names() {
+    const BARE: &str = "Roots(f, 1, b)";
+    for (b, lines, found) in [
+        ("10", &[BARE][..], "A B C"),
+        ("10", &["A = (2, 3)", BARE], "A B C D"),
+        ("10", &["B = (2, 3)", BARE], "B A C D"),
+        ("10", &[BARE, BARE], "A B C D E F"),
+        ("2", &[BARE], "A"),
+        ("4", &[BARE], "A"),
+        ("7", &[BARE], "A B"),
+        ("10", &["R = Roots(f, 1, b)"], "R_{1} R_{2} R_{3}"),
+    ] {
+        let w = typed_after_sine(b, lines);
+        assert_eq!(point_labels(&w), found, "b = {b}: {lines:?}");
+    }
+    // The names follow the order of the roots (the recorded coordinates).
+    let w = typed_after_sine("10", &[BARE]);
+    let c = w.construction();
+    for (label, x) in [("A", 3.141592653612576), ("B", 6.28318530725133)] {
+        let Value::Point { x: found, .. } = c.value(c.id(label).unwrap()) else {
+            panic!("{label} is undefined");
+        };
+        assert!((found - x).abs() < 1e-9, "{label}: {found}");
+    }
+    assert_eq!(root_slots(&w), "ABC");
+}
+
+/// Desktop 112919f, the recorded steps after the typed bare command: the
+/// saved slots of `AlgoElement.getCmdOutputXML` at every step.
+#[test]
+fn the_slots_of_a_typed_bare_roots_command_follow_edits_reload_undo_and_redo() {
+    let mut w = typed_after_sine("10", &["Roots(f, 1, b)"]);
+    for (step, slots) in [
+        ("SetValue(b,13)", "ABCD"),
+        ("SetValue(b,4)", "A___"),
+        ("reload", "A___"),
+        ("SetValue(b,10)", "ABC_"),
+        ("undo", "A___"),
+        ("redo", "ABC_"),
+    ] {
+        match step {
+            "reload" => {
+                let bytes = w.export_ggb(None).unwrap();
+                w = Workbench::default();
+                w.load_for_export(&bytes, "roots.ggb").unwrap();
+            }
+            "undo" => assert!(w.undo()),
+            "redo" => assert!(w.redo()),
+            line => w.run_line(line).unwrap(),
+        }
+        assert_eq!(root_slots(&w), slots, "{step}");
+    }
+}
+
+/// `AlgoRoots` looks for its roots in the window, and each gets a name.
+#[test]
+fn a_root_command_without_a_name_has_the_roots_of_the_window() {
+    let view = geo_kernel::svg::View {
+        xmin: 1.0,
+        xmax: 10.0,
+        ymin: -5.0,
+        ymax: 5.0,
+    };
+    let view = crate::interact::ViewTransform::new(view, 900.0, 1000.0);
+    let mut w = Workbench::default();
+    w.set_locus_view(view);
+    w.run_line("f(x) = sin(x)").unwrap();
+    for (line, first) in [
+        ("Root(f)", 1.0),
+        ("A = Root(f + 0)", 1.0),
+        ("A = Extremum(f)", 0.5),
+    ] {
+        w.run_line(line).unwrap();
+        // The next frame: a replay starts without the window.
+        w.set_locus_view(view);
+        for (label, at) in [("A", first), ("B", first + 1.0), ("C", first + 2.0)] {
+            let Value::Point { x, .. } =
+                w.construction().value(w.construction().id(label).unwrap())
+            else {
+                panic!("{line}: {label} is no point");
+            };
+            let expected = at * std::f64::consts::PI;
+            assert!((x - expected).abs() < 1e-6, "{line}: {label} = {x}");
+        }
+        let c = w.construction();
+        let labels: Vec<_> = w.object_ids().map(|id| c.label(id)).collect();
+        assert_eq!(labels, ["f", "A", "B", "C"], "{line}");
+        // The file has this window, and the default one shows other roots.
+        let file_view = FileView {
+            size: [900, 1000],
+            origin: [-100.0, 500.0],
+            scale: [100.0, 100.0],
+            ..FileView::default()
+        };
+        let bytes = w.export_ggb(Some(file_view)).unwrap();
+        let mut opened = Workbench::default();
+        opened.load_bytes(&bytes, "window.ggb").unwrap();
+        assert_eq!(opened.file_import_losses(), (0, 0), "{line}");
+        opened.set_locus_view(view);
+        let c = opened.construction();
+        let labels: Vec<_> = opened.object_ids().map(|id| c.label(id)).collect();
+        assert_eq!(labels, ["f", "A", "B", "C"], "{line}");
+    }
+}
+
+/// A replay starts without the window of the file, where a command has
+/// other roots than the file has names.
+#[test]
+fn the_roots_of_a_file_survive_a_replay_in_another_window() {
+    let window = |xmax: f64| {
+        let view = geo_kernel::svg::View {
+            xmin: 1.0,
+            xmax,
+            ymin: -5.0,
+            ymax: 5.0,
+        };
+        let size = 100.0 * (xmax - 1.0);
+        let file = FileView {
+            size: [size as u32, 1000],
+            origin: [-100.0, 500.0],
+            scale: [100.0, 100.0],
+            ..FileView::default()
+        };
+        (
+            crate::interact::ViewTransform::new(view, size, 1000.0),
+            file,
+        )
+    };
+    let names = |w: &Workbench| {
+        let c = w.construction();
+        let labels: Vec<_> = w.object_ids().map(|id| c.label(id).to_owned()).collect();
+        labels.join(" ")
+    };
+    // The roots in the window of the document, and in the one of the file.
+    for (first, second, found) in [
+        (10.0, 4.0, "f A k"),
+        (4.0, 20.0, "f A B C D E F k"),
+        (4.0, 4.0, "f A k"),
+    ] {
+        let mut w = Workbench::default();
+        w.set_locus_view(window(first).0);
+        for line in ["f(x) = sin(x)", "Root(f)", "k = 1"] {
+            w.run_line(line).unwrap();
+        }
+        let bytes = w.export_ggb(Some(window(second).1)).unwrap();
+        let mut opened = Workbench::default();
+        opened.load_bytes(&bytes, "window.ggb").unwrap();
+        opened.set_locus_view(window(second).0);
+        assert_eq!(names(&opened), found, "{first} {second}");
+        opened.rename_object("k", "m").unwrap();
+        opened.set_locus_view(window(second).0);
+        assert_eq!(names(&opened), found.replace('k', "m"), "{first} {second}");
+        assert!(opened.undo());
+        opened.set_locus_view(window(second).0);
+        assert_eq!(names(&opened), found, "{first} {second}");
+    }
 }

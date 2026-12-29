@@ -44,7 +44,10 @@
 #          (the supplementary pairs of cases/make_xmlnumbers.py).
 # `editor-tools` records the Classic pointer editor-tool replay fixture.
 # `protocol` records the rows and steps of the construction protocol.
+# `redefinitions` records what a new definition of an object does to the objects that read it.
 # `clipboard` records the desktop object clipboard and the selection commands.
+# `slots` records the output slots of root commands through save, reopen, undo and redo;
+#          GGB_SLOTS_CASES and GGB_SLOTS_OUT name other files.
 # `macros` records custom tools: how they are made, run, saved and changed.
 # `macros --open <directory>` opens saved files and writes what is in them.
 # `text-canvas` checks text pointer interaction and integer placement.
@@ -132,6 +135,17 @@ enable_giac() {
     exit 2
   fi
   java_opts+=("-DggbHarness.giac=$giac_dir/$giac_member")
+}
+
+# The undo points of UndoManagerD, for Session (`geokernel.harness.DesktopHistory`).
+enable_desktop_history() {
+  history="$(mktemp -d)"
+  trap 'rm -rf "$history"' EXIT
+  javac --release 17 -encoding UTF-8 -cp "$build/classes:$(classpath)" -d "$history" \
+    "$here/src/desktop/java/geokernel/harness/DesktopHistory.java" \
+    "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/main/undo/FileAppState.java"
+  history_cp="$history:"
+  java_opts+=("-Djava.io.tmpdir=$history" -DggbHarness.desktopHistory=true)
 }
 
 desktop_prover_dir="$build/prover-desktop"
@@ -232,7 +246,7 @@ case "$cmd" in
       (
         output="$repo/golden"
         run_golden() {
-          java "${java_opts[@]}" -cp "${desktop_prover_cp:-}$build/classes:$(classpath)" \
+          java "${java_opts[@]}" -cp "${desktop_prover_cp:-}${history_cp:-}$build/classes:$(classpath)" \
             geokernel.harness.GoldenGenerator "$file" "$output" "$commit" "$@"
         }
         if [ "${file##*/}" = parsefunctions.json ]; then
@@ -285,6 +299,7 @@ case "$cmd" in
         fi
         case "${file##*/}" in
           prove.json|relationdetails.json) enable_desktop_prover ;;
+          spreadsheet_drawing.json) enable_desktop_history ;;
         esac
         if [ -n "${GGB_HARNESS_TOPICS:-}" ]; then
           run_golden "$GGB_HARNESS_TOPICS"
@@ -418,6 +433,18 @@ case "$cmd" in
     java "${java_opts[@]}" -Djava.io.tmpdir="$probe" -cp "$probe:$cp" geokernel.harness.ProtocolRows \
       "$here/cases/protocol/inputs.json" "$repo/crates/geo-app-core/tests/fixtures/protocol.json"
     ;;
+  redefinitions)
+    probe="$(mktemp -d)"
+    trap 'rm -rf "$probe"' EXIT
+    cp="$build/classes:$(classpath)"
+    src="$here/src/main/java/geokernel/harness"
+    javac --release 17 -encoding UTF-8 -cp "$cp" -d "$probe" "$src/Json.java" "$src/Redefinitions.java" \
+      "$src/HistoryApp.java" "$here/src/desktop/java/geokernel/harness/DesktopHistory.java" \
+      "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/main/undo/FileAppState.java"
+    java "${java_opts[@]}" -Djava.io.tmpdir="$probe" -cp "$probe:$cp" geokernel.harness.Redefinitions \
+      "${1:-$here/cases/redefinitions/inputs.json}" \
+      "${2:-$repo/crates/geo-golden/tests/fixtures/redefinitions.json}"
+    ;;
   clipboard)
     commit="${GEOGEBRA_REV:-$(git -C "$ggb" rev-parse HEAD)}"
     probe="$(mktemp -d)"
@@ -430,6 +457,19 @@ case "$cmd" in
       "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/util/CopyPasteD.java"
     java "${java_opts[@]}" -Djava.io.tmpdir="$probe" -cp "$probe:$cp" geokernel.harness.ClipboardProbe \
       "$here/cases/clipboard/inputs.json" "$repo/crates/geo-golden/tests/fixtures/clipboard.json" "$commit"
+    ;;
+  slots)
+    commit="${GEOGEBRA_REV:-$(git -C "$ggb" rev-parse HEAD)}"
+    probe="$(mktemp -d)"
+    trap 'rm -rf "$probe"' EXIT
+    cp="$build/classes:$(classpath)"
+    src="$here/src/main/java/geokernel/harness"
+    javac --release 17 -encoding UTF-8 -cp "$cp" -d "$probe" "$src/Json.java" "$src/SlotProbe.java" \
+      "$src/HistoryApp.java" "$here/src/desktop/java/geokernel/harness/DesktopHistory.java" \
+      "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/main/undo/FileAppState.java"
+    java "${java_opts[@]}" -Djava.io.tmpdir="$probe" -cp "$probe:$cp" geokernel.harness.SlotProbe \
+      "${GGB_SLOTS_CASES:-$here/cases/slots/inputs.json}" \
+      "${GGB_SLOTS_OUT:-$repo/crates/geo-app-core/tests/fixtures/output_slots.json}" "$commit"
     ;;
   two-views)
     probe="$(mktemp -d)"
@@ -517,7 +557,7 @@ case "$cmd" in
     echo "$giac_dir/$giac_member"
     ;;
   *)
-    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|gif-export|chart-pixels|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|clipboard|two-views|window|macros|text-canvas|kind-hits|real-files|cas-smoke|fetch-giac" >&2
+    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|gif-export|chart-pixels|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|redefinitions|clipboard|slots|two-views|window|macros|text-canvas|kind-hits|real-files|cas-smoke|fetch-giac" >&2
     exit 2
     ;;
 esac

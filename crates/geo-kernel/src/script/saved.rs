@@ -77,6 +77,12 @@ pub enum Property {
         label: String,
         input: String,
     },
+    /// The objects in cells are auxiliary (`setAuxiliaryObject(true)`): the
+    /// one field of its [`Appearance`] that every cell has. The names of
+    /// objects that are gone do nothing.
+    Auxiliary {
+        labels: Vec<String>,
+    },
     SliderLabel {
         label: String,
         presentation: SliderLabel,
@@ -120,7 +126,8 @@ pub enum Property {
     },
     /// The first output of `Point(list)` the user deleted while its later
     /// outputs stay (`AlgoPointsFromList.remove`): it loses its label and
-    /// stays as the hidden owner of the others.
+    /// stays as the hidden owner of the others. Also a point without a root
+    /// that a command removed at the end of a read or beside a deletion.
     FreedListPoint {
         label: String,
     },
@@ -306,6 +313,7 @@ impl Property {
             | Self::RetainedSliderValue { label, .. } => Some(label),
             Self::ImageAsset { .. }
             | Self::Tool(_)
+            | Self::Auxiliary { .. }
             | Self::Update { .. }
             | Self::NumberRounding(_)
             | Self::SamplingView(_)
@@ -408,6 +416,14 @@ impl Property {
             }
             Self::Appearance { label, style } => {
                 c.set_appearance(object(c, label)?, (**style).clone())
+            }
+            Self::Auxiliary { labels } => {
+                for label in labels {
+                    if let Some(id) = c.id(label) {
+                        c.set_auxiliary(id);
+                    }
+                }
+                Ok(())
             }
             Self::EquationForm { label, form } => c
                 .set_equation_form(object(c, label)?, form.clone())
@@ -792,6 +808,7 @@ impl fmt::Display for Property {
             Self::CellInput { label, input } => {
                 write!(f, "$cellInput({label}, {})", encode_text(input))
             }
+            Self::Auxiliary { labels } => write!(f, "$auxiliary({})", labels.join(", ")),
             Self::Appearance { label, style } => {
                 let json = serde_json::to_string(style).map_err(|_| fmt::Error)?;
                 write!(
@@ -1168,6 +1185,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$equationType(")
         && !line.starts_with("$equationForm(")
         && !line.starts_with("$cellInput(")
+        && !line.starts_with("$auxiliary(")
         && !line.starts_with("$curveProjection(")
         && !line.starts_with("$closestCircleAngle(")
         && !line.starts_with("$listType(")
@@ -1248,6 +1266,9 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                     form,
                 })
             }
+            ("$auxiliary", labels) => Ok(Property::Auxiliary {
+                labels: labels.iter().map(|&label| label.to_owned()).collect(),
+            }),
             ("$cellInput", [label, input]) => {
                 if input.len() > 2 * crate::spreadsheet::MAX_INPUT_BYTES + 1 {
                     return Err(crate::spreadsheet::LIMIT.into());

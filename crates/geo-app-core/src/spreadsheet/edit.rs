@@ -211,6 +211,20 @@ impl App {
         self.block_edit(|app, selection| app.wb.insert_cells(selection, insert));
     }
 
+    /// Shows or hides the objects of the selected cells in the graphics view.
+    pub fn toggle_spreadsheet_objects(&mut self) {
+        if let Some(selection) = self.ready_selection() {
+            self.wb.toggle_cell_objects(selection);
+        }
+    }
+
+    /// Shows or hides their labels.
+    pub fn toggle_spreadsheet_labels(&mut self) {
+        if let Some(selection) = self.ready_selection() {
+            self.wb.toggle_cell_labels(selection);
+        }
+    }
+
     pub fn delete_spreadsheet_columns(&mut self) {
         self.block_edit(|app, selection| app.wb.delete_columns(selection));
     }

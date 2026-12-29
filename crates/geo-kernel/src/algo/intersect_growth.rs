@@ -7,7 +7,7 @@ use crate::algo::{implicit::tangent::Tangent, lines::LineDef, point::PointDef};
 use crate::expr::inequality;
 use crate::kernel::{Construction, Def, Id};
 use crate::script;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 const SLOT_COMMAND: &str = "$boundarySlot";
 
@@ -15,24 +15,73 @@ const SLOT_COMMAND: &str = "$boundarySlot";
 struct Outputs {
     first: Id,
     prefix: String,
-    /// The label typed before `=`, which the first output takes again
-    /// after it was freed (`AlgoGeoPointsFunction.updateLabels`).
-    name: String,
     /// The object of each slot, where known.
     ids: Vec<Option<Id>>,
     dependencies: BTreeSet<Id>,
+    /// The slots that the last read of a file or of an undo step made, which
+    /// stand together (see [`BoundaryOutputs::in_slot_order`]).
+    read: usize,
+    /// The names the slots take when their roots return, also from another
+    /// object (`GeoElement.setLabel`): `labels` of `AlgoGeoPointsFunction`.
+    /// They are the name of a typed command, for its first slot, or the names
+    /// that the last read found. Any other slot takes the next default label.
+    claimed: Vec<Claim>,
+    /// A line put the command in the place of another one that nothing read.
+    /// `AlgebraProcessor` made it while labels were suppressed, so that
+    /// `updateLabels` never runs again: a new point has no label before the
+    /// next read. See [`BoundaryOutputs::replace_slots`].
+    silent: bool,
+}
+
+#[derive(Clone, Debug)]
+struct Claim {
+    slot: usize,
+    /// Empty for the next default label.
+    label: String,
+    /// For the next update of the command alone.
+    once: bool,
+}
+
+/// What the end of a read writes into the journal (see
+/// [`BoundaryOutputs::end_read`]).
+pub enum SlotChange {
+    /// The line that gave a point its label.
+    Line(Id, String),
+    /// The label that a point without a root lost.
+    Freed(String),
+}
+
+/// The points of a command that removes those without a root, for a replay of
+/// the journal (see [`BoundaryOutputs::slot_states`]).
+#[derive(Clone, Debug)]
+pub struct SlotState {
+    /// A label of the command.
+    pub label: String,
+    read: usize,
+    /// The slots whose points have no label.
+    freed: Vec<usize>,
+    claimed: Vec<Claim>,
+    silent: bool,
 }
 
 impl Outputs {
+    /// The object the registry has for `slot`, if the construction still has
+    /// it with the definition of that slot. Reads only; a stale entry is no
+    /// object of the slot.
+    fn placed(&self, c: &Construction, anchor: &GrowthAnchor, slot: usize) -> Option<Id> {
+        let id = (*self.ids.get(slot)?)?;
+        (id.index() < c.len() && anchor.slot(slot) == Some(c.def(id))).then_some(id)
+    }
+
     /// The object of `slot`, found again if a rebuilt registry lost it.
     fn slot_id(&mut self, c: &Construction, anchor: &GrowthAnchor, slot: usize) -> Option<Id> {
         if let Some(Some(id)) = self.ids.get(slot) {
             return Some(*id);
         }
         let def = anchor.slot(slot)?;
-        let id = (self.first.index() + 1..c.len())
-            .map(Id)
-            .find(|&id| c.def(id) == def)?;
+        let id = c
+            .ids_from(self.first.index() + 1)
+            .find(|&id| c.def(id) == def && c.output_owner(id) == Some(self.first))?;
         self.ids[slot] = Some(id);
         Some(id)
     }
@@ -166,6 +215,8 @@ pub struct BoundaryOutputs {
     recorded: BTreeSet<(String, usize)>,
     /// While set, no output loses its label (see [`Self::set_deferred`]).
     deferred: bool,
+    /// Some group has slots that a read made ([`Outputs::read`]).
+    read: bool,
 }
 
 impl BoundaryOutputs {
@@ -201,7 +252,199 @@ impl BoundaryOutputs {
             revision: 0,
             recorded,
             deferred: false,
+            read: false,
         }
+    }
+
+    /// Makes the vacant slot `slot` (from zero) of the root command whose
+    /// first point is `owner` take `label` when its root returns, until the
+    /// next read. Returns whether the registry has such a slot.
+    pub fn claim_label(&mut self, c: &Construction, owner: &str, slot: usize, label: &str) -> bool {
+        let Some(first) = growth_owner(c, owner) else {
+            return false;
+        };
+        let Some(anchor @ GrowthAnchor::Analysis(_)) = GrowthAnchor::of(c, first) else {
+            return false;
+        };
+        if slot == 0
+            || label.is_empty()
+            || label.starts_with('\0')
+            || !anchor.removes_outputs()
+            || anchor.slot(slot).is_none()
+        {
+            return false;
+        }
+        let Some(group) = self.groups.iter_mut().find(|group| group.first == first) else {
+            return false;
+        };
+        let point = group.placed(c, &anchor, slot);
+        if !point.is_some_and(|id| c.is_freed_output(id)) {
+            return false;
+        }
+        group.claimed.retain(|claim| claim.slot != slot);
+        group.claimed.push(Claim {
+            slot,
+            label: label.to_owned(),
+            once: false,
+        });
+        true
+    }
+
+    /// The command with the output `label` took the place of another one
+    /// that nothing read, whose labels `later` its slots without a root take
+    /// when their roots are there at the next update. Later ones and new
+    /// points stay without a label until the next read.
+    ///
+    /// Reference 112919f: `Construction.replace` labels the points once
+    /// (`AlgoGeoPointsFunction.resetLabels`), a point without a root when an
+    /// update defines it, but `initPoints` removes it first when its root is
+    /// not among those of that update.
+    pub fn replace_slots(&mut self, c: &Construction, label: &str, later: Vec<(usize, String)>) {
+        let Some(id) = c.id(label) else { return };
+        let first = c.output_owner(id).unwrap_or(id);
+        if let Some(group) = self.groups.iter_mut().find(|group| group.first == first) {
+            group.silent = true;
+            let once = |(slot, label)| Claim {
+                slot,
+                label,
+                once: true,
+            };
+            group.claimed = later.into_iter().map(once).collect();
+        }
+    }
+
+    /// What a replay of the journal that stands for no read has to keep of the
+    /// commands that remove their points.
+    pub fn slot_states(&self, c: &Construction) -> Vec<SlotState> {
+        let groups = self.groups.iter().filter(|g| is_slot_owner(c, g.first));
+        groups
+            .filter_map(|group| {
+                let points = || group.ids.iter().enumerate();
+                let label = points().find_map(|(_, id)| {
+                    let label = c.label((*id)?);
+                    (!label.starts_with('\0')).then(|| label.to_owned())
+                })?;
+                let freed = |id: &Option<Id>| id.is_some_and(|id| c.is_freed_output(id));
+                Some(SlotState {
+                    label,
+                    read: group.read,
+                    claimed: group.claimed.clone(),
+                    silent: group.silent,
+                    freed: points()
+                        .filter(|(_, id)| freed(id))
+                        .map(|(at, _)| at)
+                        .collect(),
+                })
+            })
+            .collect()
+    }
+
+    /// Gives the commands of `c` the states of the construction before the
+    /// replay: a replay after a deletion gives every point its label. `freed`
+    /// gets the labels that points lost again, for the journal
+    /// (`Property::FreedListPoint`): a later line can take them.
+    pub fn keep_slot_states(
+        &mut self,
+        c: &mut Construction,
+        states: &[SlotState],
+        mut freed: impl FnMut(&str),
+    ) -> bool {
+        let mut released = false;
+        for state in states {
+            let Some(id) = c.id(&state.label) else {
+                continue;
+            };
+            let first = c.output_owner(id).unwrap_or(id);
+            let Some(group) = self.groups.iter_mut().find(|group| group.first == first) else {
+                continue;
+            };
+            group.read = state.read;
+            self.read |= state.read > 0;
+            group.claimed.clone_from(&state.claimed);
+            group.silent = state.silent;
+            for &slot in &state.freed {
+                let Some(&Some(id)) = group.ids.get(slot) else {
+                    continue;
+                };
+                if !c.value(id).is_defined() && !c.is_freed_output(id) {
+                    let label = c.label(id).to_owned();
+                    let free = match slot {
+                        0 => c.free_owner_label(id),
+                        _ => c.free_output_label(id),
+                    };
+                    if free {
+                        freed(&label);
+                        released = true;
+                    }
+                }
+            }
+        }
+        released
+    }
+
+    /// `AlgoGeoPointsFunction.remove` of the reference: a point without a
+    /// root leaves the command, which keeps the others. Returns whether the
+    /// point `id`, which nothing reads any more, was such a one.
+    pub fn free_lost_point(&mut self, c: &mut Construction, id: Id) -> bool {
+        self.keeps_others(c, id) && c.free_output_label(id)
+    }
+
+    /// Whether `id` is a later point without a root of a command that has
+    /// another point with a label.
+    pub fn keeps_others(&self, c: &Construction, id: Id) -> bool {
+        let owner = c.output_owner(id).unwrap_or(id);
+        let labelled = |&other: &Id| other != id && !c.label(other).starts_with('\0');
+        owner != id
+            && is_slot_owner(c, owner)
+            && !c.value(id).is_defined()
+            && self
+                .groups
+                .iter()
+                .any(|group| group.first == owner && group.ids.iter().flatten().any(labelled))
+    }
+
+    /// `ids` (the objects in the order they were made) with the points of a
+    /// root command together, in the order of its slots, where the last read
+    /// made them.
+    ///
+    /// Reference 112919f: `Construction.getGeoSetConstructionOrder` has the
+    /// objects by `ConstructionElement.ceID`, the order they were made in. A
+    /// command of a file or an undo step makes a point for each of its labels
+    /// at once. A point that a later change adds is the last object until the
+    /// next read. Here it stays behind the objects made before it, as the
+    /// journal makes it there.
+    pub fn in_slot_order<'a>(
+        &'a self,
+        c: &'a Construction,
+        ids: impl Iterator<Item = Id> + 'a,
+    ) -> impl Iterator<Item = Id> + 'a {
+        let read = if self.read { &self.groups[..] } else { &[] };
+        let groups: Vec<Vec<Id>> = read
+            .iter()
+            .filter(|group| group.first.index() < c.len())
+            .filter_map(|group| {
+                let anchor = GrowthAnchor::of(c, group.first)?;
+                let slots = 0..group.ids.len().min(group.read);
+                Some(
+                    slots
+                        .filter_map(|at| group.placed(c, &anchor, at))
+                        .collect(),
+                )
+            })
+            .collect();
+        let mut members = HashMap::new();
+        for (at, group) in groups.iter().enumerate() {
+            members.extend(group.iter().map(|&id| (id, at)));
+        }
+        let mut listed = vec![false; groups.len()];
+        ids.flat_map(move |id| {
+            let (one, group) = match members.get(&id) {
+                None => (Some(id), Vec::new()),
+                Some(&at) if std::mem::replace(&mut listed[at], true) => (None, Vec::new()),
+                Some(&at) => (None, groups[at].clone()),
+            };
+            one.into_iter().chain(group)
+        })
     }
 
     /// Leaves the removal of outputs to a later update while `deferred`: a
@@ -223,9 +466,12 @@ impl BoundaryOutputs {
     /// Rebuilds the registry from a definition that has already executed.
     pub fn record(&mut self, c: &Construction, line: &str, first: Id, count: usize) {
         let output = first;
-        let first = c.output_owner(first).filter(|&owner| {
-            matches!(c.def(owner), Def::IntersectBoundary(def) if def.interval_index() == Some(0))
-        }).unwrap_or(first);
+        // A file can leave the first slot empty: its hidden point is the owner
+        // of the points that have a label.
+        let first = c
+            .output_owner(first)
+            .filter(|&owner| is_slot_owner(c, owner))
+            .unwrap_or(first);
         let anchor = GrowthAnchor::of(c, first);
         let command = boundary_command(line).or_else(|| {
             // A saved command can label more outputs than are defined now.
@@ -251,22 +497,10 @@ impl BoundaryOutputs {
             let lhs = line
                 .split_once(['=', ':'])
                 .map_or("", |(name, _)| name.trim());
-            let name = if lhs.starts_with('{') || matches!(anchor, Some(GrowthAnchor::PointRows(_)))
-            {
-                c.former_owner_label(first).unwrap_or_else(|| {
-                    if c.is_freed_output(first) {
-                        ""
-                    } else {
-                        c.label(first)
-                    }
-                })
-            } else {
-                lhs
-            };
+            let named = !lhs.starts_with('{') && is_slot_owner(c, first);
             if count > 0 && anchor.is_some() {
                 // Inline arguments are added before the first output.
-                let slots = if matches!(anchor, Some(GrowthAnchor::Intersection(def)) if def.grows_with_default_labels())
-                {
+                let slots = if is_slot_owner(c, first) {
                     1 + c
                         .ids_from(first.index() + 1)
                         .take_while(|&id| c.output_owner(id) == Some(first))
@@ -284,6 +518,7 @@ impl BoundaryOutputs {
                         Def::Polygon(PolygonDef::RegularVertex { k, .. }) => 2 * k as usize - 1,
                         Def::Polygon(PolygonDef::RegularSide { k, .. }) if k < 2 => k as usize + 1,
                         Def::Polygon(PolygonDef::RegularSide { k, .. }) => 2 * k as usize,
+                        Def::Analysis(def) => def.removable_slot().unwrap_or(ids.len()),
                         _ => ids.len(),
                     };
                     ids.resize(ids.len().max(slot + 1), None);
@@ -292,9 +527,18 @@ impl BoundaryOutputs {
                 self.groups.push(Outputs {
                     first,
                     prefix: prefix.to_owned(),
-                    name: name.to_owned(),
                     ids,
                     dependencies: dependencies(c, first),
+                    read: 0,
+                    claimed: named
+                        .then(|| Claim {
+                            slot: 0,
+                            label: lhs.to_owned(),
+                            once: false,
+                        })
+                        .into_iter()
+                        .collect(),
+                    silent: false,
                 });
             }
         } else if let Some((anchor, slot)) = line
@@ -376,15 +620,132 @@ impl BoundaryOutputs {
         )
     }
 
-    /// On opening a file, an interval intersection performs the
-    /// same removal pass as a root, even though its sampling interval
-    /// is independent of the window. Keep outputs used by a reader.
-    pub fn release_unread_intersections(&mut self, c: &mut Construction) -> bool {
-        self.update(
+    /// The end of a read: a file was opened, or an undo or a redo read the
+    /// XML of its step. The reference updates the construction then. A point
+    /// without a root that the file names and nothing reads loses its label
+    /// (`AlgoRoots.initPoints`), and the first point takes the next default
+    /// one when no other point keeps its label. A root without a label gets
+    /// one. `record` gets the lines for the new labels and the labels that
+    /// points lost, in the order of the journal. A command that finds
+    /// its roots in the view waits for the frame. With `file` some labels are
+    /// not those of the lines (`Construction::is_labelled_saved_slot`).
+    /// Returns whether a label
+    /// changed, and the first points of the commands without a labelled one,
+    /// which the read did not make.
+    pub fn end_read(
+        &mut self,
+        c: &mut Construction,
+        file: bool,
+        mut record: impl FnMut(SlotChange),
+    ) -> (bool, Vec<Id>) {
+        self.deferred = false;
+        let mut gone = Vec::new();
+        let in_view = |c: &Construction, first: Id| matches!(c.def(first), Def::Analysis(def) if def.searches_view());
+        let mut changed = false;
+        for group in &mut self.groups {
+            group.claimed.clear();
+            group.silent = false;
+            if group.first.index() >= c.len() || !is_slot_owner(c, group.first) {
+                continue;
+            }
+            for (slot, id) in group.ids.iter().enumerate() {
+                let named =
+                    |&id: &Id| !c.is_freed_output(id) && !(file && c.is_labelled_saved_slot(id));
+                if let Some(id) = id.filter(named) {
+                    group.claimed.push(Claim {
+                        slot,
+                        label: c.label(id).to_owned(),
+                        once: false,
+                    });
+                }
+            }
+            let first = group.first;
+            if !c.is_freed_output(first) {
+                continue;
+            }
+            let labelled: Vec<Id> = group.ids[1..]
+                .iter()
+                .flatten()
+                .copied()
+                .filter(|&id| !c.is_freed_output(id))
+                .collect();
+            let lost = |&id: &Id| !c.value(id).is_defined() && !c.has_dependents(id);
+            if labelled.is_empty() {
+                // The reader makes no command that names no output.
+                gone.push(first);
+                continue;
+            }
+            if !labelled.iter().all(lost) {
+                continue;
+            }
+            let label = crate::algo::polygon::default_point_label(c);
+            let owner = c.label(labelled[0]).to_owned();
+            if c.relabel_output(first, &label).is_ok() {
+                c.mark_labelled_saved_slot(first);
+                let line = format!("{label} = {SLOT_COMMAND}({owner}, 1)");
+                record(SlotChange::Line(first, line));
+                changed = true;
+            }
+        }
+        // The names of saved slots are not those of the journal.
+        let labelled: Vec<(Id, String)> = self
+            .groups
+            .iter()
+            .filter(|group| group.first.index() < c.len() && is_slot_owner(c, group.first))
+            .flat_map(|group| group.ids.iter().flatten())
+            .filter(|&&id| !c.is_freed_output(id) && !(file && c.is_labelled_saved_slot(id)))
+            .map(|&id| (id, c.label(id).to_owned()))
+            .collect();
+        changed |= self.update(
             c,
-            |c, group| matches!(c.def(group.first), Def::IntersectBoundary(def) if def.grows_with_default_labels()),
+            |c, group| is_slot_owner(c, group.first) && in_view(c, group.first),
             None::<fn(&Construction, Id, &str)>,
-        )
+        );
+        self.groups.retain(|group| !gone.contains(&group.first));
+        let mut grown = Vec::new();
+        changed |= self.update(
+            c,
+            |c, group| is_slot_owner(c, group.first) && !in_view(c, group.first),
+            Some(|_: &Construction, id: Id, line: &str| grown.push((id, line.to_owned()))),
+        );
+        // A new label can be one that a point lost.
+        for (id, label) in labelled {
+            if c.is_freed_output(id) {
+                record(SlotChange::Freed(label));
+            }
+        }
+        changed |= !grown.is_empty();
+        for (id, line) in grown {
+            c.mark_labelled_saved_slot(id);
+            record(SlotChange::Line(id, line));
+        }
+        for group in &mut self.groups {
+            let removes = group.first.index() < c.len() && is_slot_owner(c, group.first);
+            group.read = if removes { group.ids.len() } else { 0 };
+            self.read |= removes;
+        }
+        (changed, gone)
+    }
+
+    /// Finds the points without a label that have a line of their own.
+    pub fn place_hidden(&mut self, c: &Construction) {
+        for group in &mut self.groups {
+            if group.first.index() >= c.len() || !is_slot_owner(c, group.first) {
+                continue;
+            }
+            for id in c.ids_from(group.first.index() + 1) {
+                if c.output_owner(id) != Some(group.first) || !c.is_freed_output(id) {
+                    continue;
+                }
+                let Some(slot) = output_slot(c, id) else {
+                    continue;
+                };
+                if group.ids.len() <= slot {
+                    group.ids.resize(slot + 1, None);
+                }
+                group.ids[slot].get_or_insert(id);
+            }
+        }
     }
 
     /// Only the removals of [`Self::grow_after`], for a replay whose
@@ -529,13 +890,21 @@ impl BoundaryOutputs {
                 if self.recorded.contains(&(owner.clone(), slot)) {
                     break;
                 }
-                let label = if slot == 0 && !group.name.is_empty() {
-                    if c.resolve_label(&group.name).is_some()
-                        && !matches!(anchor, GrowthAnchor::Intersection(d) if d.grows_with_default_labels())
-                    {
-                        continue;
+                let claim = group.claimed.iter().find(|claim| claim.slot == slot);
+                let claim = claim.map(|claim| claim.label.clone());
+                if claim.is_none() && group.silent {
+                    if existing.is_none() {
+                        let hidden = anchor
+                            .slot(slot)
+                            .and_then(|def| c.add_empty_interval_slot(def, Some(group.first)).ok());
+                        let Some(id) = hidden else { break };
+                        group.ids.push(Some(id));
+                        record(c, id, &format!("{SLOT_COMMAND}({owner}, {})", slot + 1));
                     }
-                    group.name.clone()
+                    continue;
+                }
+                let label = if let Some(label) = claim.filter(|label| !label.is_empty()) {
+                    label
                 } else if matches!(anchor, GrowthAnchor::Analysis(input) if input.is_complex()) {
                     script::index_label(c, "z")
                 } else if frees
@@ -550,10 +919,7 @@ impl BoundaryOutputs {
                 };
                 let id = match existing {
                     Some(id) => {
-                        if slot == 0
-                            && !group.name.is_empty()
-                            && matches!(anchor, GrowthAnchor::Intersection(d) if d.grows_with_default_labels())
-                        {
+                        if frees {
                             c.reclaim_output_label(id, &label);
                         } else if c.relabel_output(id, &label).is_err() {
                             break;
@@ -574,6 +940,7 @@ impl BoundaryOutputs {
                 let line = format!("{label} = {SLOT_COMMAND}({owner}, {})", slot + 1);
                 record(c, id, &line);
             }
+            group.claimed.retain(|claim| !claim.once);
         }
         released
     }
@@ -586,10 +953,32 @@ pub(crate) fn existing_slot(c: &Construction, owner: Id, def: Def) -> Option<Id>
     GrowthAnchor::of(c, owner)
         .filter(GrowthAnchor::removes_outputs)
         .and_then(|_| {
-            (owner.index()..c.len())
-                .map(Id)
-                .find(|&id| c.def(id) == def)
+            // The same command can stand twice in the construction.
+            c.ids_from(owner.index())
+                .find(|&id| c.def(id) == def && c.output_owner(id).unwrap_or(id) == owner)
         })
+}
+
+/// For a recorded slot line `name = $boundarySlot(owner, n)` of a command
+/// whose outputs free their labels, the point of that slot when it has the
+/// label `name` already: the line then gives it nothing new.
+///
+/// A file can name a root that is lost when it is opened (`a1="B"`), and
+/// the open document frees that label, so that the journal writes a slot
+/// line when the root returns. A replay of the file's line gives the point
+/// its label back and frees it only with the next set of an input, so the
+/// slot line meets its own point under its own label. The reference undoes
+/// by reading the XML of the step, where the command lists the label once
+/// (`AlgoElement.getCmdOutputXML`: `a0="A" a1="B" a2="C"`) and
+/// `AlgoRoots.initPoints` keeps the one point of the slot. Any other object
+/// with that label is still a collision for the caller to refuse.
+pub(crate) fn labelled_slot(c: &Construction, name: &str, rhs: &str) -> Option<Id> {
+    if name.starts_with('\0') {
+        return None;
+    }
+    let (def, owner) = parse_slot(c, rhs)?.ok()?;
+    let id = existing_slot(c, owner, def)?;
+    (c.id(name) == Some(id) && !c.is_freed_output(id)).then_some(id)
 }
 
 fn dependencies(c: &Construction, first: Id) -> BTreeSet<Id> {
@@ -620,6 +1009,71 @@ fn boundary_command(line: &str) -> Option<(&str, &str)> {
     Some((indexed_prefix(name), rhs))
 }
 
+/// The slot of the point `id` of a command that removes the points without a
+/// root.
+fn output_slot(c: &Construction, id: Id) -> Option<usize> {
+    match c.def(id) {
+        Def::IntersectBoundary(def) => def.interval_index(),
+        Def::Analysis(def) => def.removable_slot(),
+        _ => None,
+    }
+}
+
+/// The points of the command of `id` by their slots, when it removes the
+/// points without a root (`AlgoGeoPointsFunction`).
+pub fn slot_outputs(c: &Construction, id: Id) -> Option<Vec<Option<Id>>> {
+    let first = c.output_owner(id).unwrap_or(id);
+    if !is_slot_owner(c, first) {
+        return None;
+    }
+    let mut slots = Vec::new();
+    for id in c.ids_from(first.index()) {
+        if id != first && c.output_owner(id) != Some(first) {
+            continue;
+        }
+        let slot = output_slot(c, id)?;
+        slots.resize(slots.len().max(slot + 1), None);
+        slots[slot] = Some(id);
+    }
+    Some(slots)
+}
+
+/// Whether `rhs` is a command that removes its points without a root.
+pub fn is_root_command(rhs: &str) -> bool {
+    script::split_call(rhs).is_some_and(|(name, args)| {
+        matches!(name, "Root" | "Roots" | "Extremum") || name == "Intersect" && args.len() == 4
+    })
+}
+
+/// Runs the line `$boundarySlot(A, 4)` of a point without a label.
+pub(crate) fn exec_hidden_slot(
+    c: &mut Construction,
+    line: &str,
+) -> Option<Result<Option<Id>, String>> {
+    let (def, owner) = match parse_slot(c, line)? {
+        Ok(slot) => slot,
+        Err(error) => return Some(Err(error)),
+    };
+    if existing_slot(c, owner, def).is_none() {
+        if let Err(error) = c.add_empty_interval_slot(def, Some(owner)) {
+            return Some(Err(error.to_string()));
+        }
+    }
+    Some(Ok(None))
+}
+
+/// Whether `id` is the point of the first slot of a command that removes the
+/// points without a root (`AlgoRoots.initPoints`).
+fn is_slot_owner(c: &Construction, id: Id) -> bool {
+    match c.def(id) {
+        Def::IntersectBoundary(def) => def.interval_index() == Some(0),
+        Def::Analysis(AnalysisDef::Root { input, slot: 0 }) => {
+            input.removes_outputs() && input.grows()
+        }
+        _ => false,
+    }
+}
+
 fn indexed_prefix(name: &str) -> &str {
     name.split('_')
         .next()
@@ -642,9 +1096,10 @@ fn slot_args(rhs: &str) -> Option<(&str, usize)> {
 /// output by its label, or by the label it had once the user deleted it
 /// (`AlgoPointsFromList.remove`).
 fn slot_owner(c: &Construction, anchor: &str, slot: usize) -> Option<Id> {
-    let interval_owner = c.id(anchor).and_then(|id| c.output_owner(id)).filter(
-        |&id| matches!(c.def(id), Def::IntersectBoundary(def) if def.interval_index() == Some(0)),
-    );
+    let interval_owner = c
+        .id(anchor)
+        .and_then(|id| c.output_owner(id))
+        .filter(|&id| is_slot_owner(c, id));
     if slot == 0 {
         c.freed_owner(anchor)
             .or_else(|| interval_owner.filter(|&id| c.is_freed_output(id)))
@@ -669,18 +1124,26 @@ impl Construction {
     /// `AlgoPointsFromList.remove` of the first output while later ones
     /// stay: the point no object reads leaves the user's construction, and
     /// the command keeps computing the others. The object stays as their
-    /// hidden owner, without its label.
+    /// hidden owner, without its label. A point without a root of a command
+    /// that removes its points goes that way too, where a replay does not see
+    /// why it went.
     pub fn free_list_point(&mut self, id: Id) -> Result<(), crate::kernel::Error> {
-        if !self.exists(id)
-            || !matches!(
+        let freed = self.exists(id)
+            && if matches!(
                 self.def(id),
                 Def::Point(PointDef::Coordinates { slot: 0, .. })
-            )
-            || !self.free_owner_label(id)
-        {
-            return Err(crate::kernel::Error::UnknownObject);
-        }
-        Ok(())
+            ) || is_slot_owner(self, id)
+            {
+                self.free_owner_label(id)
+            } else {
+                self.output_owner(id)
+                    .is_some_and(|owner| is_slot_owner(self, owner))
+                    && !self.value(id).is_defined()
+                    && self.free_output_label(id)
+            };
+        freed
+            .then_some(())
+            .ok_or(crate::kernel::Error::UnknownObject)
     }
 }
 
@@ -711,10 +1174,14 @@ pub fn first_slot_owner(rhs: &str) -> Option<&str> {
     slot_args(rhs).and_then(|(owner, slot)| (slot == 0).then_some(owner))
 }
 
-pub(crate) fn interval_reclaim(c: &Construction, rhs: &str) -> bool {
-    first_slot_owner(rhs)
-        .and_then(|owner| c.freed_owner(owner))
-        .is_some_and(|id| matches!(c.def(id), Def::IntersectBoundary(def) if def.grows_with_default_labels()))
+/// Whether a slot line gives a point of a command that removes its points a
+/// label again, also that of another object (`GeoElement.setLabel`).
+pub(crate) fn reclaims_slot(c: &Construction, rhs: &str) -> bool {
+    parse_slot(c, rhs)
+        .and_then(Result::ok)
+        .filter(|&(_, owner)| is_slot_owner(c, owner))
+        .and_then(|(def, owner)| existing_slot(c, owner, def))
+        .is_some_and(|id| c.is_freed_output(id))
 }
 
 /// The first output of a command recorded under `label`, also when its
@@ -790,6 +1257,9 @@ pub fn restore_boundary_labels(
             &format!("{{{}}} = {rhs}", labels.join(", ")),
         ));
     }
+    if let Some(defs) = super::named_points(c, command, &args, labels.len()) {
+        return Some(script::add_named_outputs(c, labels, defs));
+    }
     if matches!(command, "Intersect" | "Tangent") {
         let defs = if command == "Intersect" {
             boundary::parse_multi(c, command, &args)?
@@ -830,6 +1300,255 @@ pub fn restore_boundary_labels(
 #[cfg(test)]
 mod tests {
     use crate::{script, Value};
+
+    /// A replayed slot line of a root command names the point that has the
+    /// label already (see `labelled_slot`); a label of another point of the
+    /// command is refused as before.
+    #[test]
+    fn a_slot_line_keeps_the_label_its_own_point_has() {
+        let src = "b = 10\nf(x) = sin(x)\n{A, B, C} = Roots(f, 1, b)";
+        let mut c = script::load(src).unwrap();
+        let point = c.id("B").unwrap();
+        let before = c.value(point);
+        let count = c.len();
+        let kept = script::exec(&mut c, "B = $boundarySlot(A, 2)");
+        assert_eq!(kept, Ok(Some(point)));
+        assert_eq!(c.id("B"), Some(point));
+        assert_eq!(c.len(), count);
+        let (Value::Point { x: old, .. }, Value::Point { x, .. }) = (before, c.value(point)) else {
+            panic!("B is undefined");
+        };
+        assert!((x - old).abs() < 1e-9, "{x}");
+        let refused = script::exec(&mut c, "B = $boundarySlot(A, 3)").unwrap_err();
+        assert!(refused.contains("cannot be replaced in place"), "{refused}");
+    }
+
+    /// The root that returns to a claimed slot takes the name, also when
+    /// another object has it.
+    #[test]
+    fn a_claimed_label_is_taken_by_the_returning_root() {
+        let line = "{R, A, B} = Roots(f, 1, b)";
+        for taken in [false, true] {
+            let mut c = script::load(&format!("b = 10\nf(x) = sin(x)\n{line}")).unwrap();
+            let (b, first) = (c.id("b").unwrap(), c.id("R").unwrap());
+            let mut groups = super::BoundaryOutputs::default();
+            groups.record(&c, line, first, 3);
+            assert!(!groups.claim_label(&c, "R", 2, "Z"));
+            assert!(c.set_number(b, 4.).is_ok());
+            assert!(groups.grow(&mut c, b, |_, _, line| panic!("{line}")));
+            assert!(!groups.claim_label(&c, "R", 0, "Z"));
+            assert!(!groups.claim_label(&c, "f", 2, "Z"));
+            assert!(groups.claim_label(&c, "R", 2, "Z"));
+            let holder = taken.then(|| script::exec(&mut c, "Z = (1, 1)").unwrap().unwrap());
+            assert!(c.set_number(b, 10.).is_ok());
+            let mut lines = Vec::new();
+            groups.grow(&mut c, b, |_, _, line| lines.push(line.to_owned()));
+            assert_eq!(
+                lines,
+                ["A = $boundarySlot(R, 2)", "Z = $boundarySlot(R, 3)"]
+            );
+            if let Some(holder) = holder {
+                assert_eq!(c.label(holder), "Z_{1}");
+            }
+            let Value::Point { x, .. } = c.value(c.id("Z").unwrap()) else {
+                panic!("Z is undefined");
+            };
+            // The third root as Desktop 112919f has it, 4.6e-8 beside 3 pi.
+            assert!((x - 9.424778007025832).abs() < 1e-9, "{x}");
+        }
+    }
+
+    /// Reference 112919f, `AlgoRoots.initPoints`: a later point stays for any
+    /// entry of `getAlgoUpdateSet`, so the empty slot before a point that an
+    /// object reads (`n = x(C)`) is the slot of its own root.
+    #[test]
+    fn an_empty_slot_before_a_point_that_an_object_reads_gets_its_own_root() {
+        let line = "{A, , C} = Roots(f, 1, b)";
+        let mut c = crate::kernel::Construction::new();
+        // The lines of a file: they have a point for each slot.
+        c.set_file_labels(true);
+        for source in ["b = 4", "f(x) = sin(x)", line, "n = x(C)"] {
+            script::exec(&mut c, source).unwrap();
+        }
+        c.end_file_slots();
+        let (b, first, third) = (c.id("b").unwrap(), c.id("A").unwrap(), c.id("C").unwrap());
+        assert!(c.has_dependents(third));
+        assert!(!c.read_only_by_sliders(third));
+        let x = |c: &crate::kernel::Construction, label: &str| match c
+            .id(label)
+            .map(|id| c.value(id))
+        {
+            Some(Value::Point { x, .. }) => x,
+            _ => f64::NAN,
+        };
+        let roots = |c: &crate::kernel::Construction| {
+            c.ids()
+                .filter(|&id| {
+                    matches!(c.def(id), crate::kernel::Def::Analysis(def)
+                        if def.removable_slot().is_some())
+                })
+                .count()
+        };
+        let mut groups = super::BoundaryOutputs::default();
+        groups.record(&c, line, first, 2);
+        assert_eq!(roots(&c), 3);
+
+        assert!(c.set_number(b, 10.).is_ok());
+        let mut lines = Vec::new();
+        groups.grow(&mut c, b, |_, _, line| lines.push(line.to_owned()));
+        assert_eq!(lines, ["B = $boundarySlot(A, 2)"]);
+        assert_eq!(roots(&c), 3);
+        // The roots as Desktop 112919f has them.
+        for (label, root) in [
+            ("A", 3.141592653612576),
+            ("B", 6.28318530725133),
+            ("C", 9.424778007025832),
+        ] {
+            let found = x(&c, label);
+            assert!((found - root).abs() < 1e-9, "{label}: {found}");
+        }
+        assert_eq!(c.id("C"), Some(third));
+
+        assert!(c.set_number(b, 13.).is_ok());
+        let mut lines = Vec::new();
+        groups.grow(&mut c, b, |_, _, line| lines.push(line.to_owned()));
+        assert_eq!(lines, ["D = $boundarySlot(A, 4)"]);
+        assert_eq!(roots(&c), 4);
+        let fourth = x(&c, "D");
+        assert!((fourth - 12.56637061428844).abs() < 1e-9, "D: {fourth}");
+
+        // The unread points go again, and the read one keeps its label.
+        assert!(c.set_number(b, 4.).is_ok());
+        let mut lines = Vec::new();
+        assert!(groups.grow(&mut c, b, |_, _, line| lines.push(line.to_owned())));
+        assert!(lines.is_empty(), "{lines:?}");
+        assert!(c.id("B").is_none() && c.id("D").is_none());
+        assert_eq!(c.id("C"), Some(third));
+        assert_eq!(roots(&c), 4);
+    }
+
+    /// Reference 112919f, measured with `n = x(B)` as the only reader:
+    /// `SetValue(b,2)`, save and open give `a0="" a1="B" a2=""`, and the
+    /// opened file is saved with `a2=""` again, also after `SetValue(b,4)`
+    /// (`a0="A" a1="B" a2=""`). `AlgoRootsPolynomial.setLabels` makes a point
+    /// for each label of the line and `AlgoElement.getCmdOutputXML` writes
+    /// every output. The reader made no point for the last slot, so that the
+    /// file lost `a2`; the third root got a new point instead.
+    #[test]
+    fn a_vacant_last_slot_behind_an_empty_first_slot_keeps_its_point() {
+        let line = "{, B, } = Roots(f, 1, b)";
+        let mut c = crate::kernel::Construction::new();
+        // The lines of a file.
+        c.set_file_labels(true);
+        let mut made = None;
+        for source in ["b = 2", "f(x) = sin(x)", line, "n = x(B)"] {
+            let id = script::exec(&mut c, source).unwrap();
+            if source == line {
+                made = id;
+            }
+        }
+        c.end_file_slots();
+        let (b, second) = (c.id("b").unwrap(), c.id("B").unwrap());
+        assert_eq!(made, Some(second));
+        let slot = |c: &crate::kernel::Construction, id: crate::Id| match c.def(id) {
+            crate::kernel::Def::Analysis(def) => def.removable_slot(),
+            _ => None,
+        };
+        let points = |c: &crate::kernel::Construction| -> Vec<crate::Id> {
+            c.ids().filter(|&id| slot(c, id).is_some()).collect()
+        };
+        let x = |c: &crate::kernel::Construction, label: &str| match c
+            .id(label)
+            .map(|id| c.value(id))
+        {
+            Some(Value::Point { x, .. }) => x,
+            _ => f64::NAN,
+        };
+        // The hidden first point, `B` and the point of the last slot, which
+        // has no label and is an output of the first one.
+        let made = points(&c);
+        assert_eq!(made.len(), 3);
+        let slots: Vec<_> = made.iter().map(|&id| slot(&c, id)).collect();
+        assert_eq!(slots, [Some(0), Some(1), Some(2)]);
+        let (first, last) = (made[0], made[2]);
+        assert_eq!(made[1], second);
+        assert!(c.is_freed_output(first) && c.is_freed_output(last));
+        assert!(!c.is_freed_output(second));
+        assert_eq!(c.output_owner(last), Some(first));
+        assert_eq!(c.value(last), Value::Undefined);
+
+        let mut groups = super::BoundaryOutputs::default();
+        groups.record(&c, line, second, 1);
+        // The first root returns: the last slot stays vacant, with its point.
+        assert!(c.set_number(b, 4.).is_ok());
+        let mut lines = Vec::new();
+        groups.grow(&mut c, b, |_, _, line| lines.push(line.to_owned()));
+        assert_eq!(lines, ["A = $boundarySlot(B, 1)"]);
+        assert_eq!(c.id("A"), Some(first));
+        assert_eq!(c.id("B"), Some(second));
+        assert!(c.is_freed_output(last));
+        assert_eq!(points(&c), made);
+
+        // The third root labels the point of the last slot: no second one.
+        assert!(c.set_number(b, 10.).is_ok());
+        let mut lines = Vec::new();
+        groups.grow(&mut c, b, |_, _, line| lines.push(line.to_owned()));
+        assert_eq!(lines, ["C = $boundarySlot(A, 3)"]);
+        assert_eq!(c.id("C"), Some(last));
+        assert_eq!(points(&c), made);
+        // The roots as Desktop 112919f has them.
+        for (label, root) in [
+            ("A", 3.141592653612576),
+            ("B", 6.28318530725133),
+            ("C", 9.424778007025832),
+        ] {
+            let found = x(&c, label);
+            assert!((found - root).abs() < 1e-9, "{label}: {found}");
+        }
+
+        assert!(c.set_number(b, 13.).is_ok());
+        let mut lines = Vec::new();
+        groups.grow(&mut c, b, |_, _, line| lines.push(line.to_owned()));
+        assert_eq!(lines, ["D = $boundarySlot(A, 4)"]);
+        assert_eq!(points(&c).len(), 4);
+        let fourth = x(&c, "D");
+        assert!((fourth - 12.56637061428844).abs() < 1e-9, "D: {fourth}");
+
+        // No root is left: only the point that `n` reads keeps its label.
+        assert!(c.set_number(b, 2.).is_ok());
+        let mut lines = Vec::new();
+        assert!(groups.grow(&mut c, b, |_, _, line| lines.push(line.to_owned())));
+        assert!(lines.is_empty(), "{lines:?}");
+        assert!(c.id("A").is_none() && c.id("C").is_none() && c.id("D").is_none());
+        assert_eq!(c.id("B"), Some(second));
+        assert!(c.is_freed_output(first) && c.is_freed_output(last));
+        assert_eq!(points(&c).len(), 4);
+    }
+
+    /// `setLabels` makes a point for each label of a file line, also for the
+    /// empty ones.
+    #[test]
+    fn each_slot_of_a_file_line_has_a_point() {
+        for (line, reader) in [
+            ("{, , C} = Roots(f, 1, b)", "n = x(C)"),
+            ("{, B, C} = Roots(f, 1, b)", "Q = (x(B), x(C))"),
+        ] {
+            let mut c = crate::kernel::Construction::new();
+            c.set_file_labels(true);
+            for source in ["b = 2", "f(x) = sin(x)", line, reader] {
+                script::exec(&mut c, source).unwrap();
+            }
+            c.end_file_slots();
+            let points = c
+                .ids()
+                .filter(|&id| {
+                    matches!(c.def(id), crate::kernel::Def::Analysis(def)
+                        if def.removable_slot().is_some())
+                })
+                .count();
+            assert_eq!(points, 3, "{line}");
+        }
+    }
 
     #[test]
     fn script_slider_assignments_reveal_interval_roots() {

@@ -1,6 +1,9 @@
 //! Input resolution for function-analysis commands with live construction outputs.
 
-use super::{add_named_outputs, add_outputs, define_cartesian_curve, index_label, split_call};
+use super::{
+    add_named_outputs, add_outputs, add_saved_slots, define_cartesian_curve, index_label,
+    split_call,
+};
 use crate::algo::analysis::{AnalysisDef, CurvatureKind, Mode, SplineInput};
 use crate::algo::calculus::CalculusDef;
 use crate::expr;
@@ -118,8 +121,6 @@ pub(super) fn exec_slots(
         _ => resolve_outputs(c, command, &args)?,
     }
     .and_then(|mut defs| {
-        let written = slots.len();
-        let current = defs.len();
         let mut slots = slots.to_vec();
         if let Some(Def::Analysis(def)) = defs.first() {
             // Another view can show more roots than the line has names.
@@ -132,27 +133,15 @@ pub(super) fn exec_slots(
                 defs.extend((defs.len()..slots.len()).filter_map(|slot| input.slot(slot)));
             }
         }
-        // AlgoRoots still writes its trailing vacant slots. Keep them
-        // after a file read, so an undefined point with a reader does
-        // not become the last slot of a shorter command. A leading or
-        // interior hole has different growth rules in the reader.
-        if c.file_slots()
-            && matches!(defs.first(), Some(Def::Analysis(d)) if d.removable_slot().is_some())
-        {
-            let named = slots.iter().take_while(|slot| !slot.is_empty()).count();
-            if named > 0
-                && named >= current
-                && named < written
-                && written == defs.len()
-                && slots[named..].iter().all(|slot| slot.is_empty())
-            {
-                let vacant = defs.split_off(named);
-                let first = add_named_outputs(c, &slots[..named], defs)?;
-                for def in vacant {
-                    c.add_empty_interval_slot(def, first)
-                        .map_err(|e| e.to_string())?;
-                }
-                return Ok(first);
+        // `setLabels` of the reference makes a point for each label of a
+        // line, the empty ones too (`a0="A" a1="" a2="C" a3=""`), and
+        // `AlgoElement.getCmdOutputXML` writes one attribute for each output.
+        // A slot without a root and without a name is a hidden point.
+        if let Some(Def::Analysis(AnalysisDef::Root { input, .. })) = defs.first() {
+            if removes_points(defs[0]) {
+                let slot = |index| input.slot(index);
+                let names = c.names_root_slots();
+                return add_saved_slots(c, slot, input.result_count(c), &slots, names);
             }
         }
         add_named_outputs(c, &slots, defs)
@@ -161,6 +150,11 @@ pub(super) fn exec_slots(
         c.discard_since(start);
     }
     Some(result)
+}
+
+fn removes_points(def: Def) -> bool {
+    matches!(def, Def::Analysis(def @ AnalysisDef::Root { input, .. })
+        if def.removable_slot().is_some() && input.grows())
 }
 
 pub(crate) fn is_analysis(command: &str) -> bool {

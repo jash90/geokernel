@@ -72,6 +72,7 @@
 
 mod cas;
 pub(crate) mod parametric;
+pub(crate) mod parametric_conic;
 #[cfg(feature = "giac")]
 pub(crate) use cas::calculus as giac_calculus;
 #[cfg(feature = "giac")]

@@ -895,10 +895,6 @@ fn native_save_tells_a_copied_object_from_the_output_whose_label_it_took() {
             insert_script(&mut wb, "A = (6, 8)", false);
         }
         assert_eq!(native_input(&wb), None, "pasted {pasted}");
-        assert!(wb.undo());
-        assert!(wb.construction().id("A").is_none());
-        assert!(wb.redo());
-        assert_eq!(native_input(&wb), None, "pasted {pasted}");
         // The output takes its label back, and its reader with it.
         let b = wb.construction().id("b").unwrap();
         assert!(wb.set_number(b, 10.0));
@@ -908,6 +904,12 @@ fn native_save_tells_a_copied_object_from_the_output_whose_label_it_took() {
             Value::Point { x: 6.0, y: 8.0 }
         );
         assert_eq!(native_input(&wb).as_deref(), Some("A"), "pasted {pasted}");
+        assert!(wb.undo());
+        assert_eq!(native_input(&wb), None, "pasted {pasted}");
+        assert!(wb.undo());
+        assert!(wb.construction().id("A").is_none());
+        assert!(wb.redo());
+        assert_eq!(native_input(&wb), None, "pasted {pasted}");
     }
 }
 

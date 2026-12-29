@@ -61,4 +61,6 @@ exec "$runtime" run --rm --platform linux/amd64 \
   ${GGB_HARNESS_CAS:+-e GGB_HARNESS_CAS} \
   ${GGB_TPAIRS_SCRIPTS:+-e GGB_TPAIRS_SCRIPTS} \
   ${GGB_TPAIRS_OUT:+-e GGB_TPAIRS_OUT} \
+  ${GGB_SLOTS_CASES:+-e GGB_SLOTS_CASES} \
+  ${GGB_SLOTS_OUT:+-e GGB_SLOTS_OUT} \
   "$image" bash tools/ggb-harness/harness.sh "$@"

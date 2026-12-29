@@ -3800,7 +3800,9 @@ mod tests {
     /// is left out.
     #[test]
     fn fit_line_rectangle_takes_a_lone_list_and_leaves_a_list_among_points_out() {
-        let mut app = self::app("l = {(1, -1), (2, -3), (3, -5)}\n", Tool::FitLine);
+        // A list of its own points starts hidden.
+        let list = "l = {(1, -1), (2, -3), (3, -5)}\nSetVisibleInView(l, 1, true)\n";
+        let mut app = self::app(list, Tool::FitLine);
         app.fit_line_rectangle(&t(), &selection((0.5, -6.0), (4.0, -0.5)));
         assert_eq!(named(&app), ["l", "f"]);
         assert_eq!(app.wb.definition("f"), Some("FitLine(l)"));
@@ -3808,13 +3810,13 @@ mod tests {
         assert_eq!(app.wb.undo_depth(), (1, 0));
         // Partly outside: the list is not inside, and its points are no
         // objects of their own, so nothing is.
-        let mut app = self::app("l = {(1, -1), (2, -3), (3, -5)}\n", Tool::FitLine);
+        let mut app = self::app(list, Tool::FitLine);
         app.fit_line_rectangle(&t(), &selection((0.5, -6.0), (2.5, -0.5)));
         assert_eq!(named(&app), ["l"]);
         // A list with a segment inside the rectangle is not alone, and there
         // are no points.
         let mut app = self::app(
-            "l = {(1, -1), (2, -3), (3, -5)}\ns = Segment((1, -2), (2, -2))\n",
+            &format!("{list}s = Segment((1, -2), (2, -2))\n"),
             Tool::FitLine,
         );
         app.fit_line_rectangle(&t(), &selection((0.5, -6.0), (4.0, -0.5)));

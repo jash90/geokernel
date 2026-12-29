@@ -123,10 +123,25 @@ impl Workbench {
     /// the formula of another cell cannot read it.
     pub(super) fn restore_redefined(
         &mut self,
+        next: Log,
+        target: Id,
+        line: &str,
+        whole: bool,
+    ) -> Result<(), Option<String>> {
+        self.restore_redefined_noting(next, target, line, whole, &mut false)
+    }
+
+    /// [`Self::restore_redefined`], which also sets `by_slider` when the
+    /// refusal is that of `check_slider_inputs`: the only one after which
+    /// the reference can restore another construction than it had
+    /// (`root_detached_by_refusal`).
+    pub(super) fn restore_redefined_noting(
+        &mut self,
         mut next: Log,
         target: Id,
         line: &str,
         whole: bool,
+        by_slider: &mut bool,
     ) -> Result<(), Option<String>> {
         let c = &self.construction;
         let command = c.label(c.output_owner(target).unwrap_or(target));
@@ -138,7 +153,8 @@ impl Workbench {
         let label = c.label(target).to_owned();
         let same_algorithm = self.keeps_algorithm(target, line);
         let is_locus = c.kind(target) == Kind::Locus;
-        let was_line = c.kind(target) == Kind::Line;
+        let old_kind = c.kind(target);
+        let was_line = old_kind == Kind::Line;
         let old = self.log.rhs_of(&label);
         let same = old.is_some_and(|old| writes_again(c, &format!("{label} = {old}"), line));
         let change = self.redefined_chart(target, line);
@@ -159,12 +175,22 @@ impl Workbench {
         let edited = [(String::new(), label.clone())];
         self.restore_accepted(next, false, None, &edited, renamed, |wb, c, log| {
             wb.check_released_labels(c, log)?;
+            // `Construction.replace` fails as a whole when the XML of a
+            // slider that reads the object cannot be read with the new one.
+            if let Err(refused) = wb.check_slider_inputs(target, c) {
+                *by_slider = true;
+                return Err(refused);
+            }
             // A line keeps the form of its equation in another line and a
-            // conic in another conic, but the two share none.
+            // conic in another conic, but the two share none, and neither
+            // does an implicit curve.
             if let Some(id) = c.id(&label).filter(|&id| {
-                matches!(c.def(id), Def::Equation(_))
-                    && (c.kind(id) == Kind::Line) != was_line
-                    && c.equation_form(id) != Some(&EquationForm::User)
+                let changed = match c.def(id) {
+                    Def::Equation(_) => (c.kind(id) == Kind::Line) != was_line,
+                    Def::ImplicitCurve(_) => old_kind != Kind::ImplicitCurve,
+                    _ => false,
+                };
+                changed && c.equation_form(id) != Some(&EquationForm::User)
             }) {
                 let property = Property::EquationForm {
                     label: c.label(id).to_owned(),
@@ -201,6 +227,10 @@ impl Workbench {
             Ok(())
         })
         .map_err(|error| {
+            // The interval is part of the journal. If the new object
+            // invalidates its lower bound, replay can stop there, before
+            // check_slider_inputs can inspect the restored construction.
+            *by_slider |= error == geo_kernel::kernel::INVALID_SLIDER_ENDPOINT;
             let too_large = error == TOO_LARGE;
             if too_large {
                 self.notice = notice;

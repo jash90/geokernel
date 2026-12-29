@@ -2362,10 +2362,10 @@ impl Converter {
             if (!swapped || swapped_line_conic)
                 && outputs[..2].iter().all(|label| !label.is_empty())
                 && !args.iter().any(|arg| arg.starts_with("$arg("))
-                && matches!(
+                && (matches!(
                     multi_output_count(&self.kernel, &call),
                     Some(Ok(count)) if count == outputs.len()
-                )
+                ) || geo_kernel::script::keeps_named_points(&self.kernel, &call, outputs.len()))
             {
                 let call = if swapped_line_conic {
                     format!("$swappedLineConic({}, {})", args[0], args[1])
@@ -3707,6 +3707,18 @@ impl Converter {
             // The reader makes one tangent where the file can have both, or
             // gives the only one of an arc to the first.
             if self.kernel.reads_missing_tangent(id) {
+                return;
+            }
+            // A later point of a root command that a file has without its
+            // root does not update its readers when the root comes back, nor
+            // when it goes again: they are saved with the value they had, and
+            // reading that file computes them, here and there.
+            let number = el
+                .value
+                .as_deref()
+                .and_then(num)
+                .is_some_and(f64::is_finite);
+            if el.kind == "numeric" && self.kernel.reads_late_roots_only(id, number) {
                 return;
             }
             self.out.mismatched.push(Mismatch {

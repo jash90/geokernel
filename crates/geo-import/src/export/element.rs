@@ -159,7 +159,10 @@ impl<'a> Writer<'a> {
             self.xml.tag("file", &[("name", &name)])?;
         }
         let shown = !self.presentation.hidden.contains(label);
-        let off_drawing = c.number_off_drawing(id);
+        // A free number or angle with a show flag and no interval yet
+        // (`GeoNumeric.isDrawable`). The reader gives it one.
+        let waits = c.appearance(id).off_drawing && c.def(id).free_scalar().is_some();
+        let off_drawing = c.number_off_drawing(id) && !waits;
         // A copy takes over the drawable flag of a slider or a geometric
         // angle even though it has no independent interval.
         let drawable_copy = matches!(object_kind, Kind::Number | Kind::Angle)
@@ -332,7 +335,7 @@ impl<'a> Writer<'a> {
         }
         // made here, in no file yet: `GeoElement` saves what a file can leave
         // out, also when it is the usual
-        let made = saved.is_none_or(|style| !style.untagged && style.show_label.is_none());
+        let made = saved.is_none_or(|style| style.is_made());
         if made && views & 12 == 0 {
             use geo_kernel::LocusDef;
             views |= match (object_kind, c.def(id)) {
@@ -365,9 +368,8 @@ impl<'a> Writer<'a> {
                     && bounded
                     && !c.value(id).is_defined()
                     && c.construction_source(id).is_none())
-                && !free_angle
+                && (waits || !free_angle && !free_number)
                 && !untagged_copy
-                && !free_number
                 && (!reader_decides || saved.is_some());
             let mut attrs = vec![("object", flag(shown)), ("label", flag(label_shown))];
             if let Some(views) = &views {
@@ -1806,15 +1808,19 @@ impl<'a> Writer<'a> {
     }
 }
 
-// GeoElement.isSimple excludes compound expressions and both
-// mathematical constants even when they were written as decimals.
 fn simple_numeric_definition(line: &str, source: Option<&str>) -> bool {
     let Some((_, rhs)) = script::split_comment(line).0.split_once('=') else {
         return false;
     };
-    let mut token = source
-        .or_else(|| script::saved_definition(rhs.trim()))
-        .unwrap_or(rhs.trim());
+    let source = source.or_else(|| script::saved_definition(rhs.trim()));
+    is_simple_number(source.unwrap_or(rhs.trim()))
+}
+
+/// Whether a number that is defined by `source` can be drawn:
+/// `GeoElement.isSimple` excludes compound expressions and both
+/// mathematical constants even when they were written as decimals.
+pub fn is_simple_number(source: &str) -> bool {
+    let mut token = source;
     while let Some(inner) = token.strip_prefix('(').and_then(|s| s.strip_suffix(')')) {
         token = inner.trim();
     }

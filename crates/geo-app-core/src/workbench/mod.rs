@@ -12,18 +12,20 @@ use crate::snap::check_decimal_fraction;
 use crate::style::{ImportedStyles, Palette, Sides};
 use crate::undo::{Redo, Undo};
 use crate::view::Camera;
+pub use cell_looks::{CellLook, LookSource};
 pub use drag::{RubMode, Rubbed, PEN_SIZE};
 pub use file::{import_notice, rejected_notice, SNAPSHOT_VERSION};
 pub use geo_import::export::View as FileView;
 use geo_kernel::algo::conic_parts::ConicPartDef;
+use geo_kernel::algo::point::CoordMode;
 use geo_kernel::algo::stroke::StrokeData;
 use geo_kernel::kernel::text::{TextOverrides, TextPosition};
 use geo_kernel::kernel::{ConicIntersectionOrder, Construction, Def, Id, Kind, Value};
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::text::Properties as TextProperties;
-use geo_kernel::script::{find_top_level, BoundaryOutputs, Unlabelled};
+use geo_kernel::script::{find_top_level, BoundaryOutputs, SlotChange, Unlabelled};
 pub use sheet::{SheetChange, SheetLine};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, OnceLock};
 
 /// What the algebra list shows for one object.
@@ -398,25 +400,16 @@ impl Workbench {
     }
 
     /// Objects in the order of `getGeoSetConstructionOrder()`. A change to
-    /// the construction protocol can move an object without changing its id.
+    /// the construction protocol can move an object without changing its id,
+    /// and a point that a root command got later stands beside the others
+    /// once the construction was read again (`ids_in_construction_order`).
     pub fn object_ids(&self) -> impl Iterator<Item = Id> + '_ {
         let c = &self.construction;
-        let order = self
-            .log
-            .protocol
-            .keeps_order()
-            .then(|| self.ids_in_protocol_order());
-        c.ids()
-            .map(move |id| {
-                order
-                    .and_then(|ids| ids.get(id.index()).copied())
-                    .unwrap_or(id)
-            })
-            .filter(move |&id| {
-                !crate::scriptlog::is_internal(c, id)
-                    && !c.is_blank_cell(id)
-                    && !c.awaits_first_label(id)
-            })
+        self.ids_in_construction_order().filter(move |&id| {
+            !crate::scriptlog::is_internal(c, id)
+                && !c.is_blank_cell(id)
+                && !c.awaits_first_label(id)
+        })
     }
 
     /// The colours of the objects. The sides of the polygons they need are
@@ -866,6 +859,8 @@ impl Workbench {
             return Ok(());
         }
         let line = self.with_time(line)?;
+        let line = geo_kernel::script::parametric_definition(&mut self.construction, &line)
+            .unwrap_or(line);
         if let Some(result) = self.typed_command(&line) {
             result?;
             self.history.push(input.trim());
@@ -890,14 +885,18 @@ impl Workbench {
             let before = w.construction.len();
             if geo_kernel::script::reserve_macro_cell_assignment(&mut w.construction, &line)? {
                 if w.construction.len() != before {
-                    w.log.apply_hidden_requests(&mut w.construction);
+                    w.log.apply_look_requests(&mut w.construction);
                     w.objects_changed();
                     w.version += 1;
                 }
                 return Err("a custom tool cannot be assigned to a list of cells".into());
             }
+            if let Some(taken) = w.type_own_value(&line) {
+                return taken.map(|()| line);
+            }
             let bare = w.is_bare(&line);
             let line = w.with_label(line);
+            let line = w.unread_root_redefinition(&line).unwrap_or(line);
             let replaced = w.replaced_with_dependents(&line);
             match w.exec_lines_for_control(std::slice::from_ref(&line), false, None, bare) {
                 Ok(()) => Ok(line),
@@ -976,6 +975,44 @@ impl Workbench {
         let pair = rhs.strip_prefix('(')?.strip_suffix(')')?;
         find_top_level(pair, ',')?;
         Some(format!("{label} = {form}{rhs}"))
+    }
+
+    /// Desktop 112919f. A free point typed for a root point that the
+    /// reference lists twice since the last XML read
+    /// (`Construction::is_twice_listed_root`): `Construction.replace`
+    /// rebuilds the construction from XML that still has the second element
+    /// of the old point behind the new one, and its coordinates are read
+    /// last. The free point has the value the root has now: none while the
+    /// root is lost, as after `SetValue(C, ?)`, or the root that returned. A
+    /// dependent point (`C = P`, `C = (k, 2)`) is computed again after the
+    /// read, and is left as typed.
+    ///
+    /// Measured as well: beside a lower end or a speed of a slider that
+    /// names an object made behind the root command (`k x(C)` with a late
+    /// `k`), `C = (3, 2)` is (3, 2). `prepareReplace` has moved the command
+    /// behind the second entry then (`later_input_moves_root`), and the line
+    /// is left as typed.
+    fn unread_root_redefinition(&self, line: &str) -> Option<String> {
+        let c = &self.construction;
+        let (label, rhs) = line.split_once('=')?;
+        let label = label.trim();
+        let id = c.id(label)?;
+        if !c.is_twice_listed_root(id) || self.later_input_moves_root(id) {
+            return None;
+        }
+        let rhs = geo_kernel::script::split_comment(rhs).0.trim();
+        let pair = rhs.strip_prefix('(')?.strip_suffix(')')?;
+        let (x, y) = pair.split_at(find_top_level(pair, ',')?);
+        // `AlgebraProcessor`: coordinates without objects make a free point.
+        if !c.constant_numeric_argument(x.trim()) || !c.constant_numeric_argument(y[1..].trim()) {
+            return None;
+        }
+        Some(match c.value(id) {
+            Value::Point { x, y } if x.is_finite() && y.is_finite() => {
+                format!("{label} = $point({x}, {y})")
+            }
+            _ => format!("{label} = $point(?, ?)"),
+        })
     }
 
     pub(crate) fn run_relation_input(
@@ -1091,6 +1128,7 @@ impl Workbench {
             // The journal has no frames of an animation.
             scratch.carry_animations_from(&self.construction);
             let id = exec_definition(&mut scratch, &format!("{probe} = {line}")).ok()??;
+            self.carry_root_view(&mut scratch, id);
             Some((scratch, id))
         });
         let names = |(c, id): &(Construction, Id)| self.output_names(c, *id, &line);
@@ -1125,6 +1163,28 @@ impl Workbench {
     /// quotes, and the command is not listed. `None` when the command has no
     /// fixed number of outputs.
     fn output_names(&self, made: &Construction, id: Id, line: &str) -> Option<String> {
+        // `AlgoRootsPolynomial.setLabels` and the algorithms like it give a
+        // command without a name no label array: each point it has takes the
+        // next free letter. Only a typed name makes indexed ones.
+        let points = Self::root_points(made, id);
+        // The points of `ComplexRoot` are complex numbers before they get
+        // their names (`AlgoComplexRootsPolynomial.setRootPoints`).
+        let complex = made.coordinate_mode(id) == Some(CoordMode::Complex);
+        if complex && matches!(made.def(id), Def::Analysis(_)) {
+            let mut names: Vec<String> = Vec::with_capacity(points);
+            for _ in 0..points {
+                names.push(crate::labels::complex_label(|name| {
+                    self.construction.id(name).is_some() || names.iter().any(|n| n == name)
+                }));
+            }
+            return Some(names.join(", "));
+        }
+        // One point too: a typed name comes back to it, a default one need not.
+        if points > 1 || geo_kernel::script::slot_outputs(made, id).is_some() {
+            let is_taken = |name: &str| self.construction.id(name).is_some();
+            let free = crate::labels::free_point_labels(is_taken);
+            return Some(free.take(points).collect::<Vec<_>>().join(", "));
+        }
         geo_kernel::script::retained_output_index(made.def(id))?;
         let slots = made.output_slots(id).filter(|slots| slots.len() > 1)?;
         let kind = made.kind(id);
@@ -1459,6 +1519,12 @@ impl Workbench {
             let assigns_slider = slider.is_some();
             let redefinition = self.redefinition(target);
             let rebuilds = self.replaced_with_dependents(&line);
+            // whether the object only takes the value of the new one
+            let mut sets = false;
+            let form = target.and_then(|id| self.construction.equation_form(id).cloned());
+            let path_points = target
+                .filter(|_| rebuilds.is_some())
+                .map(|target| self.path_points_over(target));
             let tangents = target
                 .filter(|_| !in_tool)
                 .filter(|_| {
@@ -1469,15 +1535,17 @@ impl Workbench {
             let lost = target.map(|target| self.lost_commands(target, &line));
             let named = |id: Option<Id>| id.map(|id| self.construction.label(id).to_owned());
             let (target_name, slider_name) = (named(target), named(slider));
-            self.construction.take_hidden_requests();
+            self.construction.take_look_requests();
             // Only lines that succeeded go into the log: a failed one would
             // fail again on every replay.
             // A statistic of a freehand function keeps the samples of
             // this moment, in the log and in a saved file.
             let line =
                 geo_kernel::script::frozen_freehand_line(&self.construction, &line).unwrap_or(line);
+            let mut filled = None;
             if fills_cells {
                 geo_kernel::spreadsheet::take_fill_writes();
+                filled = Some(cell_looks::labels(&self.construction));
             }
             let run = |c: &mut Construction| {
                 geo_kernel::script::exec_new(c, |c| exec_definition(c, &line))
@@ -1490,9 +1558,10 @@ impl Workbench {
             match result {
                 // An unlabelled fill keeps the cells it wrote, one line each.
                 Ok(None) if fills_cells && find_top_level(&line, '=').is_none() => {
-                    self.log
-                        .record_fill_writes(geo_kernel::spreadsheet::take_fill_writes());
-                    self.log.apply_hidden_requests(&mut self.construction);
+                    let writes = geo_kernel::spreadsheet::take_fill_writes();
+                    self.log.record_fill_writes(writes.clone());
+                    self.log.apply_look_requests(&mut self.construction);
+                    self.look_like_filled(&writes, &filled.unwrap_or_default());
                     updated = true;
                 }
                 Ok(first) => {
@@ -1587,7 +1656,7 @@ impl Workbench {
                             }
                         }
                         self.log.state_last_line(&self.construction);
-                        self.log.apply_hidden_requests(&mut self.construction);
+                        self.log.apply_look_requests(&mut self.construction);
                         // The slider dialog writes the saved form of its
                         // angle and shows it (`setEuclidianVisible(true)`).
                         if added && !line.contains("$saved(") {
@@ -1609,6 +1678,9 @@ impl Workbench {
                             self.replace_slider_inputs(inputs);
                         }
                         if let Some(before) = redefinition.filter(|_| replaced) {
+                            sets = self.sets_value(&before);
+                            let label = self.construction.label(before.target).to_owned();
+                            self.carry_equation_form(&label, before.kind, form);
                             self.order_redefinition(&before);
                         }
                         if let Some(first) = first.filter(|_| replaced) {
@@ -1627,6 +1699,9 @@ impl Workbench {
                     redefined |= replaced;
                     if replaced && self.after_replace(rebuilds) {
                         self.lose_commands(&lost.unwrap_or_default());
+                        if !sets {
+                            self.keep_path_points(path_points.unwrap_or_default());
+                        }
                     }
                 }
                 Err(e) => {
@@ -1844,7 +1919,39 @@ impl Workbench {
             c.carry_turtles_from(&self.construction, renamed);
             c.carry_chart_parts_from(&self.construction, renamed);
         }
+        let mut slots = Vec::new();
+        if !snapshot {
+            slots = self.boundary_outputs.slot_states(&self.construction);
+            let names = crate::scriptlog::last_names(pairs);
+            for state in &mut slots {
+                if let Some(&name) = names.get(state.label.as_str()) {
+                    name.clone_into(&mut state.label);
+                }
+            }
+            // A new definition follows its inputs.
+            let defined = |label: &str| {
+                pairs
+                    .iter()
+                    .any(|(old, new)| old.is_empty() && new == label)
+            };
+            c.carry_unreached_readers_from(&self.construction, |label| {
+                (!defined(label)).then(|| names.get(label).copied().unwrap_or(label))
+            });
+        }
         self.install_replay(c, kept, snapshot);
+        let mut freed = Vec::new();
+        let released =
+            self.boundary_outputs
+                .keep_slot_states(&mut self.construction, &slots, |label| {
+                    freed.push(label.to_owned());
+                });
+        for label in freed {
+            self.log
+                .record_saved_property(Property::FreedListPoint { label });
+        }
+        if released {
+            self.objects_changed();
+        }
         self.present_restored_outputs(published);
         if snapshot {
             self.reset_undrawn_turtles();
@@ -1905,6 +2012,8 @@ impl Workbench {
         }
         Self::prune_file_object_styles(&mut self.file_object_styles, &c);
         self.boundary_outputs = kept.boundary_outputs(&c);
+        // The end of the read removes the points (`end_read_of_roots`).
+        self.boundary_outputs.set_deferred(snapshot);
         self.construction = c;
         // the exceptions of a replay were reported when they happened
         self.construction.replace_update_exception(None);
@@ -1918,7 +2027,10 @@ impl Workbench {
         self.release_outputs();
         // The next frame finds no change in a view that the replay took over.
         if self.construction.first_locus_view().is_some() {
+            // Only an update removes a point.
+            self.boundary_outputs.set_deferred(true);
             self.grow_after_sampling_view();
+            self.boundary_outputs.set_deferred(snapshot);
         }
     }
 
@@ -1928,6 +2040,28 @@ impl Workbench {
         c.set_view(xmin, xmax, ymin, ymax, xs, ys);
         c.set_second_view(self.construction.second_view());
         c.set_window_size(self.construction.window_size());
+    }
+
+    /// The same for the window in which the command that made `id` looks for
+    /// its roots.
+    fn carry_root_view(&self, c: &mut Construction, id: Id) {
+        if matches!(c.def(id), Def::Analysis(def) if def.searches_view()) {
+            if let Some([xmin, xmax, ymin, ymax, xs, ys]) = self.construction.first_locus_view() {
+                c.set_locus_view(xmin, xmax, ymin, ymax, xs, ys);
+            }
+        }
+    }
+
+    /// The number of points that the root command of `id` has in `made`.
+    fn root_points(made: &Construction, id: Id) -> usize {
+        match made.def(id) {
+            Def::Analysis(def) => def.output_count(made),
+            Def::IntersectBoundary(def) if def.interval_index() == Some(0) => {
+                let owned = |&other: &Id| made.output_owner(other) == Some(id);
+                1 + made.ids_from(id.index() + 1).filter(owned).count()
+            }
+            _ => 1,
+        }
     }
 
     fn prune_file_object_styles(styles: &mut FileObjectStyles, c: &Construction) {
@@ -2019,8 +2153,9 @@ impl Workbench {
             && !(typed.starts_with('"') && typed.ends_with('"'))
             && !spreadsheet_number(typed)
         {
+            // The text takes the look of a used cell like any other input.
             let quoted = geo_kernel::script::text::literal(typed);
-            return self.run_line(&geo_kernel::spreadsheet::edit_line(address, &quoted));
+            return self.define_spreadsheet_cell(address, &quoted);
         }
         let body = typed.strip_prefix('=').unwrap_or(typed).trim();
         // `prepareNewValue`: a cell named in another case (`a1`) is the
@@ -2032,16 +2167,44 @@ impl Workbench {
                 .filter(|named| named.label() != body && named.label() != address.label())
             {
                 if self.construction.id(&named.label()).is_some() {
-                    return self.rename_object(&named.label(), &address.label());
+                    return self.move_into_cell(&named.label(), address);
                 }
             }
         }
-        let lock = self.cell_lock(address);
+        self.define_spreadsheet_cell(address, input)
+    }
+
+    /// Runs the edit of a cell. A used cell keeps its class and its look.
+    fn define_spreadsheet_cell(
+        &mut self,
+        address: geo_kernel::spreadsheet::Address,
+        input: &str,
+    ) -> Result<(), String> {
+        let typed = input.trim();
+        let body = typed.strip_prefix('=').unwrap_or(typed).trim();
+        let used = self.used_cell(address);
         let plain_line = self.holds_plain_line(address);
-        self.run_line(&geo_kernel::spreadsheet::edit_line(address, input))?;
+        // A number typed over a function or over a point that a command made
+        // is a line of its own, which tells the class that it makes: the
+        // journal can be replayed without the object that was there.
+        let c = &self.construction;
+        let kept_class = c
+            .spreadsheet_cell(address)
+            .filter(|&id| c.kind(id) != Kind::Point || !c.def(id).is_free())
+            .and_then(|id| c.type_preserving_line(id, body));
+        if let Some(line) = kept_class {
+            self.run_line(&line)?;
+            let label = address.label();
+            let input = input.to_owned();
+            let property = Property::CellInput { label, input };
+            property.apply(&mut self.construction)?;
+            self.log.record_saved_property(property);
+        } else {
+            self.run_line(&geo_kernel::spreadsheet::edit_line(address, input))?;
+        }
         // The line stored the undo step, which these belong to.
-        if let Some(locked) = lock {
-            self.keep_lock(address, locked);
+        if let Some(used) = used {
+            self.keep_cell_look(address, &used, input);
         }
         if plain_line {
             self.keep_plain_form(address);
@@ -2105,7 +2268,7 @@ impl Workbench {
     }
 
     fn redefine_by_replay(&mut self, line: &str, error: String) -> Result<(), String> {
-        if let Some(chart) = self.kept_chart(line) {
+        if let Some(chart) = self.kept_chart(line).or_else(|| self.kept_points(line)) {
             // One undo step all the same, as for any other line.
             let label = self.construction.label(chart).to_owned();
             let group = self.begin_event_group();
@@ -2115,13 +2278,26 @@ impl Workbench {
             self.end_group(group);
             return Ok(());
         }
-        if !Self::requires_redefinition_replay(&error) {
-            return Err(error);
-        }
         let Some(target) = geo_kernel::script::assignment_target(&self.construction, line) else {
             return Err(error);
         };
+        if let Some(refusal) = self.circular_refusal(target, line, &error) {
+            return Err(refusal);
+        }
+        if !Self::requires_redefinition_replay(&error) {
+            return Err(error);
+        }
         let label = self.construction.label(target).to_owned();
+        // Asked of the document as it is before the replay is tried.
+        let detached = self.root_detached_by_refusal(target, line);
+        let copied = self.root_copied_by_refusal(target);
+        let inputs = self.new_inputs(target, line);
+        if self.is_read_side(target) || self.regular_polygon_of(target).is_some() {
+            return Err(self.fail_redefinition(target, &inputs));
+        }
+        let points = self.path_points();
+        let form = self.construction.equation_form(target).cloned();
+        let kind = self.construction.kind(target);
         let line = geo_kernel::script::frozen_freehand_line(&self.construction, line)
             .unwrap_or(line.into());
         let line = self
@@ -2135,33 +2311,26 @@ impl Workbench {
         // Construction.replace reloads the current values of random
         // commands that implement SetRandomValue.
         snapshot.record_random_values(&self.construction);
-        let Some(mut next) = snapshot.replaced(&label, &line).or_else(|| {
-            let (_, rhs) = line.split_once('=')?;
-            let rhs = rhs.trim();
-            let group = snapshot
-                .define_entry(&label)
-                .is_some_and(|(_, outputs)| outputs.len() > 1)
-                || line.starts_with('{')
-                || geo_kernel::script::multi_output_count(&self.construction, rhs)
-                    .is_some_and(|count| count.is_ok_and(|count| count > 1));
-            if !group {
-                return None;
-            }
-            let (_, arguments) = geo_kernel::script::split_call(rhs)?;
-            let named: Vec<_> = arguments
-                .into_iter()
-                .filter_map(|arg| self.construction.resolve_label(arg))
-                .map(|id| self.construction.label(id))
-                .collect();
-            snapshot.replaced_after_inputs(&label, &line, &named)
-        }) else {
-            return Err(error);
+        let (line, slots) = match self.replaced_slots(target, &line) {
+            Some((line, later)) => (line, Some(later)),
+            None => (line, None),
         };
-        // A new definition is a new algorithm with a registry of its own: it
-        // makes its own constant and the old one stays a plain number.
-        if let Some(constant) = self.construction.arbitrary_constant_of(target) {
-            next.release_arbitrary_constant(self.construction.label(constant));
-        }
+        let gathered = self.without_points_of(&snapshot, target, slots.is_some());
+        let source = gathered.as_ref().unwrap_or(&snapshot);
+        // What the new definition reads goes before the object in the protocol.
+        let kept = self.log.rhs_of(&label) == line.split_once('=').map(|(_, rhs)| rhs.trim())
+            || self.keeps_algorithm(target, &line);
+        let is_read = !kept && self.has_children(target);
+        let order = is_read
+            .then(|| self.order_with_inputs(target, &inputs))
+            .flatten();
+        // Editing only constants keeps the algorithm and its input order.
+        // Moving earlier sets ahead of it loses the counts a spline remembers.
+        let unchanged = BTreeSet::new();
+        let to_move = if kept { &unchanged } else { &inputs };
+        let Some(nexts) = self.replacements(source, target, &line, to_move, order) else {
+            return Err(self.fail_redefinition(target, &inputs));
+        };
         // Construction.replace (112919f) builds the construction again from
         // XML when the object has an algorithm child. A slider that names the
         // object at an end is read there with the value it has, and the ends
@@ -2188,13 +2357,57 @@ impl Workbench {
             Vec::new()
         };
         let redefinition = self.redefinition(Some(target));
+        let untagged = self.untagged_readers(target);
+        let locks = self.reader_locks(target);
         let group = self.begin_event_group();
         let before = self.state(snapshot);
-        if let Err(refused) = self.restore_redefined(next, target, &line, true) {
+        let mut by_slider = false;
+        if let Err(refused) = self.restore_replaced(nexts, target, &line, true, &mut by_slider) {
             self.abandon_group(group);
+            // The line is refused as before. Desktop 112919f restores the XML
+            // it took after `prepareReplace` moved the root command behind
+            // the second entry of its point: the point comes back free and
+            // undefined, before its command (`root_detached_by_refusal`).
+            if let Some(free) = detached.filter(|_| by_slider) {
+                self.detach_refused_root(&free);
+            } else if let Some((x, y)) = copied.filter(|_| by_slider) {
+                // A root that has its value keeps the label: the free
+                // element of the restored XML is the one that is renamed
+                // (`root_copied_by_refusal`).
+                self.copy_refused_root(&label, x, y);
+            } else if by_slider || self.construction.read_only_by_sliders(target) {
+                // `buildConstruction` reads the XML of the old construction
+                // after the failure, as an undo does: a step without a value
+                // becomes automatic.
+                let notice = self.notice.take();
+                let old = self.state(self.copy(&self.log));
+                let _ = self.step_back(old, true);
+                self.notice = notice;
+            } else {
+                return Err(refused.unwrap_or_else(|| self.fail_redefinition(target, &inputs)));
+            }
             return Err(refused.unwrap_or(error));
         }
-        self.order_replayed(redefinition, &label);
+        self.read_again_by_default(&untagged);
+        self.keep_reader_locks(locks);
+        let had_children = redefinition
+            .as_ref()
+            .is_some_and(protocol::Redefinition::had_children);
+        if is_read {
+            // The input order is already in the replayed journal. Finish the
+            // construction read just as place_redefinition does after a rebuild.
+            self.view_ids = None;
+            self.construction.read_slider_speed_inputs();
+            self.end_read_of_roots(false);
+        } else {
+            self.order_replayed(redefinition, &label);
+        }
+        if let Some(later) = slots.filter(|_| !had_children) {
+            self.boundary_outputs
+                .replace_slots(&self.construction, &label, later);
+        }
+        self.keep_path_points(points);
+        self.carry_equation_form(&label, kind, form);
         let class_changed = self
             .construction
             .id(&label)
@@ -2224,6 +2437,245 @@ impl Workbench {
         }
         self.end_group(group);
         Ok(())
+    }
+
+    /// The point that `line` defines by the command it has already, which
+    /// `Construction.replace` leaves alone.
+    fn kept_points(&self, line: &str) -> Option<Id> {
+        let c = &self.construction;
+        let target = geo_kernel::script::assignment_target(c, line)?;
+        geo_kernel::script::slot_outputs(c, target)?;
+        let label = c.label(target);
+        let old = format!("{label} = {}", self.log.rhs_of(label)?);
+        geo_kernel::script::writes_again(c, &old, line).then_some(target)
+    }
+
+    /// The line that puts a command which removes its points in the place of
+    /// the one of `target`, with a name for each slot, and the names of the
+    /// slots without a root.
+    ///
+    /// Reference 112919f: `AlgoGeoPointsFunction.updateLabelsFromOld` takes
+    /// over the labels of the old points, and `resetLabels` puts the one of
+    /// the line first (`B = Roots(f, 1, c)` over `A, B, C` gives `B, A, C`).
+    /// The only label of an old command gives indexed ones
+    /// (`LabelManager.setLabels`), of which the first point keeps its name.
+    /// When something reads the target, the construction is built again from
+    /// XML that names the first point alone, and the others with a root take
+    /// default labels.
+    fn replaced_slots(&self, target: Id, line: &str) -> Option<(String, Vec<(usize, String)>)> {
+        let c = &self.construction;
+        let old = geo_kernel::script::slot_outputs(c, target)?;
+        let rhs = &line[find_top_level(line, '=')? + 1..];
+        let (mut scratch, _) = self.log.rebuild().ok()?;
+        self.carry_view(&mut scratch);
+        let made = exec_definition(&mut scratch, &format!("Probe_ = {rhs}")).ok()??;
+        geo_kernel::script::slot_outputs(&scratch, made)?;
+        self.carry_root_view(&mut scratch, made);
+        let found = Self::root_points(&scratch, made);
+        let mut labels: Vec<String> = old
+            .iter()
+            .map(|id| match id {
+                Some(id) if !c.is_freed_output(*id) => c.label(*id).to_owned(),
+                _ => String::new(),
+            })
+            .collect();
+        let first = c.label(target);
+        let at = labels.iter().position(|label| label == first)?;
+        labels.swap(0, at);
+        if self.has_algorithm_child(target) {
+            labels[1..].fill(String::new());
+        } else if labels.len() == 1 {
+            let prefix = first.split('_').next().unwrap_or(first);
+            let mut used = HashMap::new();
+            let is_free = |label: &str| c.id(label).is_none() || label == first;
+            let mut index = || crate::scriptlog::clip::index_label(prefix, &mut used, is_free);
+            labels.extend((0..found).map(|_| index()).skip(1));
+        }
+        let old: Vec<String> = labels.clone();
+        let is_taken = |label: &str| {
+            let gone = |id| {
+                geo_kernel::script::slot_outputs(c, id)
+                    .is_some_and(|slots| slots.contains(&Some(target)))
+            };
+            old.iter().any(|own| own == label) || c.id(label).is_some_and(|id| !gone(id))
+        };
+        let mut free = crate::labels::free_point_labels(is_taken);
+        labels.resize(labels.len().max(found), String::new());
+        for label in labels[..found].iter_mut().filter(|label| label.is_empty()) {
+            *label = free.next()?;
+        }
+        drop(free);
+        let mut later = Vec::new();
+        for (slot, label) in labels.iter_mut().enumerate().skip(found) {
+            later.push((slot, std::mem::take(label)));
+        }
+        Some((format!("{{{}}} ={rhs}", labels.join(", ")), later))
+    }
+
+    /// The journal `log` for a new definition of the point `target` of a
+    /// command that removes its points: `Construction.replace` removes the
+    /// command with all its points and what reads the other ones. With
+    /// `family` the new command names those points again. `None` for every
+    /// other object.
+    fn without_points_of(&self, log: &Log, target: Id, family: bool) -> Option<Log> {
+        let c = &self.construction;
+        let slots = geo_kernel::script::slot_outputs(c, target)?;
+        let points = || {
+            slots
+                .iter()
+                .flatten()
+                .copied()
+                .filter(|&id| !c.is_freed_output(id))
+        };
+        let labels = points().map(|id| c.label(id).to_owned()).collect();
+        let mut next = log.gathered(c.label(target), labels)?;
+        if family {
+            for point in points().filter(|&id| id != target) {
+                for reader in c.direct_dependents(point) {
+                    if !c.label(reader).starts_with('\0') {
+                        next.remove(c.label(reader), c);
+                    }
+                }
+            }
+        }
+        Some(next)
+    }
+
+    /// Makes the point that `free` names, the line of
+    /// `root_detached_by_refusal`, a free point without a value before its
+    /// root command, which keeps its other points
+    /// (`Log::with_root_detached`), without an undo step
+    /// ([`Self::restore_refused`]). The reference rebuilt its construction
+    /// here too (`Construction.replace` read the XML it had taken), which
+    /// stops the playing objects without a label. A journal that cannot be
+    /// written or replayed that way leaves the document as the refusal left
+    /// it.
+    ///
+    /// Desktop 112919f, measured after the refusal right behind the reload:
+    /// an undo and a redo change nothing (the history has the one state of
+    /// the file), and `SetValue(b, 13)` after them is what it is without
+    /// them. An earlier measurement, in which the undo gave the dependent
+    /// point again and `SetValue(b, 13)` then named the roots `A B D E`, was
+    /// taken with a history that stored the refusal and is superseded.
+    ///
+    /// The reference still has the old name in the label list of its
+    /// algorithm (`AlgoRootsPolynomial.updateLabels` asks for `labels[i]`),
+    /// so that `SetValue(b, 13)` renames the free point to `C_{1}`, in the
+    /// speed too, and names the roots `A B C D`.
+    /// The journal has no place for a name that a vacant slot claims: the
+    /// registry of the growing outputs keeps it until the next read
+    /// (`BoundaryOutputs::claim_label`).
+    fn detach_refused_root(&mut self, free: &str) {
+        let Some((label, _)) = free.split_once('=') else {
+            return;
+        };
+        let label = label.trim();
+        let first = next_label(Kind::Point, |name| self.construction.id(name).is_some());
+        // Asked of the command as it is before the point leaves it.
+        let claim = self.slot_of_detached_root(label, &first);
+        let snapshot = self.copy(&self.log);
+        let Some(next) = snapshot.with_root_detached(label, &first) else {
+            return;
+        };
+        if !self.restore_refused(snapshot, next) {
+            return;
+        }
+        if let Some((owner, slot)) = claim {
+            self.boundary_outputs
+                .claim_label(&self.construction, &owner, slot, label);
+        }
+    }
+
+    /// Puts a free point with the coordinates `(x, y)` of the root point
+    /// `label` before its root command, under the next free indexed label
+    /// (`Log::with_root_copied`), without an undo step
+    /// ([`Self::restore_refused`]). `root_copied_by_refusal` has the
+    /// measurement and the reason. A journal that cannot be written or
+    /// replayed that way leaves the document as the refusal left it.
+    fn copy_refused_root(&mut self, label: &str, x: f64, y: f64) {
+        // `Construction.getIndexLabel`: the first free index of the prefix,
+        // in neither of its two spellings below ten.
+        let prefix = label.split('_').next().unwrap_or(label);
+        let c = &self.construction;
+        let Some(copy) = (1..=c.len() + 1)
+            .map(|n| (n, format!("{prefix}_{{{n}}}")))
+            .find(|(n, long)| {
+                c.id(long).is_none() && (*n >= 10 || c.id(&format!("{prefix}_{n}")).is_none())
+            })
+            .map(|(_, long)| long)
+        else {
+            return;
+        };
+        let snapshot = self.copy(&self.log);
+        let Some(next) = snapshot.with_root_copied(label, &copy, x, y) else {
+            return;
+        };
+        self.restore_refused(snapshot, next);
+    }
+
+    /// Replays `next`, the journal of the construction that the reference
+    /// restored after it refused a line, over the document of `snapshot`,
+    /// and returns whether it is the document now. No undo step is recorded
+    /// and the redo steps stay.
+    ///
+    /// Desktop 112919f. The input bar runs
+    /// `processAlgebraCommand(..., storeUndo = true)`, which stores undo info
+    /// only for a command that succeeded, so `FileAppState` has no
+    /// checkpoint for the refusal: the history still ends at the state
+    /// before it, and the redo list, which only a stored checkpoint prunes,
+    /// is as it was. Measured: right after a reload (one state in the
+    /// history) an undo and a redo change nothing; after `SetValue(b, 10)`
+    /// the first undo takes the set back and the redo gives the state of the
+    /// set, without what the refusal left.
+    ///
+    /// That is the change without a checkpoint this type already knows
+    /// (`unstored_before`, as `without_checkpoint` leaves it): `undo` with
+    /// nothing to take back leaves the document, an undo or a redo keeps the
+    /// state before the refusal for the way back, and the next step that is
+    /// stored starts there. A state that already waits is the older one and
+    /// stays. On error the document and the history are unchanged.
+    fn restore_refused(&mut self, snapshot: Log, next: Log) -> bool {
+        let notice = self.notice.clone();
+        // Update scripts of the replay record no step of their own.
+        let group = self.begin_event_group();
+        let before = self.state(snapshot);
+        if self.restore(next).is_err() {
+            self.abandon_group(group);
+            // The refusal of the line is what the user is told.
+            self.notice = notice;
+            return false;
+        }
+        self.construction.forget_blank_cells();
+        self.construction.clear_unlabelled_animations();
+        if self.unstored_before.is_none() {
+            // Style clicks that wait for their step start before it too.
+            self.unstored_before = Some(self.style_before.take().unwrap_or(before));
+            self.unstored_step = false;
+        }
+        // What the end of a recorded group does for the journal.
+        let replaced = self.construction.take_replaced_tool_conditions();
+        self.log
+            .forget_tool_conditions(replaced.map(|id| self.construction.label(id)));
+        // After the state is kept: the views a script moved go with it.
+        self.abandon_group(group);
+        true
+    }
+
+    /// The first point of the command of the root point `label`, by the
+    /// label it has once the point is detached (`first` for the hidden point
+    /// of an empty first slot, which `Log::with_root_detached` names so), and
+    /// the slot of `label`: what its vacant slot is found by afterwards.
+    fn slot_of_detached_root(&self, label: &str, first: &str) -> Option<(String, usize)> {
+        let c = &self.construction;
+        let id = c.id(label)?;
+        let Def::Analysis(def) = c.def(id) else {
+            return None;
+        };
+        let slot = def.removable_slot()?;
+        let owner = c.output_owner(id).unwrap_or(id);
+        let named = !c.is_freed_output(owner) && !c.label(owner).starts_with('\0');
+        let owner = if named { c.label(owner) } else { first };
+        Some((owner.to_owned(), slot))
     }
 
     fn requires_redefinition_replay(error: &str) -> bool {
@@ -2290,6 +2742,9 @@ impl Workbench {
 
     fn delete_label(&mut self, label: &str) -> bool {
         self.settle_output_labels();
+        if let Some(deleted) = self.delete_lost_root(label) {
+            return deleted;
+        }
         let mut snapshot = self.copy(&self.log);
         snapshot.record_random_values(&self.construction);
         let mut next = self.copy(&snapshot);
@@ -2329,6 +2784,46 @@ impl Workbench {
         }
         self.note_change_with(|_| before);
         true
+    }
+
+    /// Deletes a point without a root that its command does without
+    /// (`BoundaryOutputs::keeps_others`), with what reads it. `None` for
+    /// every other object.
+    fn delete_lost_root(&mut self, label: &str) -> Option<bool> {
+        let c = &self.construction;
+        let id = c.id(label)?;
+        if !self.boundary_outputs.keeps_others(c, id) {
+            return None;
+        }
+        let readers: Vec<String> = c
+            .direct_dependents(id)
+            .map(|reader| c.label(reader).to_owned())
+            .collect();
+        let mut snapshot = self.copy(&self.log);
+        snapshot.record_random_values(c);
+        let mut next = self.copy(&snapshot);
+        for reader in &readers {
+            if reader.starts_with('\0') || !next.remove(reader, c) {
+                return None;
+            }
+        }
+        let before = self.state(snapshot);
+        if !readers.is_empty() && self.restore_after_removal(next).is_err() {
+            return Some(false);
+        }
+        if let Some(id) = self.construction.id(label) {
+            if self
+                .boundary_outputs
+                .free_lost_point(&mut self.construction, id)
+            {
+                let label = label.to_owned();
+                self.log
+                    .record_saved_property(Property::FreedListPoint { label });
+            }
+            self.objects_changed();
+        }
+        self.note_change_with(|_| before);
+        Some(true)
     }
 
     /// Whether `undo` does something: a step to go back to, or the pending
@@ -2530,6 +3025,7 @@ impl Workbench {
             self.restored_formula_shows = Some((self.undo.position(), shown));
         }
         self.restore_views(next.view, (next.camera, next.decor), next.other);
+        self.read_untagged_looks();
         self.restore_number_drawings();
         // Undo reads the objects with the session defaults in force.
         // A visible slider added to an unopened view can still lack a track.
@@ -2538,6 +3034,7 @@ impl Workbench {
             self.release_outputs();
         }
         self.construction.reload_anonymous_placements();
+        self.end_read_of_roots(false);
         self.construction.read_slider_speed_inputs();
         self.lock_freed_check_boxes();
         self.read_undo_increments()?;
@@ -2948,13 +3445,14 @@ impl Workbench {
                         || c.elements(id)
                             .is_some_and(|list| self.list_has_drawable_members(list)))
             }
-            (Kind::Angle, Value::Number(n)) if matches!(c.def(id), Def::Expr(_)) => {
+            (Kind::Angle, Value::Number(n))
+                if matches!(c.def(id), Def::Expr(_)) || c.def(id).free_scalar().is_some() =>
+            {
                 n.is_finite() && c.has_slider_bounds(id)
             }
             (Kind::Number, Value::Number(n)) => {
                 n.is_finite()
-                    && (c.def(id).is_free()
-                        || c.has_slider_bounds(id)
+                    && (c.has_slider_bounds(id)
                         || c.is_function_area(id)
                         || c.chart(id).is_some()
                         || matches!(
@@ -3024,7 +3522,8 @@ impl Workbench {
         !self.log.hidden.contains(label) || self.shown_by_show_hide(label)
     }
 
-    /// Free Booleans and numbers without an interval begin hidden.
+    /// Booleans, numbers without an interval and free lists begin hidden
+    /// (the constructors of `GeoBoolean`, `GeoNumeric` and `GeoList`).
     fn hide_typed_scalars(&mut self, from: usize) {
         let c = &self.construction;
         self.log.hide_new_booleans(c, from);
@@ -3033,8 +3532,9 @@ impl Workbench {
             .skip(from)
             .filter(|&id| {
                 !c.label(id).starts_with('\0')
-                    && (c.def(id).free_scalar().is_some() || c.is_undrawn_scalar_formula(id))
-                    && !c.has_slider_track(id)
+                    && (c.is_independent_list(id)
+                        || (c.def(id).free_scalar().is_some() || c.is_undrawn_scalar_formula(id))
+                            && !c.has_slider_track(id))
             })
             .map(|id| c.label(id).to_owned())
             .collect();
@@ -3452,6 +3952,37 @@ impl Workbench {
     }
 
     fn grow_boundary_outputs(&mut self, changed: impl Iterator<Item = Id> + Clone) {
+        self.grow_outputs(changed);
+    }
+
+    /// What the end of a read does to the outputs of the root commands
+    /// (`BoundaryOutputs::end_read`).
+    pub(super) fn end_read_of_roots(&mut self, file: bool) {
+        let mut changes = Vec::new();
+        let (released, gone) =
+            self.boundary_outputs
+                .end_read(&mut self.construction, file, |change| changes.push(change));
+        for change in changes {
+            let c = &mut self.construction;
+            match change {
+                SlotChange::Line(id, line) => {
+                    self.log.record_definition(c, c.len(), Some(id), &line);
+                }
+                SlotChange::Freed(label) => self
+                    .log
+                    .record_saved_property(Property::FreedListPoint { label }),
+            }
+        }
+        // The hidden points of such a command go with the next rebuild.
+        for &first in &gone {
+            self.log.forget_command(&self.construction, first);
+        }
+        if released || !gone.is_empty() {
+            self.objects_changed();
+        }
+    }
+
+    fn grow_outputs(&mut self, changed: impl Iterator<Item = Id> + Clone) {
         let before = self.construction.len();
         let (relabelled, changes) = self.log.grow_boundary_outputs(
             &mut self.construction,
@@ -4102,6 +4633,9 @@ mod bare_group_tests;
 #[cfg(test)]
 mod cell_lock_tests;
 #[cfg(test)]
+mod cell_look_tests;
+mod cell_looks;
+#[cfg(test)]
 mod chart_argument_tests;
 #[cfg(test)]
 mod chart_copy_tests;
@@ -4174,9 +4708,13 @@ mod number_show_tests;
 mod options;
 #[cfg(test)]
 mod options_tests;
+#[cfg(test)]
+mod output_slot_tests;
 mod pen_trace;
 mod properties;
 mod protocol;
+mod redefine;
+pub(crate) use redefine::frozen_object;
 mod relation_proof;
 pub use relation_proof::RelationProof;
 mod rows;

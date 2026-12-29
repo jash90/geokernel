@@ -36,13 +36,13 @@ fn construction_order(c: &Construction) -> Vec<Id> {
 
 /// What the construction was like before a line redefined an object.
 pub(super) struct Redefinition {
-    target: Id,
+    pub(super) target: Id,
     /// `GeoElement.isIndependent`.
     was_free: bool,
     /// `GeoElement.hasChildren`: something is computed from the object, as
     /// the sides of a polygon are.
     had_children: bool,
-    kind: Kind,
+    pub(super) kind: Kind,
     /// The label flag of the object before the line: a text that replaces a
     /// number or a boolean takes it over.
     label_shown: bool,
@@ -62,12 +62,37 @@ fn compatible_types(old: Kind, new: Kind) -> bool {
     class(old) == class(new)
 }
 
+impl Redefinition {
+    pub(super) fn had_children(&self) -> bool {
+        self.had_children
+    }
+}
+
 impl Workbench {
     /// The protocol can move an object without changing its id. Cache the
     /// order only for documents that have recorded such a move.
     pub(super) fn ids_in_protocol_order(&self) -> &[Id] {
         self.protocol_ids
             .get_or_init(|| construction_order(&self.construction))
+    }
+
+    /// Every id in the order of `getGeoSetConstructionOrder()`: the outputs of
+    /// a root command that the last read made stand together in the order of
+    /// their slots (`BoundaryOutputs::in_slot_order`), also after the protocol
+    /// moved their command.
+    pub(super) fn ids_in_construction_order(&self) -> impl Iterator<Item = Id> + '_ {
+        let c = &self.construction;
+        let order = self
+            .log
+            .protocol
+            .keeps_order()
+            .then(|| self.ids_in_protocol_order());
+        let ids = c.ids().map(move |id| {
+            order
+                .and_then(|ids| ids.get(id.index()).copied())
+                .unwrap_or(id)
+        });
+        self.boundary_outputs.in_slot_order(c, ids)
     }
 
     /// The current step: the position of the last element that is shown, -1
@@ -402,8 +427,7 @@ impl Workbench {
         Some(Redefinition {
             target,
             was_free: c.is_independent(target),
-            had_children: c.kind(target) == Kind::Polygon
-                || c.algorithm_dependents(target).next().is_some(),
+            had_children: c.kind(target) == Kind::Polygon || self.has_algorithm_child(target),
             kind: c.kind(target),
             label_shown: c.drawing_style(target).show_label,
             rhs: self.log.rhs_of(c.label(target)).map(str::to_owned),
@@ -424,15 +448,31 @@ impl Workbench {
         }
     }
 
+    /// `AlgebraProcessor` sets a free object to the value of a free object of a
+    /// compatible class (`compatibleTypes`).
+    pub(super) fn sets_value(&self, before: &Redefinition) -> bool {
+        let c = &self.construction;
+        before.was_free
+            && c.is_independent(before.target)
+            && compatible_types(before.kind, c.kind(before.target))
+    }
+
     fn place_redefinition(&mut self, before: &Redefinition) {
+        let mut rebuilt = false;
+        self.place_replaced(before, &mut rebuilt);
+        if rebuilt {
+            self.end_read_of_roots(false);
+        }
+    }
+
+    /// Sets `rebuilt` when the reference built the construction again.
+    fn place_replaced(&mut self, before: &Redefinition, rebuilt: &mut bool) {
+        let set = self.sets_value(before);
         let c = &mut self.construction;
         let target = before.target;
         let label = c.label(target);
         let now = self.log.rhs_of(label);
-        // `AlgebraProcessor` sets a free object to the value of a free
-        // object of a compatible class (`compatibleTypes`).
         let free = [before.was_free, c.is_independent(target)];
-        let set = free == [true; 2] && compatible_types(before.kind, c.kind(target));
         // `Construction.replace` leaves the same definition alone, and puts
         // other constants into the algorithm that is there (`softRedefine`).
         let kept = before.rhs.as_deref() == now
@@ -447,6 +487,8 @@ impl Workbench {
         if before.had_children {
             // The reference builds the construction again, the view as well.
             self.view_ids = None;
+            *rebuilt = true;
+            c.read_slider_speed_inputs();
         } else if let Some(ids) = &mut self.view_ids {
             ids.retain(|&id| id != target);
         }

@@ -107,7 +107,8 @@ fn a_selected_list_glows_in_all_its_members() {
         ("Sequence(Polygon((i, 0), (i + 1, 0), (i, 2)), i, 1, 2)", 2),
         ("Sequence(i x + 1, i, 1, 2)", 2),
     ] {
-        let mut h = harness(&format!("A = (-2, -2)\nL = {list}\n"));
+        let show = "SetVisibleInView(L, 1, true)";
+        let mut h = harness(&format!("A = (-2, -2)\nL = {list}\n{show}\n"));
         assert_eq!(glows(&h), 0, "{list}");
         let id = h.state().wb.construction().id("L");
         h.state_mut().select_only(id);
@@ -136,7 +137,11 @@ fn a_pick_of_any_kind_glows_without_the_pointer() {
             (3.0, 2.0),
         ),
         ("an image", IMAGE, (3.0, 3.0)),
-        ("a list", "L = {(3, 2), (1, 1)}", (3.0, 2.0)),
+        (
+            "a list",
+            "L = {(3, 2), (1, 1)}\nSetVisibleInView(L, 1, true)",
+            (3.0, 2.0),
+        ),
     ];
     for touch in [false, true] {
         for (what, script, at) in scenes {

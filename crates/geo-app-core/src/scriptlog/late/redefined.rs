@@ -4,6 +4,7 @@ use super::*;
 use crate::labels::next_label;
 use crate::scriptlog::clip::index_label;
 use geo_kernel::algo::conic_parts::ConicPartDef;
+use geo_kernel::algo::polygon::PolygonDef;
 use geo_kernel::script::{exec, retained_output_index, writes_again};
 use geo_kernel::spreadsheet::Address;
 
@@ -40,6 +41,78 @@ impl Log {
         stated
     }
 
+    /// The line of a new command with several outputs in the place of another
+    /// object. When others read the object, as its sides do a polygon,
+    /// `Construction.prepareReplace` gives the other outputs default names,
+    /// else `resetLabels` numbers them after it.
+    fn group_line(&self, c: &Construction, target: Id, made: Id, typed: &Entry) -> Option<String> {
+        let label = c.label(target);
+        let read =
+            c.kind(target) == Kind::Polygon || c.algorithm_dependents(target).next().is_some();
+        let (_, outputs) = self.define_entry(label)?;
+        let mut gone = gone_with_siblings(c, target, outputs);
+        gone.insert(target);
+        let free = |name: &str| c.id(name).is_none_or(|id| id >= made || gone.contains(&id));
+        let mut next = HashMap::new();
+        let mut names = Vec::new();
+        for id in
+            std::iter::once(made).chain(definition_outputs(c, made.index() + 1, None, &typed.line))
+        {
+            // the new object itself takes the label of the old one
+            names.push(if read && id == made {
+                label.to_owned()
+            } else if read {
+                next_label(c.kind(id), |name| {
+                    !free(name) || names.iter().any(|own| own == name)
+                })
+            } else {
+                index_label(label, &mut next, free)
+            });
+        }
+        names[0] = label.to_owned();
+        // `AlgoPolygonRegular` labels its outputs when they are read again.
+        if !read && matches!(c.def(made), Def::Polygon(PolygonDef::Regular { .. })) {
+            names[1..].fill(String::new());
+        }
+        (names.len() > 1).then(|| slot_line(typed, names.into_iter()))
+    }
+
+    /// The line of the command of `target` after `Construction.prepareReplace`
+    /// removed its other outputs and the construction was read again: those
+    /// that are defined get default names. `None` for the only output.
+    pub(crate) fn line_without_siblings(&self, c: &Construction, target: Id) -> Option<String> {
+        let label = c.label(target);
+        let (at, outputs) = self.define_entry(label)?;
+        let Op::Define(entry) = self.ops.items()[at] else {
+            return None;
+        };
+        let gone = gone_with_siblings(c, target, outputs);
+        if outputs.len() < 2 {
+            return None;
+        }
+        let mut names: Vec<String> = Vec::new();
+        for output in outputs {
+            names.push(if output == label {
+                label.to_owned()
+            } else {
+                next_label(c.kind(c.id(output)?), |name| {
+                    name == label
+                        || names.iter().any(|own| own == name)
+                        || c.id(name).is_some_and(|id| !gone.contains(&id))
+                })
+            });
+        }
+        Some(slot_line(entry, names.into_iter()))
+    }
+
+    /// What `Construction.prepareReplace` removes beside `target`: the other
+    /// outputs of its command and everything that reads them.
+    pub(crate) fn siblings_of(&self, c: &Construction, target: Id) -> BTreeSet<Id> {
+        self.define_entry(c.label(target))
+            .map(|(_, outputs)| gone_with_siblings(c, target, outputs))
+            .unwrap_or_default()
+    }
+
     /// The line `typed` for the document `c`, in which `made` is the first
     /// output of its command and `target` still has the old definition.
     fn redefined_line(
@@ -53,7 +126,6 @@ impl Log {
         // numeric expression reads one of the vertices it just released,
         // GeoGebra retains its last value, including on subsequent edits.
         // An expression of the original endpoints keeps its dependencies.
-        use geo_kernel::algo::polygon::PolygonDef;
         if let Def::Polygon(PolygonDef::RegularSide { poly, .. }) = c.def(target) {
             if matches!(c.def(made), Def::Expr(_))
                 && c.reads(made).into_iter().any(|id| {
@@ -70,7 +142,9 @@ impl Log {
                 }
             }
         }
-        retained_output_index(c.def(made))?;
+        if retained_output_index(c.def(made)).is_none() {
+            return self.group_line(c, target, made, typed);
+        }
         let slots = c.output_slots(made).filter(|slots| slots.len() > 1)?;
         let label = c.label(target);
         let (at, outputs) = self.define_entry(label)?;
@@ -149,4 +223,17 @@ impl Log {
         }
         Some(slot_line(typed, names.into_iter()))
     }
+}
+
+fn gone_with_siblings(c: &Construction, target: Id, outputs: &[String]) -> BTreeSet<Id> {
+    let mut open: Vec<Id> = outputs.iter().filter_map(|label| c.id(label)).collect();
+    open.retain(|&id| id != target);
+    let mut gone = BTreeSet::new();
+    while let Some(id) = open.pop() {
+        if gone.insert(id) {
+            open.extend(c.direct_dependents(id));
+        }
+    }
+    gone.remove(&target);
+    gone
 }

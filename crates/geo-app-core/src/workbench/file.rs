@@ -106,6 +106,8 @@ impl Workbench {
                 notice,
             )
             .map_err(|e| format!("{name}: {e}"))?;
+            // The end of the read removes points (`end_read_of_roots`).
+            self.boundary_outputs.set_deferred(true);
             self.cas = crate::cas::Table::from_file(&self.construction, imported.cas_rows);
             self.take_scripting_flags(
                 imported.settings.scripting_blocked,
@@ -157,12 +159,6 @@ impl Workbench {
             Arc::make_mut(&mut self.label_presentation).offsets = imported.label_offsets;
             self.load_breakpoints();
             self.load_protocol(imported.protocol, protocol_colors);
-            if self
-                .boundary_outputs
-                .release_unread_intersections(&mut self.construction)
-            {
-                self.objects_changed();
-            }
             let traces: std::collections::BTreeMap<_, _> = self
                 .file_object_styles
                 .iter()
@@ -179,8 +175,12 @@ impl Workbench {
             drop(styles);
             self.draw_imported_sliders(&opening_defaults);
             self.draw_imported_numbers(&opening_defaults);
+            self.read_untagged_lists();
             self.journal_file_presentation();
             self.construction.read_slider_speed_inputs();
+            self.log
+                .keep_file_labels(&self.boundary_outputs, &self.construction);
+            self.end_read_of_roots(true);
             self.construction.refresh_table_text_colors();
             self.randomize_on_open();
             self.refresh_script_bounds();
@@ -201,8 +201,11 @@ impl Workbench {
                 });
                 // An undo builds the document again from its lines and would forget a lost root.
                 if !export::has_lost_root(self.construction()) {
+                    // What a point without a name in the file got is a change.
+                    let named = self.construction.hide_saved_slots();
                     let checked = export::checked_native_entries(bytes)
                         .and_then(|names| self.export_ggb(None).map(|file| (names, file)));
+                    self.construction.show_saved_slots(named);
                     let source = self.partial_source.as_mut().expect("original document");
                     source.baseline = checked
                         .map(|(names, file)| {
@@ -536,7 +539,10 @@ impl Workbench {
     /// go with the label of the root, or read the object that got the label.
     fn save_baseline<'a>(&self, source: &'a PartialSource) -> Result<&'a [u8], &'a str> {
         let baseline = source.baseline.as_deref().map_err(String::as_str)?;
-        if export::has_lost_root(self.construction()) || self.has_returned_root() {
+        // The empty slots of a command typed after loading are no lost roots.
+        let c = self.construction();
+        let lost = export::has_lost_root(c) && self.log.lost_file_label(c);
+        if lost || self.has_returned_root() {
             return Err(LOST_ROOT);
         }
         Ok(baseline)
@@ -883,6 +889,14 @@ impl Workbench {
                     .push(c.label(id).to_owned());
             }
         }
+        // `AlgoElement.getCmdOutputXML` writes the empty slots of a command
+        // that has no named point left, too.
+        for id in c.ids().filter(|&id| c.is_freed_output(id)) {
+            if let Some(owner) = slot_owner(id) {
+                let hidden = || vec![c.label(owner).to_owned()];
+                intervals.entry(owner).or_insert_with(hidden);
+            }
+        }
         // GeoGebra saves slots that appeared after an edit on the original
         // curve intersection command, even when some are now undefined.
         let mut grown: BTreeMap<_, _> = log
@@ -1028,24 +1042,50 @@ impl Workbench {
                 .collect();
         }
         // A first output that got a label again after it was freed is named by
-        // the line that gave it.
-        let returned: BTreeMap<&str, &str> = log
-            .entries_rev()
-            .filter_map(|entry| {
-                let owner = first_slot_owner(entry.rhs())?;
-                Some((owner, entry.labels.first()?.as_str()))
-            })
-            .collect();
-        let first_output = |entry: &Entry| {
-            let mut label = entry.labels.first()?.as_str();
-            for _ in 0..returned.len() {
-                match returned.get(label) {
-                    Some(&next) if next != label => label = next,
-                    _ => break,
+        // the line that gave it, and another command can have the old name
+        // since then: only the lines behind a command tell about it.
+        let is_root_command = |entry: &Entry| script::is_root_command(entry.rhs());
+        let mut returned = BTreeMap::new();
+        let mut first_outputs = BTreeMap::new();
+        for entry in log.entries_rev() {
+            if let Some(owner) = first_slot_owner(entry.rhs()) {
+                returned.extend(entry.labels.first().map(|label| (owner, label.as_str())));
+            } else if let Some(mut label) = entry.labels.first().map(String::as_str) {
+                if !is_root_command(entry) {
+                    continue;
                 }
+                for _ in 0..returned.len() {
+                    match returned.get(label) {
+                        Some(&next) if next != label => label = next,
+                        _ => break,
+                    }
+                }
+                first_outputs
+                    .extend(growth_owner(c, label).map(|id| (std::ptr::from_ref(entry), id)));
             }
-            growth_owner(c, label)
-        };
+        }
+        let first_output = |entry: &Entry| first_outputs.get(&std::ptr::from_ref(entry)).copied();
+        // The slot lines of these commands: their labels can be those of other
+        // objects now.
+        let mut names = BTreeMap::new();
+        let mut slot_lines = std::collections::BTreeSet::new();
+        for entry in log.entries() {
+            let slot = match boundary_slot_owner(entry.rhs()) {
+                Some(owner) => names.get(owner) == Some(&true),
+                None => {
+                    is_root_command(entry) && first_output(entry).and_then(slot_owner).is_some()
+                }
+            };
+            if boundary_slot_owner(entry.rhs()).is_none() {
+                // A slot line names no object that took a label since then.
+                if !script::BoundaryOutputs::is_command(entry.rhs()) {
+                    continue;
+                }
+            } else if slot {
+                slot_lines.insert(std::ptr::from_ref(entry));
+            }
+            names.extend(entry.labels.iter().map(|label| (label.as_str(), slot)));
+        }
         // The outputs of a root command change their labels while its roots go
         // and return: those it has now are saved, not those of the journal.
         let root_command = |entry: &Entry| {
@@ -1088,12 +1128,7 @@ impl Workbench {
                         });
                     }
                 }
-                if boundary_slot_owner(entry.rhs()).is_some()
-                    && entry
-                        .labels
-                        .iter()
-                        .all(|label| c.id(label).is_none_or(|id| slot_owner(id).is_some()))
-                {
+                if slot_lines.contains(&std::ptr::from_ref(entry)) {
                     return None;
                 }
                 if boundary_slot_owner(entry.rhs()).is_some_and(|owner| grown.contains_key(owner)) {
@@ -1102,6 +1137,7 @@ impl Workbench {
                 let grown_outputs = entry
                     .labels
                     .first()
+                    .filter(|_| script::BoundaryOutputs::is_command(entry.rhs()))
                     .and_then(|label| grown.get(label.as_str()));
                 let outputs = if rigid_replacements {
                     &filtered_outputs[index]
