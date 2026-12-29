@@ -5,6 +5,7 @@ use super::{
 use geo_kernel::algo::path::PathDef;
 use geo_kernel::kernel::image::{ImageCorner, ImagePlacement, RasterAsset};
 use geo_kernel::kernel::text::TextPosition;
+use geo_kernel::spreadsheet::names_cell;
 use geo_kernel::{script, Def, Id, Kind, Value};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
@@ -1399,10 +1400,18 @@ impl<'a> Writer<'a> {
                 }
             }
             if let Some(bound) = bound {
-                let bound = if imported {
+                let own = self.c.label(id);
+                let label = if imported {
                     self.numeric_label(bound)
                 } else {
                     slider_label(bound)
+                };
+                // `a12` was `a1 * 2` when the slider `a` was typed, and no
+                // reading of today says so.
+                let bound = if names_cell(&label, own) && !names_cell(bound, own) {
+                    slider_label(bound)
+                } else {
+                    label
                 };
                 attrs.push((key, bound));
             }

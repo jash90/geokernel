@@ -4,6 +4,7 @@
 //! of the reference does; a label of the command names no object.
 
 use super::*;
+use geo_kernel::spreadsheet::Address;
 
 impl Workbench {
     /// `line` without the label of a fill command, as `AlgebraProcessor`
@@ -121,11 +122,20 @@ impl Workbench {
         {
             Arc::make_mut(&mut styles).retain(|label, _| !removed.iter().any(|c| **c == **label));
         }
+        // The copies of an object take its lock.
+        let source = geo_kernel::script::split_call(call)
+            .and_then(|(_, args)| self.construction.id(args.get(1)?))
+            .map(|id| self.fixed(id));
         let group = self.begin_event_group();
         let before = self.state(snapshot);
         if let Err(error) = self.restore_renamed(next, false, Some(styles), &edited, None) {
             self.abandon_group(group);
             return Err(error);
+        }
+        for (_, cell) in &edited {
+            if let (Some(locked), Some(cell)) = (source, Address::parse(cell)) {
+                self.copy_lock(cell, locked);
+            }
         }
         self.note_change_with(|_| before);
         self.version += 1;

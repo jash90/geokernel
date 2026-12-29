@@ -3188,6 +3188,10 @@ impl Log {
         if !labels.iter().any(|l| l == label) {
             return None;
         }
+        // The form of an equation goes with the last equation.
+        let formless = c
+            .id(label)
+            .is_some_and(|id| c.set_equation_form(id, EquationForm::User).is_err());
         let gone: Vec<String> = old
             .labels
             .iter()
@@ -3205,6 +3209,11 @@ impl Log {
             match op {
                 op if edit(op) && defines(op) => {}
                 Op::Set { label: moved, .. } if moved == label => {}
+                Op::EquationStyle { label: owner, .. } if formless && owner == label => {}
+                Op::SavedProperty(property)
+                    if formless
+                        && matches!(property.as_ref(),
+                            Property::EquationForm { label: owner, .. } if owner == label) => {}
                 Op::SavedProperty(property)
                     if matches!(property.as_ref(),
                         Property::RandomValues { label: owner, .. }

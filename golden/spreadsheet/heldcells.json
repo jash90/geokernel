@@ -1,0 +1,922 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-heldcells-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1 x",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "",
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x^2+B1",
+          "cells": { "A1": "x² + 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "x² + B1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B1, 6)",
+          "observe": [],
+          "cells": { "B1": "6", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 6", "B1": "6", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 6", "B1": "6", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B1, 6)",
+          "observe": [],
+          "cells": { "B1": "6", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 6", "B1": "6", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=B1+1",
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=C1",
+          "cells": { "A1": "x² + y² = 5", "B1": "4", "B2": "9", "B3": "16", "C1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "B1 + 1", "A1": "x² + y² = C1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "C1": "B1 + 1", "A1": "x² + y² = C1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 5", "B1": "4", "B2": "9", "B3": "16", "C1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": { "C1": "B1 + 1", "A1": "x² + y² = C1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 5", "B1": "4", "B2": "9", "B3": "16", "C1": "5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=B1+1",
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=C1",
+          "cells": { "A1": "x² + y² = 5", "B1": "4", "B2": "9", "B3": "16", "C1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "B1 + 1", "A1": "x² + y² = C1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B1, 6)",
+          "observe": [],
+          "labels": [],
+          "definitions": { "C1": "B1 + 1", "A1": "x² + y² = C1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 7", "B1": "6", "B2": "9", "B3": "16", "C1": "7" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=B1+1",
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=C1",
+          "cells": { "A1": "x² + y² = 5", "B1": "4", "B2": "9", "B3": "16", "C1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "C1": "B1 + 1", "A1": "x² + y² = C1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "labels": [],
+          "definitions": { "C1": "B1 + 1", "A1": "x² + y² = C1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 5", "B1": "4", "B2": "9", "B3": "16", "C1": "5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "5",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 5", "B1": "5", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "5",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16", "D1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16", "D1": "5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "(1,2)",
+          "cells": { "B1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x(B1) x",
+          "cells": { "A1": "y = 1 x", "B1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "y = x(B1) x" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "(?, ?)" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "A1": "y = x(B1) x" },
+          "shown": {},
+          "cells": { "A1": "y = 1 x", "B1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": { "A1": "y = x(B1) x" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "(?, ?)" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "(1,2)",
+          "cells": { "B1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x(B1) x",
+          "cells": { "A1": "y = 1 x", "B1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "y = x(B1) x" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "(?, ?)" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "labels": [],
+          "definitions": { "A1": "y = x(B1) x" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "(?, ?)" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-heldcells-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "",
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

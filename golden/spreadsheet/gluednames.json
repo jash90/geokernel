@@ -1,0 +1,4179 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-gluednames-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = a(b)^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 18.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = a(x+1)^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 98.0],
+                [-4.0, 18.0],
+                [-2.0, 2.0],
+                [-1.0, 0.0],
+                [-0.5, 0.5],
+                [0.0, 2.0],
+                [0.5, 4.5],
+                [1.0, 8.0],
+                [2.0, 18.0],
+                [4.0, 50.0],
+                [8.0, 162.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c: a(x)^2+y^2=4",
+          "observe": [
+            "c"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "c": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [2.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [2.0, 1.4142135623730951],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = ab^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 18.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = a b^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 18.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = ab!",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 12.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 2ab^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 36.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = k_1k_2^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 180.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = kaa^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 32.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = aa^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 8.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = abpi^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 59.217626406536155 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = api^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 19.739208802178716 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "f(t) = at^2",
+          "observe": [
+            "f"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "f": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 128.0],
+                [-4.0, 32.0],
+                [-2.0, 8.0],
+                [-1.0, 2.0],
+                [-0.5, 0.5],
+                [0.0, 0.0],
+                [0.5, 0.5],
+                [1.0, 2.0],
+                [2.0, 8.0],
+                [4.0, 32.0],
+                [8.0, 128.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "f(t) = abt^2",
+          "observe": [
+            "f"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "f": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 384.0],
+                [-4.0, 96.0],
+                [-2.0, 24.0],
+                [-1.0, 6.0],
+                [-0.5, 1.5],
+                [0.0, 0.0],
+                [0.5, 1.5],
+                [1.0, 6.0],
+                [2.0, 24.0],
+                [4.0, 96.0],
+                [8.0, 384.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = a(x)^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 128.0],
+                [-4.0, 32.0],
+                [-2.0, 8.0],
+                [-1.0, 2.0],
+                [-0.5, 0.5],
+                [0.0, 0.0],
+                [0.5, 0.5],
+                [1.0, 2.0],
+                [2.0, 8.0],
+                [4.0, 32.0],
+                [8.0, 128.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = a(b)!",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 12.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = (ab)^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 36.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = kbx^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 768.0],
+                [-4.0, 192.0],
+                [-2.0, 48.0],
+                [-1.0, 12.0],
+                [-0.5, 3.0],
+                [0.0, 0.0],
+                [0.5, 3.0],
+                [1.0, 12.0],
+                [2.0, 48.0],
+                [4.0, 192.0],
+                [8.0, 768.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = ax^2 b",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 384.0],
+                [-4.0, 96.0],
+                [-2.0, 24.0],
+                [-1.0, 6.0],
+                [-0.5, 1.5],
+                [0.0, 0.0],
+                [0.5, 1.5],
+                [1.0, 6.0],
+                [2.0, 24.0],
+                [4.0, 96.0],
+                [8.0, 384.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = kk_1^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 100.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-021",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = k_1k_1^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 125.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-022",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogb^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 63.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-023",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogb",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 21.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-024",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = dogx^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 448.0],
+                [-4.0, 112.0],
+                [-2.0, 28.0],
+                [-1.0, 7.0],
+                [-0.5, 1.75],
+                [0.0, 0.0],
+                [0.5, 1.75],
+                [1.0, 7.0],
+                [2.0, 28.0],
+                [4.0, 112.0],
+                [8.0, 448.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-025",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = dogxb^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -504.0],
+                [-4.0, -252.0],
+                [-2.0, -126.0],
+                [-1.0, -63.0],
+                [-0.5, -31.5],
+                [0.0, 0.0],
+                [0.5, 31.5],
+                [1.0, 63.0],
+                [2.0, 126.0],
+                [4.0, 252.0],
+                [8.0, 504.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-026",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dog(b)^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 63.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-027",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dog^2b",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 147.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-028",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dog2^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 28.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-029",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = x(x+1)^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -392.0],
+                [-4.0, -36.0],
+                [-2.0, -2.0],
+                [-1.0, -0.0],
+                [-0.5, -0.125],
+                [0.0, 0.0],
+                [0.5, 1.125],
+                [1.0, 4.0],
+                [2.0, 18.0],
+                [4.0, 100.0],
+                [8.0, 648.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-030",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = a²b²",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 36.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-031",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogb²",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 63.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-032",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = xdog^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -392.0],
+                [-4.0, -196.0],
+                [-2.0, -98.0],
+                [-1.0, -49.0],
+                [-0.5, -24.5],
+                [0.0, 0.0],
+                [0.5, 24.5],
+                [1.0, 49.0],
+                [2.0, 98.0],
+                [4.0, 196.0],
+                [8.0, 392.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-033",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogdog^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 343.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-034",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = dogb°",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "angle", "defined": true, "value": 0.3665191429188092 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-035",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = B1C1!",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 12.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-036",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = B1C1^2^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 162.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-037",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = B1C1^-1",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 0.6666666666666666 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-038",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = -B1C1^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": -18.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-039",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = B1C1b^2",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 54.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-040",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = C1^2B1",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 18.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-041",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = B1C1/B1",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-042",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = 6/B1C1",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-043",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "n = B1^C1b",
+          "observe": [
+            "n"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 512.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-044",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c: ax^2+y^2=4",
+          "observe": [
+            "c"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "c": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [2.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [2.0, 1.4142135623730951],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-045",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c: x^2+aby^2=25",
+          "observe": [
+            "c"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "c": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-046",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = abx^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 384.0],
+                [-4.0, 96.0],
+                [-2.0, 24.0],
+                [-1.0, 6.0],
+                [-0.5, 1.5],
+                [0.0, 0.0],
+                [0.5, 1.5],
+                [1.0, 6.0],
+                [2.0, 24.0],
+                [4.0, 96.0],
+                [8.0, 384.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-047",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = ax^2",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 128.0],
+                [-4.0, 32.0],
+                [-2.0, 8.0],
+                [-1.0, 2.0],
+                [-0.5, 0.5],
+                [0.0, 0.0],
+                [0.5, 0.5],
+                [1.0, 2.0],
+                [2.0, 8.0],
+                [4.0, 32.0],
+                [8.0, 128.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-048",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c: x^2+aay^2=25",
+          "observe": [
+            "c"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "c": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 4.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.5],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-gluednames-049",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "b = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_1 = 5",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k_2 = 6",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "dog = 7",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 3",
+          "observe": [],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g(x) = abx^2+ax",
+          "observe": [
+            "g"
+          ],
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 368.0],
+                [-4.0, 88.0],
+                [-2.0, 20.0],
+                [-1.0, 4.0],
+                [-0.5, 0.5],
+                [0.0, 0.0],
+                [0.5, 2.5],
+                [1.0, 8.0],
+                [2.0, 28.0],
+                [4.0, 104.0],
+                [8.0, 400.0]
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

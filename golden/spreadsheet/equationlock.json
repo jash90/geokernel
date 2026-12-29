@@ -1,0 +1,2430 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-equationlock-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1x",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x^3",
+          "cells": { "A1": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc",
+          "cells": { "A1": "abc", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc",
+          "cells": { "A1": "abc", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1x",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc",
+          "cells": { "A1": "abc", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x^3",
+          "cells": { "A1": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=(1,2)",
+          "cells": { "A1": "(1, 2)", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=(1,2)",
+          "cells": { "A1": "(1, 2)", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1x",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=(1,2)",
+          "cells": { "A1": "(1, 2)", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x^3",
+          "cells": { "A1": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1x",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x^3",
+          "cells": { "A1": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x^2",
+          "cells": { "A1": "x²", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x^2",
+          "cells": { "A1": "x²", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1x",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "y = B1 x" },
+          "shown": {},
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x^2",
+          "cells": { "A1": "x²", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x^3",
+          "cells": { "A1": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x",
+          "cells": { "A1": "y = x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x",
+          "cells": { "A1": "y = x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1x",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "y = B1 x" },
+          "shown": {},
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x",
+          "cells": { "A1": "y = x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x^3",
+          "cells": { "A1": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "5",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc",
+          "cells": { "A1": "abc", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-021",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=(1,2)",
+          "cells": { "A1": "(1, 2)", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "(1, 2)", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-022",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1+1",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-023",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "={1,2}",
+          "cells": { "A1": "{1, 2}", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "{1, 2}", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-024",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=true",
+          "cells": { "A1": "true", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-025",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=\"a\"+B1",
+          "cells": { "A1": "a4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "\"a\" + B1" },
+          "shown": {},
+          "cells": { "A1": "a4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-026",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Circle((0,0),1)",
+          "cells": { "A1": "x² + y² = 1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "Circle((0, 0), 1)" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-027",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x^2",
+          "cells": { "A1": "x²", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "x²", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-028",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-029",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-030",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "",
+          "cells": { "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-031",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "cut",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "clipboard": "x² + y² = 4",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A3": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-032",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A2": "x² + y² = B2", "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 9", "A3": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-033",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "7",
+          "cells": { "A2": "7", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "A2": "7", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A2": "x² + y² = B2", "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 9", "A3": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A2": "x² + y² = B2", "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 9", "A3": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-034",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "7",
+          "cells": { "A2": "7", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "A2": "7", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A2": "x² + y² = B1", "A3": "x² + y² = B2" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-035",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-036",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A2": "x² + y² = B2" },
+          "shown": {},
+          "cells": { "A2": "x² + y² = 4", "B2": "4", "B3": "9", "B4": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B2": "4", "B3": "9", "B4": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-037",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x",
+          "cells": { "A1": "y = x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-038",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-039",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "=x^2+y^2=B1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationlock-040",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "5",
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "fix",
+          "cell": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "5", "A2": "5", "A3": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "5", "A2": "5", "A3": "5", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

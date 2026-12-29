@@ -841,7 +841,7 @@ impl App {
         }
         let line = format!("{} {}", dialog.head, dialog.text);
         let forced = self.wb.point_redefinition(&line);
-        match self.wb.run_input_line(forced.as_deref().unwrap_or(&line)) {
+        match self.wb.run_redefinition(forced.as_deref().unwrap_or(&line)) {
             Ok(()) => self.redefine = None,
             Err(e) => {
                 if let Some(dialog) = self.redefine.as_mut() {

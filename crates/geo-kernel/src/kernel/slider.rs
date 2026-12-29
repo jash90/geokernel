@@ -619,12 +619,18 @@ impl Construction {
         for (index, (slot, source)) in restored.iter_mut().zip(bounds).enumerate() {
             if let Some(source) = source {
                 let mut bound = self.edited_slider_bound(Some(id), index, source);
-                if bound.is_err() {
-                    // `a12` was `a1 * 2` when the slider `a` was typed
-                    let own = self.labels[id.0].clone();
+                let own = self.labels[id.0].clone();
+                // `a12` was `a1 * 2` when the slider `a` was typed, and reads
+                // as `a * 12` now.
+                let reads_name = matches!(bound, Ok(Bound::Passive(_)))
+                    && !crate::spreadsheet::names_cell(source, &own);
+                if bound.is_err() || reads_name {
                     self.by_label.remove(&own);
-                    bound = self.slider_bound(Some(id), source);
+                    let typed = self.slider_bound(Some(id), source);
                     self.by_label.insert(own, id);
+                    if typed.is_ok() || bound.is_err() {
+                        bound = typed;
+                    }
                 }
                 match bound {
                     Ok(bound) => *slot = Some(bound),

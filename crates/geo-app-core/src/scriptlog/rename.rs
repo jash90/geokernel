@@ -7,7 +7,7 @@ use std::sync::Arc;
 use geo_import::export::Origin;
 use geo_kernel::script::saved::Property;
 use geo_kernel::spreadsheet::{
-    edit_line, input_formula, is_fill_line, move_references, stored_input, Address, MAX_INPUT_BYTES,
+    edit_line, input_formula, is_fill_line, move_formula, stored_input, Address, MAX_INPUT_BYTES,
 };
 use geo_kernel::Construction;
 
@@ -39,8 +39,8 @@ impl Log {
                         move_label(label, to);
                     }
                 }
-                Op::TextProperties(line) => *line = move_references(line, to)?.into(),
-                Op::SavedProperty(property) => move_property(property, to)?,
+                Op::TextProperties(line) => *line = move_formula(c, line, to)?.into(),
+                Op::SavedProperty(property) => move_property(c, property, to)?,
                 Op::KeptLabels | Op::ResetInequalityHelpers(_) => {}
             }
             log.ops.push(op);
@@ -57,7 +57,7 @@ impl Log {
                     Ok((
                         moved(label, to),
                         VisibilityCondition {
-                            source: move_references(&condition.source, to)?,
+                            source: move_formula(c, &condition.source, to)?,
                             boolean: moved(&condition.boolean, to),
                         },
                     ))
@@ -177,7 +177,7 @@ fn move_entry(
             let text = c
                 .id(&address.label())
                 .is_some_and(|id| c.is_independent_text(id));
-            let input = move_input(&input, to, text)?;
+            let input = move_input(c, &input, to, text)?;
             edit_line(to(address).unwrap_or(address), &input)
         }
         None => {
@@ -187,7 +187,7 @@ fn move_entry(
                 .filter(|(name, _)| entry.labels.iter().any(|l| l == name.trim()));
             match label {
                 Some((name, rest)) => {
-                    format!("{}:{}", moved(name.trim(), to), move_references(rest, to)?)
+                    format!("{}:{}", moved(name.trim(), to), move_formula(c, rest, to)?)
                 }
                 // Imported $double and $slider definitions contain
                 // only literals. Slider cell references live in the
@@ -198,7 +198,7 @@ fn move_entry(
                     let (name, literal) = body.split_once('=').ok_or("missing number label")?;
                     format!("{} ={}", moved(name.trim(), to), literal)
                 }
-                None => move_references(body, to)?,
+                None => move_formula(c, body, to)?,
             }
         }
     };
@@ -217,6 +217,7 @@ fn move_entry(
 
 /// The input of a cell that moves, whose cells move with it.
 fn move_input(
+    c: &Construction,
     input: &str,
     to: &dyn Fn(Address) -> Option<Address>,
     text: bool,
@@ -225,7 +226,7 @@ fn move_input(
         return Ok(input.to_owned());
     };
     // A formula that does not read is an undefined cell.
-    let next = move_references(formula, to).unwrap_or_else(|_| formula.to_owned());
+    let next = move_formula(c, formula, to).unwrap_or_else(|_| formula.to_owned());
     if next.len() >= MAX_INPUT_BYTES {
         return Err("a formula gets too long".into());
     }
@@ -233,12 +234,13 @@ fn move_input(
 }
 
 fn move_property(
+    c: &Construction,
     property: &mut Property,
     to: &dyn Fn(Address) -> Option<Address>,
 ) -> Result<(), String> {
     let source = |source: &mut Option<String>| {
         if let Some(text) = source {
-            *text = move_references(text, to)?;
+            *text = move_formula(c, text, to)?;
         }
         Ok::<_, String>(())
     };
@@ -251,7 +253,7 @@ fn move_property(
         Property::CellInput { label, input } => {
             move_label(label, to);
             // The editor text a file saved: its object moves by its definition.
-            *input = move_input(input, to, true)?;
+            *input = move_input(c, input, to, true)?;
         }
         Property::SliderBounds { label, bounds } => {
             move_label(label, to);
@@ -265,22 +267,22 @@ fn move_property(
         }
         Property::FunctionValue { label, body, .. } => {
             move_label(label, to);
-            *body = move_references(body, to)?;
+            *body = move_formula(c, body, to)?;
         }
         Property::SliderStepText { label, step } | Property::RetainedSliderStep { label, step } => {
             move_label(label, to);
-            *step = move_references(step, to)?;
+            *step = move_formula(c, step, to)?;
         }
         Property::SliderStyle { label, style } => {
             move_label(label, to);
             if let Some(step) = &mut style.step_expression {
-                *step = move_references(step, to)?.into();
+                *step = move_formula(c, step, to)?.into();
             }
         }
         Property::SliderOptions { label, options } => {
             move_label(label, to);
             for value in options {
-                *value = move_references(value, to)?;
+                *value = move_formula(c, value, to)?;
             }
         }
         Property::SliderAnimation {
@@ -303,12 +305,12 @@ fn move_property(
             for (tag, key) in super::NAMED_FILE_TAGS {
                 let attributes = style.file_tags.get_mut(*tag).into_iter().flatten();
                 for (_, value) in attributes.filter(|(name, _)| name == key) {
-                    *value = move_references(value, to)?;
+                    *value = move_formula(c, value, to)?;
                 }
             }
             if let Some(detached) = style.detached_slider.as_mut() {
                 for source in detached.sources_mut() {
-                    *source = move_references(source, to)?;
+                    *source = move_formula(c, source, to)?;
                 }
             }
             if let Some(saved) = style.saved_animation.as_mut() {

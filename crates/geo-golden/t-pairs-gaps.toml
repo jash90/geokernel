@@ -290,8 +290,8 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:175"
 phase = 2
 phase_step = "5"
-category = "cascade"
-reason = "the kernel refuses the input: unknown object `e1`; the method's step `commands/CommandsTest.java:171` was expected to create the missing label"
+category = "unsupported-command"
+reason = "the kernel refuses the input: cannot intersect a number with a number; the method's step `commands/CommandsTest.java:171` was expected to create the label `e1`, which reads as `e * 1` without it"
 mismatches = ["step"]
 
 [[gap]]
@@ -410,8 +410,8 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:187"
 phase = 2
 phase_step = "5"
-category = "cascade"
-reason = "the kernel refuses the input: unknown object `e1`; the method's step `commands/CommandsTest.java:183` was expected to create the missing label"
+category = "unsupported-command"
+reason = "the kernel refuses the input: `AngleBisector` does not take a number, a number; the method's step `commands/CommandsTest.java:183` was expected to create the label `e1`, which reads as `e * 1` without it"
 mismatches = ["step"]
 
 [[gap]]

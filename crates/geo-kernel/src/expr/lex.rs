@@ -205,6 +205,36 @@ pub(super) fn tokens_with_square_calls(
                 end,
             });
             continue;
+        } else if let Some(end) = glued_anchor_end(src, start) {
+            // A `$` that opens no reference of its own used to end the
+            // line with an error. The reference's lexer takes `$` as a
+            // character of a label, so `kB$1y` and `$B$1$C$1y` are one
+            // variable each there. Keep the whole run, together with the
+            // name it is glued to, as one name for the parser.
+            let begin = match out.last() {
+                Some(Token {
+                    tok: Tok::Name { call: false, .. },
+                    start: begin,
+                    end: last,
+                }) if *last == start => Some(*begin),
+                _ => None,
+            };
+            if begin.is_some() {
+                out.pop();
+            }
+            let begin = begin.unwrap_or(start);
+            while chars.peek().is_some_and(|&(i, _)| i < end) {
+                chars.next();
+            }
+            out.push(Token {
+                tok: Tok::Name {
+                    text: src[begin..end].to_owned(),
+                    call: false,
+                },
+                start: begin,
+                end,
+            });
+            continue;
         } else if ch == '\u{3af}'
             && !src[start + ch.len_utf8()..]
                 .chars()
@@ -478,6 +508,29 @@ fn absolute_cell_end(src: &str, start: usize) -> Option<usize> {
     let candidate = &tail[..end];
     (candidate.contains('$') && crate::spreadsheet::Address::parse(candidate).is_some())
         .then_some(start + end)
+}
+
+/// The end of a name that goes on through `$` signs at `start`, where no
+/// reference of [`absolute_cell_end`] starts: `$B$1$C$1y`, or the `$1y` of
+/// `kB$1y`. Every `$` stands where the anchor of a column or of a row can
+/// stand (`GeoElementSpreadsheet.spreadsheetPattern`), before a capital
+/// letter or a digit. `None` leaves the `$` the error it was.
+fn glued_anchor_end(src: &str, start: usize) -> Option<usize> {
+    let tail = &src[start..];
+    if !tail.starts_with('$') {
+        return None;
+    }
+    let len = tail
+        .find(|ch: char| !(ch == '$' || is_name_char(ch)))
+        .unwrap_or(tail.len());
+    let run = &tail.as_bytes()[..len];
+    let anchored = run.iter().enumerate().all(|(i, &b)| {
+        b != b'$'
+            || run
+                .get(i + 1)
+                .is_some_and(|next| next.is_ascii_uppercase() || next.is_ascii_digit())
+    });
+    anchored.then_some(start + len)
 }
 
 /// The end of the `<RECURRING_DIGITS>` after a number that ends at `end`:

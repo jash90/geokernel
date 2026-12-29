@@ -1,0 +1,4489 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-equationglued-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1C1y^2=25",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 5 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 5 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 35.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.8451542547285166],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 143.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.41812100500354543],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 25 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 175.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.3779644730092272],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 143.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.41812100500354543],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 25 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 175.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.3779644730092272],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 143.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.41812100500354543],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1C1y^2=25",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 2 * 3 y² = 25", "A3": "x² + 5 * 7 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 2 * 3 y² = 25", "A3": "x² + 5 * 7 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 35.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.8451542547285166],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y^2+kB1x^2=25",
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 5 x² = 25", "A3": "y² + 4 * 11 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 5 x² = 25", "A3": "y² + 4 * 11 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [20.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.118033988749895],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [44.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.7537783614444091],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 25 x² = 25", "A3": "y² + 4 * 11 x² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [100.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.5],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [44.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.7537783614444091],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 25 x² = 25", "A3": "y² + 4 * 11 x² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [100.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.5],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [44.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.7537783614444091],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y^2+kB1x^2=25",
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 2 x² = 25", "A3": "y² + 4 * 5 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 2 x² = 25", "A3": "y² + 4 * 5 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [20.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.118033988749895],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+$B$1$C$1y^2=25",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 5 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 5 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 35.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.8451542547285166],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 143.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.41812100500354543],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 25 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 175.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.3779644730092272],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 143.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.41812100500354543],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 25 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 175.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.3779644730092272],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 143.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.41812100500354543],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+$B$1$C$1y^2=25",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 2 * 3 y² = 25", "A3": "x² + 5 * 7 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 2 * 3 y² = 25", "A3": "x² + 5 * 7 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 35.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.8451542547285166],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+$B1C$1y^2=25",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 5 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 5 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 35.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.8451542547285166],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 143.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.41812100500354543],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 25 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 175.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.3779644730092272],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 143.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.41812100500354543],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 25 * 7 y² = 25", "A3": "x² + 11 * 13 y² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 175.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.3779644730092272],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 143.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.41812100500354543],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+$B1C$1y^2=25",
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 2 * 3 y² = 25", "A3": "x² + 5 * 7 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + 2 * 3 y² = 25", "A2": "x² + 2 * 3 y² = 25", "A3": "x² + 5 * 7 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 6.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 2.041241452319315],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 35.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.8451542547285166],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+kB$1y^2=25",
+          "cells": { "A1": "x² + 4 * 2 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 4 * 2 y² = 25", "A2": "x² + 4 * 5 y² = 25", "A3": "x² + 4 * 11 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + 4 * 2 y² = 25", "A2": "x² + 4 * 5 y² = 25", "A3": "x² + 4 * 11 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 8.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 20.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.118033988749895],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 44.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.7537783614444091],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "x² + 4 * 2 y² = 25", "A2": "x² + 4 * 25 y² = 25", "A3": "x² + 4 * 11 y² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 8.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 100.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.5],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 44.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.7537783614444091],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x² + 4 * 2 y² = 25", "A2": "x² + 4 * 25 y² = 25", "A3": "x² + 4 * 11 y² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 8.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 100.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.5],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 44.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.7537783614444091],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+kB$1y^2=25",
+          "cells": { "A1": "x² + 4 * 2 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + 4 * 2 y² = 25", "A2": "x² + 4 * 2 y² = 25", "A3": "x² + 4 * 5 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + 4 * 2 y² = 25", "A2": "x² + 4 * 2 y² = 25", "A3": "x² + 4 * 5 y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 8.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 8.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 20.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.118033988749895],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1C1x y+y^2=25",
+          "cells": { "A1": "x² + 2 * 3 x y + y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + 2 * 3 x y + y² = 25", "A2": "x² + 5 * 7 x y + y² = 25", "A3": "x² + 11 * 13 x y + y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + 2 * 3 x y + y² = 25", "A2": "x² + 5 * 7 x y + y² = 25", "A3": "x² + 11 * 13 x y + y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [1.0, 1.0, -25.0, 3.0, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [2.5, 3.5355339059327378],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [1.0, 1.0, -25.0, 17.5, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [1.1624763874381927, 1.2309149097933274],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [1.0, 1.0, -25.0, 71.5, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [0.5872202195147035, 0.5954913341754137],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "x² + 2 * 3 x y + y² = 25", "A2": "x² + 25 * 7 x y + y² = 25", "A3": "x² + 11 * 13 x y + y² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [1.0, 1.0, -25.0, 3.0, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [2.5, 3.5355339059327378],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [1.0, 1.0, -25.0, 87.5, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [0.5314940034527339, 0.5376033305704704],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [1.0, 1.0, -25.0, 71.5, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [0.5872202195147035, 0.5954913341754137],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x² + 2 * 3 x y + y² = 25", "A2": "x² + 25 * 7 x y + y² = 25", "A3": "x² + 11 * 13 x y + y² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [1.0, 1.0, -25.0, 3.0, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [2.5, 3.5355339059327378],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [1.0, 1.0, -25.0, 87.5, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [0.5314940034527339, 0.5376033305704704],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [1.0, 1.0, -25.0, 71.5, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [0.5872202195147035, 0.5954913341754137],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+B1C1x y+y^2=25",
+          "cells": { "A1": "x² + 2 * 3 x y + y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + 2 * 3 x y + y² = 25", "A2": "x² + 2 * 3 x y + y² = 25", "A3": "x² + 5 * 7 x y + y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + 2 * 3 x y + y² = 25", "A2": "x² + 2 * 3 x y + y² = 25", "A3": "x² + 5 * 7 x y + y² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [1.0, 1.0, -25.0, 3.0, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [2.5, 3.5355339059327378],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [1.0, 1.0, -25.0, 3.0, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [2.5, 3.5355339059327378],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "hyperbola",
+              "matrix": [1.0, 1.0, -25.0, 17.5, 0.0, 0.0],
+              "midpoint": [-0.0, -0.0],
+              "half_axes": [1.1624763874381927, 1.2309149097933274],
+              "eigenvectors": [
+                [-0.7071067811865475, -0.7071067811865475],
+                [0.7071067811865475, -0.7071067811865475]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y^2=kB1x+$C$1",
+          "cells": { "A1": "y² = 4 * 2 x + 3", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y² = 4 * 2 x + 3", "A2": "y² = 4 * 5 x + 3", "A3": "y² = 4 * 11 x + 3", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y² = 4 * 2 x + 3", "A2": "y² = 4 * 5 x + 3", "A3": "y² = 4 * 11 x + 3", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "parabola",
+              "matrix": [0.0, 1.0, -3.0, 0.0, -4.0, 0.0],
+              "vertex": [-0.375, -0.0],
+              "p": 4.0,
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "parabola",
+              "matrix": [0.0, 1.0, -3.0, 0.0, -10.0, 0.0],
+              "vertex": [-0.15, -0.0],
+              "p": 10.0,
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "parabola",
+              "matrix": [0.0, 1.0, -3.0, 0.0, -22.0, 0.0],
+              "vertex": [-0.06818181818181818, -0.0],
+              "p": 22.0,
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "y² = 4 * 2 x + 3", "A2": "y² = 4 * 25 x + 3", "A3": "y² = 4 * 11 x + 3", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "parabola",
+              "matrix": [0.0, 1.0, -3.0, 0.0, -4.0, 0.0],
+              "vertex": [-0.375, -0.0],
+              "p": 4.0,
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "parabola",
+              "matrix": [0.0, 1.0, -3.0, 0.0, -50.0, 0.0],
+              "vertex": [-0.03, -0.0],
+              "p": 50.0,
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "parabola",
+              "matrix": [0.0, 1.0, -3.0, 0.0, -22.0, 0.0],
+              "vertex": [-0.06818181818181818, -0.0],
+              "p": 22.0,
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "y² = 4 * 2 x + 3", "A2": "y² = 4 * 25 x + 3", "A3": "y² = 4 * 11 x + 3", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "parabola",
+              "matrix": [0.0, 1.0, -3.0, 0.0, -4.0, 0.0],
+              "vertex": [-0.375, -0.0],
+              "p": 4.0,
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "parabola",
+              "matrix": [0.0, 1.0, -3.0, 0.0, -50.0, 0.0],
+              "vertex": [-0.03, -0.0],
+              "p": 50.0,
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "parabola",
+              "matrix": [0.0, 1.0, -3.0, 0.0, -22.0, 0.0],
+              "vertex": [-0.06818181818181818, -0.0],
+              "p": 22.0,
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y^2=kB1x+$C$1",
+          "cells": { "A1": "y² = 4 * 2 x + 3", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "y² = 4 * 2 x + 3", "A2": "y² = 4 * 2 x + 3", "A3": "y² = 4 * 5 x + 3", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y² = 4 * 2 x + 3", "A2": "y² = 4 * 2 x + 3", "A3": "y² = 4 * 5 x + 3", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "parabola",
+              "matrix": [0.0, 1.0, -3.0, 0.0, -4.0, 0.0],
+              "vertex": [-0.375, -0.0],
+              "p": 4.0,
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "parabola",
+              "matrix": [0.0, 1.0, -3.0, 0.0, -4.0, 0.0],
+              "vertex": [-0.375, -0.0],
+              "p": 4.0,
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "parabola",
+              "matrix": [0.0, 1.0, -3.0, 0.0, -10.0, 0.0],
+              "vertex": [-0.15, -0.0],
+              "p": 10.0,
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(x-B1)^2+kC1y^2=B1 C1",
+          "cells": { "A1": "(x - 2)² + 4 * 3 y² = 2 * 3", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "(x - 2)² + 4 * 3 y² = 2 * 3", "A2": "(x - 5)² + 4 * 7 y² = 5 * 7", "A3": "(x - 11)² + 4 * 13 y² = 11 * 13", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "(x - 2)² + 4 * 3 y² = 2 * 3", "A2": "(x - 5)² + 4 * 7 y² = 5 * 7", "A3": "(x - 11)² + 4 * 13 y² = 11 * 13", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 12.0, -2.0, 0.0, -2.0, 0.0],
+              "midpoint": [2.0, -0.0],
+              "half_axes": [2.449489742783178, 0.7071067811865476],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 28.0, -10.0, 0.0, -5.0, 0.0],
+              "midpoint": [5.0, -0.0],
+              "half_axes": [5.916079783099616, 1.118033988749895],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 52.0, -22.0, 0.0, -11.0, 0.0],
+              "midpoint": [11.0, -0.0],
+              "half_axes": [11.958260743101398, 1.6583123951777],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "(x - 2)² + 4 * 3 y² = 2 * 3", "A2": "(x - 25)² + 4 * 7 y² = 25 * 7", "A3": "(x - 11)² + 4 * 13 y² = 11 * 13", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 12.0, -2.0, 0.0, -2.0, 0.0],
+              "midpoint": [2.0, -0.0],
+              "half_axes": [2.449489742783178, 0.7071067811865476],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 28.0, 450.0, 0.0, -25.0, 0.0],
+              "midpoint": [25.0, -0.0],
+              "half_axes": [13.228756555322953, 2.5],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 52.0, -22.0, 0.0, -11.0, 0.0],
+              "midpoint": [11.0, -0.0],
+              "half_axes": [11.958260743101398, 1.6583123951777],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(x - 2)² + 4 * 3 y² = 2 * 3", "A2": "(x - 25)² + 4 * 7 y² = 25 * 7", "A3": "(x - 11)² + 4 * 13 y² = 11 * 13", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 12.0, -2.0, 0.0, -2.0, 0.0],
+              "midpoint": [2.0, -0.0],
+              "half_axes": [2.449489742783178, 0.7071067811865476],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 28.0, 450.0, 0.0, -25.0, 0.0],
+              "midpoint": [25.0, -0.0],
+              "half_axes": [13.228756555322953, 2.5],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 52.0, -22.0, 0.0, -11.0, 0.0],
+              "midpoint": [11.0, -0.0],
+              "half_axes": [11.958260743101398, 1.6583123951777],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(x-B1)^2+kC1y^2=B1 C1",
+          "cells": { "A1": "(x - 2)² + 4 * 3 y² = 2 * 3", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "(x - 2)² + 4 * 3 y² = 2 * 3", "A2": "(x - 2)² + 4 * 3 y² = 2 * 3", "A3": "(x - 5)² + 4 * 7 y² = 5 * 7", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "(x - 2)² + 4 * 3 y² = 2 * 3", "A2": "(x - 2)² + 4 * 3 y² = 2 * 3", "A3": "(x - 5)² + 4 * 7 y² = 5 * 7", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 12.0, -2.0, 0.0, -2.0, 0.0],
+              "midpoint": [2.0, -0.0],
+              "half_axes": [2.449489742783178, 0.7071067811865476],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 12.0, -2.0, 0.0, -2.0, 0.0],
+              "midpoint": [2.0, -0.0],
+              "half_axes": [2.449489742783178, 0.7071067811865476],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 28.0, -10.0, 0.0, -5.0, 0.0],
+              "midpoint": [5.0, -0.0],
+              "half_axes": [5.916079783099616, 1.118033988749895],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y^2+k $B$1 x^2=25",
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 2 x² = 25", "A3": "y² + 4 * 2 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 2 x² = 25", "A3": "y² + 4 * 2 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 2 x² = 25", "A3": "y² + 4 * 2 x² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 2 x² = 25", "A3": "y² + 4 * 2 x² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y^2+k $B$1 x^2=25",
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 2 x² = 25", "A3": "y² + 4 * 2 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 2 x² = 25", "A3": "y² + 4 * 2 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y^2+k($B1)x^2=25",
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 5 x² = 25", "A3": "y² + 4 * 11 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 5 x² = 25", "A3": "y² + 4 * 11 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [20.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.118033988749895],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [44.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.7537783614444091],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 25 x² = 25", "A3": "y² + 4 * 11 x² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [100.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.5],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [44.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.7537783614444091],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 25 x² = 25", "A3": "y² + 4 * 11 x² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [100.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.5],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [44.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.7537783614444091],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y^2+k($B1)x^2=25",
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 2 x² = 25", "A3": "y² + 4 * 5 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y² + 4 * 2 x² = 25", "A2": "y² + 4 * 2 x² = 25", "A3": "y² + 4 * 5 x² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [8.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.7677669529663689],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [20.0, 1.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 1.118033988749895],
+              "eigenvectors": [
+                [-0.0, 1.0],
+                [-1.0, -0.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-021",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+(B1C1y)^2=25",
+          "cells": { "A1": "x² + (2 * 3 y)² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + (2 * 3 y)² = 25", "A2": "x² + (5 * 7 y)² = 25", "A3": "x² + (11 * 13 y)² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + (2 * 3 y)² = 25", "A2": "x² + (5 * 7 y)² = 25", "A3": "x² + (11 * 13 y)² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 36.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.8333333333333334],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 1225.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.14285714285714285],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 20449.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.03496503496503497],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "x² + (2 * 3 y)² = 25", "A2": "x² + (25 * 7 y)² = 25", "A3": "x² + (11 * 13 y)² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 36.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.8333333333333334],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 30625.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.02857142857142857],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 20449.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.03496503496503497],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x² + (2 * 3 y)² = 25", "A2": "x² + (25 * 7 y)² = 25", "A3": "x² + (11 * 13 y)² = 25", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 36.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.8333333333333334],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 30625.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.02857142857142857],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 20449.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.03496503496503497],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-022",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+(B1C1y)^2=25",
+          "cells": { "A1": "x² + (2 * 3 y)² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + (2 * 3 y)² = 25", "A2": "x² + (2 * 3 y)² = 25", "A3": "x² + (5 * 7 y)² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + (2 * 3 y)² = 25", "A2": "x² + (2 * 3 y)² = 25", "A3": "x² + (5 * 7 y)² = 25", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 36.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.8333333333333334],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A2": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 36.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.8333333333333334],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A3": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 1225.0, -25.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [5.0, 0.14285714285714285],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-023",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1C1x",
+          "cells": { "A1": "y = 2 * 3 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y = 2 * 3 x", "A2": "y = 5 * 7 x", "A3": "y = 11 * 13 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y = 2 * 3 x", "A2": "y = 5 * 7 x", "A3": "y = 11 * 13 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -6.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -35.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -143.0, "b": 1.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "y = 2 * 3 x", "A2": "y = 25 * 7 x", "A3": "y = 11 * 13 x", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -6.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -175.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -143.0, "b": 1.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "y = 2 * 3 x", "A2": "y = 25 * 7 x", "A3": "y = 11 * 13 x", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -6.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -175.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -143.0, "b": 1.0, "c": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-024",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1C1x",
+          "cells": { "A1": "y = 2 * 3 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "y = 2 * 3 x", "A2": "y = 2 * 3 x", "A3": "y = 5 * 7 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y = 2 * 3 x", "A2": "y = 2 * 3 x", "A3": "y = 5 * 7 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -6.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -6.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -35.0, "b": 1.0, "c": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-025",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=kB1x+C1",
+          "cells": { "A1": "y = 4 * 2 x + 3", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y = 4 * 2 x + 3", "A2": "y = 4 * 5 x + 7", "A3": "y = 4 * 11 x + 13", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y = 4 * 2 x + 3", "A2": "y = 4 * 5 x + 7", "A3": "y = 4 * 11 x + 13", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -8.0, "b": 1.0, "c": -3.0 },
+            "A2": { "type": "line", "defined": true, "a": -20.0, "b": 1.0, "c": -7.0 },
+            "A3": { "type": "line", "defined": true, "a": -44.0, "b": 1.0, "c": -13.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "y = 4 * 2 x + 3", "A2": "y = 4 * 25 x + 7", "A3": "y = 4 * 11 x + 13", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -8.0, "b": 1.0, "c": -3.0 },
+            "A2": { "type": "line", "defined": true, "a": -100.0, "b": 1.0, "c": -7.0 },
+            "A3": { "type": "line", "defined": true, "a": -44.0, "b": 1.0, "c": -13.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "y = 4 * 2 x + 3", "A2": "y = 4 * 25 x + 7", "A3": "y = 4 * 11 x + 13", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -8.0, "b": 1.0, "c": -3.0 },
+            "A2": { "type": "line", "defined": true, "a": -100.0, "b": 1.0, "c": -7.0 },
+            "A3": { "type": "line", "defined": true, "a": -44.0, "b": 1.0, "c": -13.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-026",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=kB1x+C1",
+          "cells": { "A1": "y = 4 * 2 x + 3", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "y = 4 * 2 x + 3", "A2": "y = 4 * 2 x + 3", "A3": "y = 4 * 5 x + 7", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y = 4 * 2 x + 3", "A2": "y = 4 * 2 x + 3", "A3": "y = 4 * 5 x + 7", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -8.0, "b": 1.0, "c": -3.0 },
+            "A2": { "type": "line", "defined": true, "a": -8.0, "b": 1.0, "c": -3.0 },
+            "A3": { "type": "line", "defined": true, "a": -20.0, "b": 1.0, "c": -7.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-027",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=$B$1x",
+          "cells": { "A1": "y = 2 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y = 2 x", "A2": "y = 5 x", "A3": "y = 11 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y = 2 x", "A2": "y = 5 x", "A3": "y = 11 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -5.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -11.0, "b": 1.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "y = 2 x", "A2": "y = 25 x", "A3": "y = 11 x", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -25.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -11.0, "b": 1.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "y = 2 x", "A2": "y = 25 x", "A3": "y = 11 x", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -25.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -11.0, "b": 1.0, "c": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-028",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=$B$1x",
+          "cells": { "A1": "y = 2 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "y = 2 x", "A2": "y = 2 x", "A3": "y = 5 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y = 2 x", "A2": "y = 2 x", "A3": "y = 5 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -5.0, "b": 1.0, "c": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-029",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=$B$1 x",
+          "cells": { "A1": "y = 2 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y = 2 x", "A2": "y = 2 x", "A3": "y = 2 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y = 2 x", "A2": "y = 2 x", "A3": "y = 2 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "y = 2 x", "A2": "y = 2 x", "A3": "y = 2 x", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "y = 2 x", "A2": "y = 2 x", "A3": "y = 2 x", "B1": "2", "B2": "25", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationglued-030",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "5",
+          "cells": { "B1": "2", "B2": "5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "B1": "2", "B2": "5", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "11",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "13",
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=$B$1 x",
+          "cells": { "A1": "y = 2 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "y = 2 x", "A2": "y = 2 x", "A3": "y = 2 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y = 2 x", "A2": "y = 2 x", "A3": "y = 2 x", "B1": "2", "B2": "5", "B3": "11", "C1": "3", "C2": "7", "C3": "13" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 }
+          }
+        }
+      ]
+    }
+  ]
+}
