@@ -225,7 +225,8 @@
           "type": "button",
           "button": "dialog_ok"
         }
-      ]
+      ],
+      "history": "common"
     },
     {
       "name": "tool_input_box_places_empty_widget",
@@ -8191,7 +8192,8 @@
       "observe": [
         "Q",
         "L"
-      ]
+      ],
+      "history": "common"
     },
     {
       "name": "tangent_locus_pan_two_moves",
@@ -8317,7 +8319,8 @@
       "observe": [
         "Q",
         "L"
-      ]
+      ],
+      "history": "common"
     },
     {
       "name": "tangent_locus_drag_one_move",
@@ -9440,7 +9443,8 @@
       "observe": [
         "Q",
         "L"
-      ]
+      ],
+      "history": "common"
     },
     {
       "name": "tangent_locus_drag_axis_two_moves",

@@ -1513,11 +1513,12 @@ mod tests {
     fn typed_relation_opens_the_dialog_without_adding_a_row() {
         let mut app = app("A = (0, 0)\nB = (1, 0)\nC = (2, 0)\nL = {A, B, C}");
         let before = app.wb.construction().len();
-        for (command, labels) in [
+        // a step each, as every typed line (the recording `typed-relation`)
+        for (steps, (command, labels)) in (1..).zip([
             ("Relation(A, B)", vec!["A", "B"]),
             ("Relation(L)", vec!["A", "B", "C"]),
             ("Relation(A, (2, 0))", Vec::new()),
-        ] {
+        ]) {
             app.set_input_draft(command.into());
             app.submit_input();
             assert!(app
@@ -1526,8 +1527,14 @@ mod tests {
                 .is_some_and(|rows| !rows.is_empty()));
             assert_eq!(app.relation_labels, labels);
             assert_eq!(app.wb.construction().len(), before);
-            assert_eq!(app.wb.undo_depth(), (0, 0));
+            assert_eq!(app.wb.undo_depth(), (steps, 0));
         }
+        app.set_input_draft("Relation(A)".into());
+        app.submit_input();
+        assert!(app.input_error.is_some());
+        assert_eq!(app.wb.undo_depth(), (3, 0));
+        assert!(app.undo());
+        assert_eq!(app.wb.construction().len(), before);
     }
 
     #[test]

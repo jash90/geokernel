@@ -32,7 +32,7 @@ pub(in crate::workbench::script) fn run(w: &mut Workbench, args: &[&str]) -> Res
     }
     if let Some(branch) = chosen.or_else(|| otherwise.first().copied()) {
         w.charged_line()?;
-        w.script_line(branch)?;
+        w.script_argument(branch)?;
     }
     Ok(())
 }

@@ -16,8 +16,8 @@ import org.geogebra.desktop.main.undo.FileAppState;
  * UndoManagerD, whose FileAppState keeps successive writes even when their
  * XML is identical. AppCommon's StringAppState would collapse them.
  */
-public final class ClipboardHistory extends DefaultUndoManager {
-    public ClipboardHistory(Construction construction) {
+public final class DesktopHistory extends DefaultUndoManager {
+    public DesktopHistory(Construction construction) {
         super(construction);
     }
 

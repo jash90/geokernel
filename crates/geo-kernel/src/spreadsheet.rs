@@ -837,12 +837,20 @@ pub type FillPreview = (Vec<String>, Vec<FillWrite>);
 
 thread_local! {
     static FILL_WRITES: std::cell::RefCell<Vec<FillWrite>> = const { std::cell::RefCell::new(Vec::new()) };
+    static FILL_STORES_UNDO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// The destinations the fills since the last call wrote, in the order of
 /// writing.
 pub fn take_fill_writes() -> Vec<FillWrite> {
     FILL_WRITES.with(|w| std::mem::take(&mut *w.borrow_mut()))
+}
+
+/// Whether the last fill stored undo info itself. `CmdFillRow`,
+/// `CmdFillColumn` and `CmdFillCells` do so after they wrote the elements
+/// of a list, also when nothing else of the line does.
+pub fn last_fill_stores_undo() -> bool {
+    FILL_STORES_UNDO.get()
 }
 
 /// The cells of `line`, a fill command, that `FillCells` removes with
@@ -1209,6 +1217,7 @@ fn plan_fill(
     visited: &mut BTreeSet<Address>,
     equation: &mut bool,
 ) -> Result<Vec<(Address, String)>, String> {
+    FILL_STORES_UNDO.set(false);
     let &FillArguments {
         command,
         target,
@@ -1293,6 +1302,8 @@ fn plan_fill(
             }
         }
     };
+    let elements = c.elements(value).map(|list| list.len());
+    FILL_STORES_UNDO.set(elements.is_some_and(|len| len > 0 || command == "FillCells"));
     let mut budget = MAX_SOURCE_BYTES * 4;
     let mut plan = Vec::new();
     if command != "FillCells" {

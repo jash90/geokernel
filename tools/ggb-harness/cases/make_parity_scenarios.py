@@ -614,6 +614,15 @@ cases.append(dict(case("locus_driver_segment_dragged", 0,
                        *({**e, "t": 100 * i} for i, e in enumerate([made, *dragged((-3, -2.99), (-2.5, -2.99))]))),
                   observe=["P", "X", "Q", "r"]))
 
+# Desktop keeps an undo point with the XML of the one before it. The window
+# does not store the one of a release that changed nothing: the click of the
+# text tool, and a drag of the view that is a single move. These scenarios are
+# recorded with the history of AppCommon, which drops it.
+for one in cases:
+    if one["name"] in {"tool_text_places_literal", "tangent_locus_pan_one_move",
+                       "tangent_locus_pan_then_set_point", "tangent_locus_drag_axis"}:
+        one["history"] = "common"
+
 (directory / "pointer" / "parity-scenarios.json").write_text(
     json.dumps({"scenarios": cases}, indent=2) + "\n", encoding="utf-8"
 )

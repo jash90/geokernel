@@ -11,17 +11,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.geogebra.common.euclidian.Hits;
-import org.geogebra.common.factories.AwtFactoryCommon;
-import org.geogebra.common.jre.headless.AppCommon;
 import org.geogebra.common.jre.headless.LocalizationCommon;
-import org.geogebra.common.kernel.Construction;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.geos.GeoNumeric;
 import org.geogebra.common.kernel.geos.GeoPoint;
 import org.geogebra.common.main.App;
-import org.geogebra.common.main.UndoRedoMode;
-import org.geogebra.common.main.settings.config.AppConfigDefault;
-import org.geogebra.common.main.undo.UndoManager;
 import org.geogebra.common.plugin.EventType;
 import org.geogebra.common.plugin.ScriptType;
 import org.geogebra.common.util.CopyPaste;
@@ -35,26 +29,11 @@ public final class ClipboardProbe {
     private ClipboardProbe() {
     }
 
-    private static final class Probe extends AppCommon {
+    private static final class Probe extends HistoryApp {
         private CopyPaste copyPaste;
 
         Probe() {
-            super(new LocalizationCommon(2), new AwtFactoryCommon(), new AppConfigDefault());
-            setUndoRedoMode(UndoRedoMode.GUI);
-            setUndoActive(true);
-        }
-
-        // The shared harness also builds without the desktop sources.
-        // ClipboardHistory and CopyPasteD are compiled for this run only.
-        @Override
-        public UndoManager getUndoManager(Construction construction) {
-            try {
-                return Class.forName("geokernel.harness.ClipboardHistory")
-                        .asSubclass(UndoManager.class).getConstructor(Construction.class)
-                        .newInstance(construction);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("missing desktop clipboard history", e);
-            }
+            super(new LocalizationCommon(2));
         }
 
         @Override
@@ -74,9 +53,18 @@ public final class ClipboardProbe {
         Files.writeString(Path.of(args[1]), Json.write(output));
     }
 
-    private static Probe app(Object script, CopyPaste copyPaste) throws Exception {
+    private static Probe app(Object script, CopyPaste copyPaste, Map<?, ?> plane)
+            throws Exception {
         var app = new Probe();
         app.copyPaste = copyPaste;
+        // The choices of the page "Graphics" of the options that lock the ratio of the axes.
+        var settings = app.getSettings().getEuclidian(1);
+        if (plane != null && plane.get("grid") instanceof Number grid) {
+            settings.setGridType(grid.intValue());
+        }
+        if (plane != null && plane.get("ratio") instanceof Number ratio) {
+            settings.setLockedAxesRatio(ratio.doubleValue());
+        }
         for (Object line : (List<?>) script) {
             run(app, line.toString(), false);
         }
@@ -85,10 +73,7 @@ public final class ClipboardProbe {
     }
 
     private static void run(Probe app, String line, boolean storeUndo) throws Exception {
-        var made = app.getKernel().getAlgebraProcessor()
-                .processAlgebraCommandNoExceptionHandling(line, storeUndo,
-                        app.getDefaultErrorHandler(), false, null);
-        if (made == null && !line.startsWith("Set")) {
+        if (app.evaluate(line, storeUndo) == null && !line.startsWith("Set")) {
             throw new IllegalStateException(line);
         }
     }
@@ -97,7 +82,7 @@ public final class ClipboardProbe {
         // The clipboard of the window, which opens several documents.
         var copyPaste = (CopyPaste) Class.forName("org.geogebra.desktop.util.CopyPasteD")
                 .getDeclaredConstructor().newInstance();
-        var app = app(spec.get("script"), copyPaste);
+        var app = app(spec.get("script"), copyPaste, (Map<?, ?>) spec.get("plane"));
         var first = app;
         Probe other = null;
         String error = null;
@@ -105,8 +90,10 @@ public final class ClipboardProbe {
         boolean withView = ((List<?>) spec.get("steps")).stream()
                 .map(step -> ((List<?>) step).get(0))
                 .anyMatch(step -> step.equals("pan") || step.equals("axes"));
+        // What a typed command can change apart from the objects.
+        boolean look = Boolean.TRUE.equals(spec.get("look"));
         boolean opened = false;
-        states.add(state(app, withView, opened));
+        states.add(state(app, withView, look, opened));
         for (Object entry : (List<?>) spec.get("steps")) {
             var step = (List<?>) entry;
             var selection = app.getSelectionManager();
@@ -141,7 +128,7 @@ public final class ClipboardProbe {
                 }
                 case "other" -> {
                     if (other == null) {
-                        other = app(spec.get("other"), copyPaste);
+                        other = app(spec.get("other"), copyPaste, null);
                     }
                     app = other;
                 }
@@ -157,7 +144,7 @@ public final class ClipboardProbe {
                 }
                 case "insert" -> {
                     if (other == null) {
-                        other = app(spec.get("other"), copyPaste);
+                        other = app(spec.get("other"), copyPaste, null);
                     }
                     try {
                         insert(other, app, "overwrite".equals(step.get(1)));
@@ -215,7 +202,7 @@ public final class ClipboardProbe {
                 case "show-hide-labels" -> selection.showHideSelectionLabels();
                 default -> throw new IllegalArgumentException(name);
             }
-            states.add(state(app, withView, opened));
+            states.add(state(app, withView, look, opened));
             if (error != null) {
                 states.get(states.size() - 1).put("error", error);
                 break;
@@ -226,6 +213,11 @@ public final class ClipboardProbe {
         result.put("script", spec.get("script"));
         if (spec.get("other") != null) {
             result.put("other", spec.get("other"));
+        }
+        for (String key : List.of("look", "plane")) {
+            if (spec.get(key) != null) {
+                result.put(key, spec.get(key));
+            }
         }
         result.put("steps", spec.get("steps"));
         result.put("states", states);
@@ -277,7 +269,8 @@ public final class ClipboardProbe {
         return geo;
     }
 
-    private static Map<String, Object> state(Probe app, boolean withView, boolean opened) {
+    private static Map<String, Object> state(
+            Probe app, boolean withView, boolean look, boolean opened) {
         var objects = new ArrayList<Object>();
         for (GeoElement geo : app.getKernel().getConstruction().getGeoSetConstructionOrder()) {
             var object = new LinkedHashMap<String, Object>();
@@ -332,6 +325,17 @@ public final class ClipboardProbe {
         if (withView) {
             result.put("x_zero", app.getActiveEuclidianView().getXZero());
             result.put("axes", app.getActiveEuclidianView().getShowXaxis());
+        }
+        if (look) {
+            var kernel = app.getKernel();
+            var view = app.getActiveEuclidianView();
+            result.put("step", kernel.getConstructionStep());
+            result.put("undo", kernel.undoPossible());
+            result.put("redo", kernel.redoPossible());
+            result.put("view", List.of(view.getXZero(), view.getYZero(),
+                    view.getXscale(), view.getYscale()));
+            result.put("shown", List.of(view.getShowXaxis(), view.getShowYaxis(),
+                    view.getShowGrid()));
         }
         if (opened) {
             result.put("saved", app.isSaved());

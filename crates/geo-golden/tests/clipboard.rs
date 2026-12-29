@@ -23,8 +23,18 @@ struct Case {
     script: Vec<String>,
     #[serde(default)]
     other: Vec<String>,
+    #[serde(default)]
+    plane: Plane,
     steps: Vec<Vec<serde_json::Value>>,
     states: Vec<State>,
+}
+
+/// The options that lock the ratio of the axes, from before the first undo
+/// point: the kind of the grid and the ratio itself.
+#[derive(Default, Deserialize)]
+struct Plane {
+    grid: Option<u8>,
+    ratio: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -39,6 +49,14 @@ struct State {
     axes: Option<bool>,
     /// Whether closing asks nothing, from the step `opened` on.
     saved: Option<bool>,
+    /// What a typed line changes apart from the objects, in the cases with
+    /// `look`: the construction step, whether undo and redo are possible,
+    /// the origin and the scales, and the two axes and the grid.
+    step: Option<i32>,
+    undo: Option<bool>,
+    redo: Option<bool>,
+    view: Option<[f64; 4]>,
+    shown: Option<[bool; 3]>,
 }
 
 #[derive(Deserialize)]
@@ -66,10 +84,32 @@ struct Object {
 /// The document of `script`, with the labels shown that the headless
 /// reference shows (its labelling style) and the objects it hides.
 fn open(script: &[String], start: &State) -> App {
+    open_on(&Plane::default(), script, start)
+}
+
+fn open_on(plane: &Plane, script: &[String], start: &State) -> App {
     // Probe.app() starts with an empty document and calls storeUndoInfo
     // once after running the setup. A paste does not make an undo point
     // of its own. Undoing this first step must reach the empty document.
     let mut wb = Workbench::default();
+    let options = [
+        (Opt::GridType, plane.grid.map(|grid| grid.to_string())),
+        (Opt::AxesRatio, plane.ratio.map(|ratio| ratio.to_string())),
+    ];
+    if options.iter().any(|(_, value)| value.is_some()) {
+        for (option, value) in options {
+            if let Some(value) = value {
+                wb.set_option(option, &value).unwrap();
+            }
+        }
+        // a file has the options and no undo step
+        let file = wb.export_ggb(None).unwrap();
+        wb = Workbench::default();
+        wb.load_bytes(&file, "a.ggb").unwrap();
+    }
+    if let Some([axes, _, grid]) = start.shown {
+        wb.set_decor(Decor { axes, grid });
+    }
     wb.run_grouped(|wb| {
         for line in script {
             wb.run_line(line).unwrap_or_else(|e| panic!("{line}: {e}"));
@@ -86,7 +126,19 @@ fn open(script: &[String], start: &State) -> App {
             }
         }
     });
-    shown(wb)
+    let mut app = shown(wb);
+    if start.shown.is_some() {
+        app.decor = app.wb.decor();
+    }
+    if let Some([x_zero, y_zero, xscale, yscale]) = start.view {
+        app.wb.set_camera(Camera {
+            cx: (400.0 - x_zero) / xscale,
+            cy: (y_zero - 300.0) / yscale,
+            xscale,
+            yscale,
+        });
+    }
+    app
 }
 
 /// The window's app of `wb`, whose camera the window reports in every frame.
@@ -96,9 +148,14 @@ fn shown(wb: Workbench) -> App {
     app
 }
 
-/// The window takes over the view of an undo or redo step.
+/// The window takes over the view of an undo or redo step, and what a typed
+/// line set of it: the camera, the axes and the selection of a
+/// `SelectObjects`. The window does this once per frame.
 fn take_view(app: &mut App) {
-    if let Some(camera) = app.take_script_view() {
+    if let Some(mut camera) = app.take_script_view() {
+        if let Some(ratio) = geo_app_core::options::Plane::of(app.wb.options()).ratio {
+            camera.lock_ratio(ratio, app.rules.scale_limits);
+        }
         app.wb.set_camera(camera);
     }
 }
@@ -138,7 +195,10 @@ fn insert(app: &mut App, source: &Workbench, choice: &str) {
 fn run(app: &mut App, step: &[serde_json::Value]) {
     match step[0].as_str().unwrap() {
         "select" => select(app, &labels(step)),
-        "run" => app.wb.run_line(step[1].as_str().unwrap()).unwrap(),
+        "run" => {
+            app.wb.run_line(step[1].as_str().unwrap()).unwrap();
+            take_view(app);
+        }
         "hide" => {
             for label in labels(step) {
                 let id = app.wb.construction().id(&label).unwrap();
@@ -278,6 +338,10 @@ fn describe(state: &State, ordered: bool) -> Vec<String> {
     lines.push(format!("mode {}", state.mode));
     lines.push(format!("view {:?} axes {:?}", state.x_zero, state.axes));
     lines.push(format!("saved {:?}", state.saved));
+    lines.push(format!(
+        "step {:?} undo {:?} redo {:?} shown {:?}",
+        state.step, state.undo, state.redo, state.shown
+    ));
     lines
 }
 
@@ -357,6 +421,20 @@ fn current(app: &App, recorded: &State, start: &State) -> State {
             .map(|(from, by)| from - by),
         axes: recorded.axes.and(Some(app.decor.axes)),
         saved: recorded.saved.and(Some(app.is_saved())),
+        step: recorded.step.and(Some(app.wb.construction_step())),
+        undo: recorded.undo.and(Some(app.wb.undo_depth().0 > 0)),
+        redo: recorded.redo.and(Some(app.wb.undo_depth().1 > 0)),
+        view: recorded.view.and(app.wb.camera()).map(|camera| {
+            [
+                400.0 - camera.cx * camera.xscale,
+                300.0 + camera.cy * camera.yscale,
+                camera.xscale,
+                camera.yscale,
+            ]
+        }),
+        shown: recorded
+            .shown
+            .and(Some([app.decor.axes, app.decor.axes, app.decor.grid])),
     }
 }
 
@@ -389,16 +467,27 @@ fn check_numbers(expected: &State, actual: &State, case: &str, step: usize) {
             );
         }
     }
+    if let Some(view) = expected.view {
+        let same = |port: [f64; 4]| {
+            let mut numbers = view.into_iter().zip(port);
+            numbers.all(|(a, b)| geo_golden::compare::numbers_agree(a, b))
+        };
+        assert!(
+            actual.view.is_some_and(same),
+            "{case} after step {step}: view expected {view:?}, got {:?}",
+            actual.view
+        );
+    }
 }
 
 #[test]
 fn the_clipboard_and_the_selection_agree_with_the_recording() {
     let text = include_str!("fixtures/clipboard.json");
     let recording: Recording = serde_json::from_str(text).unwrap();
-    assert_eq!(recording.cases.len(), 403);
+    assert_eq!(recording.cases.len(), 517);
     let mut report = String::new();
     for case in &recording.cases {
-        let mut app = open(&case.script, &case.states[0]);
+        let mut app = open_on(&case.plane, &case.script, &case.states[0]);
         let mut elsewhere = None;
         // A few lines order their own outputs differently.
         let start = &case.states[0];
