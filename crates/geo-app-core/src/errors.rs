@@ -3,6 +3,8 @@
 pub(crate) const INVALID_INPUT: &str = "Please check your input";
 /// `Errors.ReplaceFailed`: an exception ended the update of an assignment.
 pub(crate) const REPLACE_FAILED: &str = "Redefinition failed";
+/// `Errors.CircularDefinition`: a new definition reads its own object.
+pub(crate) const CIRCULAR_DEFINITION: &str = "Circular definition";
 
 /// Turns a kernel error message into a short Polish one. Messages that have
 /// no translation keep their English text after a Polish prefix.
@@ -17,6 +19,9 @@ pub fn polish(message: &str) -> String {
     }
     if message == REPLACE_FAILED {
         return "Ponowne zdefiniowanie nie powiodło się".into();
+    }
+    if message == CIRCULAR_DEFINITION {
+        return "Definicja odwołuje się do samej siebie".into();
     }
     if message.starts_with("expected `name = definition`") {
         return "Oczekiwano postaci nazwa = definicja".into();

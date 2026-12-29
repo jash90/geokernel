@@ -17,7 +17,8 @@
 
 use super::clip::{grows_by_form, renamed_line};
 use super::*;
-use cells::{command, definition};
+pub(super) use cells::command;
+use cells::definition;
 use compare::same_document;
 use geo_kernel::kernel::output_labels::LateLabel;
 use geo_kernel::kernel::Checkpoint;
@@ -113,7 +114,7 @@ pub(super) fn unnamed_line(line: &str) -> Option<String> {
     with_awaited(line, |_| "\"\"".to_owned())
 }
 
-fn public_label(c: &Construction, id: Id) -> Option<&str> {
+pub(super) fn public_label(c: &Construction, id: Id) -> Option<&str> {
     Some(c.label(id)).filter(|label| !is_internal_label(label))
 }
 

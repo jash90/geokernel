@@ -292,34 +292,50 @@ fn a_new_point_in_the_slot_of_another_one_is_not_saved() {
 /// (see `the_empty_slot_of_a_file_is_saved_again`).
 #[test]
 fn a_missing_point_that_no_lost_root_left_is_not_saved() {
-    for (script, edits, found) in [
-        (GROWN, ["13", "B = (9, 9)"], "A=6.28 B=9.00 C=12.57 R=3.14"),
-        (
-            ROOTS,
-            ["13", "R_{1} = Extremum(f, 3, b)"],
-            "A=? R_{1}=4.71 R_{2}=7.85",
-        ),
-    ] {
-        let w = edited(script, &edits);
-        assert_eq!(values(&w), found);
-        assert_eq!(refusal(&w), MISMATCH);
-    }
+    let w = edited(GROWN, &["13", "B = (9, 9)"]);
+    assert_eq!(values(&w), "A=6.28 B=9.00 C=12.57 R=3.14");
+    assert_eq!(refusal(&w), MISMATCH);
 }
 
 /// The missing point would come back in the opened document, at once or later
 /// with its root.
 #[test]
 fn a_missing_point_before_lost_roots_is_not_saved() {
-    let first = "R_{1} = Extremum(f, 3, b)";
     for (script, edits, found) in [
         (GROWN, &["13", "A = (9, 9)", "4"][..], "A=9.00 R=3.14"),
         (GROWN, &["13", "A = (9, 9)", "7"], "A=9.00 R=3.14"),
         (GROWN, &["13", "A = (9, 9)", "2", "7"], "A=9.00 R=3.14"),
-        (ROOTS, &["13", first, "7"], "R_{1}=4.71"),
     ] {
         let w = edited(script, edits);
         assert_eq!(values(&w), found, "{edits:?}");
         assert_eq!(refusal(&w), MISMATCH, "{edits:?}");
+    }
+}
+
+/// The new command keeps the names of the old one, and later points come back
+/// with new names (`other-roots-extremum-fewer` in the recording of the
+/// redefinitions).
+#[test]
+fn a_command_that_replaced_a_grown_one_is_saved_with_its_roots() {
+    let first = "R_{1} = Extremum(f, 3, b)";
+    for (edits, found, saved, later) in [
+        (
+            &["13", first][..],
+            // the fourth root should go with the old command
+            "A=? R_{1}=4.71 R_{2}=7.85 R_{3}=11.00",
+            "R_{1}=4.71 R_{2}=7.85 R_{3}=11.00",
+            &["7", "13"][..],
+        ),
+        (&["13", first, "7"], "R_{1}=4.71", "R_{1}=4.71", &["13"]),
+    ] {
+        let mut w = edited(ROOTS, edits);
+        assert_eq!(values(&w), found, "{edits:?}");
+        let mut opened = reopened(&w);
+        assert_eq!(values(&opened), saved, "{edits:?}");
+        for w in [&mut w, &mut opened] {
+            edit(w, later);
+            assert_eq!(values(w), "A=7.85 B=11.00 R_{1}=4.71", "{edits:?}");
+        }
     }
 }
 

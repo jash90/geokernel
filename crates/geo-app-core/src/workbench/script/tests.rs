@@ -2950,11 +2950,12 @@ fn script_polygon_sides_reserve_names_across_the_whole_construction() {
 }
 
 #[test]
-fn input_bar_polygon_replacement_keeps_ordinary_side_naming() {
+fn input_bar_polygon_replacement_gives_the_sides_default_names() {
+    // `other-named-sides-two` in the recording of the redefinitions
     let mut wb = Workbench::default();
     allowed(&mut wb, TRIANGLES);
     wb.run_line("paper = Polygon(P,Q,R,S)").unwrap();
-    assert_eq!(wb.log.siblings("paper"), ["p", "q", "r", "s"]);
+    assert_eq!(wb.log.siblings("paper"), ["h", "i", "j", "k"]);
     assert_eq!(wb.log.siblings("turn"), ["oldA", "oldB", "oldC"]);
 }
 

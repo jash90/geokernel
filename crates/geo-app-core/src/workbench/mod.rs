@@ -853,6 +853,8 @@ impl Workbench {
             return Ok(());
         }
         let line = self.with_time(line)?;
+        let line =
+            geo_kernel::script::curve_equation(&mut self.construction, &line).unwrap_or(line);
         if let Some(result) = self.typed_command(&line) {
             result?;
             self.history.push(input.trim());
@@ -882,6 +884,9 @@ impl Workbench {
                     w.version += 1;
                 }
                 return Err("a custom tool cannot be assigned to a list of cells".into());
+            }
+            if let Some(taken) = w.type_own_value(&line) {
+                return taken.map(|()| line);
             }
             let bare = w.is_bare(&line);
             let line = w.with_label(line);
@@ -1432,6 +1437,12 @@ impl Workbench {
             let assigns_slider = slider.is_some();
             let redefinition = self.redefinition(target);
             let rebuilds = self.replaced_with_dependents(&line);
+            // whether the object only takes the value of the new one
+            let mut sets = false;
+            let form = target.and_then(|id| self.construction.equation_form(id).cloned());
+            let path_points = target
+                .filter(|_| rebuilds.is_some())
+                .map(|target| self.path_points_over(target));
             let tangents = target
                 .filter(|_| !in_tool)
                 .filter(|_| {
@@ -1582,6 +1593,9 @@ impl Workbench {
                             self.replace_slider_inputs(inputs);
                         }
                         if let Some(before) = redefinition.filter(|_| replaced) {
+                            sets = self.sets_value(&before);
+                            let label = self.construction.label(before.target).to_owned();
+                            self.carry_equation_form(&label, before.kind, form);
                             self.order_redefinition(&before);
                         }
                         if let Some(first) = first.filter(|_| replaced) {
@@ -1600,6 +1614,9 @@ impl Workbench {
                     redefined |= replaced;
                     if replaced && self.after_replace(rebuilds) {
                         self.lose_commands(&lost.unwrap_or_default());
+                        if !sets {
+                            self.keep_path_points(path_points.unwrap_or_default());
+                        }
                     }
                 }
                 Err(e) => {
@@ -2088,6 +2105,9 @@ impl Workbench {
             self.end_group(group);
             return Ok(());
         }
+        if Self::is_circular(&error) {
+            return Err(crate::errors::CIRCULAR_DEFINITION.into());
+        }
         if !Self::requires_redefinition_replay(&error) {
             return Err(error);
         }
@@ -2095,6 +2115,13 @@ impl Workbench {
             return Err(error);
         };
         let label = self.construction.label(target).to_owned();
+        let inputs = self.new_inputs(target, line);
+        if self.is_read_side(target) || self.regular_polygon_of(target).is_some() {
+            return Err(self.fail_redefinition(target, &inputs));
+        }
+        let points = self.path_points_over(target);
+        let form = self.construction.equation_form(target).cloned();
+        let kind = self.construction.kind(target);
         let line = geo_kernel::script::frozen_freehand_line(&self.construction, line)
             .unwrap_or(line.into());
         let line = self
@@ -2108,7 +2135,28 @@ impl Workbench {
         // Construction.replace reloads the current values of random
         // commands that implement SetRandomValue.
         snapshot.record_random_values(&self.construction);
-        let Some(mut next) = snapshot.replaced(&label, &line).or_else(|| {
+        // What the new definition reads goes before the object, in the journal
+        // and in the protocol.
+        let kept = self.log.rhs_of(&label) == line.split_once('=').map(|(_, rhs)| rhs.trim())
+            || self.keeps_algorithm(target, &line);
+        let is_read = !kept && self.has_children(target);
+        let order = is_read
+            .then(|| self.order_with_inputs(target, &inputs))
+            .flatten();
+        let moved = snapshot.with_inputs_first(&label, &inputs);
+        let has_moved = moved.is_some();
+        let mut ordered = moved.unwrap_or_else(|| snapshot.clone());
+        if let Some(order) = order {
+            ordered.protocol = order;
+        } else if has_moved {
+            ordered.protocol.keep_order(&self.construction);
+        }
+        if let Some((_, outputs)) = snapshot.define_entry(&label) {
+            ordered
+                .protocol
+                .exchange(outputs, std::slice::from_ref(&label));
+        }
+        let Some(mut next) = ordered.replaced(&label, &line).or_else(|| {
             let (_, rhs) = line.split_once('=')?;
             let rhs = rhs.trim();
             let group = snapshot
@@ -2128,7 +2176,7 @@ impl Workbench {
                 .collect();
             snapshot.replaced_after_inputs(&label, &line, &named)
         }) else {
-            return Err(error);
+            return Err(self.fail_redefinition(target, &inputs));
         };
         // A new definition is a new algorithm with a registry of its own: it
         // makes its own constant and the old one stays a plain number.
@@ -2163,11 +2211,17 @@ impl Workbench {
         let redefinition = self.redefinition(Some(target));
         let group = self.begin_event_group();
         let before = self.state(snapshot);
-        if let Err(refused) = self.restore_redefined(next, target, &line, true) {
+        if let Err(refused) = self.restore_replaced(next, target, &line, true) {
             self.abandon_group(group);
-            return Err(refused.unwrap_or(error));
+            return Err(refused.unwrap_or_else(|| self.fail_redefinition(target, &inputs)));
         }
-        self.order_replayed(redefinition, &label);
+        if is_read {
+            self.view_ids = None;
+        } else {
+            self.order_replayed(redefinition, &label);
+        }
+        self.keep_path_points(points);
+        self.carry_equation_form(&label, kind, form);
         let class_changed = self
             .construction
             .id(&label)
@@ -2197,6 +2251,13 @@ impl Workbench {
         }
         self.end_group(group);
         Ok(())
+    }
+
+    /// Whether the kernel refused a definition that reads its own object.
+    fn is_circular(error: &str) -> bool {
+        ["cannot read itself", "a dependency cycle"]
+            .iter()
+            .any(|refusal| error.contains(refusal))
     }
 
     fn requires_redefinition_replay(error: &str) -> bool {
@@ -4131,6 +4192,8 @@ mod options_tests;
 mod pen_trace;
 mod properties;
 mod protocol;
+mod redefine;
+pub(crate) use redefine::frozen_object;
 mod relation_proof;
 pub use relation_proof::RelationProof;
 mod rows;

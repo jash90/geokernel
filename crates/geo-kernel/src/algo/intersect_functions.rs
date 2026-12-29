@@ -281,6 +281,24 @@ impl FunctionIntersection {
         Some(Self::first(c, function, other).outputs(c))
     }
 
+    /// The outputs with one for every name of a file:
+    /// `AlgoRootsPolynomial.setLabels` keeps a point for each, also when the
+    /// function has fewer roots now.
+    pub(super) fn named(
+        c: &Construction,
+        name: &str,
+        args: &[&str],
+        count: usize,
+    ) -> Option<Vec<Self>> {
+        let mut defs = Self::multi(c, name, args)?;
+        let first = *defs.first()?;
+        if matches!(first.method, Method::Automatic { .. }) || defs.len() > count {
+            return None;
+        }
+        defs.extend((defs.len()..count).map(|slot| first.with_slot(slot as u32)));
+        Some(defs)
+    }
+
     fn first(c: &Construction, function: Id, other: Id) -> Self {
         let work = IntersectionWork::new();
         let method = if CONIC_OBJECTS.contains(&c.kind(other)) {

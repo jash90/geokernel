@@ -790,6 +790,9 @@ pub fn restore_boundary_labels(
             &format!("{{{}}} = {rhs}", labels.join(", ")),
         ));
     }
+    if let Some(defs) = super::named_points(c, command, &args, labels.len()) {
+        return Some(script::add_named_outputs(c, labels, defs));
+    }
     if matches!(command, "Intersect" | "Tangent") {
         let defs = if command == "Intersect" {
             boundary::parse_multi(c, command, &args)?

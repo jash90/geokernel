@@ -36,13 +36,13 @@ fn construction_order(c: &Construction) -> Vec<Id> {
 
 /// What the construction was like before a line redefined an object.
 pub(super) struct Redefinition {
-    target: Id,
+    pub(super) target: Id,
     /// `GeoElement.isIndependent`.
     was_free: bool,
     /// `GeoElement.hasChildren`: something is computed from the object, as
     /// the sides of a polygon are.
     had_children: bool,
-    kind: Kind,
+    pub(super) kind: Kind,
     /// The label flag of the object before the line: a text that replaces a
     /// number or a boolean takes it over.
     label_shown: bool,
@@ -424,15 +424,22 @@ impl Workbench {
         }
     }
 
+    /// `AlgebraProcessor` sets a free object to the value of a free object of a
+    /// compatible class (`compatibleTypes`).
+    pub(super) fn sets_value(&self, before: &Redefinition) -> bool {
+        let c = &self.construction;
+        before.was_free
+            && c.is_independent(before.target)
+            && compatible_types(before.kind, c.kind(before.target))
+    }
+
     fn place_redefinition(&mut self, before: &Redefinition) {
+        let set = self.sets_value(before);
         let c = &mut self.construction;
         let target = before.target;
         let label = c.label(target);
         let now = self.log.rhs_of(label);
-        // `AlgebraProcessor` sets a free object to the value of a free
-        // object of a compatible class (`compatibleTypes`).
         let free = [before.was_free, c.is_independent(target)];
-        let set = free == [true; 2] && compatible_types(before.kind, c.kind(target));
         // `Construction.replace` leaves the same definition alone, and puts
         // other constants into the algorithm that is there (`softRedefine`).
         let kept = before.rhs.as_deref() == now

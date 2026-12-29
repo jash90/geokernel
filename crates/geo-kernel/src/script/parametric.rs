@@ -80,6 +80,57 @@ pub(super) fn free_curve(c: &mut Construction, name: &str, rhs: &str) -> Option<
     Some(id)
 }
 
+/// `X = P + (sin(3t), t)`: a point expression in the one free name of the
+/// right side (`ParametricProcessor.cartesianCurve`). `None` for a line and a
+/// conic, which are no curves.
+pub(crate) fn equation_curve(c: &mut Construction, name: &str, rhs: &str) -> Option<Id> {
+    let (parameter, [from, to]) = curve_arguments(c, rhs)?;
+    let checkpoint = c.checkpoint();
+    let [x, y] = ["x", "y"].map(|coordinate| format!("{coordinate}({rhs})"));
+    let id = define_cartesian_curve(c, name, &[&x, &y, &parameter, from, to]).ok()?;
+    let Def::Measure(MeasureDef::CartesianCurve { coordinates, .. }) = c.def(id) else {
+        unreachable!("Cartesian curve definition")
+    };
+    if expr::parametric::has_special_form(c, coordinates.map(|id| Id(id as usize))) {
+        c.discard_since(checkpoint);
+        return None;
+    }
+    Some(id)
+}
+
+/// The `Curve` command that `label: X = P + (sin(3t), t)` is: the reference
+/// keeps the command and saves it. `None` for any other line.
+pub fn curve_equation(c: &mut Construction, line: &str) -> Option<String> {
+    let (label, equation) = line.split_once(':')?;
+    let (left, rhs) = equation.split_once('=')?;
+    let rhs = rhs.trim();
+    if left.trim() != "X" {
+        return None;
+    }
+    let (parameter, [from, to]) = curve_arguments(c, rhs)?;
+    let checkpoint = c.checkpoint();
+    let name = format!("\0arg{}", c.len());
+    let special = expr::equation::parametric_line(c, Some(&name), rhs).is_some()
+        || expr::parametric_conic::define(c, &name, rhs).is_some();
+    let curve = !special && equation_curve(c, &name, rhs).is_some();
+    c.discard_since(checkpoint);
+    curve.then(|| format!("{} = Curve({rhs}, {parameter}, {from}, {to})", label.trim()))
+}
+
+fn curve_arguments(c: &Construction, rhs: &str) -> Option<(String, [&'static str; 2])> {
+    let parameter = expr::equation::free_parameter(c, rhs)?;
+    let periodic = tokens(rhs).ok()?.into_iter().any(|token| {
+        matches!(token.tok, Tok::Name { text, call: true }
+            if matches!(text.as_str(), "sin" | "cos" | "tan" | "cot" | "sec" | "csc"))
+    });
+    let bounds = if periodic {
+        ["0", "2*pi"]
+    } else {
+        ["-10", "10"]
+    };
+    Some((parameter, bounds))
+}
+
 /// `x(curve)` or `y(curve)` is a function in the curve's parameter,
 /// even beyond the interval where the curve is drawn.
 pub(super) fn coordinate_function(

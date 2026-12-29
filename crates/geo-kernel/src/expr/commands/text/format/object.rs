@@ -1241,6 +1241,9 @@ impl Format {
             }
             format.entry_value::<M>(c, entry, meter, substitute)
         };
+        if c.is_vector_line(id) {
+            return Some(format!("X{}{}", self.equals(), side(true)?));
+        }
         if c.is_parametric_line(id) {
             let pair = self.pair(&side(true)?, &side(false)?);
             return Some(format!("X{}{pair}", self.equals()));

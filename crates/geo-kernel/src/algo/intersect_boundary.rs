@@ -179,6 +179,10 @@ impl BoundaryDef {
         matches!(self.0, Intersection::Function(d) if d.is_interval_anchor())
     }
 
+    pub(super) fn is_implicit(self) -> bool {
+        matches!(self.0, Intersection::Implicit(_))
+    }
+
     /// Archive slot of an interval intersection.
     pub fn interval_index(self) -> Option<usize> {
         match self.0 {
