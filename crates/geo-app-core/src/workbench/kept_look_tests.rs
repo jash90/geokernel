@@ -278,14 +278,10 @@ fn the_colour_of_a_cell_follows_the_same_rule_as_an_algebra_number() {
     let mut wb = Workbench::default();
     for line in case["script"].as_array().unwrap() {
         let line = line.as_str().unwrap();
-        // Name the three outputs as recorded. The bare command
-        // in the input bar currently assigns indexed names.
         if line == "Roots(f, 1, b)" {
             assert!(file.contains(r#"<output a0="A" a1="B" a2="C""#));
-            wb.run_line(&format!("{{A, B, C}} = {line}")).unwrap();
-        } else {
-            wb.run_line(line).unwrap();
         }
+        wb.run_line(line).unwrap();
     }
     for action in case["steps"].as_array().unwrap() {
         step(&mut wb, action);

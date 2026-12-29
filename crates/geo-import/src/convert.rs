@@ -3679,6 +3679,18 @@ impl Converter {
             if self.kernel.reads_missing_tangent(id) {
                 return;
             }
+            // A later point of a root command that a file has without its
+            // root does not update its readers when the root comes back, nor
+            // when it goes again: they are saved with the value they had, and
+            // reading that file computes them, here and there.
+            let number = el
+                .value
+                .as_deref()
+                .and_then(num)
+                .is_some_and(f64::is_finite);
+            if el.kind == "numeric" && self.kernel.reads_late_roots_only(id, number) {
+                return;
+            }
             self.out.mismatched.push(Mismatch {
                 label: el.label.clone(),
                 saved,

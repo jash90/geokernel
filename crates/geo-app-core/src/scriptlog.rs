@@ -903,6 +903,8 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
             label: name(label),
             values: values.clone(),
         },
+        // The lines before it give the point the new name too.
+        Property::FreedListPoint { label } => Property::FreedListPoint { label: name(label) },
         Property::Update { below, drawn } => Property::Update {
             below: below.as_deref().map(name),
             drawn: drawn
@@ -1217,6 +1219,7 @@ struct FileLabels {
 impl FileLabels {
     fn apply(self, c: &mut Construction) {
         c.set_file_labels(self.file);
+        c.replay_file_lines();
         if !self.slots {
             c.end_file_slots();
         }
@@ -1704,6 +1707,7 @@ impl Log {
             || geo_kernel::script::is_construction_step_command(line)
             || geo_kernel::spreadsheet::is_fill_line(line)
             || geo_kernel::script::is_slider_assignment(c, line)
+            || boundary_slot_owner(line).is_some()
         {
             // A bare name can have failed to produce a value even if
             // the object exists (an undefined ray, for example). Replaying
@@ -2104,6 +2108,7 @@ impl Log {
                 groups.record(c, &e.line, first, e.labels.len());
             }
         }
+        groups.place_hidden(c);
         groups
     }
 
@@ -2901,6 +2906,14 @@ impl Log {
         }
     }
 
+    /// Whether a label of the file is lost, or another object has it.
+    pub(crate) fn lost_file_label(&self, c: &Construction) -> bool {
+        self.origins.values().any(|origin| match origin {
+            Origin::Freed(_) => true,
+            origin => origin.label().is_some_and(|label| c.id(label).is_none()),
+        })
+    }
+
     /// Outputs of the file got `labels` back.
     fn note_returned(&mut self, labels: &BTreeSet<&str>) {
         let back = |origin: &Origin| match origin {
@@ -3283,6 +3296,92 @@ impl Log {
         Some(next)
     }
 
+    /// The journal with the points that the command of `label` got after its
+    /// line named by that line, and without their slot lines: what
+    /// `Construction.replace` of the reference takes away as one algorithm.
+    /// `labels` are those of its points now. `None` when `label` is no point
+    /// of a command that removes its points.
+    pub(crate) fn gathered(&self, label: &str, labels: Vec<String>) -> Option<Log> {
+        let ops = self.ops.items();
+        let (mut name, mut end) = (label, ops.len());
+        let at = loop {
+            let defines =
+                |op: &&Op| matches!(op, Op::Define(e) if e.labels.iter().any(|l| l == name));
+            let at = ops[..end].iter().rposition(defines)?;
+            let Op::Define(entry) = ops[at] else {
+                return None;
+            };
+            match boundary_slot_owner(entry.rhs()) {
+                Some(owner) => (name, end) = (owner, at),
+                None if BoundaryOutputs::is_command(entry.rhs()) => break at,
+                None => return None,
+            }
+        };
+        let (slots, _) = self.slot_lines(at);
+        let mut next = self.clone();
+        next.ops = self.ops.prefix(at);
+        for (index, &op) in ops.iter().enumerate().skip(at) {
+            match op {
+                Op::Define(entry) if index == at => next.ops.push(Op::Define(Entry {
+                    labels: labels.clone(),
+                    line: entry.line.clone(),
+                })),
+                _ if slots.contains(&index) => {}
+                _ => next.ops.push(op.clone()),
+            }
+        }
+        Some(next)
+    }
+
+    /// The slot lines of the points that the command at `at` got after its
+    /// line, and all names its points had.
+    fn slot_lines(&self, at: usize) -> (BTreeSet<usize>, BTreeSet<String>) {
+        let mut lines = BTreeSet::new();
+        let mut names = BTreeSet::new();
+        for (index, op) in self.ops.items().into_iter().enumerate().skip(at) {
+            let Op::Define(entry) = op else { continue };
+            let slot = entry
+                .line
+                .split_once('=')
+                .map_or(&*entry.line, |(_, rhs)| rhs);
+            let owner = boundary_slot_owner(slot.trim());
+            if index == at || owner.is_some_and(|owner| names.contains(owner)) {
+                names.extend(entry.labels.iter().cloned());
+                lines.extend((index != at).then_some(index));
+            }
+        }
+        (lines, names)
+    }
+
+    /// The lines of a file end here: a replay of them removes no point
+    /// ([`Op::KeptLabels`]), as the read did not before its end.
+    pub(crate) fn keep_file_labels(&mut self, groups: &BoundaryOutputs, c: &Construction) {
+        if groups.frees_labels(c) {
+            self.ops.push(Op::KeptLabels);
+        }
+    }
+
+    /// Takes the command away whose first point is `first`, and none of whose
+    /// points has a label: a read does not make it.
+    pub(crate) fn forget_command(&mut self, c: &Construction, first: Id) {
+        let ops = self.ops.items();
+        let owned = |label: &String| growth_owner(c, label) == Some(first);
+        let Some(at) = ops.iter().rposition(|op| {
+            matches!(op, Op::Define(e)
+                if BoundaryOutputs::is_command(e.rhs()) && e.labels.iter().any(owned))
+        }) else {
+            return;
+        };
+        let (mut lines, names) = self.slot_lines(at);
+        lines.insert(at);
+        let mut index = 0;
+        self.ops.retain(|_| {
+            index += 1;
+            !lines.contains(&(index - 1))
+        });
+        self.note_removed(names);
+    }
+
     /// Moves a command and its readers past the definitions of new inputs.
     /// The reordered journal is still probed and replayed before installation.
     pub(crate) fn replaced_after_inputs(
@@ -3344,6 +3443,145 @@ impl Log {
             next.ops.push(op.clone());
         }
         next.replaced(label, line)
+    }
+
+    /// The journal after the reference refused a number or a boolean for the
+    /// root point `label` and restored the construction it had put in
+    /// another order (`Workbench::root_detached_by_refusal`): `label` is a
+    /// free point without a value, and the line of its command follows it
+    /// without that name. `first` is the default name of the first point of
+    /// a line that named `label` alone.
+    ///
+    /// Desktop 112919f, measured: the command stays behind the point, and
+    /// `a0="A" a1="" a2="C"` is saved as `a0="A" a1="" a2=""`. The command
+    /// keeps a point for each slot (`AlgoRootsPolynomial.setLabels` makes at
+    /// least as many points as labels, `AlgoElement.getCmdOutputXML` writes
+    /// every output), so the line is the one a file has for it and is read
+    /// as such: its last slots are vacant points. A first slot that the
+    /// file left empty has a named point afterwards, without a value.
+    ///
+    /// The free point is written as the reader of a file writes one
+    /// (`$point(0, 0)` and `Property::UndefinedValue`): `$point(?, ?)` is a
+    /// coordinate expression and no independent point.
+    ///
+    /// `None` outside what was measured: the journal is not that of a file,
+    /// `label` is not the last name of the one line of its command, another
+    /// named point follows an empty slot, or a point of the command has a
+    /// line of its own.
+    pub(crate) fn with_root_detached(&self, label: &str, first: &str) -> Option<Log> {
+        if !self.file_labels.file || self.line_labels.contains(label) {
+            return None;
+        }
+        let ops = self.ops.items();
+        let defines = |op: &Op| matches!(op, Op::Define(e) if e.labels.iter().any(|l| l == label));
+        let at = ops.iter().position(|op| defines(op))?;
+        let Op::Define(old) = ops[at] else {
+            return None;
+        };
+        let (head, call) = old.line.split_once('=')?;
+        let listed = head.trim().strip_prefix('{')?.strip_suffix('}')?;
+        let mut slots: Vec<&str> = listed.split(',').map(str::trim).collect();
+        let last = slots.iter().rposition(|slot| !slot.is_empty())?;
+        if slots[last] != label {
+            return None;
+        }
+        slots[last] = "";
+        let named = slots.iter().take_while(|slot| !slot.is_empty()).count();
+        if slots[named..].iter().any(|slot| !slot.is_empty()) {
+            return None;
+        }
+        if named == 0 {
+            slots[0] = first;
+        }
+        let grown = |op: &Op| match op {
+            Op::Define(e) => boundary_slot_owner(e.rhs())
+                .is_some_and(|owner| old.labels.iter().any(|l| l == owner)),
+            _ => false,
+        };
+        if ops[at + 1..].iter().any(|op| defines(op) || grown(op)) {
+            return None;
+        }
+        let mut labels: Vec<String> = old
+            .labels
+            .iter()
+            .filter(|l| l.as_str() != label)
+            .cloned()
+            .collect();
+        if named == 0 {
+            labels.insert(0, first.to_owned());
+        }
+        let mut next = self.clone();
+        next.ops = self.ops.prefix(at);
+        next.ops.push(Op::Define(Entry {
+            labels: vec![label.to_owned()],
+            line: format!("{label} = $point(0, 0)"),
+        }));
+        next.ops
+            .push(Op::SavedProperty(Box::new(Property::UndefinedValue {
+                label: label.to_owned(),
+            })));
+        next.ops.push(Op::Define(Entry {
+            labels,
+            line: format!("{{{}}} ={call}", slots.join(", ")),
+        }));
+        for &op in &ops[at + 1..] {
+            next.ops.push(op.clone());
+        }
+        Some(next)
+    }
+
+    /// The journal after the reference refused a number or a boolean for the
+    /// root point `label`, which has its root, and restored the construction
+    /// it had put in another order (`Workbench::root_copied_by_refusal`): a
+    /// free point `copy` at `(x, y)` stands right before the line of the
+    /// command, and nothing else changes.
+    ///
+    /// Desktop 112919f, measured: the command keeps `label` among its
+    /// outputs and every reader of `label` reads the output. The restored
+    /// XML has a free element of `label` before the command, which
+    /// `GeoElement.setLabel` renames when the command names its point, so
+    /// the entry is written under the name it ends with.
+    ///
+    /// `None` outside what was measured: the journal is not that of a file,
+    /// the line that makes `label` is no list of slots or is not its only
+    /// line, `copy` is a name of the journal already, or a coordinate is not
+    /// finite.
+    pub(crate) fn with_root_copied(&self, label: &str, copy: &str, x: f64, y: f64) -> Option<Log> {
+        if !self.file_labels.file
+            || self.line_labels.contains(label)
+            || self.line_labels.contains(copy)
+            || !x.is_finite()
+            || !y.is_finite()
+        {
+            return None;
+        }
+        let ops = self.ops.items();
+        let defines =
+            |op: &Op, name: &str| matches!(op, Op::Define(e) if e.labels.iter().any(|l| l == name));
+        if ops.iter().any(|op| defines(op, copy)) {
+            return None;
+        }
+        let at = ops.iter().position(|op| defines(op, label))?;
+        let Op::Define(old) = ops[at] else {
+            return None;
+        };
+        let (head, _) = old.line.split_once('=')?;
+        head.trim().strip_prefix('{')?.strip_suffix('}')?;
+        if ops[at + 1..].iter().any(|op| defines(op, label)) {
+            return None;
+        }
+        let mut next = self.clone();
+        next.ops = self.ops.prefix(at);
+        // A free point with a value, as a typed one is written
+        // (`Workbench::unread_root_redefinition`).
+        next.ops.push(Op::Define(Entry {
+            labels: vec![copy.to_owned()],
+            line: format!("{copy} = $point({x}, {y})"),
+        }));
+        for &op in &ops[at..] {
+            next.ops.push(op.clone());
+        }
+        Some(next)
     }
 
     /// Replays the journal on a fresh construction. Every line must create
@@ -4676,7 +4914,9 @@ impl Log {
         let grow = true;
         let defer_until = kept_labels_end(src);
         for (i, raw) in src.lines().enumerate() {
-            groups.set_deferred(i < defer_until);
+            // A file is read to its end before a point goes: the last lines
+            // can read it (`BoundaryOutputs::end_read`).
+            groups.set_deferred(file || i < defer_until);
             let at = |e: String| format!("line {}: {e}", i + 1);
             if let Some(tool) = load_tool(&mut c, raw) {
                 tool.map_err(at)?;
@@ -4739,6 +4979,11 @@ impl Log {
                 exec_stored_definition(&mut c, &line, labels.as_deref())
             }
             .map_err(at)?;
+            let line = if file {
+                with_all_points(&c, first, line)
+            } else {
+                line
+            };
             log.record_new_definition(&mut c, before, first, &line);
             late.recorded(&mut log, &mut c, before);
             log.apply_hidden_requests(&mut c);
@@ -4778,6 +5023,28 @@ impl Log {
         log.tools = c.tools().clone();
         Ok((c, log))
     }
+}
+
+/// The line of a file for the root command that made `first`, with the names
+/// that its points without one got: a replay can find other roots.
+fn with_all_points(c: &Construction, first: Option<Id>, line: String) -> String {
+    let slots = first.and_then(|id| geo_kernel::script::slot_outputs(c, id));
+    let Some((slots, (_, rhs))) = slots.zip(line.split_once('=')) else {
+        return line;
+    };
+    let got_name = |id: &Option<Id>| id.is_some_and(|id| c.is_labelled_saved_slot(id));
+    if !BoundaryOutputs::is_command(rhs) || !slots.iter().any(got_name) {
+        return line;
+    }
+    let names = slots.iter().map(|id| {
+        let label = id.map_or("", |id| c.label(id));
+        if label.starts_with('\0') {
+            ""
+        } else {
+            label
+        }
+    });
+    format!("{{{}}} ={rhs}", names.collect::<Vec<_>>().join(", "))
 }
 
 /// Whether `line` names `word` as a whole word, also inside a text (the
