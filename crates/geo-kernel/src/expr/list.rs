@@ -606,6 +606,11 @@ impl Slot {
         self
     }
 
+    /// Whether this is an angle with the geometry it is drawn by.
+    pub(super) fn draws_angle(&self) -> bool {
+        matches!(self.extra.as_deref(), Some(SlotExtra::Angle(_)))
+    }
+
     pub(crate) fn object_id(&self) -> Option<Id> {
         (self.object != NO_OBJECT).then_some(self.object)
     }
@@ -1395,11 +1400,7 @@ impl<'a> List<'a> {
 
     /// Whether this member carries the geometry of an anonymous angle.
     pub fn has_angle_geometry(&self, k: usize) -> bool {
-        k < self.len()
-            && matches!(
-                self.slots[self.start as usize + k].extra.as_deref(),
-                Some(SlotExtra::Angle(_))
-            )
+        k < self.len() && self.slots[self.start as usize + k].draws_angle()
     }
 
     /// The stored point value, including homogeneous coordinates.

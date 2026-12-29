@@ -1,0 +1,15 @@
+{
+  "schema": 2,
+  "id": "saved-number-show-007",
+  "script": [],
+  "objects": {
+    "a": { "type": "number", "defined": true, "value": 4.0 },
+    "b": { "type": "number", "defined": true, "value": 0.5 },
+    "c": { "type": "number", "defined": true, "value": 3.0 },
+    "d": { "type": "number", "defined": true, "value": 7.0 },
+    "e": { "type": "number", "defined": true, "value": 6.0 },
+    "f": { "type": "number", "defined": false },
+    "g": { "type": "number", "defined": true, "value": 2.0 },
+    "h": { "type": "number", "defined": true, "value": 1.0 }
+  }
+}

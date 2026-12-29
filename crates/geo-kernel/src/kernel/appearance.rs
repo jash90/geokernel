@@ -627,6 +627,15 @@ impl Construction {
             && !self.is_drawn_number(id)
     }
 
+    /// Whether the number or angle copies a drawable one: an angle of the
+    /// `Angle` command, or a slider that is `shown`. Such a copy has no
+    /// track, but unlike other formulas it keeps its show tag in the file.
+    pub fn copies_drawable_scalar(&self, id: Id, shown: impl Fn(Id) -> bool) -> bool {
+        expr::scalar_copy::copies_drawable(self, id, &|source| {
+            self.has_slider_bounds(source) && shown(source)
+        })
+    }
+
     pub fn number_off_drawing(&self, id: Id) -> bool {
         self.kind(id) == Kind::Number
             && self.appearance(id).off_drawing
