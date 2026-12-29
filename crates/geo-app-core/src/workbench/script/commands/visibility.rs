@@ -50,6 +50,7 @@ fn set_condition(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     };
     let label = w.construction.label(id).to_owned();
     w.show_under_condition(&label, condition)?;
+    w.update_unsettled_below(id);
     w.construction.update_again(&[id]);
     Ok(())
 }

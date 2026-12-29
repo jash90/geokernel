@@ -250,6 +250,15 @@ pub enum Property {
         label: String,
         values: Vec<f64>,
     },
+    /// An update that changes objects although what they read stays the same,
+    /// or that a spline ended with an exception (see [`crate::SplineFault`]).
+    Update {
+        /// The object whose cascade it was, or `None` for the update of the
+        /// whole construction.
+        below: Option<String>,
+        /// The numbers of the random sliders and commands after it.
+        drawn: Vec<(String, Vec<f64>)>,
+    },
 }
 
 impl Property {
@@ -297,6 +306,7 @@ impl Property {
             | Self::RetainedSliderValue { label, .. } => Some(label),
             Self::ImageAsset { .. }
             | Self::Tool(_)
+            | Self::Update { .. }
             | Self::NumberRounding(_)
             | Self::SamplingView(_)
             | Self::DeletedArbitraryConstant { .. }
@@ -639,6 +649,23 @@ impl Property {
                     .then_some(())
                     .ok_or_else(|| "random values need a random command".into())
             }
+            Self::Update { below, drawn } => {
+                // An object that was deleted since takes no numbers.
+                let drawn: Vec<_> = drawn
+                    .iter()
+                    .filter_map(|(label, values)| Some((c.id(label)?, values.as_slice())))
+                    .collect();
+                match (below.as_deref(), drawn.as_slice()) {
+                    (None, _) => c.repeat_update(&drawn),
+                    (Some(_), &[(id, values)]) => c.repeat_random_update(id, values),
+                    (Some(label), _) => {
+                        if let Some(id) = c.id(label) {
+                            c.update_below(id);
+                        }
+                    }
+                }
+                Ok(())
+            }
         }
     }
 
@@ -941,6 +968,17 @@ impl fmt::Display for Property {
                 }
                 f.write_str(")")
             }
+            Self::Update { below, drawn } => {
+                let below = below.as_deref().map_or_else(|| "_".into(), encode_text);
+                write!(f, "$update({below}")?;
+                for (label, values) in drawn {
+                    write!(f, ", {}, {}", encode_text(label), values.len())?;
+                    for v in values {
+                        write!(f, ", {v:?}")?;
+                    }
+                }
+                f.write_str(")")
+            }
             Self::SliderIncrement { label, step } => write!(
                 f,
                 "$sliderIncrement({}, {})",
@@ -1108,6 +1146,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$sliderAnimation(")
         && !line.starts_with("$sliderRandom(")
         && !line.starts_with("$randomValues(")
+        && !line.starts_with("$update(")
         && !line.starts_with("$numberRounding(")
         && !line.starts_with("$samplingView(")
         && !line.starts_with("$textRounding(")
@@ -1516,6 +1555,29 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                     .map(|v| v.parse::<f64>().map_err(|_| "invalid random value"))
                     .collect::<Result<_, _>>()?,
             }),
+            ("$update", [below, rest @ ..]) => {
+                let mut rest = rest;
+                let mut drawn = Vec::new();
+                while let [label, count, tail @ ..] = rest {
+                    let count = count.parse().map_err(|_| "invalid count of numbers")?;
+                    let (values, tail) = tail
+                        .split_at_checked(count)
+                        .ok_or("missing random values")?;
+                    let values = values
+                        .iter()
+                        .map(|v| v.parse::<f64>().map_err(|_| "invalid random value"))
+                        .collect::<Result<_, _>>()?;
+                    drawn.push((decode_text(label)?, values));
+                    rest = tail;
+                }
+                if !rest.is_empty() {
+                    return Err("missing random values".into());
+                }
+                Ok(Property::Update {
+                    below: (*below != "_").then(|| decode_text(below)).transpose()?,
+                    drawn,
+                })
+            }
             ("$objectScripts", [label, scripts @ ..]) => Ok(Property::ObjectScripts {
                 label: decode_text(label)?,
                 scripts: decode_scripts(scripts)?,

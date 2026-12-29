@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.function.Supplier;
 import javax.imageio.ImageIO;
 
 import org.geogebra.common.cas.view.CASCellProcessor;
@@ -673,21 +674,24 @@ final class Session {
         }
         GeoElement original = kernel.lookupLabel(matcher.group(1));
         CommandErrorHandler errors = new CommandErrorHandler(line, true);
-        Log logger = Log.getLogger();
-        Log.Level level = logger.getLogLevel();
-        GeoElementND[] out;
-        // AppCommon's debug logger throws on runtime exceptions before the
-        // command dispatcher can turn them into errors for the handler.
-        logger.setLogLevel(Log.Level.ERROR);
-        try {
-            out = processor.processAlgebraCommandNoExceptionHandling(
-                    line, false, errors, false, null);
-        } finally {
-            logger.setLogLevel(level);
-        }
+        GeoElementND[] out = reportingExceptions(
+                () -> processor.processAlgebraCommandNoExceptionHandling(line, false, errors, false, null));
         if (!errors.reported || (out != null && out.length != 0)
                 || kernel.lookupLabel(matcher.group(1)) != original) {
             throw new IllegalStateException("expected rejection with an unchanged label: " + line);
+        }
+    }
+
+    /** Runs a command whose runtime exceptions the error handler is to report. AppCommon's
+     * debug logger throws on them before the command dispatcher can turn them into errors. */
+    private static GeoElementND[] reportingExceptions(Supplier<GeoElementND[]> command) {
+        Log logger = Log.getLogger();
+        Log.Level level = logger.getLogLevel();
+        logger.setLogLevel(Log.Level.ERROR);
+        try {
+            return command.get();
+        } finally {
+            logger.setLogLevel(level);
         }
     }
 
@@ -931,7 +935,8 @@ final class Session {
     boolean runScriptLine(String line) {
         scripted = true;
         scriptErrors.reset();
-        processor.processAlgebraCommandNoExceptionHandling(line, false, scriptErrors, false, null);
+        reportingExceptions(() -> processor.processAlgebraCommandNoExceptionHandling(
+                line, false, scriptErrors, false, null));
         return scriptErrors.reported;
     }
 

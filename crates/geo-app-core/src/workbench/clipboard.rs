@@ -897,7 +897,12 @@ impl Workbench {
     /// returns the labels of the new objects. They stay where they were
     /// copied. On error nothing changes.
     pub fn paste_objects(&mut self, clipboard: &mut Clipboard) -> Result<Vec<String>, String> {
-        self.outside_tool_use(|w| w.paste_into(clipboard, None))
+        self.outside_tool_use(|w| {
+            let pasted = w.paste_into(clipboard, None)?;
+            // `CopyPasteD.pasteFromXML` ends with `updateConstruction(false)`
+            w.update_unsettled();
+            Ok(pasted)
+        })
     }
 
     /// Inserts a file with the chosen conflict policy as one undo step.

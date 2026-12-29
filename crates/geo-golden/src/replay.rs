@@ -9,7 +9,7 @@ use crate::model::{
     SpreadsheetStep, Step,
 };
 use geo_app_core::workbench::Workbench;
-use geo_kernel::{script, Construction, Def, Kind};
+use geo_kernel::{script, Construction, Def, Kind, SplineFault};
 
 /// One disagreement between GeoGebra and the kernel.
 #[derive(Debug, Clone, PartialEq)]
@@ -265,11 +265,16 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
                 .is_some_and(|id| document.delete(id))
                 .then_some(())
                 .ok_or_else(|| format!("cannot delete `{label}`")),
-            Step::Move { label, x, y } => id(label)
+            Step::Move { label, x, y, fault } => id(label)
                 .and_then(|id| document.try_move_point(id, *x, *y))
                 .map(|_| ())
-                .ok_or_else(|| format!("cannot move `{label}`")),
-            Step::SetNumber { label, value } => id(label)
+                .ok_or_else(|| format!("cannot move `{label}`"))
+                .and_then(|()| check_fault(document.construction(), label, *fault)),
+            Step::SetNumber {
+                label,
+                value,
+                fault,
+            } => id(label)
                 .is_some_and(|id| {
                     // The workbench reports whether an edit changed the document.
                     // A same-value set of a free number can also succeed.
@@ -278,7 +283,8 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
                             if old.to_bits() == value.to_bits())
                 })
                 .then_some(())
-                .ok_or_else(|| format!("cannot set `{label}`")),
+                .ok_or_else(|| format!("cannot set `{label}`"))
+                .and_then(|()| check_fault(document.construction(), label, *fault)),
             Step::SetSliderBounds { .. } => {
                 Err("unexpected slider bounds edit in a deletion case".into())
             }
@@ -393,20 +399,25 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
                     None => Err(format!("unknown object `{label}`")),
                 }
             }
-            Step::Run { line, reported } => {
+            Step::Run {
+                line,
+                reported,
+                message,
+            } => {
                 document.notice = None;
-                let failed = if typed {
-                    document.run_line(line).is_err()
+                let error = if typed {
+                    document.run_line(line).err()
                 } else {
-                    document.run_command(line).is_err()
+                    document.run_command(line).err()
                 };
                 check_reported(
-                    failed || document.notice.is_some(),
+                    error.is_some() || document.notice.is_some(),
                     document.notice.as_deref(),
                     *reported,
                     "run",
                     line,
                 )
+                .and_then(|()| check_exception(error.as_deref(), message.as_deref(), line))
             }
             Step::Look { label, seen } => crate::look::check(&document, label.as_deref(), seen),
             Step::Animate { frames, fps } => {
@@ -508,6 +519,23 @@ fn check_reported(
             "the document reported an error of the {step} (`{what}`) the reference did not: {}",
             notice.unwrap_or_default()
         )),
+        _ => Ok(()),
+    }
+}
+
+/// Compares the two errors of an update that ended with an exception: the
+/// assignment failed, or the input of a command is wrong. The other errors
+/// of the kernel have texts of their own.
+fn check_exception(error: Option<&str>, message: Option<&str>, line: &str) -> Result<(), String> {
+    const FAILED: &str = "Redefinition failed";
+    match error {
+        Some(error @ (FAILED | "Please check your input"))
+            if (error == FAILED) != (message == Some(FAILED)) =>
+        {
+            Err(format!(
+                "`{line}` reported `{error}`, the reference {message:?}"
+            ))
+        }
         _ => Ok(()),
     }
 }
@@ -1073,17 +1101,25 @@ fn apply(c: &mut Construction, step: &Step) -> Result<Option<geo_kernel::Id>, St
         | Step::Reload => {
             unreachable!("document step")
         }
-        Step::Move { label, x, y } => {
+        Step::Move { label, x, y, fault } => {
             let id = c.id(label).ok_or(format!("unknown object `{label}`"))?;
-            c.move_point(id, *x, *y)
-                .map(|recomputed| (recomputed > 0).then_some(id))
-                .map_err(|e| format!("move `{label}`: {e}"))
+            let recomputed = c
+                .move_point(id, *x, *y)
+                .map_err(|e| format!("move `{label}`: {e}"))?;
+            check_fault(c, label, *fault)?;
+            Ok((recomputed > 0).then_some(id))
         }
-        Step::SetNumber { label, value } => {
+        Step::SetNumber {
+            label,
+            value,
+            fault,
+        } => {
             let id = step_target(c, label).ok_or(format!("unknown object `{label}`"))?;
-            c.set_number(id, *value)
-                .map(|recomputed| (recomputed > 0).then_some(id))
-                .map_err(|e| format!("set `{label}`: {e}"))
+            let recomputed = c
+                .set_number(id, *value)
+                .map_err(|e| format!("set `{label}`: {e}"))?;
+            check_fault(c, label, *fault)?;
+            Ok((recomputed > 0).then_some(id))
         }
         Step::Add { line } => {
             if script::assignment_target(c, line).is_some() {
@@ -1143,6 +1179,18 @@ fn apply(c: &mut Construction, step: &Step) -> Result<Option<geo_kernel::Id>, St
             }
         }
     }
+}
+
+/// The update of the free object `label` ends with the exception the
+/// reference recorded, and with none where it recorded none.
+fn check_fault(c: &Construction, label: &str, want: Option<SplineFault>) -> Result<(), String> {
+    let got = step_target(c, label).and_then(|id| c.update_fault(id));
+    if got == want {
+        return Ok(());
+    }
+    Err(format!(
+        "the update of `{label}` ended with {got:?}, the reference's with {want:?}"
+    ))
 }
 
 /// The object a step names, as the harness's `Kernel.lookupLabel` finds it:

@@ -721,8 +721,26 @@ impl Workbench {
 
     /// `GeoElement.updateRepaint` of an object that has its value already.
     pub(crate) fn update_repaint(&mut self, id: Id) {
+        self.update_unsettled_below(id);
         self.construction.update_again(&[id]);
         self.fire_update(&[id]);
+    }
+
+    /// The update cascade of `id` with the value it has computes what an
+    /// exception of a spline kept from an update before, and a spline whose
+    /// degree the next update refuses. The journal repeats it.
+    pub(crate) fn update_unsettled_below(&mut self, id: Id) {
+        if !self.construction.update_settles(id) {
+            return;
+        }
+        self.note_change();
+        let label = self.construction.label(id).to_owned();
+        self.construction.update_below(id);
+        self.log.record_saved_property(Property::Update {
+            below: Some(label),
+            drawn: Vec::new(),
+        });
+        self.version += 1;
     }
 
     pub(super) fn has_immediate_root_update(&self, id: Id) -> bool {
@@ -834,9 +852,13 @@ impl Workbench {
             })
             .map(|(label, boolean)| (label.to_owned(), boolean.to_owned()))
             .collect();
+        let mut dependents = self.dependent_ids(roots, &mut { MAX_DEPENDENTS });
+        if let Some(end) = self.construction.update_ended_at(roots) {
+            dependents.retain(|&id| self.construction.is_evaluated_before(id, end));
+        }
         let mut told = roots.to_vec();
         let mut work = MAX_COPY_DEPENDENTS;
-        for id in self.dependent_ids(roots, &mut { MAX_DEPENDENTS }) {
+        for id in dependents {
             self.push_update(id, &mut work, 0, &mut told);
         }
         let mut targets = Vec::new();
@@ -872,7 +894,11 @@ impl Workbench {
     /// drag step that keeps a point): its update scripts and those of what
     /// reads it run, and what they change is one undo step.
     pub fn update_unchanged(&mut self, id: Id) {
-        if id.index() >= self.construction.len() || !self.scripts_run() || self.tool_use_pending() {
+        if id.index() >= self.construction.len() || self.tool_use_pending() {
+            return;
+        }
+        self.update_unsettled_below(id);
+        if !self.scripts_run() {
             return;
         }
         if let Some(deferred) = &mut self.scripting.deferred {
@@ -1410,7 +1436,8 @@ impl Workbench {
                 ok = false;
                 let message = crate::errors::polish(&error);
                 let line = index + 1;
-                self.report(if error == crate::errors::INVALID_INPUT {
+                let known = [crate::errors::INVALID_INPUT, crate::errors::REPLACE_FAILED];
+                self.report(if known.contains(&error.as_str()) {
                     format!("Błąd w skrypcie w wierszu {line} (o nazwie od {target})\n{message}")
                 } else {
                     format!("Błąd w skrypcie w wierszu {line} obiektu `{target}`: {message}")
@@ -1506,6 +1533,11 @@ impl Workbench {
     /// script's lookup): a scripting command of the table, else a
     /// construction line as the input bar runs it.
     fn script_line(&mut self, line: &str) -> Result<(), String> {
+        let error = self.exception_of(&super::normalize(line));
+        self.reporting_exceptions(error, |w| w.run_script_line(line))
+    }
+
+    fn run_script_line(&mut self, line: &str) -> Result<(), String> {
         let (body, _) = split_comment(line);
         let line = self.with_time(body.trim().to_owned())?;
         let line = line.as_str();

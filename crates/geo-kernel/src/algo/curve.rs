@@ -401,7 +401,8 @@ fn boundary_segment(c: &Construction, id: Id, closed: bool, t: f64) -> Option<Bo
 /// `GeoCurveCartesian.evaluateCurve`: the point of the curve at `t`, with no
 /// regard to its interval.
 pub(crate) fn evaluate(c: &Construction, id: Id, t: f64) -> Option<(f64, f64)> {
-    Some(Cartesian::new(c, id)?.value(t))
+    let curve = Cartesian::new(c, id).or_else(|| Cartesian::retained_spline(c, id))?;
+    Some(curve.value(t))
 }
 
 /// The longest chain of curve objects a curve is read through.
@@ -432,11 +433,14 @@ impl<'a> Cartesian<'a> {
         }
     }
 
-    pub(super) fn retained_spline(
-        c: &Construction,
-        id: Id,
-        input: super::analysis::SplineInput,
-    ) -> Option<Self> {
+    /// The functions of a spline that is undefined now: `AlgoSpline` only
+    /// flags its curve and leaves the functions of the last solve in it.
+    /// What evaluates, measures or intersects the curve does not ask for
+    /// the flag.
+    pub(super) fn retained_spline(c: &Construction, id: Id) -> Option<Self> {
+        let crate::Def::Analysis(super::analysis::AnalysisDef::Spline(input)) = c.def(id) else {
+            return None;
+        };
         Some(Self {
             source: CurveSource::Spline(c.analysis.retained_spline(id, input)?),
             start: 0.0,
@@ -467,7 +471,9 @@ impl<'a> Cartesian<'a> {
                 )
             }
             Def::Analysis(AnalysisDef::Spline(input)) => {
-                CurveSource::Spline(c.analysis.spline(c, input)?)
+                // the object's own functions: the last solve it kept when
+                // its `compute` threw
+                CurveSource::Spline(c.analysis.spline_of(c, id, input)?)
             }
             Def::Calculus(super::calculus::CalculusDef::CurveDerivative { .. }) => {
                 CurveSource::Calculus(c, id)
