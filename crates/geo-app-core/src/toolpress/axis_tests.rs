@@ -503,3 +503,55 @@ fn the_tangent_tool_takes_an_arc_on_an_axis() {
         assert_eq!(app.wb.undo_depth().0, 3, "{clicks}");
     }
 }
+
+/// The corner of the touch square misses the sloping radius of d by
+/// less than one pixel. GeoGebra takes c for the tangent.
+#[test]
+fn the_radius_of_a_sector_does_not_cover_the_circle_beside_it() {
+    let mut a = app(
+        "A = (-1, 4);B = (2, 0);C = (-7, 3);D = (4.4, 5.5);E = (5, 1);F = (-5, 0);G = (3, 0);\
+         e = CircularSector(E, F, G);c = Circle((-1, 2), 3)",
+        "",
+        Tool::Slope,
+    );
+    click(&mut a, "-4.417,-2.510@14,6t");
+    a.select_tool(Tool::CircularSector);
+    for at in ["-4.650,-1.807@-1,4t", "1.812,0.953@2,2t", "-0.500,-1.000t"] {
+        click(&mut a, at);
+    }
+    assert!(a.wb.construction().id("d").is_some());
+    a.select_tool(Tool::Tangents);
+    click(&mut a, "-1.766,-0.901t");
+    assert_eq!(picked(&a), "c");
+}
+
+/// The radius of d differs from that of c by one rounding step. The
+/// recorded second endpoint lies on their reflected copy, d'.
+#[test]
+fn a_semicircle_on_coincident_circles_uses_the_top_path() {
+    let mut a = app("A = (5.8, -0.4);c = Circle(A, 1.5)", "none", Tool::Circle);
+    let before = a.wb.undo_depth().0;
+    click(&mut a, "5.800,-0.400@-1,2");
+    click(&mut a, "5.680,1.095@2,4");
+    a.select_tool(Tool::ReflectPoint);
+    click(&mut a, "6.476,0.289@2,4t");
+    click(&mut a, "5.800,-0.400@-8,-5t");
+    a.select_tool(Tool::Semicircle);
+    click(&mut a, "5.800,-0.400@9,-1t");
+    click(&mut a, "6.476,0.289@2,1t");
+    assert_eq!(picked(&a), "");
+    assert_eq!(a.wb.undo_depth().0, before + 3);
+    let c = a.wb.construction();
+    let id = c.id("C").unwrap();
+    assert_eq!(binding(&a, id), " on d'");
+    let (x, y) = c.point(id).unwrap();
+    assert!((x - 6.8981032113).hypot(y - 0.6218460438) < 1e-8);
+    assert!(
+        (c.arc(c.id("e").unwrap()).unwrap().arc_length() - 0.75 * std::f64::consts::PI).abs()
+            < 1e-8
+    );
+    assert!(a.undo());
+    assert!(a.wb.construction().id("C").is_none());
+    assert!(a.redo());
+    assert_eq!(a.wb.undo_depth().0, before + 3);
+}

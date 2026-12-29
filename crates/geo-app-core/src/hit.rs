@@ -1329,7 +1329,7 @@ fn part_region_meets_square(part: &ArcData, tr: &ViewTransform, p: (f64, f64), t
         let (x, y) = part_at(part, angle);
         tr.world_to_screen(x, y)
     };
-    curved_part_meets_square(part, tr, p, t)
+    curved_part_meets_square(part, tr, p, t, 0.0)
         || !part.sector
             && segment_meets_square(end(part.start), end(part.start + part.extent), p, t)
         || part_contains(part, tr.screen_to_world(p.0, p.1))
@@ -1381,12 +1381,19 @@ fn part_meets_square(
     part.is_curved()
         && half_stroke > 0.0
         && (part.sector || conic_meets_square(&part.conic, tr, p, t, half_stroke))
-        && curved_part_meets_square(part, tr, p, t + half_stroke)
+        && curved_part_meets_square(part, tr, p, t, half_stroke)
 }
 
 /// Whether the arc, or the arc and the two radii of a sector, crosses the
 /// square.
-fn curved_part_meets_square(part: &ArcData, tr: &ViewTransform, p: (f64, f64), t: f64) -> bool {
+fn curved_part_meets_square(
+    part: &ArcData,
+    tr: &ViewTransform,
+    p: (f64, f64),
+    threshold: f64,
+    half: f64,
+) -> bool {
+    let t = threshold + half;
     let screen = |(x, y)| tr.world_to_screen(x, y);
     let start = screen(part_at(part, part.start));
     let end = screen(part_at(part, part.start + part.extent));
@@ -1397,7 +1404,9 @@ fn curved_part_meets_square(part: &ArcData, tr: &ViewTransform, p: (f64, f64), t
     let [mx, my] = part.conic.midpoint;
     if part.sector {
         let center = screen((mx, my));
-        if segment_meets_square(center, start, p, t) || segment_meets_square(center, end, p, t) {
+        if stroke_meets_square(center, start, p, threshold, half)
+            || stroke_meets_square(center, end, p, threshold, half)
+        {
             return true;
         }
     }

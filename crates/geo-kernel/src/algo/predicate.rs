@@ -529,7 +529,7 @@ fn line_function_equal(c: &Construction, line: Id, function: Id) -> bool {
 
 /// `isEqual` of two objects (`IndexOf`, list equality): `isEqualExtended`,
 /// with "unknown" read as false.
-pub(crate) fn objects_equal(c: &Construction, a: Id, b: Id) -> bool {
+pub fn objects_equal(c: &Construction, a: Id, b: Id) -> bool {
     objects_equal_extended(c, a, b).unwrap_or(false)
 }
 

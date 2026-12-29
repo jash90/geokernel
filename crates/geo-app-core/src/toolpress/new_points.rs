@@ -140,6 +140,14 @@ impl App {
         if linear(pair[0]) && linear(pair[1]) && same_line(c, a, b) {
             return None;
         }
+        // EuclidianControllerCompanion.getSingleIntersectionPoint skips
+        // equal conics. The tool can still place a point on the top path.
+        if is_conic(pair[0])
+            && is_conic(pair[1])
+            && geo_kernel::algo::predicate::objects_equal(c, a, b)
+        {
+            return None;
+        }
         let single = cuts_single(pair[0], pair[1]) || is_conic(other);
         // the command names a conic before a line, and a line before a curve
         let turned =
