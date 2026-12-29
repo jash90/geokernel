@@ -2367,7 +2367,11 @@ impl Workbench {
             .as_ref()
             .is_some_and(protocol::Redefinition::had_children);
         if is_read {
+            // The input order is already in the replayed journal. Finish the
+            // construction read just as place_redefinition does after a rebuild.
             self.view_ids = None;
+            self.construction.read_slider_speed_inputs();
+            self.end_read_of_roots(false);
         } else {
             self.order_replayed(redefinition, &label);
         }

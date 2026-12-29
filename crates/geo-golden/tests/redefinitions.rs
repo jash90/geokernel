@@ -130,8 +130,6 @@ const OPEN: &[(&str, &[&str])] = &[
             "other-roots-extremum",
             "other-roots-extremum-fewer",
             "other-grown-root-second",
-            "other-grown-root-first",
-            "other-grown-root-fewer",
         ],
     ),
     (
