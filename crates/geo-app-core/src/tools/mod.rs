@@ -979,6 +979,8 @@ impl ToolState {
             (Tool::Move | Tool::MoveView | Tool::ZoomIn | Tool::ZoomOut, _) => {
                 return Outcome::Ignored
             }
+            // `ModeDeleteLocus.process` deletes no picture
+            (Tool::Delete, Some((_, Kind::Image))) => return Outcome::Ignored,
             (Tool::Delete, Some((label, _))) => return Outcome::Delete(label.to_owned()),
             (Tool::ShowHide, Some((label, _))) => return Outcome::ToggleVisible(label.to_owned()),
             (Tool::Delete | Tool::ShowHide, None) => return Outcome::Ignored,

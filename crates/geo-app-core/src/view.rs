@@ -431,6 +431,10 @@ impl Camera {
             self.xscale,
             self.yscale,
             height,
+            (
+                width * 0.5 - self.cx * self.xscale,
+                height * 0.5 + self.cy * self.yscale,
+            ),
         )
     }
 

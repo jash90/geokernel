@@ -22,6 +22,10 @@ pub enum Icon {
     Grid,
     Plus,
     Kebab,
+    /// The sizes of the eraser's square.
+    EraserSmall,
+    EraserMedium,
+    EraserLarge,
     Backspace,
     Left,
     Right,
@@ -163,6 +167,17 @@ pub fn paint(painter: &Painter, icon: Icon, c: Pos2, half: f32, color: Color32) 
                 pen.line((v, -9.0), (v, 9.0));
                 pen.line((-9.0, v), (9.0, v));
             }
+        }
+        Icon::EraserSmall | Icon::EraserMedium | Icon::EraserLarge => {
+            let half = match icon {
+                Icon::EraserSmall => 3.0,
+                Icon::EraserMedium => 6.0,
+                _ => 9.0,
+            };
+            pen.poly(
+                &[(-half, -half), (half, -half), (half, half), (-half, half)],
+                true,
+            );
         }
         Icon::Backspace => {
             pen.poly(

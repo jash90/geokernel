@@ -1257,6 +1257,7 @@ impl Workbench {
             .filter_map(|label| self.construction.id(label))
             .collect();
         new.sort_unstable();
+        self.read_strokes(&new);
         if mid_step || self.log.protocol.keeps_order() {
             let c = &mut self.construction;
             let ids = |labels: &[String]| -> Vec<Id> {

@@ -141,11 +141,11 @@ fn argument(c: &mut Construction, text: &str, kind: Option<Kind>) -> Result<Id, 
     // A pin redefines the stroke itself. Its original control points
     // form an anonymous input, not a second visible drawing.
     if kind.is_none() {
-        if let Some(coords) = text
-            .strip_prefix("$penStroke(")
-            .and_then(|s| s.strip_suffix(')'))
-        {
-            return c.add_saved_stroke_coords(&label, coords);
+        // The raw form keeps the live points of a stroke of the pen.
+        match super::stroke::saved_stroke_literal(text) {
+            Some((coords, false)) => return c.add_saved_stroke_coords(&label, coords),
+            Some((coords, true)) => return c.add_raw_saved_stroke_coords(&label, coords),
+            None => {}
         }
     }
     if !crate::expr::argument_object(c, text, &label, kind.unwrap_or(Kind::List)) {
@@ -284,7 +284,10 @@ fn attach(c: &mut Construction, name: &str, args: &[&str]) -> Result<Option<Id>,
         let id = c.add(name, def).map_err(|e| e.to_string())?;
         // The two-input form captures the current window at creation.
         // Saving after a pan must not pin the original in the new window.
-        if kind == Kind::PenStroke && args.len() == 2 && object.starts_with("$penStroke(") {
+        if kind == Kind::PenStroke
+            && args.len() == 2
+            && (object.starts_with("$penStroke(") || object.starts_with("$penStrokeRaw("))
+        {
             let call = format!("{NAME}({object}, {}, {})", args[1], points.join(", "));
             c.remember_construction_source(id, &call);
         }
@@ -305,14 +308,66 @@ impl Construction {
         else {
             return false;
         };
-        if !is_matrix(self, matrix) {
-            return false;
-        }
+        is_matrix(self, matrix) && self.matrix_follows_view(matrix)
+    }
+
+    /// The attachment that the matrix of a copy is computed from.
+    fn attachment(&self, matrix: Id) -> Option<AttachDef> {
         // The nested matrix literal is a single expression whose parents
         // are the nine live attachment cells.
-        crate::expr::parents(self, &self.def(matrix)).into_iter().any(|cell| {
-            matches!(self.def(cell), Def::Measure(MeasureDef::Attach(a)) if matches!(a.view(self), 1 | 2))
-        })
+        crate::expr::parents(self, &self.def(matrix))
+            .into_iter()
+            .find_map(|cell| match self.def(cell) {
+                Def::Measure(MeasureDef::Attach(attachment)) => Some(attachment),
+                _ => None,
+            })
+    }
+
+    /// Whether the matrix of a copy is one of a graphics view.
+    fn matrix_follows_view(&self, matrix: Id) -> bool {
+        self.attachment(matrix)
+            .is_some_and(|attachment| matches!(attachment.view(self), 1 | 2))
+    }
+
+    /// The two corners of the drawing and of the screen that hold the copy
+    /// `id` of a stroke, as the arguments of the command. The form with two
+    /// arguments took them from the window.
+    pub fn attached_stroke_window(&self, id: Id) -> Option<[String; 4]> {
+        let Def::Vector(VectorDef::ApplyMatrix { matrix, .. }) = self.def(id) else {
+            return None;
+        };
+        let points = self.attachment(matrix)?.points;
+        let mut window: [String; 4] = Default::default();
+        for (text, point) in window.iter_mut().zip(points) {
+            let Value::Point { x, y } = self.value(Id(point as usize)) else {
+                return None;
+            };
+            *text = format!("({x}, {y})");
+        }
+        Some(window)
+    }
+
+    /// Whether the update of the copy `id` tells its objects twice:
+    /// `AlgoAttachCopyToView.compute` ends with `outGeo.updateCascade()`, and
+    /// then the algorithm updates its output like any other. It returns
+    /// before that for a list, a function, an undefined copy and view zero.
+    pub fn copy_updates_itself(&self, id: Id) -> bool {
+        if self.label(id).starts_with('\0')
+            || self.kind(id) == Kind::List
+            || !self.value(id).is_defined()
+        {
+            return false;
+        }
+        // the two ends of the copy of a segment read the matrix
+        let matrix = self
+            .inputs(id)
+            .chain(
+                self.inputs(id)
+                    .filter(|&end| self.label(end).starts_with('\0'))
+                    .flat_map(|end| self.inputs(end)),
+            )
+            .find(|&list| is_matrix(self, list));
+        matrix.is_some_and(|matrix| self.matrix_follows_view(matrix))
     }
 
     /// The original pen stroke that this view attachment transforms.

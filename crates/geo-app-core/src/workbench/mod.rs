@@ -12,9 +12,11 @@ use crate::snap::check_decimal_fraction;
 use crate::style::{ImportedStyles, Palette, Sides};
 use crate::undo::{Redo, Undo};
 use crate::view::Camera;
+pub use drag::{RubMode, Rubbed, PEN_SIZE};
 pub use file::{import_notice, rejected_notice, SNAPSHOT_VERSION};
 pub use geo_import::export::View as FileView;
 use geo_kernel::algo::conic_parts::ConicPartDef;
+use geo_kernel::algo::stroke::StrokeData;
 use geo_kernel::kernel::text::{TextOverrides, TextPosition};
 use geo_kernel::kernel::{ConicIntersectionOrder, Construction, Def, Id, Kind, Value};
 use geo_kernel::script::saved::Property;
@@ -67,6 +69,8 @@ struct Gesture {
     drag: Option<drag::Drag>,
     /// The redo steps from before the first change.
     redo: Option<Redo<UndoState>>,
+    /// The cuts of the copies of strokes, which no journal has.
+    stroke_cuts: Vec<(String, StrokeData)>,
 }
 
 /// A construction tool in use: the state before its first pick
@@ -922,6 +926,7 @@ impl Workbench {
                 self.log.hidden.insert(label);
             }
             self.construction.clear_unlabelled_animations();
+            self.read_strokes_again();
         }
         rebuilt
     }
@@ -1731,6 +1736,9 @@ impl Workbench {
         if c.holds_outputs() || pinned(&c) || pinned(&self.construction) {
             self.carry_view(&mut c);
         }
+        if !snapshot {
+            c.carry_cut_strokes_from(&self.construction);
+        }
         // Ordinary replays keep the live frame. Undo and redo start at
         // a saved value, without carrying a later direction, accumulator
         // or the automatic stop of an increasing-once animation.
@@ -1898,14 +1906,20 @@ impl Workbench {
         }
         let label = self.construction.label(id).to_owned();
         // the eraser gives a pen stroke back at undo
-        self.keep_place(id, Self::stroke_place);
+        self.keep_place(id, Self::rubbed_place);
         // An object the open tool use placed goes with the use.
-        self.outside_tool_use(|w| match w.construction.id(&label) {
-            Some(_) if w.delete_label(&label) => Ok(()),
-            Some(_) => Err(String::new()),
-            None => Ok(()),
-        })
-        .is_ok()
+        let deleted = self
+            .outside_tool_use(|w| match w.construction.id(&label) {
+                Some(_) if w.delete_label(&label) => Ok(()),
+                Some(_) => Err(String::new()),
+                None => Ok(()),
+            })
+            .is_ok();
+        if deleted {
+            // the step of the eraser's drag keeps the document
+            self.rubbed_out();
+        }
+        deleted
     }
 
     /// A new definition of an object the kernel cannot replace in place
@@ -2368,6 +2382,7 @@ impl Workbench {
         self.construction.read_slider_speed_inputs();
         self.lock_freed_check_boxes();
         self.read_undo_increments()?;
+        self.read_strokes_again();
         self.step_decor = Some(self.decors_now());
         Ok(())
     }
@@ -2489,6 +2504,7 @@ impl Workbench {
             committed: false,
             drag: None,
             redo: None,
+            stroke_cuts: self.construction.stroke_cuts(),
         });
     }
 
@@ -2630,6 +2646,7 @@ impl Workbench {
                     if let Some(order) = g.conic_order {
                         self.construction.restore_tangent_order(&order, false);
                     }
+                    self.construction.set_stroke_cuts(&g.stroke_cuts);
                 }
                 Err(why) => self.keep_unrevertable(&why),
             }
@@ -3985,6 +4002,8 @@ pub use script::get_time::set_local_offset;
 pub use script::MAX_DEFERRED as MAX_DEFERRED_SCRIPT_EVENTS;
 pub use script::{Consent, ObjectScript, EVENTS as SCRIPT_EVENTS, MAX_SCRIPT_BYTES};
 pub use script::{PictureFormat, PictureRequest, PictureTarget};
+#[cfg(test)]
+mod eraser_events_tests;
 #[cfg(test)]
 mod random_tests;
 #[cfg(test)]

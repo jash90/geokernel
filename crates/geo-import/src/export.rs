@@ -1370,12 +1370,7 @@ impl Writer<'_> {
         if let Some(("AttachCopyToView", inputs)) = &call {
             if let Some(src) = c
                 .attached_stroke_source(id)
-                .filter(|&src| c.label(src).starts_with('\0'))
-                .filter(|_| {
-                    inputs
-                        .first()
-                        .is_some_and(|arg| arg.starts_with("$penStroke("))
-                })
+                .filter(|&src| c.label(src).starts_with('\0') && c.def(src) == Def::PenStroke)
             {
                 let stroke = c
                     .stroke(src)
@@ -1385,6 +1380,10 @@ impl Writer<'_> {
                     geo_kernel::algo::stroke::saved_coords(stroke)
                 );
                 let mut args = inputs.clone();
+                let window = c.attached_stroke_window(id);
+                if let (2, Some(window)) = (args.len(), &window) {
+                    args.extend(window.iter().map(String::as_str));
+                }
                 if args.len() != 6 {
                     return Err(failure("missing original pen stroke window"));
                 }

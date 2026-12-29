@@ -27,8 +27,7 @@ pub struct ViewTransform {
     view: View,
     xscale: f64,
     yscale: f64,
-    ox: f64,
-    oy: f64,
+    origin: (f64, f64),
     height: f64,
 }
 
@@ -40,16 +39,28 @@ impl ViewTransform {
     pub fn new(view: View, width: f64, height: f64) -> Self {
         let vw = (view.xmax - view.xmin).max(f64::MIN_POSITIVE);
         let vh = (view.ymax - view.ymin).max(f64::MIN_POSITIVE);
-        Self::with_scales(view, width / vw, height / vh, height)
+        let (sx, sy) = (width / vw, height / vh);
+        Self::with_scales(
+            view,
+            sx,
+            sy,
+            height,
+            (-view.xmin * sx, height + view.ymin * sy),
+        )
     }
 
-    pub(crate) fn with_scales(view: View, xscale: f64, yscale: f64, height: f64) -> Self {
+    pub(crate) fn with_scales(
+        view: View,
+        xscale: f64,
+        yscale: f64,
+        height: f64,
+        origin: (f64, f64),
+    ) -> Self {
         ViewTransform {
             view,
             xscale,
             yscale,
-            ox: 0.0,
-            oy: 0.0,
+            origin,
             height,
         }
     }
@@ -78,6 +89,14 @@ impl ViewTransform {
         self.yscale
     }
 
+    /// The screen position of the world origin (EuclidianView.xZero
+    /// and yZero). Keep the position supplied by the camera: rebuilding
+    /// it from a rounded world extent can leave gaps between adjacent
+    /// eraser squares that share an exact pixel edge.
+    pub fn origin(&self) -> (f64, f64) {
+        self.origin
+    }
+
     pub(crate) fn height(&self) -> f64 {
         self.height
     }
@@ -85,16 +104,16 @@ impl ViewTransform {
     #[inline]
     pub fn world_to_screen(&self, x: f64, y: f64) -> (f64, f64) {
         (
-            self.ox + (x - self.view.xmin) * self.xscale,
-            self.height - self.oy - (y - self.view.ymin) * self.yscale,
+            (x - self.view.xmin) * self.xscale,
+            self.height - (y - self.view.ymin) * self.yscale,
         )
     }
 
     #[inline]
     pub fn screen_to_world(&self, sx: f64, sy: f64) -> (f64, f64) {
         (
-            self.view.xmin + (sx - self.ox) / self.xscale,
-            self.view.ymin + (self.height - self.oy - sy) / self.yscale,
+            self.view.xmin + sx / self.xscale,
+            self.view.ymin + (self.height - sy) / self.yscale,
         )
     }
 }

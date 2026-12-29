@@ -302,3 +302,68 @@ fn a_script_of_another_version_is_not_opened() {
     assert_eq!(error, "b.geo: Nieznana wersja zapisu: 2");
     assert!(wb.construction().id("A").is_some(), "the document stays");
 }
+
+/// The script has the points of the pen as they are, without the breaks and
+/// the rounding of an archive, and what the eraser left of a stroke. The cut
+/// of a copy is in no file, and the script says so.
+#[test]
+fn a_script_keeps_the_strokes_of_the_pen_and_what_the_eraser_left() {
+    let mut wb = Workbench::from_script("A = (0, 0)\n").unwrap();
+    for (label, points) in [
+        ("stroke1", "-3, 2, 1, -1, 2.123456789, 0, 1, 1, 1, 1, 1, 0"),
+        ("stroke2", "-3, 1, 1, -2.7, 1.3, 4, -1.3, 1.4, 4, -1, 1, 3"),
+    ] {
+        wb.run_tool_lines(&[format!("{label} = $penStrokeRaw({points})")])
+            .unwrap();
+        wb.end_tool_use();
+        wb.store_new_stroke(wb.construction().id(label).unwrap());
+    }
+    let strokes = |wb: &Workbench| {
+        let c = wb.construction();
+        ["stroke1", "stroke2"].map(|label| {
+            let id = c.id(label).unwrap();
+            (
+                format!("{:?}", c.stroke(id).unwrap()),
+                c.appearance(id).clone(),
+                c.drawing_style(id),
+            )
+        })
+    };
+    let kept = |wb: &Workbench, when: &str| {
+        let again = reopened(wb);
+        assert_eq!(strokes(&again), strokes(wb), "{when}");
+        assert_eq!(lost_in_a_script(wb), Vec::<String>::new(), "{when}");
+        let text = |wb: &Workbench| wb.script_file().unwrap().text;
+        assert_eq!(text(&again), text(wb), "{when}");
+    };
+    kept(&wb, "drawn");
+    wb.begin_rub();
+    for label in ["stroke1", "stroke2"] {
+        let id = wb.construction().id(label).unwrap();
+        let rubbed = wb.rub_stroke(id, [-2.14, 1.0, 0.4, 1.2]);
+        assert_eq!(rubbed, crate::workbench::Rubbed::Part, "{label}");
+    }
+    wb.end_gesture();
+    kept(&wb, "cut");
+    assert!(wb.undo());
+    kept(&wb, "undone");
+
+    wb.run_line("copy = AttachCopyToView(stroke1, 1)").unwrap();
+    wb.run_line("held = AttachCopyToView(PenStroke((-3, 0), (-2, 0.7), (-1, 0)), 1)")
+        .unwrap();
+    kept(&wb, "copied");
+    // in the middle, and at an end, which leaves as many points
+    for (label, square) in [
+        ("copy", [-2.14, 1.0, 0.4, 1.2]),
+        ("copy", [-1.3, 1.0, 0.4, 1.4]),
+        ("held", [-1.2, -0.2, 0.4, 0.4]),
+    ] {
+        let mut wb = reopened(&wb);
+        let id = wb.construction().id(label).unwrap();
+        wb.begin_rub();
+        let rubbed = wb.rub_stroke(id, square);
+        assert_eq!(rubbed, crate::workbench::Rubbed::Part, "{label}");
+        wb.end_gesture();
+        assert_eq!(wb.script_file().unwrap().changed, [label]);
+    }
+}

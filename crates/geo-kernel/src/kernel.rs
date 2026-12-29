@@ -1420,6 +1420,9 @@ pub struct Construction {
     /// The frozen points of the pen strokes.
     pub(crate) strokes: std::collections::BTreeMap<Id, algo::stroke::StrokeData>,
     pub(crate) attached_stroke_points: usize,
+    /// The copies of strokes that the eraser cut, until they are computed
+    /// again (see [`Construction::cut_stroke_copy`]).
+    pub(crate) cut_strokes: std::collections::BTreeSet<Id>,
     /// The paths of the turtles.
     turtles: turtle::Turtles,
     slider_styles: std::collections::BTreeMap<Id, control::SliderStyle>,
@@ -3242,6 +3245,7 @@ impl Construction {
                 self.attached_stroke_points -= stroke.points.len();
             }
         }
+        self.cut_strokes.split_off(&Id(at.len));
         self.turtles.truncate(Id(at.len));
         self.animations.split_off(&Id(at.len));
         for animation in self.animations.values_mut() {
@@ -5664,9 +5668,11 @@ impl Construction {
     /// depends on it is recomputed. `None` for an unknown id.
     pub fn set_undefined_until_computed(&mut self, id: Id) -> Option<usize> {
         *self.values.get_mut(id.0)? = Value::Undefined;
+        // what reads the fields of the conic finds no type either
         if let Some(slot) = self.conic_slot(id.0) {
-            self.conics[slot].1.defined = false;
+            self.conics[slot].1.set_undefined();
         }
+        self.forget_circle_record(id.0);
         Some(self.propagate(id))
     }
 
@@ -5753,10 +5759,19 @@ impl Construction {
         if !matches!(self.defs.get(id.0), Some(Def::PenStroke)) {
             return false;
         }
-        self.values[id.0] = data.value();
         self.strokes.insert(id, data);
-        self.propagate(id);
+        self.publish_stroke(id);
         true
+    }
+
+    /// Takes the stored points of the stroke `id` as its value, for the
+    /// objects that read it.
+    pub(crate) fn publish_stroke(&mut self, id: Id) {
+        self.values[id.0] = self
+            .strokes
+            .get(&id)
+            .map_or(Value::Undefined, algo::stroke::StrokeData::value);
+        self.propagate(id);
     }
 
     /// Sets the number, returning the number of recomputed objects when the

@@ -252,6 +252,9 @@ impl Press {
 #[derive(Clone, Copy, Debug)]
 pub struct Gesture {
     drag_delay: f64,
+    /// The pen tool is on: the moves of its secondary button, the pen's
+    /// eraser, wait for no delay (`set_pen_mode`).
+    pen_mode: bool,
     drag_threshold: f32,
     time: f64,
     press: Option<Press>,
@@ -335,6 +338,7 @@ impl Gesture {
     pub fn new(m: &Metrics) -> Gesture {
         Gesture {
             drag_delay: m.drag_delay,
+            pen_mode: false,
             drag_threshold: m.drag_threshold,
             time: 0.0,
             press: None,
@@ -357,6 +361,17 @@ impl Gesture {
     /// (`OwnerRules::pan_axis_lock`); set with the rules.
     pub fn set_pan_lock(&mut self, on: bool) {
         self.pan_lock = on;
+    }
+
+    /// Whether the pen tool is on. The reference hands every drag event of
+    /// a pen mode to the pen before it asks for the delay
+    /// (`wrapMouseDragged`: `penMode(mode)` returns ahead of
+    /// `shouldCancelDrag`, which itself answers `!isPenMode(mode)` within
+    /// `DRAGGING_DELAY`), so the pen's eraser, its secondary button, takes
+    /// the moves of the first 100 ms too. The pen's own strokes are not
+    /// read from this automaton, and the other buttons keep the delay.
+    pub fn set_pen_mode(&mut self, on: bool) {
+        self.pen_mode = on;
     }
 
     /// The pointers of the pinch in progress: the one that pressed and
@@ -436,8 +451,14 @@ impl Gesture {
                 };
                 // Only the pointer of the press moves it, and only once the
                 // delay after the press is over (`shouldCancelDrag`: dropped
-                // while `now < draggingDelay + lastMousePressedTime`).
-                if p.id != id || self.time < p.start + self.drag_delay {
+                // while `now < draggingDelay + lastMousePressedTime`). The
+                // pen's eraser does not wait (`set_pen_mode`).
+                let delay = if self.pen_mode && p.button == Button::Secondary {
+                    0.0
+                } else {
+                    self.drag_delay
+                };
+                if p.id != id || self.time < p.start + delay {
                     return;
                 }
                 if p.no_drag || self.mode == Some(Mode::Pinch) {
@@ -911,6 +932,50 @@ mod tests {
             assert_eq!((out.tap, out.end_drag), (Some(p(30.0, 0.0)), false));
             assert_eq!(out.released, released(false, 0, 0.0));
         }
+    }
+
+    /// In a pen mode the reference never asks for the delay: `wrapMouseDragged`
+    /// hands the event to the pen first, and `shouldCancelDrag` answers
+    /// `!isPenMode(mode)` within `DRAGGING_DELAY`. So the pen's eraser (the
+    /// secondary button) takes a move 10 ms after its press; the primary
+    /// button of the same tool and the secondary one of another tool wait.
+    #[test]
+    fn the_secondary_button_of_the_pen_does_not_wait_for_the_delay() {
+        let secondary = |down: bool| {
+            let (pos, id, button) = (p(0.0, 0.0), MOUSE, Button::Secondary);
+            if down {
+                Event::Down { pos, id, button }
+            } else {
+                Event::Up { pos, id, button }
+            }
+        };
+        let mut g = mouse();
+        g.set_pen_mode(true);
+        frame(&mut g, 1.0, &[secondary(true)], Grab::Point);
+        let out = frame(&mut g, 1.01, &[mv(2.0, 0.0)], Grab::Point);
+        assert_eq!(out.started, Some(Grab::Point));
+        assert_eq!(out.drag_to, Some(p(2.0, 0.0)));
+        let out = frame(&mut g, 1.02, &[secondary(false)], Grab::Point);
+        assert!(out.end_drag);
+        assert_eq!(out.released.map(|r| r.moves), Some(1));
+
+        // the primary button of the pen tool keeps the delay
+        frame(&mut g, 2.0, &[down(0.0, 0.0)], Grab::Point);
+        assert_eq!(
+            frame(&mut g, 2.01, &[mv(2.0, 0.0)], Grab::Point),
+            Intents::default()
+        );
+        frame(&mut g, 2.3, &[up(2.0, 0.0)], Grab::Point);
+
+        // and so does the secondary button of every other tool
+        g.set_pen_mode(false);
+        frame(&mut g, 3.0, &[secondary(true)], Grab::Point);
+        assert_eq!(
+            frame(&mut g, 3.01, &[mv(2.0, 0.0)], Grab::Point),
+            Intents::default()
+        );
+        let out = frame(&mut g, 3.2, &[mv(3.0, 0.0)], Grab::Point);
+        assert_eq!(out.drag_to, Some(p(3.0, 0.0)));
     }
 
     /// No motion threshold (`handleMovedElementFreePoint` sets no grab

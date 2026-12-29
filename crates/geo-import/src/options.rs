@@ -388,7 +388,7 @@ const PROGRAM: &[(Section, &str, &[&str])] = &[
     (
         Section::View,
         "evSettings",
-        &["allowShowMouseCoords", "allowToolTips"],
+        &["allowShowMouseCoords", "allowToolTips", "deleteToolSize"],
     ),
     (Section::Kernel, "localization", &["digits", "labels"]),
     (Section::Gui, "menuFont", &["size"]),

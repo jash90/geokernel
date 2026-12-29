@@ -8,6 +8,9 @@ use crate::properties::EditError;
 use geo_import::options::{Options, Section};
 use geo_kernel::kernel::control::NumberRounding;
 
+/// Where the size of the eraser is read, the one of the program last.
+const ERASER_TAGS: [(&str, &str); 2] = [("eraserSize", "val"), ("evSettings", "deleteToolSize")];
+
 impl Workbench {
     /// The options of the document.
     pub fn options(&self) -> &Options {
@@ -124,8 +127,8 @@ impl Workbench {
         self.version += 1;
     }
 
-    /// Takes the options an undo state holds. The two that the states of
-    /// the reference leave out stay as they are.
+    /// Takes the options an undo state holds. Those that the states of the
+    /// reference leave out stay as they are.
     pub(super) fn restore_options(&mut self, options: Arc<Options>) {
         if Arc::ptr_eq(&self.options, &options) || *self.options == *options {
             return;
@@ -138,6 +141,10 @@ impl Workbench {
             if option.value(&options) != value {
                 option.set(&mut options, &value);
             }
+        }
+        for (tag, key) in ERASER_TAGS {
+            let now = self.options.get(Section::View, tag, None, key);
+            options.set(Section::View, tag, None, key, now.map(str::to_owned));
         }
         self.take_options(Arc::new(options));
         self.apply_options();
@@ -202,6 +209,39 @@ impl Workbench {
             right_angle: Opt::RightAngle.code(&self.options) as u8,
             font_size: Opt::FontSize.size(&self.options),
         }
+    }
+
+    /// The side of the square of the delete tool in pixels
+    /// (`PenToolsSettings.getDeleteToolSize`), an option of the program. A
+    /// document that brings it along decides it (`MyXMLHandler`).
+    pub fn eraser_size(&self) -> f64 {
+        let size = |options: &Options, (tag, key)| {
+            let size = options.get(Section::View, tag, None, key)?;
+            size.parse::<u16>().ok().filter(|&size| size > 0)
+        };
+        let [.., own] = ERASER_TAGS;
+        ERASER_TAGS
+            .into_iter()
+            .find_map(|tag| size(self.options(), tag))
+            .or_else(|| size(&self.program, own))
+            .unwrap_or(crate::toolpress::ERASER_SIZE)
+            .into()
+    }
+
+    /// Picks the size of that square in the style bar
+    /// (`EuclidianStyleBarD.setDelSize`), which is no undo step.
+    pub fn set_eraser_size(&mut self, size: u16) {
+        let mut options = self.options().clone();
+        for (tag, key) in ERASER_TAGS {
+            options.set(Section::View, tag, None, key, None);
+        }
+        if options != *self.options() {
+            self.take_options_at(options);
+        }
+        let [.., (tag, key)] = ERASER_TAGS;
+        let program = Arc::make_mut(&mut self.program);
+        program.set(Section::View, tag, None, key, Some(size.to_string()));
+        self.version += 1;
     }
 
     /// The options and default styles a new document starts with and the

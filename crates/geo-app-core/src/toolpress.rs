@@ -24,9 +24,11 @@
 //! - The point tool's press makes or finds a point that a drag then moves
 //!   (`wrapMouseDraggedND`; spec E4).
 //! - The delete tool's drag beyond the click threshold is an eraser: every
-//!   object that a square of 20 px around the pointer meets is deleted, the
+//!   object that a square around the pointer meets is deleted, the
 //!   whole stroke one undo step (`ModeDeleteLocus.handleMouseDraggedForDelete`,
-//!   `storeUndoAfterDrag`; spec E11).
+//!   `storeUndoAfterDrag`; spec E11). A pen stroke loses only the part under
+//!   the square, a drag that meets a pen stroke first takes pen strokes only,
+//!   and a picture stays (see `App::erase_at`).
 //! - The fit line tool drags a selection rectangle out of a press on
 //!   empty space (`allowSelectionRectangle`), and takes what it encloses at
 //!   the release (`processSelectionRectangle`); a press on an object picks
@@ -41,6 +43,7 @@ use crate::tools::{
     creates_by_drag, cut_arg_rank, cut_of, cuts, cuts_single, intersection_pair,
     new_points_on_objects, NewPoint, Outcome, Pick, Tool, MAX_RIGID_VERTICES,
 };
+use crate::workbench::{RubMode, Rubbed};
 use geo_kernel::kernel::{Id, Kind, Value};
 
 /// Polygon preparation and vertex reads allowed for one constraint pick.
@@ -310,7 +313,10 @@ const MAX_SINGLE_CROSSINGS: usize = 64;
 
 /// The side of the eraser's square, in pixels
 /// (`EuclidianConstants.DEFAULT_ERASER_SIZE`).
-pub const ERASER_SIZE: f64 = 20.0;
+pub const ERASER_SIZE: u16 = 20;
+/// The sides that the style bar of the delete tool offers
+/// (`EuclidianSettings.DELETE_SIZES`).
+pub const ERASER_SIZES: [u16; 3] = [ERASER_SIZE, 40, 80];
 
 /// What a construction tool's press did, kept until its release.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1583,33 +1589,145 @@ impl App {
             .unwrap_or(pos)
     }
 
-    /// One move of the eraser's stroke at `pos` in the area: deletes every
-    /// object that the square of `ERASER_SIZE` around it meets
-    /// (`HitDetector.setIntersectionHits`; a point by its drawn disc).
-    /// Returns whether something was deleted.
+    /// One move of the eraser's stroke at `pos` in the area, for the objects
+    /// that the square of `Workbench::eraser_size` around it meets
+    /// (`HitDetector.setIntersectionHits`; a point by its drawn disc), as
+    /// `ModeDeleteLocus.handleMouseDraggedForDelete` treats its hits:
+    ///
+    /// - a pen stroke loses what is under the square (`deletePartOfPenStroke`)
+    ///   and is deleted only when nothing visible is left of it;
+    /// - a drag that met a stroke before any other object takes strokes only
+    ///   until the button goes up (`penDeleteMode`); one that met another
+    ///   object first takes both (`objDeleteMode`);
+    /// - a picture always stays (`hits.removeImages()`), though it counts as
+    ///   the other object that a drag met first.
+    ///
+    /// Returns whether something was deleted or changed.
     pub fn erase_at(&mut self, t: &ViewTransform, pos: (f64, f64), point_radius: f64) -> bool {
-        let half = ERASER_SIZE / 2.0;
+        self.erase_with(t, pos, point_radius, false)
+    }
+
+    /// One move of the pen's eraser, the drag of the pen tool with the
+    /// secondary button (`EuclidianPen.handleMouseDraggedForPenMode` for an
+    /// `isErasingEvent`). It is `erase_at` with the reference's
+    /// `forceOnlyStrokes` set: `handleMouseDraggedForDelete(e, true)` makes
+    /// `onlyStrokes` true for every move, so each hit that is no pen stroke
+    /// is removed from the hits before they are deleted, also when the drag
+    /// met such an object first. Only pen strokes are cut or deleted.
+    pub fn erase_strokes_at(
+        &mut self,
+        t: &ViewTransform,
+        pos: (f64, f64),
+        point_radius: f64,
+    ) -> bool {
+        self.erase_with(t, pos, point_radius, true)
+    }
+
+    /// Whether the eraser can meet the object
+    /// (`HitDetector.addIntersectionHits`).
+    fn erases(&self, id: Id) -> bool {
+        self.wb.is_drawn(id) && self.wb.selection_allowed(id)
+    }
+
+    /// `erase_at`, or `erase_strokes_at` when `force_only_strokes` is set
+    /// (the second argument of `handleMouseDraggedForDelete`).
+    fn erase_with(
+        &mut self,
+        t: &ViewTransform,
+        pos: (f64, f64),
+        point_radius: f64,
+        force_only_strokes: bool,
+    ) -> bool {
+        let size = self.wb.eraser_size();
+        // the corner is half the size away in whole pixels
+        let half = (size / 2.0).floor();
+        self.eraser_square = Some((pos.0 - half, pos.1 - half));
         let reach = Reach {
-            threshold: half,
+            threshold: size / 2.0,
             retry: None,
             point_min: point_radius,
-            mouse: half,
+            mouse: size / 2.0,
         };
-        let mut deleted = false;
-        loop {
-            let c = self.wb.construction();
-            let found = hit::hits(c, t, pos, &reach, |id| self.wb.is_drawn(id));
-            // One at a time: a deletion takes dependents along and renumbers
-            // the rest.
-            let Some(&id) = found.first() else {
-                break;
-            };
-            if !self.delete_object(id) {
-                break;
-            }
-            deleted = true;
+        // The square in the coordinates of the drawing, from its lower left
+        // corner (`toRealWorldCoordX(rect.getX())`,
+        // `toRealWorldCoordY(rect.getY() + rect.getHeight())`, the sides
+        // times `getInvXscale()` and `getInvYscale()`).
+        // Preserve the order of operations in EuclidianView. Converting
+        // through the lower bounds of the view rounds shared edges in
+        // opposite directions and leaves slivers between adjacent squares.
+        let (x_zero, y_zero) = t.origin();
+        let (inv_x, inv_y) = (t.xscale().recip(), t.yscale().recip());
+        let square = [
+            (pos.0 - half - x_zero) * inv_x,
+            (y_zero - (pos.1 - half + size)) * inv_y,
+            size * inv_x,
+            size * inv_y,
+        ];
+        let c = self.wb.construction();
+        let found = hit::hits(c, t, pos, &reach, |id| self.erases(id));
+        let others = found.iter().any(|&id| c.stroke(id).is_none());
+        // Names, because a deletion and a script renumber the objects.
+        let found: Vec<(String, bool)> = found
+            .iter()
+            .filter(|&&id| c.image(id).is_none() && !c.label(id).is_empty())
+            .map(|&id| (c.label(id).to_owned(), c.stroke(id).is_some()))
+            .collect();
+        let strokes = || found.iter().filter(|(_, stroke)| *stroke);
+        // `updatePenDeleteMode` while the drag took nothing yet, then
+        // `objDeleteMode` for another object unless strokes are taken.
+        let mut mode = self.wb.rub_mode();
+        if mode.is_none() && strokes().next().is_some() {
+            mode = Some(RubMode::Strokes);
         }
-        deleted
+        if mode != Some(RubMode::Strokes) && others {
+            mode = Some(RubMode::Objects);
+        }
+        if let Some(mode) = mode {
+            self.wb.set_rub_mode(mode);
+        }
+        // `onlyStrokes = forceOnlyStrokes || penDeleteMode`: the flags above
+        // are kept as the reference keeps them, the pen only overrides what
+        // they would let the move delete.
+        let only_strokes = force_only_strokes || mode == Some(RubMode::Strokes);
+        // The scripts of the hits run after the move: one of them may delete
+        // or rename another hit, which stays in the step of the drag.
+        let wait = self.wb.scripts_wait();
+        self.wb.defer_scripts();
+        // Every hit once for this move, as the reference goes over its hits
+        // once for a mouse event: what is left of a stroke may still touch
+        // the square and is not taken again before the next move.
+        let mut changed = false;
+        let mut gone: Vec<&str> = Vec::new();
+        for (label, _) in strokes() {
+            let Some(id) = self.wb.construction().id(label) else {
+                continue;
+            };
+            match self.wb.rub_stroke(id, square) {
+                Rubbed::Nothing => {}
+                Rubbed::Part => changed = true,
+                Rubbed::All => gone.push(label),
+            }
+        }
+        // A stroke goes only when nothing was left of it.
+        let doomed = found.iter().filter(|(label, stroke)| match stroke {
+            true => gone.contains(&label.as_str()),
+            false => !only_strokes,
+        });
+        for (label, _) in doomed {
+            // a deletion takes dependents along
+            let Some(id) = self.wb.construction().id(label) else {
+                continue;
+            };
+            if self.delete_object(id) {
+                changed = true;
+            } else {
+                self.wb.keep_fixed_cell(id);
+            }
+        }
+        if !wait {
+            self.wb.run_deferred_scripts();
+        }
+        changed
     }
 }
 
@@ -2962,6 +3080,362 @@ mod tests {
         assert_eq!(app.wb.undo_depth(), (1, 0));
         assert!(app.undo());
         assert_eq!(labels(&app), ["O", "P", "c", "Q", "R", "f"]);
+    }
+
+    /// One straight line of the pen at `y = 2`.
+    const PEN_LINE: &str = "stroke1 = PenStroke((-3, 2), (-1, 2))\n";
+
+    /// One drag of the eraser through the given places of the drawing, from
+    /// the press to the release: whether each move took something.
+    fn rub(app: &mut App, moves: &[(f64, f64)]) -> Vec<bool> {
+        app.erasing = true;
+        app.wb.begin_rub();
+        let took = moves
+            .iter()
+            .map(|&(x, y)| app.erase_at(&t(), at(x, y), 5.0))
+            .collect();
+        app.erasing = false;
+        app.wb.end_drag(None, true);
+        took
+    }
+
+    /// The lines that are left of the pen stroke `stroke1` at `y = 2`, each
+    /// from the first to the second `x`.
+    fn assert_lines(app: &App, ends: &[(f64, f64)]) {
+        let c = app.wb.construction();
+        let stroke = c.stroke(c.id("stroke1").expect("the stroke"));
+        let runs = stroke.expect("a pen stroke").runs(1);
+        assert_eq!(runs.len(), ends.len(), "{runs:?}");
+        for (run, &(from, to)) in runs.iter().zip(ends) {
+            let (first, last) = (run[0], run[run.len() - 1]);
+            let near = |(x, y): (f64, f64), wanted: f64| {
+                (x - wanted).abs() < 1e-9 && (y - 2.0).abs() < 1e-9
+            };
+            assert!(near(first, from) && near(last, to), "{runs:?}");
+        }
+    }
+
+    /// Row 393: the eraser takes only the part of a pen stroke under its
+    /// square (`ModeDeleteLocus.deletePartOfPenStroke`). The recorded drag
+    /// of the reference leaves two lines that end at -2.2 and at
+    /// -1.7999999999999998. Undo and redo put the stroke itself back and
+    /// forth, as for a stroke of the pen.
+    #[test]
+    fn the_eraser_takes_the_part_of_a_stroke_under_its_square() {
+        let mut app = app(PEN_LINE, Tool::Delete);
+        assert_eq!(rub(&mut app, &[(-2.0, 2.0)]), [true]);
+        assert_eq!(labels(&app), ["stroke1"]);
+        assert_lines(&app, &[(-3.0, -2.2), (-1.8, -1.0)]);
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+        assert!(app.wb.undo());
+        assert_eq!(labels(&app), ["stroke1"]);
+        assert_lines(&app, &[(-3.0, -1.0)]);
+        assert!(app.wb.redo());
+        assert_lines(&app, &[(-3.0, -2.2), (-1.8, -1.0)]);
+    }
+
+    /// All moves of one drag are one step (`storeUndoAfterDrag`), also where
+    /// every move takes another part of the same stroke.
+    #[test]
+    fn one_drag_of_the_eraser_over_a_stroke_is_one_step() {
+        let mut app = app(PEN_LINE, Tool::Delete);
+        let moves = [(-2.6, 2.0), (-2.0, 2.0), (-1.4, 2.0)];
+        assert_eq!(rub(&mut app, &moves), [true, true, true]);
+        let left = [(-3.0, -2.8), (-2.4, -2.2), (-1.8, -1.6), (-1.2, -1.0)];
+        assert_lines(&app, &left);
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+        assert!(app.wb.undo());
+        assert_lines(&app, &[(-3.0, -1.0)]);
+        assert_eq!(app.wb.undo_depth(), (0, 1));
+        assert!(app.wb.redo());
+        assert_lines(&app, &left);
+    }
+
+    /// A stroke that is wholly under the square has nothing visible left and
+    /// is deleted (`deletePart` returns false), and undo draws it again.
+    #[test]
+    fn a_stroke_wholly_under_the_square_is_deleted() {
+        let mut app = app(
+            "stroke1 = PenStroke((-2.05, 2), (-1.95, 2))\n",
+            Tool::Delete,
+        );
+        assert_eq!(rub(&mut app, &[(-2.0, 2.0)]), [true]);
+        assert!(labels(&app).is_empty());
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+        assert!(app.wb.undo());
+        assert_eq!(labels(&app), ["stroke1"]);
+        assert_lines(&app, &[(-2.05, -1.95)]);
+    }
+
+    /// A drag that meets a pen stroke first takes strokes only
+    /// (`penDeleteMode`), until the button goes up (`mousePressed`); a drag
+    /// that meets another object first takes both (`objDeleteMode`).
+    #[test]
+    fn what_the_eraser_meets_first_says_what_its_drag_takes() {
+        let src = "stroke1 = PenStroke((-3, 2), (-1, 2))\nC = (0, 2)\nD = (-2, 2.1)\n";
+        let mut app = app(src, Tool::Delete);
+        // D is under the first square with the stroke, C alone under the next
+        assert_eq!(rub(&mut app, &[(-2.0, 2.0), (0.0, 2.0)]), [true, false]);
+        assert_eq!(labels(&app), ["stroke1", "C", "D"]);
+        assert_lines(&app, &[(-3.0, -2.2), (-1.8, -1.0)]);
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+        // the next press meets the point first
+        assert_eq!(rub(&mut app, &[(0.0, 2.0), (-2.6, 2.0)]), [true, true]);
+        assert_eq!(labels(&app), ["stroke1", "D"]);
+        let left = [(-3.0, -2.8), (-2.4, -2.2), (-1.8, -1.0)];
+        assert_lines(&app, &left);
+        assert_eq!(app.wb.undo_depth(), (2, 0));
+        // its step holds the document, for it deleted an object: undo loads
+        // the last whole one and draws the stroke as the drag found it
+        assert!(app.wb.undo());
+        assert_eq!(labels(&app), ["stroke1", "C", "D"]);
+        assert_lines(&app, &[(-3.0, -2.2), (-1.8, -1.0)]);
+        assert!(app.wb.undo());
+        assert_lines(&app, &[(-3.0, -1.0)]);
+        assert!(app.wb.redo());
+        assert_lines(&app, &[(-3.0, -2.2), (-1.8, -1.0)]);
+        assert!(app.wb.redo());
+        assert_eq!(labels(&app), ["stroke1", "D"]);
+        assert_lines(&app, &left);
+    }
+
+    /// The pen's eraser takes pen strokes only, also when its drag meets
+    /// another object first: `EuclidianPen.handleMouseDraggedForPenMode`
+    /// calls `handleMouseDraggedForDelete(e, true)`, and `onlyStrokes` then
+    /// removes every other hit before the deletion. The same moves of the
+    /// delete tool's eraser (`forceOnlyStrokes` false) take the point.
+    #[test]
+    fn the_pens_eraser_takes_strokes_only_whatever_it_meets_first() {
+        let src = "stroke1 = PenStroke((-3, 2), (-1, 2))\nC = (0, 2)\nD = (-2, 2.1)\n";
+        let moves = [(0.0, 2.0), (-2.0, 2.0)];
+        let mut app = app(src, Tool::PenStroke);
+        app.erasing = true;
+        app.wb.begin_rub();
+        let took: Vec<bool> = moves
+            .iter()
+            .map(|&(x, y)| app.erase_strokes_at(&t(), at(x, y), 5.0))
+            .collect();
+        app.erasing = false;
+        app.wb.end_drag(None, true);
+        // C alone under the first square: nothing is taken; then the stroke
+        // is cut and D, under the same square, stays
+        assert_eq!(took, [false, true]);
+        assert_eq!(labels(&app), ["stroke1", "C", "D"]);
+        assert_lines(&app, &[(-3.0, -2.2), (-1.8, -1.0)]);
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+        assert!(app.wb.undo());
+        assert_eq!(labels(&app), ["stroke1", "C", "D"]);
+        assert_lines(&app, &[(-3.0, -1.0)]);
+
+        // the delete tool's eraser on the same way takes what it met first
+        let mut app = self::app(src, Tool::Delete);
+        assert_eq!(rub(&mut app, &moves), [true, true]);
+        assert_eq!(labels(&app), ["stroke1"]);
+        assert_lines(&app, &[(-3.0, -2.2), (-1.8, -1.0)]);
+    }
+
+    /// Measured in the reference at 112919f: a stroke 12 thick is drawn 6 px
+    /// wide, so the square of 20 px around a pointer 11 or 12 px above its
+    /// line (y = 2.22, 2.24 at 50 px a unit) hits it and holds none of its
+    /// points. `handleMouseDraggedForDelete` keeps every stroke it hits
+    /// (`dragUpdateStore.addIfNotPresent`) before `deletePartOfPenStroke`,
+    /// and `storeUndoAfterDrag` stores what was kept, changed or not: the
+    /// stroke is exactly as it was and the drag is a step, whose undo leaves
+    /// the point made before it. 14 and 16 px above (2.28, 2.32) the square
+    /// misses the stroke and the drag is no step.
+    #[test]
+    fn a_stroke_that_the_pens_eraser_hits_and_does_not_cut_is_a_step() {
+        let src = "A = (0, 0)\nstroke1 = PenStroke((-3, 2), (-1, 2))\n";
+        let points = |app: &App| {
+            let c = app.wb.construction();
+            format!("{:?}", c.stroke(c.id("stroke1").expect("the stroke")))
+        };
+        let has_p = |app: &App| labels(app).iter().any(|label| label == "P");
+        for (y, hit) in [(2.22, true), (2.24, true), (2.28, false), (2.32, false)] {
+            let mut app = app(src, Tool::PenStroke);
+            app.wb.run_line("SetLineThickness(stroke1, 12)").unwrap();
+            app.wb.run_line("P = (2, 2)").unwrap();
+            let c = app.wb.construction();
+            let thickness = c.drawing_style(c.id("stroke1").unwrap()).line_thickness;
+            assert_eq!(thickness, 12);
+            let (depth, _) = app.wb.undo_depth();
+            let (whole, journal) = (points(&app), app.wb.snapshot_text());
+            app.erasing = true;
+            app.wb.begin_rub();
+            let took = app.erase_strokes_at(&t(), at(-1.6, y), 5.0);
+            app.erasing = false;
+            app.wb.end_drag(None, true);
+            // nothing was cut or deleted: the stroke and the journal stay
+            assert!(!took, "{y}");
+            assert_eq!(points(&app), whole, "{y}");
+            assert_eq!(app.wb.snapshot_text(), journal, "{y}");
+            assert_lines(&app, &[(-3.0, -1.0)]);
+            assert_eq!(
+                app.wb.undo_depth(),
+                (depth + usize::from(hit), 0),
+                "{y}: a hit is a step"
+            );
+            // the first undo takes the step of the drag back, when it is one
+            assert!(app.wb.undo(), "{y}");
+            assert_eq!(has_p(&app), hit, "{y}: after the first undo");
+            assert_eq!(points(&app), whole, "{y}");
+            if hit {
+                assert_eq!(app.wb.undo_depth(), (depth, 1), "{y}");
+                assert!(app.wb.undo(), "{y}");
+                assert!(!has_p(&app), "{y}: the second undo takes P");
+                assert_eq!(points(&app), whole, "{y}");
+            }
+        }
+    }
+
+    /// The defined points of the stroke `stroke1`, with their codes.
+    fn stroke_points(app: &App) -> Vec<Option<(f64, f64, u8)>> {
+        let c = app.wb.construction();
+        let stroke = c.stroke(c.id("stroke1").expect("the stroke")).unwrap();
+        let point = |p: &geo_kernel::algo::stroke::StrokePoint| {
+            p.is_defined().then(|| (p.x, p.y, p.segment.code()))
+        };
+        stroke.points.iter().map(point).collect()
+    }
+
+    /// Recorded from the reference: squares side by side share an edge, and
+    /// the last bit of the edge says whether a rest is left there. The pen
+    /// drew a line from (250, 100) to (350, 100) px and its secondary button
+    /// goes along it by 20 px a move, once between the ends of the line and
+    /// once through them.
+    #[test]
+    fn squares_side_by_side_leave_the_rests_of_the_reference() {
+        let rests = [
+            (
+                [245.0, 260.0, 280.0, 300.0, 320.0, 340.0, 355.0],
+                &[
+                    [-2.600000000000003, -2.6000000000000028],
+                    [-2.2000000000000024, -2.2000000000000024],
+                    [-1.7999999999999998, -1.3999999999999992],
+                ][..],
+            ),
+            (
+                [250.0, 270.0, 290.0, 310.0, 330.0, 350.0, 351.0],
+                &[[-2.399999999999998, -2.0]][..],
+            ),
+        ];
+        for (moves, rests) in rests {
+            let raw = "stroke1 = $penStrokeRaw(-3, 4, 1, -1, 4, 0)\n";
+            let mut app = app(raw, Tool::PenStroke);
+            app.erasing = true;
+            app.wb.begin_rub();
+            for x in moves {
+                app.erase_strokes_at(&t(), (x, 100.0), 5.0);
+            }
+            app.wb.end_drag(None, true);
+            let points = stroke_points(&app);
+            assert_eq!(points.len(), 3 * rests.len(), "{points:?}");
+            for (points, ends) in points.chunks(3).zip(rests) {
+                let [Some(from), Some(to), None] = points else {
+                    panic!("{points:?}");
+                };
+                assert_eq!((from.2, to.2), (1, 0));
+                for ((x, y, _), end) in [from, to].into_iter().zip(ends) {
+                    assert!((x - end).abs() <= 1e-9 && *y == 4.0, "{points:?}");
+                }
+            }
+        }
+    }
+
+    /// Recorded: the style bar of the delete tool has three sizes
+    /// (`EuclidianSettings.DELETE_SIZES`), and a file can state another one
+    /// (`eraserSize`), whose square is a pixel longer to the right and down
+    /// when it is odd.
+    #[test]
+    fn the_eraser_cuts_as_wide_as_its_square() {
+        let file = |size: &str| {
+            format!(
+                "<geogebra format=\"5.0\"><euclidianView>{size}</euclidianView><construction>\
+                 <expression label=\"stroke1\" exp=\"PenStroke[]\"/>\
+                 <element type=\"penstroke\" label=\"stroke1\"><strokeBezierCoords \
+                 val=\"-3,2,1,-1,2,0,NaN,NaN,0\"/></element></construction></geogebra>"
+            )
+        };
+        let stated = "<eraserSize val=\"15\"/>";
+        for (size, pick, ends) in [
+            ("", None, (-2.14, -1.74)),
+            ("", Some(ERASER_SIZES[0]), (-2.14, -1.74)),
+            ("", Some(ERASER_SIZES[1]), (-2.34, -1.54)),
+            ("", Some(ERASER_SIZES[2]), (-2.74, -1.14)),
+            (stated, None, (-2.08, -1.78)),
+            (stated, Some(ERASER_SIZES[0]), (-2.14, -1.74)),
+            ("<eraserSize val=\"-3\"/>", None, (-2.14, -1.74)),
+        ] {
+            let mut wb = Workbench::default();
+            wb.load_bytes(file(size).as_bytes(), "size.xml").unwrap();
+            let mut app = App::new(wb, None);
+            app.select_tool(Tool::Delete);
+            if let Some(size) = pick {
+                app.wb.set_eraser_size(size);
+            }
+            app.erasing = true;
+            app.wb.begin_rub();
+            for y in [170.0, 200.0, 230.0] {
+                app.erase_at(&t(), (303.0, y), 5.0);
+            }
+            app.wb.end_drag(None, true);
+            assert_lines(&app, &[(-3.0, ends.0), (ends.1, -1.0)]);
+        }
+    }
+
+    /// Recorded: the eraser passes over what cannot be selected
+    /// (`HitDetector.addIntersectionHits`) and takes what is locked.
+    #[test]
+    fn the_eraser_passes_over_what_cannot_be_selected() {
+        let fixed = |app: &mut App, label: &str, flags: &str| {
+            let line = format!("SetFixed({label}, {flags})");
+            app.wb.run_line(&line).unwrap();
+        };
+        let points = format!("{PEN_LINE}C = (-2, 2.1)\nD = (-2, 1.9)\n");
+        let mut passed = app(&points, Tool::Delete);
+        fixed(&mut passed, "stroke1", "false, false");
+        fixed(&mut passed, "C", "false, false");
+        assert_eq!(rub(&mut passed, &[(-1.94, 2.0)]), [true]);
+        assert_eq!(labels(&passed), ["stroke1", "C"]);
+        assert_lines(&passed, &[(-3.0, -1.0)]);
+
+        let mut locked = app(&format!("{PEN_LINE}D = (-2, 3)\n"), Tool::Delete);
+        fixed(&mut locked, "stroke1", "true");
+        fixed(&mut locked, "D", "true");
+        let moves = [(-1.94, 3.0), (-1.94, 2.0)];
+        assert_eq!(rub(&mut locked, &moves), [true, true]);
+        assert_eq!(labels(&locked), ["stroke1"]);
+        assert_lines(&locked, &[(-3.0, -2.14), (-1.74, -1.0)]);
+    }
+
+    /// A picture is never deleted by the eraser (`hits.removeImages()`).
+    #[test]
+    fn the_eraser_leaves_a_picture() {
+        let mut app = app("Z = (-7, -5)\n", Tool::Delete);
+        let png = geo_kernel::kernel::image::encode_png(2, 2, &[128; 12]).unwrap();
+        let request = crate::editor::ImageRequest {
+            corners: Vec::new(),
+            at: (0.0, 0.0),
+            scale: 0.5,
+            yscale: 0.5,
+            xmax: 8.0,
+            ymax: 6.0,
+        };
+        let image = app.wb.insert_image(&request, png).unwrap();
+        let c = app.wb.construction();
+        let quad = c.image_quad_with_scales(image, 50.0, 50.0).unwrap();
+        let centre = (
+            quad.iter().map(|corner| corner[0]).sum::<f64>() / 4.0,
+            quad.iter().map(|corner| corner[1]).sum::<f64>() / 4.0,
+        );
+        // the picture alone is under the pointer, away from its corners
+        let pos = at(centre.0, centre.1);
+        let met = hit::pick(c, &t(), pos, &reach(&app), None, |_| true);
+        assert_eq!(met, Some(image));
+        let (before, steps) = (labels(&app), app.wb.undo_depth());
+        assert_eq!(rub(&mut app, &[centre]), [false]);
+        assert_eq!(labels(&app), before);
+        assert_eq!(app.wb.undo_depth(), steps);
     }
 
     /// A selection rectangle from the world point `from` to the world

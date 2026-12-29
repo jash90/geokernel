@@ -185,6 +185,9 @@ fn delete_and_move_tools() {
         Outcome::Delete("A".into())
     );
     assert_eq!(s.click(None, (0.0, 0.0), &none), Outcome::Ignored);
+    // `ModeDeleteLocus.process`: a click deletes no picture
+    let picture = s.click(obj("pic1", Kind::Image), (0.0, 0.0), &none);
+    assert_eq!(picture, Outcome::Ignored);
     let mut m = ToolState::new(Tool::Move);
     assert_eq!(m.click(None, (0.0, 0.0), &none), Outcome::Ignored);
 }

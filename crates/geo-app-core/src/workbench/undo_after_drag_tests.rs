@@ -5,6 +5,7 @@
 //! expected documents are the ones recorded from the reference.
 
 use super::Workbench;
+use geo_kernel::algo::stroke::{Segment, StrokePoint};
 use geo_kernel::Value;
 
 pub(super) enum Step {
@@ -49,6 +50,13 @@ pub(super) const COUNT: &str = "SetValue(k, k + 1)";
 
 pub(super) fn find(wb: &Workbench, label: &str) -> geo_kernel::Id {
     wb.construction().id(label).unwrap()
+}
+
+/// What a short gesture of the pen adds to its stroke: a line, or a dot
+/// (`GeoLocusStroke.addSegment`).
+pub(super) fn pen_line(from: (f64, f64), to: (f64, f64)) -> [StrokePoint; 2] {
+    let at = |(x, y), segment| StrokePoint { x, y, segment };
+    [at(from, Segment::Move), at(to, Segment::Line)]
 }
 
 pub(super) fn place(wb: &Workbench, label: &str) -> (f64, f64) {
@@ -186,7 +194,7 @@ pub(super) fn play(wb: &mut Workbench, step: &Step, moves: u32, window: bool) {
         }
         More => {
             let id = find(wb, "stroke1");
-            assert!(wb.extend_pen_stroke(id, &[(-2.1, 1.6), (-2.0, 1.6), (-1.9, 1.6)]));
+            assert!(wb.extend_pen_path(id, &pen_line((-2.1, 1.6), (-1.9, 1.6))));
         }
         Rub(labels) => frame(wb, window, |wb| {
             wb.begin_rub();

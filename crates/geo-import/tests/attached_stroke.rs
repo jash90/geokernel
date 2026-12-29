@@ -64,6 +64,26 @@ fn the_anonymous_input_of_a_pinned_stroke_survives_two_archives() {
     check_stroke(&mut script::load(&line).unwrap());
 }
 
+/// Recorded: a stroke that is typed in the command is saved with the points it
+/// was smoothed to, and the window that held the view then.
+#[test]
+fn a_typed_input_of_a_copy_is_saved_as_its_points_and_its_window() {
+    let line = "s = AttachCopyToView(PenStroke((-3, 2), (-1, 2)), 1)";
+    let mut c = Construction::new();
+    c.set_view(-8., 8., -6., 6., 50., 50.);
+    script::exec(&mut c, line).unwrap();
+    let outputs = ["s".to_owned()];
+    let definition = Definition {
+        line,
+        outputs: &outputs,
+    };
+    let bytes = ggb(&c, [definition], &Presentation::default()).unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    let input = "a0=\"PenStrokeBezier[-3.0000E0,2.0000E0,1,-1.0000E0,2.0000E0,0,NaN,NaN,0]\" \
+                 a1=\"1\" a2=\"(-8, -6)\" a3=\"(8, 6)\" a4=\"(0, 600)\" a5=\"(800, 0)\"";
+    assert!(xml.contains(input), "{xml}");
+}
+
 #[test]
 fn a_failed_stroke_attachment_leaves_no_hidden_stroke() {
     let mut c = Construction::new();

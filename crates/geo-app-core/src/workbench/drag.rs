@@ -12,7 +12,7 @@ use super::{Arc, BTreeSet, Def, Id, Kind, TextPosition, UndoState, Value, Workbe
 use crate::context_menu::lock_field;
 use crate::properties::{EditError, Field};
 use geo_kernel::algo::point::CoordMode;
-use geo_kernel::algo::stroke::{saved_definition, StrokeData};
+use geo_kernel::algo::stroke::{fits_saved_limit, saved_coords, saved_definition, StrokeData};
 use geo_kernel::kernel::appearance::Appearance;
 use geo_kernel::kernel::control::{CheckboxStyle, InputBoxStyle};
 use geo_kernel::kernel::DrawingStyle;
@@ -44,14 +44,53 @@ pub(super) enum Place {
     Field([i32; 2]),
     /// An object whose definition holds no place, with its line.
     Defined(Option<String>),
-    /// A pen stroke; `None` is no stroke.
+    /// A stroke that the pen drew or went on with, with its look; `None` is
+    /// no stroke.
     Stroke(Option<Box<Stroke>>),
+    /// The lines of a stroke that the eraser met.
+    Lines(StrokeData),
+    /// A copy of a stroke that the eraser met.
+    Copied,
 }
 
 /// The lines of a stroke, its look and the views it is in.
 type Stroke = (StrokeData, Appearance, DrawingStyle, u8);
 
 type Reading = fn(&Workbench, Id) -> Option<Place>;
+
+/// The thickness of the lines of the pen (`EuclidianConstants
+/// .DEFAULT_PEN_SIZE`).
+pub const PEN_SIZE: i32 = 6;
+
+/// What a drag of the eraser takes, from the first object it meets until the
+/// button goes up (`ModeDeleteLocus.penDeleteMode` and `objDeleteMode`, which
+/// `mousePressed` clears).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RubMode {
+    /// It met a pen stroke first: other objects stay.
+    Strokes,
+    /// It met another object first: strokes and other objects go.
+    Objects,
+}
+
+/// What the square of the eraser left of a pen stroke
+/// (`GeoLocusStroke.deletePart`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rubbed {
+    /// The stroke is as it was.
+    Nothing,
+    /// The stroke lost what was under the square and is still an object.
+    Part,
+    /// Nothing visible is left: the stroke is to be deleted.
+    All,
+}
+
+/// Whether two strokes have the same points. The breaks between the lines
+/// are points that equal nothing, so `==` would call every stroke changed.
+fn same_points(a: &StrokeData, b: &StrokeData) -> bool {
+    Arc::ptr_eq(&a.points, &b.points) && a.defined == b.defined
+        || a.has_lines_of(b, |x, y| x.to_bits() == y.to_bits())
+}
 
 /// What a drag moved, from where to where.
 #[derive(Clone, Debug)]
@@ -74,7 +113,13 @@ pub(super) struct Drag {
     /// The names in `moved` while the drag goes on: a selection can be large.
     names: BTreeSet<String>,
     /// The step holds the document too: undo loads it, then sets the places.
+    /// While the drag goes on, this marks a drag of the eraser.
     whole: bool,
+    /// What a drag of the eraser takes, once it met something.
+    mode: Option<RubMode>,
+    /// A drag of the eraser deleted an object, so its step keeps the document
+    /// (`DeletionExecutor.hasDeletedElements`).
+    deleted: bool,
 }
 
 impl Drag {
@@ -84,6 +129,8 @@ impl Drag {
             moved,
             names: BTreeSet::new(),
             whole: false,
+            mode: None,
+            deleted: false,
         }
     }
 }
@@ -118,9 +165,205 @@ impl Workbench {
         }
     }
 
-    /// The last step drew the new object `id` with the pen: it holds the
-    /// stroke alone (`EuclidianPen.finishStrokePart`).
+    /// The drag of the eraser in progress.
+    fn rub(&mut self) -> Option<&mut Drag> {
+        let drag = self.gesture.as_mut().and_then(|g| g.drag.as_mut());
+        drag.filter(|drag| drag.whole)
+    }
+
+    /// What the drag of the eraser in progress takes; `None` before it met
+    /// anything, and when no such drag is open.
+    pub fn rub_mode(&self) -> Option<RubMode> {
+        let drag = self.gesture.as_ref().and_then(|g| g.drag.as_ref());
+        drag.filter(|drag| drag.whole).and_then(|drag| drag.mode)
+    }
+
+    /// Keeps what the drag of the eraser in progress takes until it ends.
+    pub fn set_rub_mode(&mut self, mode: RubMode) {
+        if let Some(drag) = self.rub() {
+            drag.mode = Some(mode);
+        }
+    }
+
+    /// The eraser deleted an object: the step of its drag holds the document.
+    /// What a script deletes is no part of the drag.
+    pub(super) fn rubbed_out(&mut self) {
+        if self.in_script_group {
+            return;
+        }
+        if let Some(drag) = self.rub() {
+            drag.deleted = true;
+        }
+    }
+
+    /// Keeps the stroke `id`, which the square of the eraser hit, for the
+    /// step of the drag of the eraser in progress, and makes that drag a
+    /// step. Nothing of the document changes.
+    fn keep_hit_stroke(&mut self, id: Id) {
+        if self.rub().is_none() {
+            return;
+        }
+        let label = self.construction.label(id).to_owned();
+        self.keep_place(id, Self::rubbed_place);
+        // an unlabelled stroke and one that a script rubs are in no step
+        if self.rub().is_some_and(|drag| drag.names.contains(&label)) {
+            self.note_change();
+        }
+    }
+
+    /// Makes `lines` the lines of the pen stroke `id`, also in the journal,
+    /// and keeps its name, its look and its views.
+    pub(super) fn put_stroke(&mut self, id: Id, lines: StrokeData) -> bool {
+        let label = self.construction.label(id).to_owned();
+        let line = format!("{label} = {}", saved_definition(&lines));
+        // as a deletion does: the line takes the place of the old one in the
+        // journal as the document is now
+        let mut journal = self.copy(&self.log);
+        journal.record_random_values(&self.construction);
+        let Some(next) = journal.repositioned([(label, line)].into()) else {
+            return false;
+        };
+        self.log = next;
+        self.construction.set_pen_stroke(id, lines);
+        self.version += 1;
+        true
+    }
+
+    /// Leaves `left` of the stroke `id`, which the eraser cut, and keeps it as
+    /// it was for the step of the drag.
+    fn cut_stroke(&mut self, id: Id, left: StrokeData) -> bool {
+        self.finish_style_edits();
+        self.keep_place(id, Self::rubbed_place);
+        self.note_change();
+        let cut = if matches!(self.construction.def(id), Def::PenStroke) {
+            self.put_stroke(id, left)
+        } else {
+            // The copy of a stroke in another view: only its points change,
+            // and its command makes it whole again.
+            let cut = self.construction.cut_stroke_copy(id, left);
+            self.version += u64::from(cut);
+            cut
+        };
+        // the redo has the lines of now, also when a script deletes the
+        // stroke before the button goes up
+        let label = self.construction.label(id).to_owned();
+        let now = self.rubbed_place(id);
+        let moved = self.rub().map(|drag| &mut drag.moved);
+        if let Some((object, now)) = moved
+            .and_then(|moved| moved.iter_mut().find(|object| object.now == label))
+            .zip(now)
+        {
+            object.to = now;
+        }
+        cut
+    }
+
+    /// Nothing visible is left of the stroke `id`: whether it stays without
+    /// points, because it is a fixed cell or a fixed cell reads it
+    /// (`GeoElement.removeOrSetUndefinedIfHasFixedDescendent`).
+    fn empty_stroke(&mut self, id: Id) -> bool {
+        let fixed = self.protected(id);
+        if !fixed && !self.holds_fixed_cell(id) {
+            return false;
+        }
+        let label = self.construction.label(id).to_owned();
+        self.cut_stroke(id, StrokeData::default());
+        self.rubbed_out();
+        if let Some(id) = self.construction.id(&label).filter(|_| !fixed) {
+            // `setUndefined` and `updateRepaint`
+            self.fire_stroke_hit(id);
+        }
+        true
+    }
+
+    /// Takes from the pen stroke `id`, which the square of the eraser hit,
+    /// what the square covers: `rect` is its left, its bottom, its width and
+    /// its height in the coordinates of the drawing, as `ModeDeleteLocus
+    /// .deletePartOfPenStroke` hands it to `GeoLocusStroke.deletePart`. The
+    /// points that stay are the frozen ones, and the name, the look and the
+    /// views of the stroke stay. `Rubbed::All` changes nothing here: the
+    /// caller deletes the stroke, as the reference's drag does after it went
+    /// over its hits. A stroke that a fixed cell keeps from that loses its
+    /// points here. Each hit runs the update scripts of the stroke and of
+    /// what reads it.
+    ///
+    /// Inside a drag of the eraser the stroke is kept as it was for the undo
+    /// of the drag, once for all moves (`UpdateActionStore.addIfNotPresent`).
+    /// The drawn width counts for the hit, so the square may hold none of the
+    /// points. The stroke stays as it is then, and the drag is a step all the
+    /// same (`ModeDeleteLocus.storeUndoAfterDrag`). A square that is none and
+    /// a rest too long to be saved change nothing and make no step.
+    pub fn rub_stroke(&mut self, id: Id, rect: [f64; 4]) -> Rubbed {
+        if id.index() >= self.construction.len() {
+            return Rubbed::Nothing;
+        }
+        let Some(stroke) = self.construction.stroke(id).filter(|s| s.defined) else {
+            return Rubbed::Nothing;
+        };
+        let left = match stroke.erase_rect(rect) {
+            Ok(left) => left.filter(|left| left.defined && left.defined_points().next().is_some()),
+            // a square that is no square, or a rest that is too long to be
+            // kept: the stroke stays whole rather than being lost
+            Err(_) => return Rubbed::Nothing,
+        };
+        let Some(left) = left else {
+            let label = self.construction.label(id).to_owned();
+            self.fire_stroke_hit(id);
+            // the script may have deleted it
+            return match self.construction.id(&label) {
+                Some(id) if self.empty_stroke(id) => Rubbed::Part,
+                _ => Rubbed::All,
+            };
+        };
+        // A rest that a file could not hold is never written to the journal.
+        let unchanged = same_points(stroke, &left);
+        if !fits_saved_limit(&left) {
+            return Rubbed::Nothing;
+        }
+        if unchanged {
+            self.keep_hit_stroke(id);
+        } else if !self.cut_stroke(id, left) {
+            return Rubbed::Nothing;
+        }
+        self.fire_stroke_hit(id);
+        if unchanged {
+            Rubbed::Nothing
+        } else {
+            Rubbed::Part
+        }
+    }
+
+    /// The last step drew the new object `id` with the pen: it has the look
+    /// of the pen, whatever the default lines look like (`EuclidianPen
+    /// .updateMode`, `addPointsToPolyLine`), and the step holds the stroke
+    /// alone (`finishStrokePart`).
     pub fn store_new_stroke(&mut self, id: Id) {
+        const COLOR: [u8; 3] = [28, 28, 31];
+        const TOOLTIP_OFF: i32 = 2;
+        let label = self.construction.label(id).to_owned();
+        let drawing = Property::DrawingStyle {
+            label: label.clone(),
+            style: DrawingStyle {
+                line_thickness: PEN_SIZE,
+                color: Some(COLOR),
+                ..self.construction.drawing_style(id)
+            },
+        };
+        let look = Property::Appearance {
+            label,
+            style: Box::new(Appearance {
+                line_opacity: Some(255),
+                line_type: Some(0),
+                tooltip: Some(TOOLTIP_OFF),
+                ..self.construction.appearance(id).clone()
+            }),
+        };
+        for property in [drawing, look] {
+            if property.apply(&mut self.construction).is_ok() {
+                self.log.record_saved_property(property);
+            }
+        }
+        self.version += 1;
         self.store_stroke(id, Place::Stroke(None));
     }
 
@@ -398,7 +641,15 @@ impl Workbench {
     pub(super) fn store_places(&mut self) {
         let gesture = self.gesture.as_mut().filter(|g| g.committed);
         let drag = gesture.and_then(|g| g.drag.take());
-        if let Some(drag) = drag.filter(|drag| !drag.moved.is_empty()) {
+        if let Some(mut drag) = drag.filter(|drag| !drag.moved.is_empty()) {
+            // An eraser that only took parts of strokes stores the strokes
+            // alone, before and after, as the pen stores a stroke: the
+            // reference keeps the document only when the drag deleted an
+            // object (`ModeDeleteLocus.storeUndoAfterDrag`:
+            // `setStitching(hasDeletedElements())`, and
+            // `DefaultDeletionExecutor.storeUndoAction` stores nothing
+            // without a deletion).
+            drag.whole &= drag.deleted;
             self.store_drag(drag);
         }
     }
@@ -467,8 +718,10 @@ impl Workbench {
     }
 
     fn set_place(&mut self, label: &str, place: &Place) {
-        if let Place::Stroke(stroke) = place {
-            return self.set_stroke(label, stroke.as_deref());
+        match place {
+            Place::Stroke(stroke) => return self.set_stroke(label, stroke.as_deref()),
+            Place::Lines(lines) => return self.set_lines(label, lines),
+            _ => {}
         }
         let Some(id) = self.construction.id(label) else {
             // the line of an object that is gone makes a new one
@@ -497,32 +750,38 @@ impl Workbench {
             Place::Field(position) => self.place_field(id, *position),
             Place::CheckBox(position) => self.place_checkbox(id, *position),
             Place::Defined(_) => self.update_twice(label),
-            Place::Stroke(_) => {}
+            // a fixed cell takes no new definition
+            Place::Copied if self.protected(id) => {}
+            Place::Copied => {
+                if self.construction.update_stroke_copy(id) {
+                    self.version += 1;
+                }
+                // The command gives the definition that is there, so it is
+                // only updated (`Construction.replace`): it is computed, which
+                // has a cascade of its own, told, and has another cascade.
+                let labels = [label.to_owned()];
+                self.fire_update_labels(&labels);
+                self.run_root_update(label);
+                self.fire_update_labels(&labels);
+            }
+            Place::Stroke(_) | Place::Lines(_) => {}
         }
     }
 
+    /// The step of the pen holds the XML of the stroke (`EuclidianPen
+    /// .finishStrokePart`), with its look.
     fn set_stroke(&mut self, label: &str, stroke: Option<&Stroke>) {
-        let id = self.construction.id(label);
         let Some((lines, look, drawing, views)) = stroke else {
-            if let Some(id) = id {
+            if let Some(id) = self.construction.id(label) {
                 self.delete(id);
             }
             return;
         };
-        let definition = saved_definition(lines);
-        let line = format!("{label} = {definition}");
-        // the lines are kept apart by points that equal nothing
-        let same = |now: &StrokeData| saved_definition(now) == definition;
-        match id {
-            None => _ = self.run_lines(&[line]),
-            Some(id) if !self.construction.stroke(id).is_some_and(same) => {
-                if let Some(next) = self.log.replaced(label, &line) {
-                    self.log = next;
-                    self.construction.set_pen_stroke(id, lines.clone());
-                    self.version += 1;
-                }
-            }
-            Some(_) => {}
+        let read = lines.read_again();
+        let lines = read.as_ref().unwrap_or(lines);
+        match self.construction.id(label) {
+            Some(id) => _ = self.put_stroke(id, lines.clone()),
+            None => self.draw_again(label, lines),
         }
         let Some(id) = self.construction.id(label) else {
             return;
@@ -532,6 +791,101 @@ impl Workbench {
         let _ = self.edit_drawing(id, |style| *style = *drawing);
         self.fresh_in_first_view.remove(label);
         self.log.views.set(label, *views);
+        // The reader updates the stroke (`setBezierCoords`), and then the
+        // construction. A new stroke has no script.
+        self.run_loaded_updates(id);
+        self.fire_update_labels(&[label.to_owned()]);
+    }
+
+    /// Types the stroke `label`, which is gone, as a new object.
+    fn draw_again(&mut self, label: &str, lines: &StrokeData) {
+        let line = format!("{label} = {}", saved_definition(lines));
+        let _ = self.run_lines(&[line]);
+    }
+
+    /// The step of the eraser holds the command of the stroke
+    /// (`UndoItem.getDefinition`: `stroke1:PenStrokeBezier[...]`). It gives a
+    /// stroke that is there its lines, and one that is not is a new object.
+    /// The command has the lines as a file has them. When these are the lines
+    /// of the stroke, `Construction.replace` keeps its exact points and only
+    /// updates it. A fixed cell takes no new definition.
+    fn set_lines(&mut self, label: &str, lines: &StrokeData) {
+        let read = lines.read_again();
+        let lines = read.as_ref().unwrap_or(lines);
+        let Some(id) = self.construction.id(label) else {
+            self.draw_again(label, lines);
+            return;
+        };
+        if self.protected(id) {
+            return;
+        }
+        let there = self.construction.stroke(id).is_some_and(|now| {
+            now.defined == lines.defined && saved_coords(now) == saved_coords(lines)
+        });
+        if there {
+            self.run_root_update(label);
+        } else {
+            self.put_stroke(id, lines.clone());
+        }
+        self.fire_update_labels(&[label.to_owned()]);
+    }
+
+    /// The strokes of a document that the reference reads from its XML again:
+    /// at the undo or redo of a step that holds the document, and at a new
+    /// definition of an object that others read (`Construction
+    /// .buildConstruction`). No file has the cut of a copy.
+    pub(super) fn read_strokes_again(&mut self) {
+        let ids: Vec<Id> = self.construction.ids().collect();
+        self.read_strokes(&ids);
+        let cut: Vec<Id> = self.construction.cut_stroke_copies().collect();
+        for copy in cut {
+            self.construction.update_stroke_copy(copy);
+            self.version += 1;
+        }
+    }
+
+    /// Reads the strokes among `ids` from their XML, which has five digits of
+    /// every number and a break behind every line (`GeoLocusStroke
+    /// .appendBezierCoords`, `setBezierCoords`).
+    pub(super) fn read_strokes(&mut self, ids: &[Id]) {
+        let c = &self.construction;
+        let mut read = Vec::new();
+        let mut lines = std::collections::BTreeMap::new();
+        for &id in ids {
+            // the line of a pinned stroke has the points of its source
+            let source = c
+                .attached_stroke_source(id)
+                .filter(|&source| c.label(source).starts_with('\0'))
+                .unwrap_or(id);
+            let label = c.label(id);
+            if label.starts_with('\0') || c.def(source) != Def::PenStroke {
+                continue;
+            }
+            let Some(stroke) = c.stroke(source).and_then(StrokeData::read_again) else {
+                continue;
+            };
+            let line = self
+                .log
+                .head_of(label)
+                .zip(self.log.rhs_of(label))
+                .and_then(|(head, rhs)| {
+                    geo_kernel::script::with_stroke(&format!("{head} {rhs}"), &stroke)
+                });
+            if let Some(line) = line {
+                lines.insert(label.to_owned(), line);
+                read.push((source, stroke));
+            }
+        }
+        if read.is_empty() {
+            return;
+        }
+        if let Some(log) = self.log.repositioned(lines) {
+            self.log = log;
+            for (id, stroke) in read {
+                self.construction.set_pen_stroke(id, stroke);
+            }
+            self.version += 1;
+        }
     }
 
     fn type_again(&mut self, label: &str, place: &Place) -> bool {
@@ -629,6 +983,17 @@ impl Workbench {
         let look = c.appearance(id).clone();
         let stroke = (lines, look, c.drawing_style(id), views);
         Some(Place::Stroke(Some(Box::new(stroke))))
+    }
+
+    /// What the step of the eraser keeps of a stroke.
+    pub(super) fn rubbed_place(&self, id: Id) -> Option<Place> {
+        let c = &self.construction;
+        let lines = c.stroke(id)?;
+        Some(if matches!(c.def(id), Def::PenStroke) {
+            Place::Lines(lines.clone())
+        } else {
+            Place::Copied
+        })
     }
 
     pub(super) fn look_place(&self, id: Id) -> Option<Place> {

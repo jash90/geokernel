@@ -39,7 +39,7 @@ pub(super) fn quadratic([c, b, a]: [f64; 3], eps: f64) -> ([f64; 3], usize) {
 
 /// `EquationSolver.solveCubicS`. Its order is significant in the cubic
 /// elimination case, while the determinant pencil sorts the real roots.
-pub(super) fn cubic(coefficients: [f64; 4], eps: f64) -> ([f64; 3], usize) {
+pub(in crate::algo) fn cubic(coefficients: [f64; 4], eps: f64) -> ([f64; 3], usize) {
     let [c, b, a, d] = coefficients;
     if d.abs() < eps {
         return quadratic([c, b, a], eps);
