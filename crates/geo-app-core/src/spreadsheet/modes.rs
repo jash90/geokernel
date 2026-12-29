@@ -612,9 +612,8 @@ impl Workbench {
             }
         }
         self.change_sheet(&SheetChange {
-            clear: Vec::new(),
             lines: lines.into_iter().map(SheetLine::from).collect(),
-            looks: Vec::new(),
+            ..Default::default()
         })
         .map_err(ModeError::Line)
     }
@@ -656,7 +655,7 @@ impl Workbench {
         self.change_sheet(&SheetChange {
             clear: vec![target],
             lines: vec![line],
-            looks: Vec::new(),
+            ..Default::default()
         })
         .map_err(ModeError::Line)
     }

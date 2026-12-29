@@ -297,6 +297,7 @@ pub(crate) mod parse;
 use parameters::function_with_variable;
 pub(crate) use parameters::{rebinds_on_read, reset_command_variable, saved_command_function};
 pub use parameters::{saved_function_expression, saved_function_replay};
+pub(crate) use parse::compound::splits_call;
 pub(crate) mod special;
 pub(crate) mod symbolic;
 mod zeta;

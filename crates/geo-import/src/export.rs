@@ -732,8 +732,10 @@ pub fn ggb<'a>(
             // group supplies the original call.
             let interval = matches!(construction.def(first),
                 Def::IntersectBoundary(def) if def.interval_index().is_some());
-            let source = construction
-                .file_definition(first)
+            let edited = construction.edited_equation_line(first);
+            let source = edited
+                .as_deref()
+                .or_else(|| construction.file_definition(first))
                 .filter(|source| !interval && !is_slot_line(source))
                 .unwrap_or(definition.line);
             if construction.rigid_vertices_need_definitions()

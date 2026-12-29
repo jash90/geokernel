@@ -2,7 +2,7 @@
 //! place of the address.
 
 use super::*;
-use geo_kernel::spreadsheet::{stored_input, Address};
+use geo_kernel::spreadsheet::{stored_input, typed_line, Address};
 
 /// The command that was typed into a cell. `$cell("=Vertex(c)")` is an edit
 /// of the one cell before it: a list of labels and any other name take the
@@ -165,7 +165,7 @@ impl Log {
                     } else {
                         earlier_definition(c, definition(entry), &input)
                     };
-                    format!("{label} = {}", mark_inline_arguments(definition))
+                    typed_line(label, &mark_inline_arguments(definition))
                 })
             };
             log.ops.push(Op::Define(Entry {

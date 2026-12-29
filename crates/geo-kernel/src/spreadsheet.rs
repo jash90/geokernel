@@ -7,7 +7,24 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::algo::point::CoordMode;
 use crate::{expr, script, Construction, Def, Id, Kind, Value};
+
+mod copied;
+#[cfg(test)]
+mod equation_tests;
+mod equations;
+mod glued;
+#[cfg(test)]
+mod glued_tests;
+mod terms;
+
+pub use copied::{CopiedCells, Paste};
+pub use equations::{copy_line, typed_line};
+use equations::{definition_line, is_equation_formula};
+pub(crate) use equations::{prepare_equation, retain_cell_equation};
+pub use glued::move_formula;
+use glued::split_cell_products;
 
 pub const MAX_ROWS: u16 = 9_999;
 pub const MAX_COLUMNS: u16 = 9_999;
@@ -239,6 +256,16 @@ impl Construction {
             }
         }
         match value {
+            // `GeoPoint.toValueString` prints what the coordinates are.
+            Value::Undefined
+                if self.kind(id) == Kind::Point
+                    && !matches!(
+                        self.coordinate_mode(id),
+                        Some(CoordMode::Complex | CoordMode::Polar)
+                    ) =>
+            {
+                "(?, ?)".into()
+            }
             Value::Number(value) if self.kind(id) == Kind::Angle => {
                 angle_text(self, value, unit, false)
             }
@@ -260,7 +287,8 @@ impl Construction {
     /// Apply one grid edit as the desktop cell editor does
     /// (`RelativeCopy.prepareAddingValueToTableNoStoringUndoInfo` with
     /// `equalsRequired` off): the input, without a leading equals sign, is
-    /// evaluated, and becomes a text when it cannot be.
+    /// evaluated, and becomes a text when it cannot be. The equation of a
+    /// line or a conic is evaluated as one (`edited_equation`).
     pub fn edit_spreadsheet_cell(&mut self, address: Address, input: &str) -> Result<(), String> {
         Address::new(address.column, address.row).ok_or("invalid spreadsheet address")?;
         if input.len() > MAX_SOURCE_BYTES {
@@ -271,13 +299,17 @@ impl Construction {
         if typed.is_empty() {
             return self.clear_spreadsheet_cell(&label);
         }
-        let body = typed.strip_prefix('=').unwrap_or(typed).trim();
+        let body = typed_body(typed);
         if script::split_call(body).is_some_and(|(name, _)| name == "$cell" || is_fill(name)) {
             return Err("a cell formula must return a value".into());
         }
-        match self.id(&label) {
-            None => self.new_cell(&label, body)?,
-            Some(id) => self.retyped_cell(id, &label, body, typed)?,
+        let existing = self.id(&label);
+        match self.edited_equation(existing, &label, body) {
+            Some(result) => result?,
+            None => match existing {
+                None => self.new_cell(&label, body)?,
+                Some(id) => self.retyped_cell(id, &label, body, typed)?,
+            },
         }
         let id = self.id(&label).ok_or("the edit did not create a cell")?;
         self.remember_cell_input(id, input);
@@ -370,8 +402,7 @@ impl Construction {
     /// What defines the object `id` as the cell edit `input` did, under a
     /// name that is no cell address.
     pub fn typed_definition(&self, id: Id, input: &str) -> String {
-        let typed = input.trim();
-        let body = typed.strip_prefix('=').unwrap_or(typed).trim();
+        let body = typed_body(input);
         if let Some(text) = self.text(id).filter(|_| self.is_independent_text(id)) {
             return quoted(text);
         }
@@ -395,6 +426,9 @@ impl Construction {
         }
         if self.is_independent_text(id) {
             return self.text(id).map(Cow::Borrowed);
+        }
+        if let Some(input) = self.equation_input(id) {
+            return Some(Cow::Owned(input));
         }
         let source = self.construction_source(id);
         if let Some(source) = source.filter(|source| expr::plain_number(source).is_none()) {
@@ -489,22 +523,50 @@ impl Construction {
     /// defined by: the value of a free object, or the definition with its
     /// cell references moved (`RelativeCopy.doCopyNoStoringUndoInfo0`).
     pub fn relative_source(&self, id: Id, columns: i32, rows: i32) -> Option<String> {
-        let free = self.def(id).is_free() || self.is_independent_text(id);
-        match self.construction_source(id).filter(|_| !free) {
-            Some(source) => map_references(source, |reference| {
-                Some(reference.copied(columns, rows).text())
-            })
-            .ok(),
-            None => {
-                let source = self.object_literal(id, false)?;
-                Some(if self.kind(id) == Kind::Vector {
-                    format!("Vector({source})")
-                } else {
-                    source
-                })
-            }
+        let (source, copied) = self.copy_source(id)?;
+        if copied == Copied::Value {
+            return Some(source);
         }
+        moved_source(&source, columns, rows).ok()
     }
+
+    /// The same before its references move.
+    fn copy_source(&self, id: Id) -> Option<(String, Copied)> {
+        if self.is_equation_copy(id) {
+            return Some((self.equation_copy_source(id)?, Copied::Equation));
+        }
+        let free = self.def(id).is_free() || self.is_independent_text(id);
+        if let Some(source) = self.construction_source(id).filter(|_| !free) {
+            return Some((split_cell_products(self, source), Copied::Formula));
+        }
+        if let Some(formula) = self.function_line_formula(id) {
+            return Some((split_cell_products(self, formula), Copied::Formula));
+        }
+        let source = self.object_literal(id, false)?;
+        let source = if self.kind(id) == Kind::Vector {
+            format!("Vector({source})")
+        } else {
+            source
+        };
+        Some((source, Copied::Value))
+    }
+
+    /// `x^3` of a function that the line `A1(x) = x^3` made, as a file does.
+    fn function_line_formula(&self, id: Id) -> Option<&str> {
+        let line = script::split_comment(self.file_definition(id)?).0;
+        let (head, formula) = line.split_at(script::find_equals(line)?);
+        let (label, variable) = script::split_call(head.trim())?;
+        (self.kind(id) == Kind::Function && label == self.label(id) && variable == ["x"])
+            .then(|| formula[1..].trim())
+    }
+}
+
+/// What the source of a copy is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Copied {
+    Value,
+    Formula,
+    Equation,
 }
 
 /// `source` with the cell references moved. The ends of a range stay: the
@@ -553,6 +615,13 @@ pub fn move_references(
     Ok(moved)
 }
 
+/// `RelativeCopy.updateCellReferences`.
+fn moved_source(source: &str, columns: i32, rows: i32) -> Result<String, String> {
+    map_references(source, |reference| {
+        Some(reference.copied(columns, rows).text())
+    })
+}
+
 fn map_references(
     source: &str,
     to: impl Fn(Reference) -> Option<String>,
@@ -581,6 +650,12 @@ pub fn input_formula(input: &str, text: bool) -> Option<(&str, &str)> {
         Some(formula) => Some(("=", formula)),
         None => (!text).then_some(("", input)),
     }
+}
+
+/// The input of a cell without its equals sign.
+fn typed_body(input: &str) -> &str {
+    let typed = input.trim();
+    typed.strip_prefix('=').unwrap_or(typed).trim()
 }
 
 /// The input of a cell after the rename of objects. A `text` without an
@@ -650,24 +725,36 @@ pub fn drag_line(c: &Construction, from: Address, to: Address) -> Result<Option<
         )
     };
     Range::parse(&first.label(), &last.label())?;
-    let source = match c.construction_source(id) {
-        Some(source) => Cow::Borrowed(source),
-        None => Cow::Owned(if let Some(text) = c.text(id) {
-            quoted(text)
-        } else {
-            scalar_source(c, c.value(id), false)?
-        }),
+    let source = if c.is_equation_copy(id) {
+        // The drag copies the equation of a conic or a line; `plan_fill`
+        // reads it as one.
+        c.equation_copy_source(id)
+            .ok_or_else(|| c.no_equation_source(id))?
+    } else if let Some(source) = c
+        .construction_source(id)
+        .or_else(|| c.function_line_formula(id))
+    {
+        split_cell_products(c, source)
+    } else if let Some(text) = c.text(id) {
+        quoted(text)
+    } else {
+        scalar_source(c, c.value(id), false)?
     };
-    let source = shift(
-        &source,
-        first.column as i16 - from.column as i16,
-        first.row as i16 - from.row as i16,
-    )?;
-    Ok(Some(format!(
-        "$spreadsheetDrag({}:{}, {source})",
-        first.label(),
-        last.label()
-    )))
+    let columns = first.column as i16 - from.column as i16;
+    let rows = first.row as i16 - from.row as i16;
+    let range = format!("{}:{}", first.label(), last.label());
+    let start = shift(&source, columns, rows);
+    // A drag to the left or up moves no reference into the first column or
+    // above the first row (`Reference::copied`). The formula of the first
+    // cell then does not give the others, so the line keeps the source.
+    if columns < 0 || rows < 0 {
+        let moved = moved_source(&source, i32::from(columns), i32::from(rows))?;
+        if start.as_ref() != Ok(&moved) {
+            let from = from.label();
+            return Ok(Some(format!("$spreadsheetDrag({range}, {source}, {from})")));
+        }
+    }
+    Ok(Some(format!("$spreadsheetDrag({range}, {})", start?)))
 }
 
 pub fn edit_line(address: Address, input: &str) -> String {
@@ -767,12 +854,15 @@ pub fn fill_preview(c: &mut Construction, line: &str) -> Option<Result<FillPrevi
     if !is_fill(command) {
         return None;
     }
-    let [target, source] = args[..] else {
-        return Some(Err(format!("{command} takes two arguments")));
+    let args = match FillArguments::new(command, &args) {
+        Ok(args) => args,
+        Err(error) => return Some(Err(error)),
     };
+    let target = args.target;
     let mut visited = BTreeSet::new();
+    let mut equation = false;
     let checkpoint = c.checkpoint();
-    let plan = plan_fill(c, command, target, source, &mut visited);
+    let plan = plan_fill(c, &args, &mut visited, &mut equation);
     c.discard_since(checkpoint);
     Some(plan.map(|plan| {
         let removed = if command != "FillCells" {
@@ -802,7 +892,7 @@ pub fn fill_preview(c: &mut Construction, line: &str) -> Option<Result<FillPrevi
                         slider: true,
                     },
                     None => FillWrite {
-                        line: format!("{label} = {formula}"),
+                        line: definition_line(&label, formula, equation),
                         outputs: vec![label.clone()],
                         label,
                         slider: false,
@@ -820,15 +910,14 @@ pub(crate) fn fill(
     args: &[&str],
     output: Option<&str>,
 ) -> Result<Option<Id>, String> {
-    let [target, source] = *args else {
-        return Err(format!("{command} takes two arguments"));
-    };
-    if source.len() > MAX_SOURCE_BYTES || target.len() > MAX_SOURCE_BYTES {
+    let args = FillArguments::new(command, args)?;
+    if args.source.len() > MAX_SOURCE_BYTES || args.target.len() > MAX_SOURCE_BYTES {
         return Err(LIMIT.into());
     }
     let mut visited = BTreeSet::new();
+    let mut equation = false;
     let checkpoint = c.checkpoint();
-    let plan = plan_fill(c, command, target, source, &mut visited);
+    let plan = plan_fill(c, &args, &mut visited, &mut equation);
     c.discard_since(checkpoint);
     let plan = plan?;
     visit_cells(&mut visited, plan.iter().map(|&(address, _)| address))?;
@@ -868,7 +957,7 @@ pub(crate) fn fill(
     let staged = (|| {
         let staged = c.checkpoint();
         let mut inputs = BTreeSet::new();
-        let order = stage_fill(c, &plan, &writes, &mut visited, &mut inputs);
+        let order = stage_fill(c, &plan, &writes, equation, &mut visited, &mut inputs);
         c.discard_since(staged);
         let order = order?;
 
@@ -911,7 +1000,7 @@ pub(crate) fn fill(
         let label = address.label();
         let line = match writes[index] {
             Write::SliderValue(value) => format!("{label} = {}", literal(value)),
-            Write::Definition => format!("{label} = {formula}"),
+            Write::Definition => definition_line(&label, formula, equation),
         };
         let slider = matches!(writes[index], Write::SliderValue(_));
         let before = c.len();
@@ -924,6 +1013,9 @@ pub(crate) fn fill(
                     .map(|_| None)
                     .map_err(|error| error.to_string())
             }
+            // The conic of an equation is defined as its line defines it,
+            // so that the journal replays what the fill made.
+            Write::Definition if equation => script::define_cell_equation(c, &label, formula),
             Write::Definition => script::define_prepared_cell(c, &label, formula),
         };
         if written.is_err() {
@@ -989,6 +1081,7 @@ fn stage_fill(
     c: &mut Construction,
     plan: &[(Address, String)],
     writes: &[Write],
+    equation: bool,
     visited: &mut BTreeSet<Address>,
     inputs: &mut BTreeSet<Address>,
 ) -> Result<Vec<usize>, String> {
@@ -1014,8 +1107,13 @@ fn stage_fill(
         prepare_cells(c, formula, Some(&label), visited, inputs)?;
         let temp = format!("\0spreadsheet{}", c.len());
         let before = c.len();
-        let id = script::define_after_label(c, &temp, formula)?
-            .ok_or("a fill formula must return a value")?;
+        let id = if equation {
+            script::define_equation(c, &temp, formula)?
+                .ok_or("the copy of an equation must return a curve")?
+        } else {
+            script::define_after_label(c, &temp, formula)?
+                .ok_or("a fill formula must return a value")?
+        };
         if existing {
             c.check_spreadsheet_replacement(slot, id)?;
             if c.ids_from(before).any(|id| !c.label(id).starts_with('\0')) {
@@ -1076,16 +1174,63 @@ fn stage_fill(
     Ok(next)
 }
 
+/// The arguments of a fill command.
+struct FillArguments<'a> {
+    command: &'a str,
+    target: &'a str,
+    source: &'a str,
+    /// The dragged cell, whose own formula `source` is then. Without it the
+    /// formula belongs to the first cell of the target (`drag_line`).
+    dragged: Option<Address>,
+}
+
+impl<'a> FillArguments<'a> {
+    fn new(command: &'a str, args: &[&'a str]) -> Result<Self, String> {
+        let (target, source, dragged) = match *args {
+            [target, source] => (target, source, None),
+            [target, source, from] if command == "$spreadsheetDrag" => {
+                let from = Address::parse(from).ok_or("expected the dragged cell")?;
+                (target, source, Some(from))
+            }
+            _ => return Err(format!("{command} takes two arguments")),
+        };
+        Ok(Self {
+            command,
+            target,
+            source,
+            dragged,
+        })
+    }
+}
+
 fn plan_fill(
     c: &mut Construction,
-    command: &str,
-    target: &str,
-    source: &str,
+    args: &FillArguments,
     visited: &mut BTreeSet<Address>,
+    equation: &mut bool,
 ) -> Result<Vec<(Address, String)>, String> {
+    let &FillArguments {
+        command,
+        target,
+        source,
+        dragged,
+    } = args;
     if command == "$spreadsheetDrag" {
         let (first, last) = target.split_once(':').ok_or("expected a drag range")?;
-        return shifted_fill(Range::parse(first, last)?, source);
+        // The drag of a conic carries its equation (`drag_line`). No other
+        // formula has an equals sign of its own.
+        *equation = is_equation_formula(source);
+        let range = Range::parse(first, last)?;
+        return match dragged {
+            Some(from) => filled(range, |address| {
+                moved_source(
+                    source,
+                    i32::from(address.column) - i32::from(from.column),
+                    i32::from(address.row) - i32::from(from.row),
+                )
+            }),
+            None => shifted_fill(range, source),
+        };
     }
     let range = if command == "FillCells" && Address::parse(target).is_none() {
         let target = c
@@ -1124,8 +1269,28 @@ fn plan_fill(
                 visited,
                 &mut BTreeSet::new(),
             )?;
-            script::define_after_label(c, &temp, source)?
-                .ok_or("a fill source must return a value")?
+            match script::define_after_label(c, &temp, source) {
+                Ok(Some(id)) => id,
+                other => {
+                    // `CmdFillCells.resArgs` evaluates an equation typed as
+                    // the argument into an unlabelled line or conic, and
+                    // `RelativeCopy.doCopyNoStoringUndoInfo0` copies its
+                    // definition, the equation, with the offset from the
+                    // first cell of the range: `FillCells(A2:A3, x^2 + y^2
+                    // = B1)` makes `x² + y² = B1` and `x² + y² = B2`. Only
+                    // a source that is no expression is read this way, so
+                    // every other argument keeps its result and its error.
+                    if let Some(range) = range.filter(|_| is_equation_formula(source)) {
+                        let made = script::define_equation(c, &format!("{temp}equation"), source);
+                        if matches!(made, Ok(Some(_))) {
+                            *equation = true;
+                            let source = split_cell_products(c, source.trim());
+                            return shifted_fill(range, &source);
+                        }
+                    }
+                    other?.ok_or("a fill source must return a value")?
+                }
+            }
         }
     };
     let mut budget = MAX_SOURCE_BYTES * 4;
@@ -1247,6 +1412,19 @@ fn plan_fill(
             for address in range.row_major() {
                 plan.push((address, literal_number(area)));
             }
+        } else if c.id(source).is_some() && c.is_equation_copy(value) {
+            // `CmdFillCells` copies any object that is no list or locus with
+            // `RelativeCopy.doCopyNoStoringUndoInfo0`: the definition, here
+            // the equation, with its references moved by the offset from the
+            // first cell of the range. The recorded `FillCells(A2:A3, A1)`
+            // of `A1: x² + y² = B1` makes `x² + y² = B1` and `x² + y² = B2`,
+            // and that of the line `A1: y = B1 x` makes `y = B1 x` and
+            // `y = B2 x`.
+            let formula = c
+                .equation_copy_source(value)
+                .ok_or_else(|| c.no_equation_source(value))?;
+            *equation = true;
+            return shifted_fill(range, &formula);
         } else {
             let formula = if c.id(source).is_some() {
                 // A named input is copied from its definition. An unlabelled
@@ -1261,7 +1439,7 @@ fn plan_fill(
             } else {
                 source.to_owned()
             };
-            return shifted_fill(range, &formula);
+            return shifted_fill(range, &split_cell_products(c, &formula));
         }
     } else {
         let start = Address::parse(target).ok_or("expected a cell or range to fill")?;
@@ -1319,16 +1497,25 @@ pub(crate) fn charge(budget: &mut usize, amount: usize) -> Result<(), String> {
 }
 
 fn shifted_fill(range: Range, formula: &str) -> Result<Vec<(Address, String)>, String> {
-    let mut plan = Vec::with_capacity(range.cell_count());
-    let mut budget = MAX_SOURCE_BYTES * 4;
-    for address in range.row_major() {
-        let shifted = shift(
+    filled(range, |address| {
+        shift(
             formula,
             address.column as i16 - range.first.column as i16,
             address.row as i16 - range.first.row as i16,
-        )?;
-        charge(&mut budget, shifted.len())?;
-        plan.push((address, shifted));
+        )
+    })
+}
+
+fn filled(
+    range: Range,
+    formula: impl Fn(Address) -> Result<String, String>,
+) -> Result<Vec<(Address, String)>, String> {
+    let mut plan = Vec::with_capacity(range.cell_count());
+    let mut budget = MAX_SOURCE_BYTES * 4;
+    for address in range.row_major() {
+        let formula = formula(address)?;
+        charge(&mut budget, formula.len())?;
+        plan.push((address, formula));
     }
     Ok(plan)
 }
@@ -1447,7 +1634,7 @@ fn reads_name(body: &str, label: &str) -> bool {
 
 /// Whether a definition names a cell outside a range (`A1:B2` does not
 /// make the cells of the range).
-pub(crate) fn names_cell(source: &str, label: &str) -> bool {
+pub fn names_cell(source: &str, label: &str) -> bool {
     use expr::lex::Tok;
     let Ok(tokens) = expr::lex::tokens(source) else {
         return false;

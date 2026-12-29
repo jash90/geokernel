@@ -4,6 +4,7 @@ import java.lang.reflect.Proxy;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 import org.geogebra.common.euclidian.EuclidianConstants;
 import org.geogebra.common.gui.view.spreadsheet.CellRangeProcessor;
@@ -19,6 +20,7 @@ import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.geos.GeoElementSpreadsheet;
 import org.geogebra.common.kernel.geos.GeoNumeric;
 import org.geogebra.common.main.App;
+import org.geogebra.common.main.MyError;
 import org.geogebra.common.spreadsheet.core.SelectionType;
 import org.geogebra.common.spreadsheet.core.TabularRange;
 import org.geogebra.common.spreadsheet.style.CellFormatInterface;
@@ -102,7 +104,7 @@ final class SpreadsheetModes {
                 if (action.get("input") != null) {
                     clipboard.text = (String) action.get("input");
                 }
-                stored(clipboard.paste(range));
+                stored(replaced(() -> clipboard.paste(range)));
             }
             case "import" -> {
                 // CopyPasteCutD.pasteFromURL
@@ -115,10 +117,9 @@ final class SpreadsheetModes {
             }
             case "fill" -> {
                 TabularRange to = range((String) action.get("at"), (String) action.get("at_end"));
-                new RelativeCopy(app.getKernel()).doDragCopy(range.getMinColumn(), range.getMinRow(),
-                        range.getMaxColumn(), range.getMaxRow(), to.getMinColumn(), to.getMinRow(),
-                        to.getMaxColumn(), to.getMaxRow());
-                app.storeUndoInfo();
+                stored(replaced(() -> new RelativeCopy(app.getKernel()).doDragCopy(
+                        range.getMinColumn(), range.getMinRow(), range.getMaxColumn(), range.getMaxRow(),
+                        to.getMinColumn(), to.getMinRow(), to.getMaxColumn(), to.getMaxRow())));
             }
             case "insert_left" -> stored(ranges.insertColumn(
                     range.getMinColumn(), range.getMaxColumn(), true));
@@ -145,6 +146,20 @@ final class SpreadsheetModes {
         }
         selection = SelectionType.CELLS;
         return true;
+    }
+
+    /**
+     * A copy over used cells. When a reader of such a cell cannot follow, the
+     * redefinition fails with an error that nothing on the way catches: it
+     * ends the mouse or key event of the desktop sheet
+     * (SpreadsheetMouseListenerD.mouseReleased) before its undo point.
+     */
+    private static boolean replaced(BooleanSupplier copy) {
+        try {
+            return copy.getAsBoolean();
+        } catch (MyError error) {
+            return false;
+        }
     }
 
     private void stored(boolean modified) {

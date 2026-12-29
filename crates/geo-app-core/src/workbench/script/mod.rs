@@ -1054,7 +1054,7 @@ impl Workbench {
     }
 
     /// The labels of the objects that depend on `roots`, in creation order.
-    fn dependents(&self, roots: &[Id]) -> Vec<String> {
+    pub(super) fn dependents(&self, roots: &[Id]) -> Vec<String> {
         let label = |id| self.construction.label(id).to_owned();
         let dependents = self.dependent_ids(roots, &mut { MAX_DEPENDENTS });
         dependents.into_iter().map(label).collect()

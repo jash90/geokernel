@@ -1,0 +1,776 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-equationfillcells-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A3": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 25", "B1": "4", "B2": "25", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A3": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 5.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 25", "B1": "4", "B2": "25", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A3": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 5.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationfillcells-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1 x",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "y = 4 x", "A2": "y = 4 x", "A3": "y = 9 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "y = 4 x", "A2": "y = 4 x", "A3": "y = 9 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -9.0, "b": 1.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 25)",
+          "observe": [],
+          "cells": { "A1": "y = 4 x", "A2": "y = 4 x", "A3": "y = 25 x", "B1": "4", "B2": "25", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -25.0, "b": 1.0, "c": 0.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "y = 4 x", "A2": "y = 4 x", "A3": "y = 25 x", "B1": "4", "B2": "25", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 0.0 },
+            "A2": { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -25.0, "b": 1.0, "c": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationfillcells-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, x^2+y^2=B1)",
+          "observe": [],
+          "cells": { "A2": "x² + y² = 4", "A3": "x² + y² = 9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A2",
+            "A3"
+          ],
+          "cells": { "A2": "x² + y² = 4", "A3": "x² + y² = 9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A3": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationfillcells-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, y=B1 x)",
+          "observe": [],
+          "cells": { "A2": "y = 4 x", "A3": "y = 9 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A2",
+            "A3"
+          ],
+          "cells": { "A2": "y = 4 x", "A3": "y = 9 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A2": { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 0.0 },
+            "A3": { "type": "line", "defined": true, "a": -9.0, "b": 1.0, "c": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationfillcells-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "?", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1",
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 1", "B1": "4" },
+          "outputs": {
+            "A1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A3": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 1", "B1": "4", "B2": "1" },
+          "outputs": {
+            "A1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A3": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationfillcells-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "5",
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "6",
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C1": "5", "C2": "6" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16", "C1": "5", "C2": "6" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(D1:E2, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16", "C1": "5", "C2": "6", "D1": "x² + y² = 4", "D2": "x² + y² = 9", "E1": "x² + y² = 5", "E2": "x² + y² = 6" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "D1",
+            "E1",
+            "D2",
+            "E2"
+          ],
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16", "C1": "5", "C2": "6", "D1": "x² + y² = 4", "D2": "x² + y² = 9", "E1": "x² + y² = 5", "E2": "x² + y² = 6" },
+          "outputs": {
+            "D1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "D2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "E1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.23606797749979 },
+            "E2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.449489742783178 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationfillcells-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=4",
+          "cells": { "A1": "x² + y² = 4" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 4" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 4" },
+          "outputs": {
+            "A1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A3": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationfillcells-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c: x^2+y^2=B1",
+          "observe": [
+            "c"
+          ],
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, c)",
+          "observe": [],
+          "cells": { "A2": "x² + y² = 4", "A3": "x² + y² = 9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A2",
+            "A3"
+          ],
+          "cells": { "A2": "x² + y² = 4", "A3": "x² + y² = 9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A3": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationfillcells-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle((0,0), B1)",
+          "observe": [
+            "c"
+          ],
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 4.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, c)",
+          "observe": [],
+          "cells": { "A2": "x² + y² = 16", "A3": "x² + y² = 81", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 4.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A2",
+            "A3"
+          ],
+          "cells": { "A2": "x² + y² = 16", "A3": "x² + y² = 81", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 4.0 },
+            "A3": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 9.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 4.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationfillcells-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x^3",
+          "cells": { "A1": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x³", "A2": "x³", "A3": "x³", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationfillcells-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^3+y^3=B1",
+          "cells": { "A1": "x³ + y³ = B1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x³ + y³ = B1", "A2": "x³ + y³ = B1", "A3": "x³ + y³ = B2", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationfillcells-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "7",
+          "cells": { "A2": "7", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=A2+1",
+          "cells": { "A2": "7", "B1": "4", "B2": "9", "B3": "16", "D1": "8" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "A2": "7", "B1": "4", "B2": "9", "B3": "16", "D1": "8" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A2:A3, A1)",
+          "observe": [],
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 4", "A3": "x² + y² = 9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A3": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

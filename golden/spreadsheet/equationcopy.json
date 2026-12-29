@@ -1,0 +1,1469 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-equationcopy-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "clipboard": "x² + y² = 4",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A3": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1",
+            "A3"
+          ],
+          "labels": [
+            "seen"
+          ],
+          "definitions": { "A1": "x² + y² = B1", "A3": "x² + y² = B3" },
+          "shown": { "seen": false },
+          "cells": { "A1": "x² + y² = 4", "A3": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A3": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 4.0 },
+            "seen": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "clipboard": "x² + y² = 4",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A3": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A3"
+          ],
+          "labels": [
+            "seen"
+          ],
+          "definitions": { "A1": "x² + y² = B1", "A3": "x² + y² = B3" },
+          "shown": { "seen": false },
+          "cells": { "A1": "x² + y² = 4", "A3": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A3": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 4.0 },
+            "seen": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1 x",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "y = B1 x" },
+          "shown": {},
+          "clipboard": "y = 4 x",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "y = B1 x" },
+          "shown": {},
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "y = B1 x", "A3": "y = B3 x" },
+          "shown": {},
+          "cells": { "A1": "y = 4 x", "A3": "y = 16 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A3"
+          ],
+          "labels": [
+            "seen"
+          ],
+          "definitions": { "A1": "y = B1 x", "A3": "y = B3 x" },
+          "shown": { "seen": false },
+          "cells": { "A1": "y = 4 x", "A3": "y = 16 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A3": { "type": "line", "defined": true, "a": -16.0, "b": 1.0, "c": 0.0 },
+            "seen": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "cut",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "clipboard": "x² + y² = 4",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A3": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=B1 x",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "cut",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "y = B1 x" },
+          "shown": {},
+          "clipboard": "y = 4 x",
+          "cells": { "A1": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "y = B1 x" },
+          "shown": {},
+          "cells": { "A1": "y = 4 x", "A3": "y = 4 x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=4",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "y=2x+1",
+          "cells": { "A1": "x² + y² = 4", "A2": "y = 2x + 1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "clipboard": "x² + y² = 4\u000ay = 2x + 1",
+          "cells": { "A1": "x² + y² = 4", "A2": "y = 2x + 1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A2": "y = 2x + 1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A2": "y = 2x + 1", "B1": "4", "B2": "9", "B3": "16", "C1": "x² + y² = 4", "C2": "y = 2x + 1" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "C1",
+            "C2"
+          ],
+          "labels": [
+            "seen"
+          ],
+          "definitions": {},
+          "shown": { "seen": false },
+          "cells": { "A1": "x² + y² = 4", "A2": "y = 2x + 1", "B1": "4", "B2": "9", "B3": "16", "C1": "x² + y² = 4", "C2": "y = 2x + 1" },
+          "outputs": {
+            "C1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "C2": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+            "seen": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "clipboard": "x² + y² = 4\u00094",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "?", "B1": "?", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A1": "?", "A3": "x² + y² = 4", "B1": "?", "B2": "9", "B3": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "clipboard": "x² + y² = 4",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "7",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "7", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A1": "7", "A3": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "clipboard": "x² + y² = 4",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "y = x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": { "C1": "x² + y² = D1" },
+          "shown": {},
+          "cells": { "A1": "y = x", "B1": "4", "B2": "9", "B3": "16", "C1": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x",
+          "cells": { "A1": "y = x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "clipboard": "y = x",
+          "cells": { "A1": "y = x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A2": "y = x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x",
+          "cells": { "A1": "y = x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "clipboard": "y = x",
+          "cells": { "A1": "y = x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=2x",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "y = 2x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "y = 2x", "A2": "y = 2x", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=4",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "clipboard": "x² + y² = 4",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=9",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "x² + y² = 9", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "x² + y² = 9", "B1": "4", "B2": "9", "B3": "16", "C1": "x² + y² = 9" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "=x^2+y^2=B1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A1"
+          ],
+          "labels": [
+            "seen"
+          ],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": { "seen": false },
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "seen": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [
+            "seen"
+          ],
+          "definitions": { "A1": "x² + y² = B1", "A2": "x² + y² = B2", "A3": "x² + y² = B3" },
+          "shown": { "seen": false },
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 9", "A3": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {
+            "A1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "seen": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "x^2+y^2=B1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "x^2+y^2=B1", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A2": "x² + y² = B2" },
+          "shown": {},
+          "cells": { "A2": "x² + y² = 4", "B2": "4", "B3": "9", "B4": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A2"
+          ],
+          "labels": [
+            "seen"
+          ],
+          "definitions": { "A2": "x² + y² = B2" },
+          "shown": { "seen": false },
+          "cells": { "A2": "x² + y² = 4", "B2": "4", "B3": "9", "B4": "16" },
+          "outputs": {
+            "A2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "seen": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(B2, 1)",
+          "observe": [],
+          "labels": [
+            "seen"
+          ],
+          "definitions": { "A2": "x² + y² = B2" },
+          "shown": { "seen": false },
+          "cells": { "A2": "x² + y² = 1", "B2": "1", "B3": "9", "B4": "16" },
+          "outputs": {
+            "A2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+            "seen": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_left",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "B1": "x² + y² = C1" },
+          "shown": {},
+          "cells": { "B1": "x² + y² = 4", "C1": "4", "C2": "9", "C3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": { "B1": "x² + y² = C1" },
+          "shown": {},
+          "cells": { "B1": "x² + y² = 4", "C1": "4", "C2": "9", "C3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "y=B3 x+B1",
+          "cells": { "A3": "y = 16 x + 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete_rows",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A2": "y = B2 x + B1" },
+          "shown": {},
+          "cells": { "A2": "y = 16 x + 4", "B1": "4", "B2": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "seen = 0",
+          "observe": [
+            "A2"
+          ],
+          "labels": [
+            "seen"
+          ],
+          "definitions": { "A2": "y = B2 x + B1" },
+          "shown": { "seen": false },
+          "cells": { "A2": "y = 16 x + 4", "B1": "4", "B2": "16" },
+          "outputs": {
+            "A2": { "type": "line", "defined": true, "a": -16.0, "b": 1.0, "c": -4.0 },
+            "seen": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "y=B3 x+B1",
+          "cells": { "A3": "y = 16 x + 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "delete_rows",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A2": "y = B3 x + B1" },
+          "shown": {},
+          "cells": { "A2": "?", "B1": "?", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2=B1",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "clipboard": "x² + y² = 4",
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A2",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A2": "x² + y² = B2", "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 9", "A3": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": { "A1": "x² + y² = B1", "A2": "x² + y² = B2", "A3": "x² + y² = B3" },
+          "shown": {},
+          "cells": { "A1": "x² + y² = 4", "A2": "x² + y² = 9", "A3": "x² + y² = 16", "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationcopy-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "B1": "4", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "16",
+          "cells": { "B1": "4", "B2": "9", "B3": "16" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "x^2+y^2=B1",
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C2": "x² + y² = 4" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "C2",
+          "target": "C2",
+          "labels": [],
+          "definitions": { "C2": "x² + y² = B1" },
+          "shown": {},
+          "clipboard": "x² + y² = 4",
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C2": "x² + y² = 4" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "C2": "x² + y² = B1" },
+          "shown": {},
+          "cells": { "B1": "4", "B2": "9", "B3": "16", "C2": "x² + y² = 4" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

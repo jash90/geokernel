@@ -645,17 +645,20 @@ fn input_bar_spellings_are_accepted() {
 }
 
 #[test]
+fn a_logarithm_without_brackets_takes_powers_and_divisors() {
+    let c = load("b = 3\nn = log_{2} 2b^2\nm = log_{2} b^2/9\nk = log_{2}(b)^2").unwrap();
+    assert!((num(&c, "n") - 9.0).abs() < 1e-12);
+    assert!(num(&c, "m").abs() < 1e-12);
+    assert!((num(&c, "k") - 3f64.log2().powi(2)).abs() < 1e-12);
+}
+
+#[test]
 fn literals_names_and_commands_follow_the_input_bar() {
     let mut c = load("a = 1\n").unwrap();
-    // `1e3` is `1·e3`, and `e3` does not exist; `1.2.3` is no number
-    for bad in [
-        "b = 1e3",
-        "b = 1.2.3",
-        "b = 1..",
-        "x = 5",
-        "y = a",
-        "pi = 3",
-    ] {
+    // `1e3` is `1·e·3` (`spreadsheet-splitnames`); `1.2.3` is no number
+    exec(&mut c, "b = 1e3").unwrap();
+    assert_eq!(num(&c, "b"), 3.0 * std::f64::consts::E);
+    for bad in ["b = 1.2.3", "b = 1..", "x = 5", "y = a", "pi = 3"] {
         assert!(exec(&mut c, bad).is_err(), "{bad}");
     }
     assert!(exec(&mut c, "sin(x) = x").is_err());

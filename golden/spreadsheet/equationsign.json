@@ -1,0 +1,1252 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-equationsign-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x/-B1",
+          "cells": { "A1": "x / (-2)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x / (-2)", "A2": "x / (-1.5)", "A3": "x / (-0.5)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=-B1/x",
+          "cells": { "A1": "(-2) / x", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "(-2) / x", "A2": "(-1.5) / x", "A3": "(-0.5) / x", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=-B1C1/x",
+          "cells": { "A1": "(-2 * 3) / x", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "(-2 * 3) / x", "A2": "(-1.5 * 2.5) / x", "A3": "(-0.5 * 1.25) / x", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x/-B1C1",
+          "cells": { "A1": "x / (-2 * 3)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x / (-2 * 3)", "A2": "x / (-1.5 * 2.5)", "A3": "x / (-0.5 * 1.25)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=1/-x",
+          "cells": { "A1": "1 / (-x)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "1 / (-x)", "A2": "1 / (-x)", "A3": "1 / (-x)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=-x/B1",
+          "cells": { "A1": "(-x) / 2", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "(-x) / 2", "A2": "(-x) / (1.5)", "A3": "(-x) / (0.5)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x/-(B1+x)",
+          "cells": { "A1": "x / (-(2 + x))", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x / (-(2 + x))", "A2": "x / (-(1.5 + x))", "A3": "x / (-(0.5 + x))", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x/(-x C1)",
+          "cells": { "A1": "x / (-x * 3)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x / (-x * 3)", "A2": "x / (-x * 2.5)", "A3": "x / (-x * 1.25)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x/-B1C1^2",
+          "cells": { "A1": "x / (-2 * 3²)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x / (-2 * 3²)", "A2": "x / (-1.5 (2.5)²)", "A3": "x / (-0.5 (1.25)²)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x-1/-B1C1",
+          "cells": { "A1": "x - 1 / (-2 * 3)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x - 1 / (-2 * 3)", "A2": "x - 1 / (-1.5 * 2.5)", "A3": "x - 1 / (-0.5 * 1.25)", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y^2/-B1C1=25",
+          "cells": { "A1": "x² + y² / (-(2 * 3)) = 25", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + y² / (-(2 * 3)) = 25", "A2": "x² + y² / (-(1.5 * 2.5)) = 25", "A3": "x² + y² / (-(0.5 * 1.25)) = 25", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2-B1C1y^2/3=25",
+          "cells": { "A1": "x² - (2 * 3 y²) / 3 = 25", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² - (2 * 3 y²) / 3 = 25", "A2": "x² - (1.5 * 2.5 y²) / 3 = 25", "A3": "x² - (0.5 * 1.25 y²) / 3 = 25", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+-B1y^2/C1=25",
+          "cells": { "A1": "x² + (-(2 y²)) / 3 = 25", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "x² + (-(2 y²)) / 3 = 25", "A2": "x² + (-(1.5 y²)) / (2.5) = 25", "A3": "x² + (-(0.5 y²)) / (1.25) = 25", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=x/-B1C1",
+          "cells": { "A1": "y = x / (-(2 * 3))", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y = x / (-(2 * 3))", "A2": "y = x / (-(1.5 * 2.5))", "A3": "y = x / (-(0.5 * 1.25))", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-equationsign-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "1.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "2.5",
+          "cells": { "B1": "2", "B2": "1.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "0.5",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C3",
+          "input": "1.25",
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "k = 4",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "h(x) = x^2",
+          "observe": [],
+          "cells": { "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y=-B1C1x/2",
+          "cells": { "A1": "y = (-(2 * 3 x)) / 2", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        },
+        {
+          "action": "drag",
+          "cell": "A1",
+          "target": "A3",
+          "cells": { "A1": "y = (-(2 * 3 x)) / 2", "A2": "y = (-(1.5 * 2.5 x)) / 2", "A3": "y = (-(0.5 * 1.25 x)) / 2", "B1": "2", "B2": "1.5", "B3": "0.5", "C1": "3", "C2": "2.5", "C3": "1.25" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

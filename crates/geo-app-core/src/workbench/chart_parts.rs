@@ -9,9 +9,10 @@ use geo_import::export::element_class;
 use geo_import::SavedParts;
 use geo_kernel::kernel::appearance::Appearance;
 use geo_kernel::kernel::chart_redefinition::Redefined;
+use geo_kernel::kernel::EquationForm;
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::{assignment_target, writes_again, writes_other_constants};
-use geo_kernel::{Construction, Id, Kind};
+use geo_kernel::{Construction, Def, Id, Kind};
 use std::sync::Arc;
 
 const TOO_LARGE: &str = "object appearance is too large";
@@ -118,12 +119,14 @@ impl Workbench {
     /// place of another one gets the colours of its bars or slices alone;
     /// without room in the journal they stay with the styles of the document's
     /// file. On error the document is unchanged; the reason is given when it
-    /// is the size of the styles.
+    /// is the size of the styles. With `whole` the definition is refused when
+    /// the formula of another cell cannot read it.
     pub(super) fn restore_redefined(
         &mut self,
         mut next: Log,
         target: Id,
         line: &str,
+        whole: bool,
     ) -> Result<(), Option<String>> {
         let c = &self.construction;
         let command = c.label(c.output_owner(target).unwrap_or(target));
@@ -135,6 +138,7 @@ impl Workbench {
         let label = c.label(target).to_owned();
         let same_algorithm = self.keeps_algorithm(target, line);
         let is_locus = c.kind(target) == Kind::Locus;
+        let was_line = c.kind(target) == Kind::Line;
         let old = self.log.rhs_of(&label);
         let same = old.is_some_and(|old| writes_again(c, &format!("{label} = {old}"), line));
         let change = self.redefined_chart(target, line);
@@ -155,6 +159,28 @@ impl Workbench {
         let edited = [(String::new(), label.clone())];
         self.restore_accepted(next, false, None, &edited, renamed, |wb, c, log| {
             wb.check_released_labels(c, log)?;
+            // A line keeps the form of its equation in another line and a
+            // conic in another conic, but the two share none.
+            if let Some(id) = c.id(&label).filter(|&id| {
+                matches!(c.def(id), Def::Equation(_))
+                    && (c.kind(id) == Kind::Line) != was_line
+                    && c.equation_form(id) != Some(&EquationForm::User)
+            }) {
+                let property = Property::EquationForm {
+                    label: c.label(id).to_owned(),
+                    form: EquationForm::User,
+                };
+                property.apply(c).map_err(|e| e.to_string())?;
+                log.record_saved_property(property);
+            }
+            if whole {
+                let readers = wb.dependents(&[target]);
+                let mut formulas = wb.formula_cells();
+                formulas.retain(|cell| readers.contains(&cell.label()));
+                if wb.loses_a_formula(c, &formulas, |cell| cell.label() == label) {
+                    return Err("a cell cannot read the new definition".into());
+                }
+            }
             if let Some(parts) = &held {
                 c.carry_chart_parts_from(&wb.construction, renamed);
                 wb.check_room(c, log, &label, parts)?;

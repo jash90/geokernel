@@ -1528,7 +1528,10 @@ impl Format {
                     // sides, even though its printed form binds tightly.
                     let node = ctx.node(i);
                     let nested = left && matches!(node, Node::Bin(Bin::Div, ..));
-                    let product = !substitute && matches!(node, Node::Bin(Bin::Mul, ..));
+                    // In a value only the product with the sign needs them:
+                    // `x / (-2)`, `(-x) / 2`.
+                    let product = matches!(node, Node::Bin(Bin::Mul, sign, _)
+                        if !substitute || matches!(ctx.node(sign), Node::MinusOne));
                     let text = term(i, if nested || product { 50 } else { 60 })?;
                     Some(
                         if product && !(left && matches!(ctx.e.lits[i as usize], Lit::PiNumerator))

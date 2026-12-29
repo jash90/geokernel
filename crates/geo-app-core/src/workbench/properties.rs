@@ -128,11 +128,22 @@ impl Workbench {
         let c = &self.construction;
         c.appearance(id)
             .fixed
-            .or_else(|| self.file_object_styles.get(c.label(id))?.fixed)
+            .or_else(|| self.file_lock(id))
             .unwrap_or_else(|| {
                 geo_kernel::kernel::appearance::default_fixed(c, id)
                     || c.text_presentation(id).is_some_and(|t| t.fixed)
             })
+    }
+
+    /// The lock that the opened file gives the object. A file has a tag for a
+    /// locked object only, and the reader unlocks every function and every
+    /// equation before it reads the tags (`ConsElementXMLHandler.init`).
+    pub(super) fn file_lock(&self, id: Id) -> Option<bool> {
+        let c = &self.construction;
+        let style = self.file_object_styles.get(c.label(id))?;
+        let unlocked = matches!(c.kind(id), Kind::Function | Kind::ImplicitCurve)
+            || matches!(c.def(id), geo_kernel::Def::Equation(_));
+        style.fixed.or(unlocked.then_some(false))
     }
 
     pub fn property_value(&self, id: Id, field: Field) -> String {
@@ -997,7 +1008,7 @@ impl Workbench {
             } else if raw.contains('=') {
                 // an equation (`y = 3x`) or a comparison is typed with the
                 // label before a colon, as in the input bar (`f: y = 3x`)
-                self.run_line(&format!("{label}: {raw}"))
+                self.run_typed_line(&format!("{label}: {raw}"))
             } else {
                 let line = format!("{label} = {raw}");
                 let forced = self.point_redefinition(&line);

@@ -23,6 +23,7 @@
 //! then elements.
 
 mod cas_input;
+pub(crate) mod compound;
 
 use super::commands;
 use super::decimal::Dec;
@@ -34,6 +35,7 @@ use super::types::check;
 use super::{Bin, CallOp, Elem, ListOp, Lit, Node, Ty, Un, NONE};
 use crate::algo::{intersect, predicate, vector};
 use crate::kernel::{Construction, Id, Kind};
+use compound::Glue;
 use std::collections::HashMap;
 use std::f64::consts::{E, PI};
 use std::hash::{Hash, Hasher};
@@ -403,6 +405,7 @@ fn parse_once(
         lits: Vec::new(),
         bare: Vec::new(),
         brackets: Vec::new(),
+        glued: Vec::new(),
         nesting: 0,
         calls: HashMap::new(),
         parents: Vec::new(),
@@ -415,7 +418,6 @@ fn parse_once(
         point_increment,
         step_paths,
         split_names: equation && !whole_name,
-        inline_argument: mode == Mode::Argument || point_increment,
         only_parameter: match mode {
             Mode::Variable(..) => true,
             Mode::System(names) => !names.contains(&"x"),
@@ -431,7 +433,6 @@ fn parse_once(
         expanded_function: false,
         expanded_nvar: false,
         literal_y: false,
-        coordinate_products: Vec::new(),
         parameter: if let Mode::Parameter(name) | Mode::Variable(name, _) = mode {
             Some(name)
         } else {
@@ -551,6 +552,8 @@ pub(super) struct Parser<'a> {
     bare: Vec<bool>,
     /// Whether each node was written in brackets (`hasBrackets`).
     brackets: Vec<bool>,
+    /// How an operator beside each node takes it (see [`compound`]).
+    glued: Vec<Glue>,
     nesting: u32,
     /// The nested calls read so far, by their position (see
     /// [`Parser::call`]).
@@ -571,7 +574,6 @@ pub(super) struct Parser<'a> {
     point_increment: bool,
     step_formals: [bool; 3],
     step_paths: super::point_anchor::Paths<'a>,
-    inline_argument: bool,
     parameter: Option<&'a str>,
     /// Whether `x` is free beside the parameter: not in the body of a
     /// function of another variable, but in the arguments of a command
@@ -593,8 +595,6 @@ pub(super) struct Parser<'a> {
     expanded_nvar: bool,
     /// Whether `y` itself was written.
     literal_y: bool,
-    /// The products `x·a` read from `x(a)` (`replaceXYZnodes`).
-    coordinate_products: Vec<u32>,
     /// Whether a name that resolves as nothing may read as a product of
     /// single-letter variables (see [`parse_in`]).
     split_names: bool,
@@ -634,6 +634,7 @@ struct CallTree {
     lits: Vec<Lit>,
     bare: Vec<bool>,
     brackets: Vec<bool>,
+    glued: Vec<Glue>,
     end: usize,
     /// What it added to the parents and the inputs.
     parents: Vec<Id>,
@@ -678,6 +679,7 @@ impl Parser<'_> {
         self.lits.push(Lit::default());
         self.bare.push(false);
         self.brackets.push(false);
+        self.glued.push(Glue::None);
         (self.nodes.len() - 1) as u32
     }
 
@@ -1076,10 +1078,13 @@ impl Parser<'_> {
             _ => right,
         };
         if self.is_degree(right) {
-            if let Node::Bin(Bin::Mul, a, b) = self.node(left) {
-                let inner = self.push(Node::Bin(Bin::Mul, b, right));
-                return self.push(Node::Bin(Bin::Mul, a, inner));
-            }
+            return match self.node(left) {
+                Node::Bin(Bin::Mul, a, b) => {
+                    let inner = self.in_degrees(b, right);
+                    self.push(Node::Bin(Bin::Mul, a, inner))
+                }
+                _ => self.in_degrees(left, right),
+            };
         }
         self.push(Node::Bin(Bin::Mul, left, right))
     }
@@ -1088,6 +1093,9 @@ impl Parser<'_> {
     /// times a factor is that function applied to the factor; `a sin b`
     /// is `a sin(b)`.
     fn multiply_special(&mut self, left: u32, right: u32, depth: u32) -> Option<u32> {
+        if let Some(split) = self.split_name(left, right) {
+            return Some(split);
+        }
         match self.node(left) {
             Node::FnName(op) => Some(self.push(Node::Un(op, right))),
             // `sin^2 x`, `sin²(x)`, `sin^-1 x`
@@ -1326,9 +1334,8 @@ impl Parser<'_> {
                     exponents.push(if minus { self.unary_minus(f, 0) } else { f });
                 }
                 Some(&Tok::Power(n)) => {
-                    // `convertIndexToNumber`
                     self.pos += 1;
-                    let f = self.push_special(n, Dec::from_f64(n), Some(n.to_string().into()));
+                    let f = self.superscript(n);
                     exponents.push(f);
                 }
                 _ => break,
@@ -1338,42 +1345,26 @@ impl Parser<'_> {
             return Ok(base);
         };
         while let Some(previous) = exponents.pop() {
-            exponent = self.push(Node::Bin(Bin::Pow, previous, exponent));
+            exponent = self.raised(previous, exponent);
         }
-        // `fixPowerFactorial`: `x(x+1)^2` is `x (x+1)^2`
-        if let Some((var, argument)) = self.coordinate_product(base) {
-            let power = self.push(Node::Bin(Bin::Pow, argument, exponent));
-            return Ok(self.push(Node::Bin(Bin::Mul, var, power)));
-        }
-        Ok(self.push(Node::Bin(Bin::Pow, base, exponent)))
+        Ok(self.raised(base, exponent))
     }
 
-    /// The variable and the argument of `x(a)` read as the product `x·a`.
-    fn coordinate_product(&self, i: u32) -> Option<(u32, u32)> {
-        match self.node(i) {
-            Node::Bin(Bin::Mul, var, argument) if self.coordinate_products.contains(&i) => {
-                Some((var, argument))
-            }
-            _ => None,
-        }
+    /// `convertIndexToNumber`
+    fn superscript(&mut self, n: f64) -> u32 {
+        self.push_special(n, Dec::from_f64(n), Some(n.to_string().into()))
     }
 
     /// `enfactorial`: one optional `!`.
     fn factorial(&mut self) -> Result<u32, String> {
         let e = if self.eat(&Tok::Sqrt) {
             let e = self.negation()?;
-            self.push(Node::Un(Un::Sqrt, e))
+            self.short_root(e)
         } else {
             self.negation()?
         };
         Ok(if self.eat(&Tok::Bang) {
-            // `fixPowerFactorial`: `x(x+1)!` is `x (x+1)!`
-            if let Some((var, argument)) = self.coordinate_product(e) {
-                let factorial = self.push(Node::Un(Un::Factorial, argument));
-                self.push(Node::Bin(Bin::Mul, var, factorial))
-            } else {
-                self.push(Node::Un(Un::Factorial, e))
-            }
+            self.at_last_factor(e, &|p, last| p.push(Node::Un(Un::Factorial, last)))
         } else {
             e
         })
@@ -1462,6 +1453,8 @@ impl Parser<'_> {
                     let result = self.call(text);
                     self.open_calls -= 1;
                     result
+                } else if self.calls_power() {
+                    self.power_call(text)
                 } else {
                     self.name(text, call)
                 }
@@ -1730,6 +1723,7 @@ impl Parser<'_> {
             self.lits.extend_from_slice(&tree.lits);
             self.bare.extend_from_slice(&tree.bare);
             self.brackets.extend_from_slice(&tree.brackets);
+            self.glued.extend_from_slice(&tree.glued);
             self.parents.extend_from_slice(&tree.parents);
             self.inputs.extend_from_slice(&tree.inputs);
             self.pos = tree.end;
@@ -1756,6 +1750,7 @@ impl Parser<'_> {
                 lits: self.lits[base..].to_vec(),
                 bare: self.bare[base..].to_vec(),
                 brackets: self.brackets[base..].to_vec(),
+                glued: self.glued[base..].to_vec(),
                 end: self.pos,
                 parents: self.parents[context.read.0..].to_vec(),
                 inputs: self.inputs[context.read.1..].to_vec(),
@@ -1961,7 +1956,9 @@ impl Parser<'_> {
                 let coordinate = if text == "x" { Un::X } else { Un::Y };
                 return Ok(self.push(Node::Un(coordinate, arg)));
             }
-            return Ok(self.push(Node::Bin(Bin::Mul, variable, arg)));
+            let product = self.push(Node::Bin(Bin::Mul, variable, arg));
+            self.glued[product as usize] = Glue::Product;
+            return Ok(product);
         }
         let free = |s: &str| self.c.id(s).is_none();
         // A sum can introduce a variable of its own. Confirm that it
@@ -2053,8 +2050,11 @@ impl Parser<'_> {
             if let Some((base, rhs)) = text.strip_prefix("log_{").and_then(|s| s.split_once('}')) {
                 if let Some(base) = super::plain_number(base) {
                     let base = self.push(Node::Num(base));
-                    let arg = if rhs.is_empty() {
+                    let arg = if rhs.is_empty() && call {
                         self.element()?
+                    } else if rhs.is_empty() {
+                        // as `sin b^2/2` (`FunctionParser.multiplySpecial`)
+                        self.power_quotient()?
                     } else if let Some(number) = super::plain_number(rhs) {
                         self.push(Node::Num(number))
                     } else {
@@ -2146,7 +2146,10 @@ impl Parser<'_> {
             return Ok(self.push(node));
         }
         if call {
-            return self.command();
+            return match self.split_call(text)? {
+                Some(product) => Ok(product),
+                None => self.command(),
+            };
         }
         self.unresolved_name(text)
     }
@@ -2246,7 +2249,7 @@ impl Parser<'_> {
                     if self.point_increment {
                         self.lits[product as usize] = Lit::StepProduct(op, var);
                     }
-                    self.coordinate_products.push(product);
+                    self.glued[product as usize] = Glue::Product;
                     Ok(product)
                 } else {
                     // `x(A)`: never an object, `x` and `y` are not labels
@@ -2359,212 +2362,9 @@ impl Parser<'_> {
         // `a(b)` with a number `a` is the product `a·b`, one element
         // (`MULTIPLY_OR_FUNCTION`): `a(b)/c` is `(a·b)/c`.
         let arg = self.element()?;
-        Ok(self.push(Node::Bin(Bin::Mul, obj, arg)))
-    }
-
-    fn unresolved_name(&mut self, text: &str) -> Result<u32, String> {
-        let free = |s: &str| self.c.id(s).is_none();
-        let alphanumeric = text.chars().all(char::is_alphanumeric);
-        let unary_prefix = alphanumeric
-            && text
-                .char_indices()
-                .skip(1)
-                .take_while(|(end, _)| *end <= MAX_NESTING as usize)
-                .any(|(end, _)| unary_builtin(&text[..end]).is_some());
-        if let Some(factors) = (!unary_prefix)
-            .then(|| self.juxtaposed_labels(text))
-            .flatten()
-        {
-            let mut factors = factors.into_iter();
-            let mut product = self.name(factors.next().expect("nonempty product"), false)?;
-            for factor in factors {
-                let right = if let Some(number) = super::plain_number(factor) {
-                    self.push_special(number, Dec::parse(factor), None)
-                } else {
-                    self.name(factor, false)?
-                };
-                product = self.implicit_product(product, right);
-            }
-            return Ok(product);
-        }
-        if alphanumeric && text.len() <= MAX_NESTING as usize {
-            if let Some(node) = self.compact_name(text)? {
-                return Ok(node);
-            }
-        }
-        // `t2` in a function of `t` is `t * 2` (`VariableReplacerAlgorithm`)
-        if let Some(digits) = self.parameter.and_then(|name| text.strip_prefix(name)) {
-            if self.only_parameter && digits.bytes().all(|b| b.is_ascii_digit()) {
-                if let Some(number) = super::plain_number(digits) {
-                    let variable = self.push_var();
-                    let number = self.push(Node::Num(number));
-                    return Ok(self.implicit_product(variable, number));
-                }
-            }
-        }
-        if self.split_names && text.len() > 1 && text.bytes().all(|b| b.is_ascii_alphabetic()) {
-            // `VariableReplacerAlgorithm`: inside an equation a name of
-            // letters that resolves as nothing is a product of one-letter
-            // variables (`2xy` is `2*x*y`), while `xy` alone on the left
-            // stays one unknown name
-            let mut product = self.name(&text[..1], false)?;
-            for k in 1..text.len() {
-                let right = self.name(&text[k..k + 1], false)?;
-                product = self.implicit_product(product, right);
-            }
-            return Ok(product);
-        }
-        if text.len() <= MAX_NESTING as usize {
-            let mut letters = text.chars();
-            if let Some(first) = letters.next() {
-                if !letters.as_str().is_empty()
-                    && text.chars().all(|letter| {
-                        let mut bytes = [0; 4];
-                        (letter.is_ascii_lowercase() || letter == 'π')
-                            && (matches!(letter, 'e' | 'π')
-                                || letter == 'x' && !self.only_parameter
-                                || self.parameter == Some(&*letter.encode_utf8(&mut [0; 4]))
-                                || letter == 'i' && free("i")
-                                || self.c.id(letter.encode_utf8(&mut bytes)).is_some())
-                    })
-                {
-                    let variable = match self.parameter.map(|name| name.as_bytes()) {
-                        Some(&[name]) => char::from(name),
-                        _ => 'x',
-                    };
-                    let prefix = text.trim_end_matches(variable);
-                    let power = text.len() - prefix.len();
-                    if power > 1 {
-                        let var = self.name(variable.encode_utf8(&mut [0; 4]), false)?;
-                        let exponent = self.push(Node::Num(power as f64));
-                        let right = self.push(Node::Bin(Bin::Pow, var, exponent));
-                        if prefix.is_empty() {
-                            return Ok(right);
-                        }
-                        let left = self.name(prefix, false)?;
-                        return Ok(self.implicit_product(left, right));
-                    }
-                    let mut bytes = [0; 4];
-                    let mut product = self.name(first.encode_utf8(&mut bytes), false)?;
-                    for letter in letters {
-                        let right = self.name(letter.encode_utf8(&mut bytes), false)?;
-                        product = self.implicit_product(product, right);
-                    }
-                    return Ok(product);
-                }
-            }
-        }
-        Err(format!("unknown object `{text}`"))
-    }
-
-    /// Once the whole name failed lookup, InputTokenizer takes the first
-    /// matching label at each position, preserving any attached subscript.
-    fn juxtaposed_labels<'t>(&self, mut rest: &'t str) -> Option<Vec<&'t str>> {
-        let mut factors = Vec::new();
-        let mut multi_letter = false;
-        // Name lookup hashes each prefix. Bound the total bytes looked up,
-        // independently of the depth of the product that was found.
-        let mut work = MAX_COST;
-        while !rest.is_empty() {
-            if factors.len() >= MAX_DEPTH as usize {
-                return None;
-            }
-            let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
-            if digits > 0 {
-                factors.push(&rest[..digits]);
-                rest = &rest[digits..];
-                continue;
-            }
-            let mut in_index = false;
-            let mut label = None;
-            for (i, ch) in rest.char_indices() {
-                in_index = match ch {
-                    '{' => true,
-                    '}' => false,
-                    _ => in_index,
-                };
-                let end = i + ch.len_utf8();
-                let (head, tail) = rest.split_at(end);
-                if in_index || tail.starts_with(['_', '\'']) {
-                    continue;
-                }
-                work = work.checked_sub(end as u64)?;
-                let object = self.lookup(head).is_some_and(|_| {
-                    !(tail.starts_with(|ch: char| ch.is_ascii_digit())
-                        && crate::spreadsheet::Address::parse(head).is_some())
-                });
-                let local = self.parameter == Some(head)
-                    || self.locals.iter().any(|(name, _)| name == head);
-                if object || local {
-                    label = Some((head, tail));
-                    break;
-                }
-            }
-            let (head, tail) = if let Some((head, tail)) = label {
-                multi_letter |= head.chars().count() > 1;
-                (head, tail)
-            } else {
-                ["pi", "Pi", "π", "ℯ", "e", "i", "x", "y"]
-                    .into_iter()
-                    .filter(|&head| match head {
-                        "x" => !self.only_parameter,
-                        "y" => self.equation,
-                        _ => true,
-                    })
-                    .find_map(|head| {
-                        let tail = rest.strip_prefix(head)?;
-                        (!tail.starts_with('_')).then_some((head, tail))
-                    })?
-            };
-            factors.push(head);
-            rest = tail;
-        }
-        (multi_letter && factors.len() > 1).then_some(factors)
-    }
-
-    /// `VariableReplacerAlgorithm` reads unary functions and constants at
-    /// the start of unresolved names, as in `sinθ` and `pi2a`.
-    fn compact_name(&mut self, text: &str) -> Result<Option<u32>, String> {
-        let unary = text
-            .char_indices()
-            .rev()
-            .filter(|(end, _)| *end != 0)
-            .find_map(|(end, _)| Some((unary_builtin(&text[..end])?, &text[end..])));
-        if let Some((op, rest)) = unary {
-            let arg = self.name(rest, false)?;
-            return Ok(Some(self.push(Node::Un(op, arg))));
-        }
-        let Some((prefix, rest)) = ["pi", "Pi", "PI", "π", "ℯ", "e"]
-            .into_iter()
-            .find_map(|prefix| Some((prefix, text.strip_prefix(prefix)?)))
-        else {
-            return Ok(None);
-        };
-        if rest.is_empty()
-            || prefix == "e"
-                && !(self.inline_argument
-                    && self.lookup(prefix).is_none()
-                    && rest.bytes().all(|b| b.is_ascii_digit()))
-        {
-            return Ok(None);
-        }
-        let prefix = if prefix == "PI" { "pi" } else { prefix };
-        let mut product = self.name(prefix, false)?;
-        let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
-        if digits > 0 {
-            let literal = &rest[..digits];
-            let number = self.push_special(
-                literal.parse().unwrap_or(f64::NAN),
-                Dec::parse(literal),
-                None,
-            );
-            product = self.implicit_product(product, number);
-        }
-        if digits < rest.len() {
-            let right = self.name(&rest[digits..], false)?;
-            product = self.implicit_product(product, right);
-        }
-        Ok(Some(product))
+        let product = self.push(Node::Bin(Bin::Mul, obj, arg));
+        self.glued[product as usize] = Glue::Product;
+        Ok(product)
     }
 
     /// Top-level comma positions in the upcoming call.
@@ -2760,6 +2560,7 @@ impl Parser<'_> {
         self.lits.truncate(saved.6);
         self.bare.truncate(saved.6);
         self.brackets.truncate(saved.6);
+        self.glued.truncate(saved.6);
     }
 
     /// Whether the subtree at `i` is a list.
