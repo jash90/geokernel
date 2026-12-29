@@ -434,13 +434,6 @@ pub(crate) fn convert_tool(
             *mode = geo_kernel::kernel::control::resolve_label_mode(*mode, default);
         }
         saved_style.literal_expression = c.literal_expressions.contains(&el.label);
-        saved_style.bare_undefined_number = el.kind == "numeric"
-            && el
-                .value
-                .as_deref()
-                .is_some_and(|value| value.trim() == "NaN")
-            && c.element_made.contains(&el.label)
-            && !c.produced.contains(&el.label);
         if untagged_layers.contains_key(el.label.as_str()) {
             saved_style.layer = Some(layer);
         }
@@ -4446,13 +4439,15 @@ impl Converter {
                     } else if !v.is_finite() && el.slider.is_some() {
                         // A free number; `restore_slider` sets its endpoints.
                         format!("{label} = $slider({v}, -inf, inf)")
-                    } else if v.is_nan() {
+                    } else if v.is_nan() && expression.is_some() {
                         format!("{label} = ?")
-                    } else if v.is_infinite() {
+                    } else if v.is_infinite() && expression.is_some() {
                         format!("{label} = {}infinity", if v < 0.0 { "-" } else { "" })
                     } else {
                         // A cached value is not a typed decimal, even when
                         // the shortest string for the double is an integer.
+                        // Nor is an undefined one a definition: such a number
+                        // is as drawable as any other (`GeoElement.isSimple`).
                         format!("{label} = $double({v})")
                     },
                 )

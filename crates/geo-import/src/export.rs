@@ -141,8 +141,6 @@ pub struct ObjectStyle {
     pub caption: String,
     /// A saved literal point, number or Boolean had an `<expression>` tag.
     pub literal_expression: bool,
-    /// An independent undefined number created by its element tag.
-    pub bare_undefined_number: bool,
     /// `<show label=>`.
     pub show_label: Option<bool>,
     /// The file had no `<show>` tag, so its reader decides the visibility.
@@ -1218,19 +1216,7 @@ impl Writer<'_> {
         {
             return Ok(());
         }
-        // The element already stores these values. A spreadsheet edit can
-        // clear the cell source while its journal still names a fill command.
         let saved_style = self.presentation.object_styles.get(label);
-        if c.kind(id) == Kind::Number
-            && saved_style.is_some_and(|style| style.bare_undefined_number)
-            && script::split_comment(line)
-                .0
-                .split_once('=')
-                .is_some_and(|(_, source)| source.trim() == "?")
-            && !c.value(id).is_defined()
-        {
-            return Ok(());
-        }
         // The journal gives a CAS constant its own numeric line for
         // replay. In reference_order the integral or ODE creates it first,
         // so only the value element belongs here, even after a rename.
@@ -1260,6 +1246,8 @@ impl Writer<'_> {
                 }
             }
         }
+        // The element already stores these values. A spreadsheet edit can
+        // clear the cell source while its journal still names a fill command.
         match def {
             Def::Angle(_) => {
                 if let Some(expression) = c.construction_source(id) {

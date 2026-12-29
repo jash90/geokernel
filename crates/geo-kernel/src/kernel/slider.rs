@@ -1492,6 +1492,14 @@ impl Construction {
         self.add_saved_slider(label, value, min, max)
     }
 
+    /// A free number with a value that no literal states: `SetValue` or a
+    /// file left it undefined or infinite, and it has no definition.
+    pub(crate) fn add_bare_number(&mut self, label: &str, value: f64) -> Result<Id, Error> {
+        let id = self.add(label, Def::Number(0.0))?;
+        self.set_free_number(id, value);
+        Ok(id)
+    }
+
     /// Restores an existing slider with its saved value and interval.
     pub fn add_saved_slider(
         &mut self,

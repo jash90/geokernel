@@ -149,6 +149,7 @@ pub(crate) mod inequality;
 pub(crate) mod inline;
 mod inverse;
 pub(crate) mod range_functions;
+pub(crate) mod scalar_copy;
 mod sequence_product;
 #[cfg(test)]
 pub(crate) use eval::with_work_limit;
