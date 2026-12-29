@@ -955,3 +955,86 @@ fn a_cell_with_a_formula_can_be_saved_again_after_opening() {
         assert_eq!(cell(&twice), cell(&typed), "{formula}");
     }
 }
+
+const LATE_ROOTS: &str = "P = (1, 1)\nb = 10\nf(x) = sin(x)\n{A, B, C} = Roots(f, 1, b)";
+const LATE_EXTREMA: &str = "P = (1, 1)\nb = 10\nf(x) = sin(x)\n{A, B, C} = Extremum(f, 1, b)";
+
+/// The file of `wb` with `saved` as the number in the element `label`.
+fn with_saved_number(wb: &Workbench, label: &str, saved: &str) -> String {
+    const TAG: &str = "<value val=\"";
+    let bytes = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes)
+        .unwrap()
+        .into_owned();
+    let element = xml.find(&format!("label=\"{label}\">")).unwrap();
+    let end = element + xml[element..].find("</element>").unwrap();
+    let open = element + xml[element..end].find(TAG).unwrap() + TAG.len();
+    let close = open + xml[open..].find('"').unwrap();
+    format!("{}{saved}{}", &xml[..open], &xml[close..])
+}
+
+/// The document of `script`, read from its file with `saved` as the number
+/// of `label`: the losses of the read and the number that `label` has then.
+fn read_with_saved_number(script: &str, label: &str, saved: &str) -> ((usize, usize), f64) {
+    let wb = Workbench::from_script(script).unwrap();
+    let xml = with_saved_number(&wb, label, saved);
+    let mut read = Workbench::default();
+    read.load_bytes(xml.as_bytes(), "construction.xml").unwrap();
+    let id = read.construction.id(label).unwrap();
+    let number = match read.construction.value(id) {
+        Value::Number(number) => number,
+        _ => f64::NAN,
+    };
+    (read.file_import_losses(), number)
+}
+
+/// Desktop 112919f saves the number that reads a later point of a root
+/// command as it was when the file before had that point without its root:
+/// undefined beside a root that returned, a number beside one that is lost.
+/// The read of that file computes the number and reports nothing
+/// (`output_slot_tests` has the recordings).
+#[test]
+fn a_number_saved_beside_a_late_root_that_did_not_update_it_is_no_mismatch() {
+    for (start, lines, label, expected) in [
+        (LATE_ROOTS, "n = x(C)", "n", 9.424778007025832),
+        (LATE_ROOTS, "A1 = x(B)", "A1", 6.28318530725133),
+        // `k` follows no input of the command.
+        (LATE_ROOTS, "k = 2\nn = x(C) + k", "n", 11.424778007025832),
+        (LATE_ROOTS, "n = x(C)\nm = n + 1", "m", 10.424778007025832),
+        (LATE_EXTREMA, "n = x(C)", "n", 7.853981633964592),
+    ] {
+        let script = format!("{start}\n{lines}");
+        let (losses, number) = read_with_saved_number(&script, label, "NaN");
+        assert_eq!(losses, (0, 0), "{lines}");
+        assert!((number - expected).abs() < 1e-9, "{lines}: {number}");
+    }
+    let mut wb = Workbench::from_script(&format!("{LATE_ROOTS}\nn = x(C)")).unwrap();
+    let b = wb.construction.id("b").unwrap();
+    assert!(wb.set_number(b, 4.));
+    let xml = with_saved_number(&wb, "n", "9.424778007025832");
+    let mut read = Workbench::default();
+    read.load_bytes(xml.as_bytes(), "construction.xml").unwrap();
+    assert_eq!(read.file_import_losses(), (0, 0));
+    let n = read.construction.id("n").unwrap();
+    assert!(!read.construction.value(n).is_defined());
+}
+
+/// Every other difference is still a mismatch: the reader that the cascade
+/// of `b` reaches (the first root, the bound), what reads no root, and a
+/// number that is wrong while the root is there.
+#[test]
+fn other_saved_numbers_beside_a_late_root_are_still_mismatches() {
+    for (lines, label, saved) in [
+        ("n = x(C)", "n", "5"),
+        ("n = x(C)", "n", "9.5"),
+        ("n = x(A)", "n", "NaN"),
+        ("n = x(C) + b", "n", "NaN"),
+        ("n = x(A) + x(C)", "n", "NaN"),
+        ("n = x(P)", "n", "NaN"),
+        ("k = 2\nn = k + 1", "n", "NaN"),
+    ] {
+        let script = format!("{LATE_ROOTS}\n{lines}");
+        let (losses, _) = read_with_saved_number(&script, label, saved);
+        assert_eq!(losses, (0, 1), "{lines}, saved {saved}");
+    }
+}

@@ -72,8 +72,8 @@ use std::fmt;
 use saved::Property;
 
 pub use intersect::growth::{
-    boundary_slot_owner, can_grow, first_slot_owner, free_label_for, growth_owner,
-    restore_boundary_labels, BoundaryOutputs,
+    boundary_slot_owner, can_grow, first_slot_owner, free_label_for, growth_owner, is_root_command,
+    restore_boundary_labels, slot_outputs, BoundaryOutputs, SlotChange, SlotState,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -230,6 +230,9 @@ pub fn exec_new(
 /// Executes one definition when the caller owns the journal and restores
 /// tangent order itself from the previous definition and the tool context.
 pub fn exec_in_journal(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
+    if let Some(made) = intersect::growth::exec_hidden_slot(c, raw.trim()) {
+        return made;
+    }
     let before = c.len();
     let id = exec_inner(c, raw)?;
     c.refresh_cell_lookups(before);
@@ -521,8 +524,14 @@ fn execute_assignment(
     rhs: &str,
     colon: bool,
 ) -> Result<Option<Id>, String> {
-    if intersect::growth::interval_reclaim(c, rhs) {
+    if intersect::growth::reclaims_slot(c, rhs) {
         return define_assignment(c, name, rhs, colon, None);
+    }
+    // The slot line of a returned root, replayed where the point of that
+    // slot never lost the label: no new definition of the object that has
+    // it (see `labelled_slot`). A label of another object is refused below.
+    if let Some(id) = intersect::growth::labelled_slot(c, name, rhs) {
+        return Ok(Some(id));
     }
     if let Some(label) = definition_label(name) {
         if let Some(id) = c.definition_owner(label) {
@@ -3468,7 +3477,7 @@ fn define_resolved(c: &mut Construction, name: &str, rhs: &str) -> Result<Option
     if let Some(def) = intersect::growth::parse_slot(c, rhs) {
         let (def, owner) = def?;
         if let Some(id) = intersect::growth::existing_slot(c, owner, def) {
-            if intersect::growth::interval_reclaim(c, rhs) {
+            if intersect::growth::reclaims_slot(c, rhs) {
                 c.reclaim_output_label(id, name);
                 return Ok(Some(id));
             }
@@ -6021,7 +6030,11 @@ fn exec_geometry_slots(
         }
         let checkpoint = c.checkpoint();
         if let Some(def) = intersect::saved_interval(c, &args) {
-            let result = def.and_then(|def| add_saved_interval_outputs(c, def, slots));
+            let result = def.and_then(|def| {
+                let current = def.grown_size(c).expect("interval output count");
+                let slot = |index| def.grown_slot(index).map(Def::IntersectBoundary);
+                add_saved_slots(c, slot, current, slots, true)
+            });
             if result.is_err() {
                 c.discard_since(checkpoint);
             }
@@ -6067,13 +6080,20 @@ fn exec_geometry_slots(
     add_named_outputs(c, slots, defs)
 }
 
-fn add_saved_interval_outputs(
+/// Makes the outputs of a command that keeps a point for each of its
+/// `slots`, whose definitions `slot_def` gives, and returns the first one
+/// with a label. An empty slot is a hidden object. With `default_names` each
+/// of the `current` results without a name takes the next default label;
+/// otherwise those behind the slots have no object before the next update.
+fn add_saved_slots(
     c: &mut Construction,
-    anchor: intersect::BoundaryDef,
+    slot_def: impl Fn(usize) -> Option<Def>,
+    current: usize,
     slots: &[&str],
+    default_names: bool,
 ) -> Result<Option<Id>, String> {
     if slots.len() > crate::expr::MAX_ELEMENTS as usize {
-        return Err("too many output labels for the interval".into());
+        return Err("too many output labels for the command".into());
     }
     let mut names = std::collections::HashSet::new();
     for &slot in slots.iter().filter(|slot| !slot.is_empty()) {
@@ -6088,13 +6108,16 @@ fn add_saved_interval_outputs(
         return Err("no output is given a label".into());
     }
     let checkpoint = c.checkpoint();
-    let current = anchor.grown_size(c).expect("interval output count");
     let mut owner = None;
     let mut visible = None;
     for index in 0..slots.len().max(current) {
-        let def = Def::IntersectBoundary(anchor.grown_slot(index).expect("interval output"));
+        let def = slot_def(index).ok_or("too many outputs of the command")?;
         let wanted = slots.get(index).copied().unwrap_or_default();
-        let added = if wanted.is_empty() && index >= current {
+        if index >= slots.len() && !default_names {
+            break;
+        }
+        let named = !wanted.is_empty() || index < current && default_names;
+        let added = if !named {
             c.add_empty_interval_slot(def, owner)
         } else {
             let generated;

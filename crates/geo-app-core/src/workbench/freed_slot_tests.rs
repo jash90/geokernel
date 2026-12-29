@@ -72,9 +72,6 @@ fn values(w: &Workbench) -> String {
     values.join(" ")
 }
 
-const MISMATCH: &str = "the points of a root command do not match its roots, \
-                        which the export cannot save";
-
 /// Why the document is not saved.
 fn refusal(w: &Workbench) -> String {
     w.export_ggb(None)
@@ -189,48 +186,33 @@ fn a_root_command_that_lost_nothing_is_saved_as_before() {
 }
 
 /// `AlgoRoots.initPoints` removes the first point too when no root is left
-/// and another object reads a later one. The reopened command has only the
-/// read point, which keeps its root; the others do not return.
+/// and another object reads a later one. The other roots get their points
+/// again in the opened document (`output_slot_tests`).
 #[test]
 fn a_read_root_keeps_its_slot_when_no_root_is_left() {
-    for (reader, slots, found) in [
-        ("d = x(R_{3})", ["", "", "R_{3}"], "R_{3}=9.42 d=9.42"),
-        ("d = x(R_{2})", ["", "R_{2}", ""], "R_{2}=6.28 d=6.28"),
-        (
-            "d = x(R_{2})\ne = x(R_{3})",
-            ["", "R_{2}", "R_{3}"],
-            "R_{2}=6.28 R_{3}=9.42 d=6.28 e=9.42",
-        ),
+    for (reader, slots) in [
+        ("d = x(R_{3})", ["", "", "R_{3}"]),
+        ("d = x(R_{2})", ["", "R_{2}", ""]),
+        ("d = x(R_{2})\ne = x(R_{3})", ["", "R_{2}", "R_{3}"]),
     ] {
         let mut w = edited(&format!("{ROOTS}\n{reader}"), &["2"]);
         let [a, b, c] = slots;
         let slots = format!("<output a0=\"{a}\" a1=\"{b}\" a2=\"{c}\"/>");
-        assert_eq!(outputs(&w), slots);
         for _ in 0..3 {
+            assert_eq!(outputs(&w), slots);
             let before = values(&w);
             w = reopened(&w);
             assert_eq!(values(&w), before);
-            edit(&mut w, &["4"]);
-            assert_eq!(values(&w), before);
-            // Nothing is freed now, but the other slots stay empty, one for
-            // every root there is.
-            for many in ["10", "13"] {
-                edit(&mut w, &[many]);
-                assert_eq!(values(&w), found);
-                assert_eq!(values(&reopened(&w)), found);
-            }
-            edit(&mut w, &["2"]);
+            edit(&mut w, &["4", "2"]);
         }
     }
 }
 
-/// The command would not find its second root again after such a file is
-/// opened (see `the_empty_slot_of_a_file_is_saved_again`).
 #[test]
-fn a_lost_root_before_a_read_one_is_not_saved() {
+fn a_lost_root_before_a_read_one_leaves_an_empty_slot() {
     let mut w = edited(&format!("{ROOTS}\nd = x(R_{{3}})"), &["4"]);
     assert_eq!(values(&w), "R_{1}=3.14 R_{3}=? d=?");
-    assert_eq!(refusal(&w), MISMATCH);
+    assert_eq!(outputs(&w), "<output a0=\"R_{1}\" a1=\"\" a2=\"R_{3}\"/>");
     edit(&mut w, &["10"]);
     assert_eq!(outputs(&w), "<output a0=\"R_{1}\" a1=\"A\" a2=\"R_{3}\"/>");
 }
@@ -257,19 +239,20 @@ fn the_empty_slot_of_a_file_is_saved_again() {
         assert_eq!(outputs(&w), r#"<output a0="R" a1="" a2="C"/>"#);
         w = reopened(&w);
     }
-    // Why saving does not make such a gap: the second root gets no point
-    // here, and the third one gets another point beside `C`.
+    // The second root gets a point of its own, and the third one keeps `C`,
+    // which does not update `d` before the next read.
     edit(&mut w, &["7"]);
-    assert_eq!(values(&w), "C=? R=3.14 d=?");
+    assert_eq!(values(&w), "A=6.28 C=? R=3.14 d=?");
     edit(&mut w, &["10"]);
-    assert_eq!(values(&w), "A=9.42 C=9.42 R=3.14 d=9.42");
-    assert_eq!(refusal(&w), MISMATCH);
+    assert_eq!(values(&w), "A=6.28 C=9.42 R=3.14 d=?");
+    assert_eq!(outputs(&w), r#"<output a0="R" a1="A" a2="C"/>"#);
+    assert_eq!(values(&reopened(&w)), "A=6.28 C=9.42 R=3.14 d=9.42");
 }
 
-/// The command has fewer points than slots, so that its new point gets the slot
-/// of the last one.
+/// `AlgoRoots.initPoints` at the end of the read: nothing reads these points.
+/// The roots take the names of the file when they return.
 #[test]
-fn a_new_point_in_the_slot_of_another_one_is_not_saved() {
+fn the_points_of_a_file_without_a_root_or_a_reader_go() {
     let xml = r#"<geogebra format="5.0"><construction>
         <element type="numeric" label="b"><value val="4"/></element>
         <expression label="f" exp="f(x) = sin(x)" type="function"/>
@@ -282,62 +265,39 @@ fn a_new_point_in_the_slot_of_another_one_is_not_saved() {
     </construction></geogebra>"#;
     let mut w = Workbench::default();
     w.load_for_export(xml.as_bytes(), "gap.ggb").unwrap();
-    assert_eq!(outputs(&w), r#"<output a0="R" a1="" a2="C" a3="D"/>"#);
+    assert_eq!(outputs(&w), r#"<output a0="R" a1="" a2="" a3=""/>"#);
     edit(&mut w, &["13"]);
-    assert_eq!(values(&w), "A=12.57 C=9.42 D=12.57 R=3.14");
-    assert_eq!(refusal(&w), MISMATCH);
+    assert_eq!(values(&w), "A=6.28 C=9.42 D=12.57 R=3.14");
+    assert_eq!(outputs(&w), r#"<output a0="R" a1="A" a2="C" a3="D"/>"#);
 }
 
-/// The later points of such a command would get other roots after opening
-/// (see `the_empty_slot_of_a_file_is_saved_again`).
+/// `Construction.replace` removes the command with all its points when a line
+/// takes the place of one, also of a point that the command got later.
 #[test]
-fn a_missing_point_that_no_lost_root_left_is_not_saved() {
+fn a_line_for_a_point_takes_its_command_away() {
     for (script, edits, found) in [
-        (GROWN, ["13", "B = (9, 9)"], "A=6.28 B=9.00 C=12.57 R=3.14"),
+        (GROWN, &["13", "B = (9, 9)"][..], "B=9.00"),
+        (GROWN, &["13", "A = (9, 9)", "4"], "A=9.00"),
+        (GROWN, &["13", "A = (9, 9)", "2", "7"], "A=9.00"),
+        (PARTLY, &["3", "13", "D = (9, 9)", "7"], "D=9.00 P=1.00"),
+        (ROOTS, &["4", "10", "B = (9, 9)", "13.1"], "B=9.00"),
+        // The new points take the names of the old ones.
         (
             ROOTS,
-            ["13", "R_{1} = Extremum(f, 3, b)"],
-            "A=? R_{1}=4.71 R_{2}=7.85",
+            &["13", "R_{1} = Extremum(f, 3, b)"],
+            "R_{1}=4.71 R_{2}=7.85 R_{3}=11.00",
         ),
     ] {
-        let w = edited(script, &edits);
-        assert_eq!(values(&w), found);
-        assert_eq!(refusal(&w), MISMATCH);
-    }
-}
-
-/// The missing point would come back in the opened document, at once or later
-/// with its root.
-#[test]
-fn a_missing_point_before_lost_roots_is_not_saved() {
-    let first = "R_{1} = Extremum(f, 3, b)";
-    for (script, edits, found) in [
-        (GROWN, &["13", "A = (9, 9)", "4"][..], "A=9.00 R=3.14"),
-        (GROWN, &["13", "A = (9, 9)", "7"], "A=9.00 R=3.14"),
-        (GROWN, &["13", "A = (9, 9)", "2", "7"], "A=9.00 R=3.14"),
-        (ROOTS, &["13", first, "7"], "R_{1}=4.71"),
-    ] {
-        let w = edited(script, edits);
+        let mut w = edited(script, edits);
         assert_eq!(values(&w), found, "{edits:?}");
-        assert_eq!(refusal(&w), MISMATCH, "{edits:?}");
-    }
-}
-
-/// The last point was typed again, and then its root and one before it went.
-#[test]
-fn a_command_that_lost_the_root_of_a_typed_point_is_saved() {
-    let mut w = edited(PARTLY, &["3", "13", "D = (9, 9)", "7"]);
-    assert_eq!(outputs(&w), r#"<output a0="A" a1="B" a2=""/>"#);
-    let mut opened = reopened(&w);
-    for (edits, found) in [
-        (&[][..], "A=3.14 B=6.28 D=9.00 P=1.00"),
-        (&["10"], "A=3.14 B=6.28 C=9.42 D=9.00 P=1.00"),
-        (&["13"], "A=3.14 B=6.28 C=9.42 D=9.00 E=12.57 P=1.00"),
-    ] {
-        for w in [&mut w, &mut opened] {
-            edit(w, edits);
-            assert_eq!(values(w), found);
+        assert_eq!(values(&reopened(&w)), found, "{edits:?}");
+        let last = edits.iter().rposition(|edit| edit.contains('='));
+        for _ in last.unwrap()..edits.len() {
+            assert!(w.undo());
         }
+        let before = edited(script, &edits[..last.unwrap()]);
+        assert_eq!(values(&w), values(&before), "{edits:?}");
+        assert_eq!(outputs(&w), outputs(&before), "{edits:?}");
     }
 }
 
@@ -346,10 +306,10 @@ fn a_command_that_lost_the_root_of_a_typed_point_is_saved() {
 #[test]
 fn the_points_of_a_root_command_are_saved_in_the_order_of_its_roots() {
     let script = "b = 2\nf(x) = sin(x)\nB = Roots(f, 1, b)";
-    let typed = ["10", "7", "A = (1, 1)", "10", "d = x(C)"];
+    let typed = ["10", "7", "C = (1, 1)", "10", "d = x(D)"];
     for last in [&["undo", "redo"][..], &["Rename(d, \"e\")"]] {
         let w = edited(script, &[&typed[..], last].concat());
-        assert_eq!(outputs(&w), r#"<output a0="B" a1="C" a2="D"/>"#, "{last:?}");
+        assert_eq!(outputs(&w), r#"<output a0="B" a1="A" a2="D"/>"#, "{last:?}");
         assert_eq!(values(&reopened(&w)), values(&w), "{last:?}");
     }
     let script = "b = 10\nf(x) = sin(x)\n{R, , C} = Roots(f, 1, b)\nB = $boundarySlot(R, 2)";
@@ -370,21 +330,6 @@ fn a_last_root_without_a_point_is_saved_as_an_empty_slot() {
             &[],
             r#"<output a0="A" a1="" a2=""/>"#,
         ),
-        (
-            GROWN,
-            &["13", "C = (9, 9)"],
-            r#"<output a0="R" a1="A" a2="B" a3=""/>"#,
-        ),
-        (
-            PARTLY,
-            &["3", "13", "D = (9, 9)"],
-            r#"<output a0="A" a1="B" a2="C" a3=""/>"#,
-        ),
-        (
-            ROOTS,
-            &["4", "10", "B = (9, 9)"],
-            r#"<output a0="R_{1}" a1="A" a2=""/>"#,
-        ),
     ] {
         let mut w = edited(script, edits);
         assert_eq!(outputs(&w), saved);
@@ -394,6 +339,21 @@ fn a_last_root_without_a_point_is_saved_as_an_empty_slot() {
         }
         assert_eq!(values(&opened), values(&w), "{script} {edits:?}");
     }
+}
+
+/// The root behind the names of a file gets a default one, gives way to a
+/// later object of the file with that name, and keeps its own in a replay.
+#[test]
+fn a_later_object_of_a_file_takes_the_name_that_an_empty_slot_got() {
+    let script = "b = 10\nf(x) = sin(x)\n{A, B, } = Roots(f, 1, b)\nC = (7, 7)\nk = 1";
+    let mut w = reopened(&edited(script, &[]));
+    let found = "A=3.14 B=6.28 C=7.00 C_{1}=9.42";
+    assert_eq!(values(&w), found.to_owned() + " k=1.00");
+    w.rename_object("k", "m").unwrap();
+    assert_eq!(values(&w), found.to_owned() + " m=1.00");
+    assert!(w.undo());
+    assert_eq!(values(&w), found.to_owned() + " k=1.00");
+    assert_eq!(outputs(&w), r#"<output a0="A" a1="B" a2="C_{1}"/>"#);
 }
 
 /// The document of `script`, opened from a file that also has a command we
@@ -416,22 +376,25 @@ fn partly_read_file(xml: &str, input: &str) -> Workbench {
     w
 }
 
+/// The name of a typed command goes back to its first point, and an object
+/// that took it moves to the next index (`GeoElement.setLabel`).
 #[test]
-fn a_command_whose_first_name_was_taken_is_not_saved() {
+fn a_command_whose_first_name_was_taken_is_saved() {
     let read = ROOTS.to_owned() + "\nd = x(R_{3})\ne = x(R_{2})";
     let named = GROWN.replace("R =", "A =");
     let taken = ["10", "d = x(C)", "2", "A = (1, 1)", "10"];
-    for (script, edits, reason) in [
+    for (script, edits, saved) in [
         (
             &read,
             &["2", "10", "R_{1} = Extremum(f, 1, b)"][..],
-            "missing definition for `R_{1}`",
+            r#"<output a0="R" a1="R_{2}" a2="R_{3}"/>"#,
         ),
-        (&named, &taken[..4], "missing output `B`"),
-        (&named, &taken, "duplicate output `B`"),
+        (&named, &taken[..4], r#"<output a0="" a1="" a2="C"/>"#),
+        (&named, &taken, r#"<output a0="A" a1="B" a2="C"/>"#),
     ] {
-        let error = edited(script, edits).export_ggb(None).unwrap_err();
-        assert!(error.to_string().contains(reason), "{error}");
+        let w = edited(script, edits);
+        assert_eq!(outputs(&w), saved, "{edits:?}");
+        assert_eq!(values(&reopened(&w)), values(&w), "{edits:?}");
     }
 }
 
@@ -445,19 +408,25 @@ fn saved_over(w: &Workbench) -> Result<String, String> {
 /// of them goes too. No root is lost: the file is saved as before.
 #[test]
 fn a_redefinition_with_fewer_roots_is_saved_over_a_partly_read_file() {
-    for (script, line, found) in [
-        (PARTLY, "A = Roots(f, 1, 4)", "A=3.14 P=1.00"),
+    for (script, line, found, saved) in [
+        (
+            PARTLY,
+            "A = Roots(f, 1, 4)",
+            "A=3.14 P=1.00",
+            r#"<output a0="A" a1="" a2=""/>"#,
+        ),
         (
             "b = 4\nf(x) = x^2 - b\n{A, B} = Root(f)",
             "A = Root(x - 1)",
             "A=1.00",
+            r#"<output a0="A"/>"#,
         ),
     ] {
         let mut w = partly_read(script, "B");
         edit(&mut w, &[line]);
         assert_eq!(values(&w), found);
         let xml = saved_over(&w).unwrap();
-        assert!(xml.contains(r#"<output a0="A"/>"#), "{xml}");
+        assert!(xml.contains(saved), "{xml}");
         assert!(!xml.contains("NoSuchCommand"), "{xml}");
     }
 }
@@ -548,11 +517,6 @@ fn a_partly_read_file_is_saved_over_after_a_root_command_got_new_roots() {
             partly_read(GROWN, "R"),
             &["7", "10"][..],
             r#"a0="R" a1="A" a2="B"/>"#,
-        ),
-        (
-            partly_read(GROWN, "R"),
-            &["13", "C = (9, 9)", "13.1"],
-            r#"a0="R" a1="A" a2="B" a3="D"/>"#,
         ),
         (
             partly_read_file(empty, "R"),

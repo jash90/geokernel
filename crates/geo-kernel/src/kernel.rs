@@ -55,6 +55,9 @@ mod protocol;
 mod random;
 mod rigid;
 mod slider;
+/// A slider endpoint no longer gives a number. During a redefinition
+/// replay this can be reported before the other slider inputs are read.
+pub const INVALID_SLIDER_ENDPOINT: &str = "endpoint is not a supported number expression";
 #[cfg(test)]
 mod slider_redefinition_tests;
 pub mod tangent_pairs;
@@ -1462,6 +1465,9 @@ pub struct Construction {
     /// Whether the lines of that file are being read: an output they list
     /// without a label takes a default one.
     file_slots: bool,
+    /// The lines come from a journal, which has the names that the empty
+    /// slots of a root command got ([`Self::replay_file_lines`]).
+    replayed_slots: bool,
     /// A replay receives the actual output labels from the journal or XML.
     explicit_labels: bool,
     /// Whether a list with all names in quotes makes a command that is not
@@ -1646,7 +1652,13 @@ pub struct Construction {
     transient_slider_inputs: BTreeSet<Id>,
     // A speed loaded with a missing interval root keeps the point
     // but receives no cascade from that slot until a fresh XML read.
+    // The same holds for an object of the file that reads such a point
+    // (`read_late_root_readers`): the pair is the point and its reader.
     inactive_speed_inputs: BTreeSet<(Id, Id)>,
+    // Interval roots that the last XML read left without a root while
+    // only sliders read them: the reference lists such a point twice
+    // until the next read (`Construction::is_twice_listed_root`).
+    twice_listed_roots: BTreeSet<Id>,
     // Detached private speed expressions still occupy their journal
     // positions, but no longer hold a root label after an XML snapshot.
     retired_speed_readers: BTreeSet<Id>,
@@ -2587,6 +2599,19 @@ impl Construction {
     pub fn set_file_labels(&mut self, on: bool) {
         self.file_labels = on;
         self.file_slots = on;
+        self.replayed_slots = !on;
+    }
+
+    /// The lines of the file run again: the points of a root command without
+    /// a name in its line have none.
+    pub fn replay_file_lines(&mut self) {
+        self.replayed_slots = true;
+    }
+
+    /// Whether a point of a root command that the file does not name takes
+    /// the next default name.
+    pub(crate) fn names_root_slots(&self) -> bool {
+        self.file_slots && !self.replayed_slots
     }
 
     /// The file ends here. An output that a later line lists without a label
@@ -3422,6 +3447,7 @@ impl Construction {
         });
         self.transient_slider_inputs.retain(|id| id.0 < at.len);
         self.retired_speed_readers.retain(|id| id.0 < at.len);
+        self.twice_listed_roots.retain(|id| id.0 < at.len);
         self.inactive_speed_inputs
             .retain(|(parent, speed)| parent.0 < at.len && speed.0 < at.len);
         self.saved_slider_bounds.retain(|&id, bounds| {
@@ -3714,6 +3740,9 @@ impl Construction {
 
     fn count_redefinition(&mut self, id: Id) {
         *self.redefinitions.entry(id).or_default() += 1;
+        // A new algorithm follows each of its inputs.
+        self.inactive_speed_inputs
+            .retain(|&(_, reader)| reader != id);
     }
 
     fn replace_definition(

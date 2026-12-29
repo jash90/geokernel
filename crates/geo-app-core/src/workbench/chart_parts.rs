@@ -123,10 +123,25 @@ impl Workbench {
     /// the formula of another cell cannot read it.
     pub(super) fn restore_redefined(
         &mut self,
+        next: Log,
+        target: Id,
+        line: &str,
+        whole: bool,
+    ) -> Result<(), Option<String>> {
+        self.restore_redefined_noting(next, target, line, whole, &mut false)
+    }
+
+    /// [`Self::restore_redefined`], which also sets `by_slider` when the
+    /// refusal is that of `check_slider_inputs`: the only one after which
+    /// the reference can restore another construction than it had
+    /// (`root_detached_by_refusal`).
+    pub(super) fn restore_redefined_noting(
+        &mut self,
         mut next: Log,
         target: Id,
         line: &str,
         whole: bool,
+        by_slider: &mut bool,
     ) -> Result<(), Option<String>> {
         let c = &self.construction;
         let command = c.label(c.output_owner(target).unwrap_or(target));
@@ -159,6 +174,12 @@ impl Workbench {
         let edited = [(String::new(), label.clone())];
         self.restore_accepted(next, false, None, &edited, renamed, |wb, c, log| {
             wb.check_released_labels(c, log)?;
+            // `Construction.replace` fails as a whole when the XML of a
+            // slider that reads the object cannot be read with the new one.
+            if let Err(refused) = wb.check_slider_inputs(target, c) {
+                *by_slider = true;
+                return Err(refused);
+            }
             // A line keeps the form of its equation in another line and a
             // conic in another conic, but the two share none.
             if let Some(id) = c.id(&label).filter(|&id| {
@@ -201,6 +222,10 @@ impl Workbench {
             Ok(())
         })
         .map_err(|error| {
+            // The interval is part of the journal. If the new object
+            // invalidates its lower bound, replay can stop there, before
+            // check_slider_inputs can inspect the restored construction.
+            *by_slider |= error == geo_kernel::kernel::INVALID_SLIDER_ENDPOINT;
             let too_large = error == TOO_LARGE;
             if too_large {
                 self.notice = notice;
