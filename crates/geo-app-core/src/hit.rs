@@ -212,13 +212,18 @@ fn vector_meets_square(
     let thickness = f64::from(c.drawing_style(style).line_thickness);
     let open = c.appearance(style).vector_arrow.unwrap_or(false);
     let half = half_stroke(c, style);
-    stroke_meets_square(from, tip, p, t, half)
-        || vector_head(from, tip, thickness, open).is_some_and(|head| {
+    let head = vector_head(from, tip, thickness, open);
+    // the shaft ends where a closed head begins (`DefaultVectorShape.body`)
+    let end = head.filter(|_| !open).map_or(tip, |[left, _, right]| {
+        ((left.0 + right.0) / 2.0, (left.1 + right.1) / 2.0)
+    });
+    stroke_meets_square(from, end, p, t, half)
+        || head.is_some_and(|head| {
             if open {
                 stroke_meets_square(head[0], tip, p, t, half)
                     || stroke_meets_square(tip, head[2], p, t, half)
             } else {
-                polygon_hit(&head, p, t, &Reach::square(t))
+                area_meets_square(&head, p, t)
             }
         })
 }
@@ -367,12 +372,16 @@ fn hit_with_work(
         return boundary(box_plot_hit(c.chart(id)?, tr, p, t, shape_work));
     }
     if c.kind(id) == Kind::Number && c.is_function_area(id) {
+        // a sum takes the square of the mouse from every pointer
+        // (`DrawUpperLowerSum.hit`, `DrawIntegral.hit`)
+        let sum = c.sum_area(id).is_some();
+        let t = if sum { reach.mouse } else { t };
         let window = [
             tr.screen_to_world(p.0 - t, p.1).0,
             tr.screen_to_world(p.0 + t, p.1).0,
         ];
         let mut found = false;
-        if c.sum_area(id).is_some() {
+        if sum {
             geo_kernel::plot::area::sum(c, id, window, |world| {
                 let points = world.map(|(x, y)| to_screen(x, y));
                 found |= polygon_hit(&points, p, t, reach);
@@ -390,7 +399,7 @@ fn hit_with_work(
                 for position in &mut contour {
                     *position = to_screen(position.0, position.1);
                 }
-                found = polygon_hit(&contour, p, t, reach);
+                found = area_meets_square(&contour, p, t);
             }
         }
         return found.then_some(HitType::Filling);
@@ -896,6 +905,11 @@ fn box_plot_hit(
 fn closed_line_meets_square(points: &[(f64, f64)], p: (f64, f64), t: f64) -> bool {
     let n = points.len();
     (0..n).any(|i| segment_meets_square(points[i], points[(i + 1) % n], p, t))
+}
+
+/// `Area.intersects`: an edge on the border of the square is outside.
+fn area_meets_square(points: &[(f64, f64)], p: (f64, f64), t: f64) -> bool {
+    closed_line_meets_square(points, p, t - 1e-9) || crate::shape::contains(points, p)
 }
 
 /// `DrawPolygon.hit` with a filling: the hit square reaches the region or its
@@ -1712,7 +1726,7 @@ pub fn is_slider(c: &Construction, id: Id) -> bool {
     }
 }
 
-pub(crate) fn type_priority(kind: Kind) -> u8 {
+fn type_priority(kind: Kind) -> u8 {
     match kind {
         Kind::Text => 150,
         Kind::Point => 140,
@@ -1882,42 +1896,7 @@ pub fn pick_with_text(
     text: Option<Id>,
     accept: impl Fn(Id) -> bool,
 ) -> Option<Id> {
-    pick_with_work(
-        c,
-        t,
-        position,
-        reach,
-        (selected, text),
-        accept,
-        ShapeWork::new(),
-    )
-    .0
-}
-
-/// Reports whether the shape budget ran out during hit testing.
-pub(crate) fn pick_with_shape_limit(
-    c: &Construction,
-    t: &ViewTransform,
-    position: (f64, f64),
-    reach: &Reach,
-    selected: Option<Id>,
-    text: Option<Id>,
-    accept: impl Fn(Id) -> bool,
-) -> (Option<Id>, bool) {
-    let mut work = ShapeWork::new();
-    work.require_whole = true;
-    pick_with_work(c, t, position, reach, (selected, text), accept, work)
-}
-
-fn pick_with_work(
-    c: &Construction,
-    t: &ViewTransform,
-    position: (f64, f64),
-    reach: &Reach,
-    (selected, text): (Option<Id>, Option<Id>),
-    accept: impl Fn(Id) -> bool,
-    mut shape_work: ShapeWork,
-) -> (Option<Id>, bool) {
+    let mut shape_work = ShapeWork::new();
     let mut list_items_left = geo_kernel::expr::MAX_PASS_CANVAS_LIST_ITEMS;
     let mut pass = |threshold: f64| {
         let mut choice = Choice::default();
@@ -1946,7 +1925,7 @@ fn pick_with_work(
     if let (false, Some(retry)) = (choice.hits(), reach.retry) {
         choice = pass(retry);
     }
-    (choice.choose(selected), shape_work.refused)
+    choice.choose(selected)
 }
 
 /// Every object among those `accept` allows that a press at `(sx, sy)`
@@ -1984,6 +1963,35 @@ pub fn hits(
         Some(retry) if found.is_empty() => pass(retry),
         _ => found,
     }
+}
+
+/// The objects among those `accept` allows that the square of
+/// `reach.threshold` alone meets, and how, in construction order, and
+/// whether one was too large to be read whole.
+pub(crate) fn hits_with_type(
+    c: &Construction,
+    t: &ViewTransform,
+    position: (f64, f64),
+    reach: &Reach,
+    accept: impl Fn(Id) -> bool,
+) -> (Vec<(Id, HitType)>, bool) {
+    let mut shape_work = ShapeWork::new();
+    shape_work.require_whole = true;
+    let mut list_items_left = geo_kernel::expr::MAX_PASS_CANVAS_LIST_ITEMS;
+    let mut found = Vec::new();
+    for id in c.ids().filter(|&id| accept(id)) {
+        let how = hit_with_work(
+            c,
+            id,
+            t,
+            position,
+            reach.threshold,
+            reach,
+            (&mut list_items_left, &mut shape_work),
+        );
+        found.extend(how.map(|how| (id, how)));
+    }
+    (found, shape_work.refused)
 }
 
 #[cfg(test)]
@@ -2064,8 +2072,8 @@ mod tests {
             let reach = Reach::square(5.0);
             let polygon = c.id("p").unwrap();
             assert_eq!(
-                pick_with_shape_limit(&c, &t, pos, &reach, None, None, |id| id == polygon),
-                (None, true),
+                hits_with_type(&c, &t, pos, &reach, |id| id == polygon),
+                (Vec::new(), true),
                 "{command}"
             );
             let expected = (command == "PolyLine").then_some(polygon);
@@ -3051,6 +3059,6 @@ fn a_press_reaches_the_second_long_locus_of_a_list() {
         .map(|l| (l.points[500].x, l.points[500].y))
         .unwrap();
     let at = tr.world_to_screen(x, y);
-    let found = pick_with_shape_limit(&c, &tr, at, &reach, None, None, |id| id == list);
-    assert_eq!(found, (Some(list), false));
+    let found = hits_with_type(&c, &tr, at, &reach, |id| id == list);
+    assert_eq!(found, (vec![(list, HitType::Boundary)], false));
 }

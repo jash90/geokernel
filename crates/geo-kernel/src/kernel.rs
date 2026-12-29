@@ -9093,6 +9093,12 @@ impl Construction {
         self.is_plane_inequality(id) && expr::inequality::is_shown(self, id)
     }
 
+    /// Whether the plane inequality `id` reads one coordinate alone: the
+    /// reference makes a function of one variable of it, which is a path.
+    pub fn reads_one_coordinate(&self, id: Id) -> bool {
+        expr::inequality::reads_one_coordinate(self, id)
+    }
+
     /// Whether `id` is a Boolean function of one variable
     /// (`GeoFunction.isBooleanFunction`), which has no graph.
     pub fn is_boolean_function(&self, id: Id) -> bool {

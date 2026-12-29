@@ -22,7 +22,7 @@ pub mod freehand;
 pub mod measure;
 mod recipe;
 
-pub(crate) use recipe::{cut_arg_rank, cut_of, cuts, cuts_single, intersection_pair, Cut};
+pub(crate) use recipe::{cut_arg_rank, cut_of, cut_pair, cuts_single};
 
 use crate::describe::exact;
 use crate::labels::{complex_label, next_label};
@@ -416,12 +416,6 @@ pub enum NewPoint {
     OnPath { path: String, x: f64, y: f64 },
     /// `PointIn(region)` at the pointer.
     InRegion { region: String, x: f64, y: f64 },
-    /// `Intersect(a, b)`, or `Intersect(a, b, n)` for one of two points.
-    Intersection {
-        a: String,
-        b: String,
-        index: Option<u8>,
-    },
     /// The crossings that `line` makes and names, of which the pointer hits
     /// `hit`.
     Crossing { line: String, hit: Option<String> },
@@ -501,11 +495,14 @@ pub struct ToolState {
     text_anchor: Option<String>,
     attachment_region: bool,
     recent_attachment: Option<(f64, f64)>,
-    /// The picks are what the last step left in the tool.
-    left_over: bool,
+    /// How many of the first picks the last step left in the tool.
+    left_over: usize,
     /// The point picked first is the centre of the rotation, whatever point
     /// is clicked next (`rotateByAngle`: `getSelectedPointList`).
     centered: bool,
+    /// The translation has its object and looks for the vector or its points
+    /// (`allowSelectionRectangleForTranslateByVector` is off).
+    wants_vector: bool,
     pub(super) custom: Option<Arc<CustomTool>>,
 }
 
@@ -520,8 +517,9 @@ impl ToolState {
             text_anchor: None,
             attachment_region: false,
             recent_attachment: None,
-            left_over: false,
+            left_over: 0,
             centered: false,
+            wants_vector: false,
             custom: None,
         }
     }
@@ -548,10 +546,10 @@ impl ToolState {
     /// clear as they read). A custom tool keeps them until it runs
     /// (`ModeMacro.macroProcess`).
     pub fn highlighted_picks(&self) -> impl Iterator<Item = &Pick> {
-        let collecting =
-            !self.left_over && (self.asking.is_none() || matches!(self.tool, Tool::Custom(_)));
+        let collecting = self.asking.is_none() || matches!(self.tool, Tool::Custom(_));
         self.picks
             .iter()
+            .skip(self.left_over)
             .chain(&self.group)
             .filter(move |_| collecting)
     }
@@ -576,7 +574,7 @@ impl ToolState {
     /// the step back.
     pub(crate) fn leave(&mut self, picks: Vec<Pick>) {
         self.hold(picks);
-        self.left_over = !self.picks.is_empty();
+        self.left_over = self.picks.len();
     }
 
     /// Whether the rotation tool has its centre and takes no other point.
@@ -584,14 +582,13 @@ impl ToolState {
         self.centered
     }
 
-    /// Whether the picks are those of [`Self::leave`].
+    /// Whether the picks are those of [`Self::leave`], with none since.
     pub(crate) fn has_left_over(&self) -> bool {
-        self.left_over
+        self.left_over > 0 && self.left_over == self.picks.len()
     }
 
     /// Adds `pick` to the picks.
     pub(crate) fn add_pick(&mut self, pick: Pick) {
-        self.left_over = false;
         self.picks.push(pick);
     }
 
@@ -950,13 +947,13 @@ impl ToolState {
         crate::text::hint(recipe::hint(self.tool, &self.kinds()))
     }
 
-    fn has_group(&self) -> bool {
+    pub(crate) fn has_group(&self) -> bool {
         !self.group.is_empty() && self.picks.len() == 1
     }
 
     /// Whether the transformation tool may take a selection rectangle now
-    /// (`allowSelectionRectangle`; the translation not once the first point
-    /// of its vector is picked).
+    /// (`allowSelectionRectangle`; the translation not once it looks for the
+    /// points of its vector).
     pub fn takes_selection_rectangle(&self) -> bool {
         match self.tool {
             Tool::ReflectPoint
@@ -964,7 +961,7 @@ impl ToolState {
             | Tool::ReflectCircle
             | Tool::Rotate
             | Tool::Dilate => self.asking.is_none(),
-            Tool::Translate => self.asking.is_none() && self.picks.len() < 2,
+            Tool::Translate => self.asking.is_none() && !self.wants_vector,
             _ => false,
         }
     }
@@ -995,8 +992,15 @@ impl ToolState {
         self.text_anchor = None;
         self.attachment_region = false;
         self.recent_attachment = None;
-        self.left_over = false;
+        self.left_over = 0;
         self.centered = false;
+        self.wants_vector = false;
+    }
+
+    /// A click on objects brought the translation neither its object nor a
+    /// vector.
+    pub(crate) fn look_for_vector(&mut self) {
+        self.wants_vector = true;
     }
 
     /// Handles a click. `hit` is the existing object under the pointer that
@@ -1068,6 +1072,7 @@ impl ToolState {
                     }
                     self.centered = false;
                     self.picks.remove(i);
+                    self.left_over -= usize::from(i < self.left_over);
                     // the others of a selection rectangle stay picked
                     if i == 0 && !self.group.is_empty() {
                         self.picks.insert(0, self.group.remove(0));
@@ -1159,11 +1164,8 @@ impl ToolState {
         is_taken: &dyn Fn(&str) -> bool,
     ) -> (String, Placement) {
         // an intersection is no complex number (`createNewPointND`)
-        let complex = self.tool == Tool::ComplexNumber
-            && !matches!(
-                new_point,
-                NewPoint::Intersection { .. } | NewPoint::Crossing { .. }
-            );
+        let complex =
+            self.tool == Tool::ComplexNumber && !matches!(new_point, NewPoint::Crossing { .. });
         let taken = |l: &str| is_taken(l) || self.picked(l);
         let label = if complex {
             complex_label(taken)
@@ -1183,12 +1185,6 @@ impl ToolState {
             ),
             NewPoint::OnPath { path, x, y } => (format!("Point({path})"), Some((*x, *y))),
             NewPoint::InRegion { region, x, y } => (format!("PointIn({region})"), Some((*x, *y))),
-            NewPoint::Intersection { a, b, index: None } => (format!("Intersect({a}, {b})"), None),
-            NewPoint::Intersection {
-                a,
-                b,
-                index: Some(n),
-            } => (format!("Intersect({a}, {b}, {n})"), None),
             NewPoint::Crossing { line, hit } => {
                 return (hit.clone().unwrap_or(label), (line.clone(), None, None));
             }
@@ -1223,6 +1219,7 @@ impl ToolState {
         is_taken: &dyn Fn(&str) -> bool,
     ) -> Outcome {
         self.picks = picks;
+        self.left_over = 0;
         if !matches!(
             recipe::finish(self.tool, &self.kinds()),
             Some(recipe::Finish::Now)
@@ -1240,12 +1237,14 @@ impl ToolState {
     /// The picked labels count as taken: a point placed by this very click
     /// is not in the construction yet.
     fn build(&mut self, number: Option<(f64, &str)>, is_taken: &dyn Fn(&str) -> bool) -> Outcome {
-        let mut picks = std::mem::take(&mut self.picks);
-        if matches!(self.tool, Tool::Parallel | Tool::Perpendicular) && picks.len() > 2 {
-            // `parallel` takes the line or the vector, and keeps the function
-            let function = picks.iter().position(|pick| pick.kind() == Kind::Function);
-            let function = function.map(|at| picks.remove(at));
-            self.leave(function.into_iter().collect());
+        let kinds = self.kinds();
+        self.left_over = 0;
+        self.wants_vector = false;
+        let (spare, picks): (Vec<_>, Vec<_>) = std::mem::take(&mut self.picks)
+            .into_iter()
+            .partition(|pick| recipe::is_spare(self.tool, &kinds, pick.kind()));
+        if !spare.is_empty() {
+            self.leave(spare);
         }
         if self.tool == Tool::Relation {
             return Outcome::Relation(picks.iter().map(|p| p.label().to_owned()).collect());

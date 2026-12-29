@@ -71,18 +71,6 @@ fn transformable(k: Option<Kind>) -> bool {
     )
 }
 
-/// Which currently supported path pair creates an intersection, and whether
-/// there are two outputs the point tool can choose between.
-pub(crate) fn intersection_pair(a: Kind, b: Kind) -> Option<bool> {
-    match (a, b) {
-        (Kind::Line, Kind::Line) => Some(false),
-        (Kind::Line, Kind::Circle | Kind::Conic)
-        | (Kind::Circle | Kind::Conic, Kind::Line)
-        | (Kind::Circle, Kind::Circle) => Some(true),
-        _ => None,
-    }
-}
-
 /// What the intersect tool takes, in the order it selects them from the
 /// objects under one click (`EuclidianController.intersect`: lines, conics,
 /// functions, implicit curves, polygons, polylines, curves).
@@ -124,24 +112,45 @@ pub(crate) fn cut_arg_rank(kind: Kind) -> u8 {
     }
 }
 
-/// Whether the intersect tool intersects `a` with `b`: the pairs of the
-/// branches of `EuclidianController.intersect`.
+/// The branches of `EuclidianController.intersect`, in their order.
+const CUT_PAIRS: [(Cut, Cut); 20] = [
+    (Cut::Linear, Cut::Linear),
+    (Cut::Conic, Cut::Conic),
+    (Cut::Function, Cut::Function),
+    (Cut::Linear, Cut::Conic),
+    (Cut::Linear, Cut::Polyline),
+    (Cut::Linear, Cut::Curve),
+    (Cut::Curve, Cut::Curve),
+    (Cut::Linear, Cut::Polygon),
+    (Cut::Polyline, Cut::Polyline),
+    (Cut::Polygon, Cut::Polygon),
+    (Cut::Linear, Cut::Function),
+    (Cut::Function, Cut::Polyline),
+    (Cut::Function, Cut::Polygon),
+    (Cut::Function, Cut::Conic),
+    (Cut::Implicit, Cut::Function),
+    (Cut::Implicit, Cut::Linear),
+    (Cut::Implicit, Cut::Conic),
+    (Cut::Implicit, Cut::Implicit),
+    (Cut::Implicit, Cut::Polyline),
+    (Cut::Implicit, Cut::Polygon),
+];
+
+/// The places of the two of `kinds` that the intersect tool intersects.
+pub(crate) fn cut_pair(kinds: &[Kind]) -> Option<(usize, usize)> {
+    CUT_PAIRS.iter().find_map(|&(a, b)| {
+        let nth = |cut, n| {
+            let mut places = (0..kinds.len()).filter(|&i| cut_of(kinds[i]) == Some(cut));
+            places.nth(n)
+        };
+        let (a, b) = (nth(a, 0)?, nth(b, usize::from(a == b))?);
+        Some((a.min(b), a.max(b)))
+    })
+}
+
+/// Whether the intersect tool intersects `a` with `b`.
 pub(crate) fn cuts(a: Kind, b: Kind) -> bool {
-    use Cut::*;
-    let (Some(a), Some(b)) = (cut_of(a), cut_of(b)) else {
-        return false;
-    };
-    let (a, b) = (a.min(b), a.max(b));
-    matches!(
-        (a, b),
-        (Linear, _)
-            | (Conic, Conic | Function | Implicit)
-            | (Function, Function | Implicit | Polygon | Polyline)
-            | (Implicit, Implicit | Polygon | Polyline)
-            | (Polygon, Polygon)
-            | (Polyline, Polyline)
-            | (Curve, Curve)
-    )
+    cut_pair(&[a, b]).is_some()
 }
 
 /// Whether a click on a crossing of `a` and `b` makes the one point nearest
@@ -262,13 +271,12 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
         Tool::CircleRadius => n == 0 && point(cand),
         // A function is a direction too, its slope when it is linear, and is
         // picked beside a line or a vector (`addSelectedFunction` in
-        // `parallel` and `orthogonal`). Once a line is picked, a click on a
-        // function makes the point.
+        // `parallel` and `orthogonal`).
         Tool::Perpendicular | Tool::Parallel => {
             let function = |k: Option<Kind>| k == Some(Kind::Function);
             (point(cand) && !has(point))
                 || (direction(cand) && !has(direction))
-                || (function(cand) && !has(function) && !has(line_like))
+                || (function(cand) && !has(function))
         }
         Tool::AngleBisector => match first {
             None => point(cand) || line_like(cand),
@@ -276,15 +284,13 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
             Some(_) => n < 2 && line_like(cand),
         },
         // Two conics, or a conic and a point or a line; a function, a curve
-        // or an implicit curve with a point.
-        Tool::Tangents => match picks {
-            [] => conic(cand) || tangent_curve(cand) || existing_point(cand) || line_like(cand),
-            [k] if conic(Some(*k)) => conic(cand) || existing_point(cand) || line_like(cand),
-            [k] if tangent_curve(Some(*k)) => existing_point(cand),
-            [Kind::Point] => conic(cand) || tangent_curve(cand),
-            [_] => conic(cand),
-            _ => false,
-        },
+        // or an implicit curve with a point. Each is in a list of its own.
+        Tool::Tangents => {
+            let pole = |k: Option<Kind>| existing_point(k) || line_like(k);
+            conic(cand)
+                || (tangent_curve(cand) && !has(tangent_curve))
+                || (pole(cand) && !picks.iter().any(|&k| pole(Some(k))))
+        }
         // A list of points is taken at any time; a second point finishes
         // (`fitLine`: `addSelectedList(hits, 1, ..)` runs before the points).
         // A click on empty space makes no point.
@@ -296,21 +302,16 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
             let vector = |k: Option<Kind>| k == Some(Kind::Vector);
             [conic, pole, vector].iter().any(|&f| f(cand) && !has(f))
         }
-        Tool::Angle => match first {
-            None => {
-                point(cand)
-                    || matches!(
-                        cand,
-                        Some(Kind::Line | Kind::Segment | Kind::Ray | Kind::Vector | Kind::Polygon)
-                    )
-            }
-            Some(Kind::Point) => n < 3 && point(cand),
-            Some(Kind::Vector) => n < 2 && cand == Some(Kind::Vector),
-            Some(Kind::Line | Kind::Segment | Kind::Ray) => {
-                n < 2 && matches!(cand, Some(Kind::Line | Kind::Segment | Kind::Ray))
-            }
-            _ => false,
-        },
+        // Lines or vectors, not both. One stays picked beside the points,
+        // but counts no more.
+        Tool::Angle => {
+            let linear = |k| matches!(k, Some(Kind::Line | Kind::Segment | Kind::Ray));
+            let vector = |k| k == Some(Kind::Vector);
+            point(cand)
+                || (linear(cand) && !has(point) && !has(vector))
+                || (vector(cand) && !has(point) && !has(linear))
+                || (n == 0 && cand == Some(Kind::Polygon))
+        }
         Tool::Distance => match first {
             None => {
                 existing_point(cand)
@@ -342,10 +343,9 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
             Some(Kind::Point) => n == 1 && (point(cand) || transformable(cand)),
             Some(_) => n == 1 && point(cand),
         },
-        // The dilation makes no point (`dilateFromPoint`).
         Tool::Dilate => match n {
-            0 => transformable(cand),
-            1 => existing_point(cand),
+            0 => transformable(cand) || cand.is_none(),
+            1 => point(cand),
             _ => false,
         },
         Tool::ReflectCircle => match n {
@@ -353,12 +353,11 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
             1 => circle(cand),
             _ => false,
         },
-        // A vector, or two points that make one (`translateByVector`); a
-        // click on empty space makes a point only once the vector has its
-        // first point.
+        // A vector, or two points that make one (`translateByVector`). A
+        // click on empty space makes a point each time.
         Tool::Translate => match picks {
-            [] => transformable(cand) || cand == Some(Kind::List),
-            [_] => matches!(cand, Some(Kind::Vector | Kind::Point)),
+            [] => transformable(cand) || matches!(cand, None | Some(Kind::List)),
+            [_] => point(cand) || cand == Some(Kind::Vector),
             [_, Kind::Point] => point(cand),
             _ => false,
         },
@@ -436,12 +435,16 @@ pub(super) fn finish(tool: Tool, picks: &[Kind]) -> Option<Finish> {
             picks,
             [Kind::Segment | Kind::Circle, Kind::Point] | [Kind::Point, _, Kind::Point]
         ),
-        Tool::Angle => match first {
-            Some(Kind::Point) => n == 3,
-            Some(Kind::Polygon) => n == 1,
-            Some(_) => n == 2,
-            None => false,
-        },
+        Tool::Angle => {
+            let points = picks.iter().filter(|&&k| k == Kind::Point).count();
+            points == 3 || picks.contains(&Kind::Polygon) || (points == 0 && n == 2)
+        }
+        Tool::Tangents => {
+            let conics = picks.iter().filter(|&&k| conic(Some(k))).count();
+            let curves = picks.iter().filter(|&&k| tangent_curve(Some(k))).count();
+            let poles = n - conics - curves;
+            conics == 2 || conics + poles == 2 || (curves == 1 && picks.contains(&Kind::Point))
+        }
         Tool::AngleBisector => n == 3 || (n == 2 && first != Some(Kind::Point)),
         // The line is made as soon as a second point is picked
         // (`selPoints() > 1`); a selection rectangle can bring more.
@@ -486,6 +489,19 @@ pub(super) fn finish(tool: Tool, picks: &[Kind]) -> Option<Finish> {
         _ => n == 2,
     };
     done.then_some(Finish::Now)
+}
+
+/// Whether the tool leaves `pick` where `picks` make a result: it has a list
+/// of each kind and empties those that the result reads
+/// (`getSelectedPointsND` and its siblings).
+pub(super) fn is_spare(tool: Tool, picks: &[Kind], pick: Kind) -> bool {
+    match tool {
+        // `parallel` takes the line or the vector
+        Tool::Parallel | Tool::Perpendicular => picks.len() > 2 && pick == Kind::Function,
+        Tool::Angle => picks.contains(&Kind::Point) && pick != Kind::Point,
+        Tool::Tangents => tangent_curve(Some(pick)) && picks.iter().any(|&kind| conic(Some(kind))),
+        _ => false,
+    }
 }
 
 /// The script lines for complete `picks`: new free points first, then the

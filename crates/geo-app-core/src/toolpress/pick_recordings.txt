@@ -321,3 +321,62 @@ onobj_f|501||B = Point(yAxis);SetCoords(B, 0, 3);A = (B + (1, 0));L = Locus(A, B
 onobj_on|501||c: x^4 + y^4 = 1000|-5,4.4||A := point -5.00 4.41 on c|1
 onobj_on_edge|501||a: x > 1|1,0||A := point 1.00 0.00 on xAxis|1
 onobj_on_2|501||f(x) = x^2 - 4;a = Integral(f, 1, 5)|2,0||A := point 5.42 25.33 at a f 2|1
+touch_mid|19|none|A = (1, 1);B = (5, 1);C = (3, 4);s = Segment(A, B)|1,1@30,0t||D := point 3.00 1.00|1
+touch_mid_axes|19||A = (1, 1);B = (5, 1);C = (3, 4);s = Segment(A, B)|1,1@30,0t||D := point 3.00 1.00|1
+touch_perp|4|none|A = (1, 1);B = (5, 1);C = (3, 4);s = Segment(A, B)|1,1@30,0t 3,4t||f := line -4.00 0.00 12.00|1
+touch_par|3|none|A = (1, 1);B = (5, 1);C = (3, 4);g = Line(A, B)|1,1@30,0t 3,4t||f := line 0.00 4.00 -16.00|1
+touch_comp|53|none|A = (1, 1);B = (5, 1);C = (3, 4);s = Segment(A, B)|1,1@30,0t 3,4t||c := (x - 3)² + (y - 4)² = 16|1
+touch_comp_circle28|53|none|A = (1, 1);B = (4, 1);C = (-3, 4);c = Circle(A, B)|3.95,1.55t -3,4t||d := (x + 3)² + (y - 4)² = 9|1
+touch_tangents|13|none|c = Circle((1, 1), 2);g: y = 3.5;A = (-3, 0)|1,3.5@0,-2t 3,1t||f := line 0.00 1.00 -3.00 ; h := line 0.00 1.00 1.00|1
+touch_polar|44|none|c = Circle((1, 1), 2);g: y = 3.5|1,3.5@0,-2t 3,1t||f := line 1.00 0.00 -1.00|1
+touch_line_away|3|none|A = (1, 1);g: y = 1.5|1,1.5@0,-7t 1,1t||f := line 0.00 1.00 -1.00|1
+mid_line_in_polygon|19|none|A = (1, 1);B = (7, 1);C = (4, 6);q = Polygon(A, B, C);D = (4, 1);h = Line(C, D)|4,3|E|E := point 4.00 2.99 free|0
+mid_function_in_polygon|19|none|A = (1, 1);B = (7, 1);C = (4, 6);q = Polygon(A, B, C);f(x) = x^2 / 4|3.5,3.0625|D|D := point 3.50 3.07 free|0
+mid_vector_in_polygon|19|none|A = (1, 1);B = (7, 1);C = (4, 6);q = Polygon(A, B, C);u = Vector((3, 2), (5, 3))|4,2.5|D|D := point 4.00 2.49 free|0
+mid_polygon|19|none|A = (1, 1);B = (7, 1);C = (4, 6);q = Polygon(A, B, C);h: x = 4|3,2||D := point 4.00 2.67|1
+locus_reflect_point|29|none|B = Point(yAxis);SetCoords(B, 0, 3);A = (B + (2, 0));L = Locus(A, B);g: y = x|2,2|g||0
+locus_reflect_line|30|none|B = Point(yAxis);SetCoords(B, 0, 3);A = (B + (2, 0));L = Locus(A, B);g: y = x|2,2|g||0
+locus_translate|31|none|B = Point(yAxis);SetCoords(B, 0, 3);A = (B + (2, 0));L = Locus(A, B);g: y = x|2,2|g||0
+locus_rotate|32|none|B = Point(yAxis);SetCoords(B, 0, 3);A = (B + (2, 0));L = Locus(A, B);g: y = x|2,2|g||0
+locus_dilate|33|none|B = Point(yAxis);SetCoords(B, 0, 3);A = (B + (2, 0));L = Locus(A, B);g: y = x|2,2|g||0
+locus_invert|54|none|B = Point(yAxis);SetCoords(B, 0, 3);A = (B + (2, 0));L = Locus(A, B);g: y = x|2,2|g||0
+locus_angle|36|none|B = Point(yAxis);SetCoords(B, 0, 3);A = (B + (2, 0));L = Locus(A, B);g: y = x|2,2|g||0
+locus_bisector|9|none|B = Point(yAxis);SetCoords(B, 0, 3);A = (B + (2, 0));L = Locus(A, B);g: y = x|2,2|g||0
+locus_on_circle|29|none|O = (0, 0);k = Circle(O, 3);Q = Point(k);SetCoords(Q, 0, 3);M = Rotate(Q, 90°);L = Locus(M, Q)|2.121,2.121|k||0
+locus_on_circle_rotate|32|none|O = (0, 0);k = Circle(O, 3);Q = Point(k);SetCoords(Q, 0, 3);M = Rotate(Q, 90°);L = Locus(M, Q)|-4,-4 2.121,2.121||A := point -4.00 -4.01 free ; ask A|*
+cut_parallel|5|none|A = (1, 1);B = (6, 2);C = (3, 5);g = Line(A, B);h = PerpendicularLine(C, g);c = Segment(A, B)|3.692,1.538||D := point 3.69 1.54 at c h|1
+cut_parallel_side|5|none|A = (1, 1);B = (6, 2);C = (3, 5);g = Line(A, B);h = PerpendicularLine(C, g);q = Polygon(A, B, C)|3.692,1.538||D := point 3.69 1.54 at c h|1
+drag_segment|15||g: y = 0.1x|drag:5,-3>0.5,0||A := point 5.00 -3.00 free ; B := point 0.00 0.00 at g xAxis ; f := 5.83|1
+drag_line|2||g: y = 0.1x|drag:5,-3>0.5,0||A := point 5.00 -3.00 free ; B := point 0.00 0.00 at g xAxis ; f := line -3.00 -5.00 0.00|1
+drag_circle|10||g: y = 0.1x|drag:5,-3>0.5,0||A := point 5.00 -3.00 free ; B := point 0.00 0.00 at g xAxis ; c := (x - 5)² + (y + 3)² = 34|1
+clicks_segment|15||g: y = 0.1x|5,-3 0.5,0|A|A := point 5.00 -3.00 free ; B := point 0.00 0.00 at g xAxis|0
+layer_mid|19|none|A = (1, 1);B = (5, 1);s = Segment(A, B);SetLayer(s, 1)|1,1@5,0||C := point 3.00 1.00|1
+layer_par|3|none|P = (2, 3);g: y = 0.5x + 2;C = (-3, -3);SetLayer(g, 1)|2,3 -3,-3||f := line -0.50 1.00 1.50|1
+layer_perp|4|none|P = (2, 3);g: y = 0.5x + 2;C = (-3, -3);SetLayer(g, 1)|2,3 -3,-3||f := line -1.00 -0.50 -4.50|1
+layer_tangents|13|none|P = (2, 3);c = Circle((2, 1), 2);C = (-3, -3);SetLayer(c, 1)|2,3 -3,-3||f := line -2.13 5.70 10.72 ; g := line -5.09 3.33 -5.30|1
+list_par|3|none|l = {(1, 2), (3, 2)};g: y = -2|3,2 -4,-2||A := point 3.00 1.99 free ; f := line 0.00 1.00 -1.99|1
+list_perp|4|none|l = {(1, 2), (3, 2)};g: y = -2|3,2 -4,-2||A := point 3.00 1.99 free ; f := line -1.00 0.00 3.00|1
+left_over|3|none|g: y = x + 1;f(x) = 5 - x;A = (-4, 2)|-4,2 2,3 4,5|g|h := line -1.00 1.00 -6.00|1
+left_over_perp|4|none|g: y = x + 1;f(x) = 5 - x;A = (-4, 2)|-4,2 2,3 4,5|g|h := line -1.00 -1.00 -2.00|1
+drag_from_object|19|none|A = (2, 3);B = (5, 3);s = Segment(A, B);C = (-3, 4)|drag:2,3>-3,4|C||0
+drag_from_object2|19|none|A = (2, 3);B = (5, 3);s = Segment(A, B)|drag:2,3>3.5,3||C := point 3.50 3.00|1
+drag_off_object|29|none|A = (2, 3);g: y = x - 4|2,3 drag:4,0>-3,3|||0
+drag_object_away|38|none|A = (2, 3);c = Circle((-3, 0), 1)|2,3 drag:-3,1>5,-4|A||0
+angle_mixed|36|none|A = (2, 3);B = (5, 3);C = (2, -1);g: y = x - 4;h: y = -x|6,2 2,3 5,3 2,-1||α := value 0.93|1
+angle_mixed_line|36||A = (2, 3);g: y = x - 4|6,2 2,3 4,0|g A||0
+tangents_mixed|13|none|f(x) = 5 - x;g: y = x + 1;c = Circle((-4, -2), 1);A = (2, -5)|4,1 -2,-1 -3,-2||h := line -1.00 1.00 -3.41 ; i := line -1.00 1.00 -0.59|1
+curve_crossing|1||c = Curve(t, t^2 / 4, t, -4, 4)|0,0||A := point 0.00 0.00 at xAxis c|1
+curve_crossing_line|2||c = Curve(t, t^2 / 4, t, -4, 4);A = (2, -3)|0,0 2,-3||B := point 0.00 0.00 at xAxis c ; f := line 3.00 2.00 0.00|1
+curve_cut|5||c = Curve(t, t^2 / 4, t, -4, 4)|0,0|c||0
+vector_tip|1|none|u = Vector((1, 1), (4, 1))|4,1@-3,4||A := point 3.94 0.91 free|1
+integral_edge|1||f(x) = x^2 - 1;a = Integral(f, 1, 3)|1,0@-3,2||A := point 1.00 0.00 at f xAxis 2|1
+distance_two|38|none|e = Segment((1, 1), (5, 5));f = Segment((1, 5), (5, 1))|2,2 2,4 -6,-5|||2
+grid_line|2|grid|A = (1.2, 1.3);B = (5.4, 3.1);s = Segment(A, B)|drag:-4.8,-4.41>4.55,2.73||C := point -5.00 -4.00 free ; D := point 5.03 2.94 on s ; f := line -6.94 10.03 5.41|1
+grid_segment|15|grid|A = (1.2, 1.3);B = (5.4, 3.1);s = Segment(A, B)|drag:-4.8,-4.41>4.55,2.73||C := point -5.00 -4.00 free ; D := point 5.03 2.94 on s ; f := 12.19|1
+grid_clicks|2|grid|A = (1.2, 1.3);B = (5.4, 3.1);s = Segment(A, B)|-4.8,-4.41 4.55,2.73|C|C := point -5.00 -4.00 free ; D := point 5.03 2.94 on s|0
+grid_label|11|grid|c = Circle((1.3, 1.1), 2.4)|-3.66,-3.10 -0.15,-4.68 -0.78,2.29||A := point -4.00 -3.00 free ; B := point 0.00 -5.00 free ; C := point -0.93 1.97 on c ; d := (x + 0.78)² + (y + 1.55)² = 12.48|1
+dilate_new_center|33|none|c = Circle((1, 1), 1)|1,2 -4,-4||A := point -4.00 -4.01 free ; ask A|*
+dilate_new_first|33|none|c = Circle((1, 1), 1)|-4,-4 1,2|A|A := point -4.00 -4.01 free|1
+translate_new_points|31|none|c = Circle((1, 1), 1)|1,2 -4,-4 -2,-3||A := point -4.00 -4.01 free ; B := point -2.00 -3.01 free ; u := (2, 1) ; c' := (x - 3)² + (y - 2)² = 1|3
+translate_drag_point|31|none|A = (2, 3);B = (6, 5);C = (5, 1);s = Segment(A, B);t = Segment(B, C);u = Segment(C, A)|5.5,3@3,-3 3.5,2@6,-7t drag:3.5,2>6,5@-3,-1 2,3||v := (-4, -2) ; B' := point 2.00 3.00 ; C' := point 1.00 -1.00 ; t' := 4.12|1
+rel_drag|14|none|A = (1, -1);B = (2, 1);C = (-3, 2)|1,-1 drag:2,1>-3,2|||0

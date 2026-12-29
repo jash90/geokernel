@@ -200,10 +200,10 @@ fn a_tool_change_cancels_a_fit_line_rectangle() {
 }
 
 /// The rectangle starts from empty space only: a drag that begins on a
-/// point picks the point once and drags nothing, neither a rectangle nor
-/// the view (`wrapMouseDraggedND`: the rectangle needs `view.getHits()
-/// .isEmpty()`); so does a drag that begins on an object the tool cannot
-/// use.
+/// point or on an object the tool cannot use drags nothing, neither a
+/// rectangle nor the view (`wrapMouseDraggedND`: the rectangle needs
+/// `view.getHits().isEmpty()`), and picks nothing
+/// (`processSelectionRectangle`: `clearSelections`).
 #[test]
 fn fit_line_drags_from_an_object_draw_no_rectangle_and_pan_not() {
     let mut h = harness(POINTS);
@@ -219,15 +219,7 @@ fn fit_line_drags_from_an_object_draw_no_rectangle_and_pan_not() {
     button(&mut h, to, false);
     h.run();
     assert_eq!(labels(&h), ["A", "B", "C"]);
-    assert_eq!(
-        h.state()
-            .tool
-            .picks()
-            .iter()
-            .map(|p| p.label())
-            .collect::<Vec<_>>(),
-        ["A"]
-    );
+    assert!(h.state().tool.picks().is_empty());
     assert_eq!(h.state().camera.unwrap(), before);
 
     let mut h = harness("g: y = -1\n");

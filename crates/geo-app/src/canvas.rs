@@ -2329,13 +2329,10 @@ fn forget_rebuilt(app: &mut App, gesture: &mut Gesture) {
     app.label_rects.borrow_mut().clear();
     app.text_rects.borrow_mut().clear();
     gesture.forget_target();
-    // A tool's picks are labels: they outlive the rebuild unless one of them
-    // went (a change from outside takes an unfinished tool use back, a failed
-    // one puts it back as it was).
-    let c = app.wb.construction();
-    if app.tool.picks().iter().any(|p| c.id(p.label()).is_none()) {
-        app.reset_tool();
-    }
+    // A tool's picks are labels: they outlive the rebuild unless they went (a
+    // change from outside takes an unfinished tool use back, a failed one
+    // puts it back as it was).
+    app.drop_lost_picks();
 }
 
 /// Puts back or ends the drag that the automaton ended.

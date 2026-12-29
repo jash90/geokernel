@@ -7,9 +7,11 @@
 //!
 //! A row is `name|mode|axes|script|clicks|picked|objects|undo`. `axes` hides
 //! an axis (`nox`, `noy`, `none`), puts the x-axis at y = 1 (`cross`), draws
-//! its positive half alone (`pos`), or makes the x-axis (`nosel`) or the
-//! object `g` (`plain_g`) one that cannot be selected. A click is `x,y`, with `@dx,dy`
-//! moved by whole pixels, and with a last `t` made by a finger. `picked` is
+//! its positive half alone (`pos`), makes the x-axis (`nosel`) or the object
+//! `g` (`plain_g`) one that cannot be selected, or hides both axes and puts
+//! new points on the grid (`grid`). A click is `x,y`, with `@dx,dy`
+//! moved by whole pixels, and with a last `t` made by a finger;
+//! `drag:from>to` drags from one to the other. `picked` is
 //! what is selected after the last click (`*`: not compared; what a step left
 //! in the tool is not selected, a later click shows it), `objects`
 //! are the new ones with the numbers they store (`line a b c`), else with
@@ -125,7 +127,14 @@ fn app(script: &str, axes: &str, tool: Tool) -> App {
         "" => &[],
         "nox" => &[(Opt::XShow, "false")],
         "noy" => &[(Opt::YShow, "false")],
-        "none" => &[(Opt::XShow, "false"), (Opt::YShow, "false")],
+        "none" | "grid" => {
+            app.decor.axes = false;
+            app.decor.grid = axes == "grid";
+            if app.decor.grid {
+                app.wb.set_option(Opt::PointCapturing, "2").unwrap();
+            }
+            &[]
+        }
         "cross" => &[(Opt::XCross, "1")],
         "pos" => &[(Opt::XPositive, "true")],
         "nosel" => &[(Opt::XSelectable, "false")],
@@ -165,10 +174,12 @@ fn pixel(click: &str) -> ((f64, f64), bool) {
 }
 
 fn click(app: &mut App, click: &str) {
-    let (pos, touch) = pixel(click);
+    let ends = click.strip_prefix("drag:").map(|ends| ends.split_once('>'));
+    let (from, to) = ends.flatten().unwrap_or((click, click));
+    let ((pos, touch), (end, _)) = (pixel(from), pixel(to));
     let reach = Reach::of(&app.metrics, touch);
     let press = app.press_tool(&view(), pos, &reach);
-    app.release_tool(press, &view(), pos, &reach);
+    app.release_tool(press, &view(), end, &reach);
 }
 
 /// What holds the point `id`, as a row writes it.
@@ -290,6 +301,8 @@ fn check(row: &str) -> Result<(), String> {
         return Err(format!("{name}\n  recorded {recorded}\n  got      {got}"));
     }
     if steps > 0 && !asks {
+        // an undo takes back the use of the tool first
+        app.reset_tool();
         for _ in 0..steps {
             app.undo();
         }
@@ -363,6 +376,21 @@ fn the_tools_ask_for_one_kind_after_the_other_as_recorded() {
 
 /// A tool of the document takes an axis where it wants a line
 /// (`ModeMacro.macro`; recorded with the same tools and clicks).
+/// The tangent tool holds a line beside the function (recorded): deleting the
+/// one leaves the other, and an undo gives that back, not the deletion.
+#[test]
+fn a_deleted_pick_leaves_the_others() {
+    let mut app = app("g: y = x + 1;f(x) = 5 - x", "none", Tool::Tangents);
+    ["4,1", "-2,-1"].iter().for_each(|at| click(&mut app, at));
+    assert_eq!(picked(&app), "f g");
+    app.delete_object(app.wb.construction().id("g").unwrap());
+    app.drop_lost_picks();
+    assert_eq!(picked(&app), "f");
+    app.undo();
+    assert!(app.tool.picks().is_empty());
+    assert_eq!(app.wb.construction().id("g"), None);
+}
+
 #[test]
 fn a_custom_tool_takes_an_axis_as_its_line() {
     let own = |lines: &[&str], inputs: &[&str], output: &str, script: &str, clicks: &str| {

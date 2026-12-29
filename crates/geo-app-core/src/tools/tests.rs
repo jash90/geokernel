@@ -551,12 +551,14 @@ fn the_wider_kinds_make_the_reference_commands() {
         run(Tool::Translate, &[("l1", List), ("A", Point), ("B", Point)]),
         ["u = Vector(A, B)", "l1' = Translate(l1, u)"]
     );
-    // A function is a direction (`Lineable2D`); still refused: a curve
-    // with a line, a text in a transformation (not `Transformable`).
+    // A function is a direction (`Lineable2D`); a line is held beside a
+    // curve and makes nothing with it; still refused: a text in a
+    // transformation (not `Transformable`).
     assert!(ToolState::new(Tool::Parallel).accepts_object("q", Function));
     let mut s = ToolState::new(Tool::Tangents);
     s.click(obj("q", Function), (0.0, 0.0), &none);
-    assert!(!s.accepts_object("g", Line));
+    let outcome = s.click(obj("g", Line), (0.0, 0.0), &none);
+    assert_eq!((outcome, s.picks().len()), (Outcome::Pending, 2));
     for tool in [
         Tool::ReflectPoint,
         Tool::ReflectLine,
@@ -578,18 +580,16 @@ fn the_wider_kinds_make_the_reference_commands() {
     assert!(ToolState::new(Tool::ReflectCircle).accepts_object("u", Vector));
     // An implicit curve is inverted (`GeoImplicitCurve.mirror(GeoConicND)`).
     assert!(ToolState::new(Tool::ReflectCircle).accepts_object("m", ImplicitCurve));
-    // The dilation's centre is an existing point (`dilateFromPoint` makes
-    // none); the translation makes a point only as the vector's end.
-    let mut s = ToolState::new(Tool::Dilate);
-    assert!(!s.accepts_new_point());
-    s.click(obj("e", Conic), (0.0, 0.0), &none);
-    assert!(!s.accepts_new_point());
-    let mut s = ToolState::new(Tool::Translate);
-    assert!(!s.accepts_new_point());
-    s.click(obj("e", Conic), (0.0, 0.0), &none);
-    assert!(!s.accepts_new_point());
-    s.click(obj("A", Point), (0.0, 0.0), &none);
-    assert!(s.accepts_new_point());
+    // On empty space the dilation makes its centre and the translation its
+    // object and the ends of its vector (`switchModeForMouseReleased`).
+    for (tool, picks) in [(Tool::Dilate, 1), (Tool::Translate, 2)] {
+        let mut s = ToolState::new(tool);
+        assert!(s.accepts_new_point(), "{tool:?}");
+        for pick in [obj("e", Conic), obj("A", Point)].into_iter().take(picks) {
+            s.click(pick, (0.0, 0.0), &none);
+            assert!(s.accepts_new_point(), "{tool:?}");
+        }
+    }
 }
 
 /// The point picked first is the centre when an object follows it, and the
