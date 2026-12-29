@@ -278,10 +278,15 @@ mod tests {
     #[test]
     fn earlier_inputs_can_get_their_last_values_first() {
         let script = "m = 5\nn = m + 1\nA = 2\nq = 1\nSetValue(m, 7)";
+        // A dependent number is hidden in the drawing. Moving the value
+        // must preserve the visibility command emitted by the script writer.
+        let visibility = "SetVisibleInView(n, 1, false)\n";
+        let (_, original) = Log::load(script).unwrap();
+        assert_eq!(original.to_script(), format!("{script}\n{visibility}"));
         assert_eq!(written(script, "A", &["n"], false), None);
         assert_eq!(
             written(script, "A", &["n"], true).unwrap(),
-            "m = 5\nn = m + 1\nSetValue(m, 7)\nA = 2\nq = 1\n"
+            format!("m = 5\nn = m + 1\nSetValue(m, 7)\nA = 2\nq = 1\n{visibility}")
         );
     }
 }
