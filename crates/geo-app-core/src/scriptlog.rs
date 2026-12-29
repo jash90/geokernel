@@ -46,6 +46,8 @@ use geo_import::SpreadsheetTrace;
 use geo_kernel::algo::measure::MeasureDef;
 use geo_kernel::algo::vector::VectorDef;
 pub(crate) use geo_kernel::bound::{rename_line, rename_words, renaming, NewName};
+use geo_kernel::kernel::animation::LookRequest;
+use geo_kernel::kernel::appearance::Appearance;
 pub(crate) use geo_kernel::kernel::brace_twin;
 use geo_kernel::kernel::control::{decode_text, encode_text, visibility_boolean};
 use geo_kernel::kernel::output_labels::OutputLabelChanges;
@@ -814,6 +816,9 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
         Property::CellInput { label, input } => Property::CellInput {
             label: name(label),
             input: geo_kernel::spreadsheet::renamed_input(input, new, text),
+        },
+        Property::Auxiliary { labels } => Property::Auxiliary {
+            labels: labels.iter().map(|label| name(label)).collect(),
         },
         Property::SliderBounds { label, bounds } => Property::SliderBounds {
             label: name(label),
@@ -1626,11 +1631,6 @@ impl Log {
         true
     }
 
-    /// Hides `label` in the drawing, as a fill hides the cells it writes.
-    pub(crate) fn hide(&mut self, label: &str) {
-        self.hidden.insert(label.to_owned());
-    }
-
     /// Records new objects, a slider assignment or a protocol step.
     pub fn record(&mut self, c: &Construction, from: usize, line: &str) {
         self.record_definition(c, from, None, line);
@@ -1756,9 +1756,11 @@ impl Log {
     /// progress stays last, so that the next one still replaces it.
     pub(crate) fn record_cells(
         &mut self,
+        c: &mut Construction,
         mut written: Vec<(String, String)>,
         added: Vec<(String, String)>,
     ) {
+        let cells: Vec<String> = added.iter().map(|(label, _)| label.clone()).collect();
         let held = match self.ops.last() {
             Some(Op::Set { label, .. })
                 if !written.iter().chain(&added).any(|(cell, _)| cell == label) =>
@@ -1788,12 +1790,24 @@ impl Log {
                 (keep, !written.is_empty())
             });
         }
+        let flags = match self.ops.last() {
+            Some(Op::SavedProperty(last))
+                if !added.is_empty() && matches!(**last, Property::Auxiliary { .. }) =>
+            {
+                self.ops.pop()
+            }
+            _ => None,
+        };
         for (label, line) in written.into_iter().chain(added) {
             self.ops.push(Op::Define(Entry {
                 labels: vec![label],
                 line,
             }));
         }
+        if let Some(flags) = flags {
+            self.ops.push(flags);
+        }
+        self.make_auxiliary(c, cells);
         if let Some(set) = held {
             self.ops.push(set);
         }
@@ -2543,6 +2557,12 @@ impl Log {
         });
     }
 
+    /// Whether the entry makes one of these objects auxiliary. Where lines
+    /// move, it can stand before and after them.
+    fn flags_any(property: &Property, of: impl Fn(&str) -> bool) -> bool {
+        matches!(property, Property::Auxiliary { labels } if labels.iter().any(|label| of(label)))
+    }
+
     /// Replace superseded lines whose inputs will be deleted. Install the
     /// active line at the first broken entry when its inputs exist there.
     /// Otherwise keep the original position with a seed and replay the
@@ -3168,15 +3188,20 @@ impl Log {
         let ops = self.ops.items();
         let defines = |op: &Op| matches!(op, Op::Define(e) if e.labels.iter().any(|l| l == label));
         // A cell keeps the place where it was made: its first entry, or the
-        // line that made it empty by reading it; later edits of it go.
-        let cell =
-            geo_kernel::spreadsheet::Address::parse(label).is_some_and(|a| a.label() == label);
+        // line that made it empty by reading it, also in a range; later edits
+        // of it go.
+        let address = geo_kernel::spreadsheet::Address::parse(label);
+        let address = address.filter(|address| address.label() == label);
+        let cell = address.is_some();
+        let reads = |line: &str| {
+            names_word(line, label) || address.is_some_and(|cell| names_range_of(line, cell))
+        };
         let made = ops.iter().position(|op| defines(op));
         let at = match made {
             Some(at) => at,
             None if cell => ops
                 .iter()
-                .position(|op| matches!(op, Op::Define(e) if names_word(&e.line, label)))?,
+                .position(|op| matches!(op, Op::Define(e) if reads(&e.line)))?,
             None => return None,
         };
         // Only edits of the cell alone may follow; another entry that
@@ -3350,6 +3375,12 @@ impl Log {
                 Op::MovePoints(points) => points
                     .iter()
                     .any(|(label, ..)| names.contains(label.as_str())),
+                Op::SavedProperty(property)
+                    if Self::flags_any(property, |label| names.contains(label)) =>
+                {
+                    next.ops.push(op.clone());
+                    true
+                }
                 Op::SavedProperty(property) => {
                     property.label().is_some_and(|label| names.contains(label))
                 }
@@ -3663,6 +3694,15 @@ impl Log {
                         None => kept.ops.push((*op).clone()),
                     }
                 }
+                Op::SavedProperty(property)
+                    if Self::flags_any(property, |label| c.id(label).is_none()) =>
+                {
+                    // Not all of the objects are left.
+                    diverge(&mut kept, &mut same);
+                    if let Property::Auxiliary { labels } = property.as_ref() {
+                        kept.make_auxiliary(&mut c, labels.clone());
+                    }
+                }
                 Op::SavedProperty(property) => {
                     if property.label().is_none_or(|label| !gone.contains(label))
                         && property.apply(&mut c).is_ok()
@@ -3732,29 +3772,106 @@ impl Log {
         kept.hidden = self.hidden.clone();
         kept.views = self.views.clone();
         kept.traces = self.traces.clone();
-        // A replay keeps the visibility of the journal, whatever the
-        // commands it runs asked for.
-        c.take_hidden_requests();
+        // A replay keeps the look of the journal, whatever the commands it
+        // runs asked for.
+        c.take_look_requests();
         kept.protocol = self.protocol.clone();
         kept.protocol.arrange(&mut c);
         self.replay_conditions(&mut c, &mut kept);
         Ok((c, kept))
     }
 
-    /// Hides the objects the commands of the line just run asked to hide
-    /// (`SlowPlot` hides its source graph); hidden helpers have no row.
-    pub(crate) fn apply_hidden_requests(&mut self, c: &mut Construction) {
-        for id in c.take_hidden_requests() {
-            let label = c.label(id);
-            if !label.starts_with('\0') && c.id(label) == Some(id) {
-                self.hidden.insert(label.to_owned());
+    /// Gives the objects the look that the commands of the line just run
+    /// asked for (`SlowPlot` hides its source graph, a cell is auxiliary);
+    /// hidden helpers have no row.
+    pub(crate) fn apply_look_requests(&mut self, c: &mut Construction) {
+        let mut auxiliary = Vec::new();
+        for (id, look) in c.take_look_requests() {
+            let label = c.label(id).to_owned();
+            if label.starts_with('\0') || c.id(&label) != Some(id) {
+                continue;
             }
+            match look {
+                LookRequest::Hide => {
+                    self.hidden.insert(label);
+                }
+                LookRequest::Auxiliary => auxiliary.push(label),
+                LookRequest::New => self.forget_look(c, id),
+            }
+        }
+        self.make_auxiliary(c, auxiliary);
+    }
+
+    /// `setAuxiliaryObject(true)` of these objects. One entry holds the names
+    /// of all that are made auxiliary one after another.
+    pub(crate) fn make_auxiliary(&mut self, c: &mut Construction, mut labels: Vec<String>) {
+        let plain = |c: &Construction, label: &str| {
+            c.id(label)
+                .is_some_and(|id| c.appearance(id).auxiliary != Some(true))
+        };
+        labels.retain(|label| plain(c, label));
+        if labels.is_empty() {
+            return;
+        }
+        let property = Property::Auxiliary { labels };
+        // The names are of objects.
+        let _ = property.apply(c);
+        self.record_auxiliary(property);
+    }
+
+    fn record_auxiliary(&mut self, property: Property) {
+        let Property::Auxiliary { mut labels } = property else {
+            return;
+        };
+        if let Some(Op::SavedProperty(last)) = self.ops.last() {
+            if let Property::Auxiliary { labels: last } = last.as_ref() {
+                labels.retain(|label| !last.contains(label));
+                labels.splice(0..0, last.iter().cloned());
+                self.ops.pop();
+            }
+        }
+        self.ops
+            .push(Op::SavedProperty(Box::new(Property::Auxiliary { labels })));
+    }
+
+    /// Takes the look of the deleted object whose place `id` has: it is
+    /// shown as a new object of its kind is.
+    pub(crate) fn forget_look(&mut self, c: &mut Construction, id: Id) {
+        let label = c.label(id).to_owned();
+        self.hidden.remove(&label);
+        self.hide_undrawn(c, id);
+        let style = Box::<Appearance>::default();
+        if *c.appearance(id) != *style {
+            let property = Property::Appearance {
+                label: label.clone(),
+                style,
+            };
+            if property.apply(c).is_ok() {
+                self.record_saved_property(property);
+            }
+        }
+        let style = c.default_drawing_style(id);
+        if style != c.drawing_style(id) {
+            c.set_drawing_style(id, style);
+            self.record_saved_property(Property::DrawingStyle { label, style });
+        }
+    }
+
+    /// A new number, angle or truth value without a slider or a checkbox is
+    /// hidden, and so is a list of its own values.
+    pub(crate) fn hide_undrawn(&mut self, c: &Construction, id: Id) {
+        if c.is_undrawn_scalar_formula(id)
+            || c.def(id).free_scalar().is_some() && !c.has_slider_track(id)
+            || c.kind(id) == Kind::Boolean && c.control(id).is_none()
+            || c.is_independent_list(id)
+        {
+            self.hidden.insert(c.label(id).to_owned());
         }
     }
 
     pub(crate) fn hide_new_booleans(&mut self, c: &Construction, from: usize) {
         for id in c.ids().skip(from).filter(|&id| {
-            matches!(c.def(id), Def::Boolean(_)) && c.control(id).is_none() && !is_internal(c, id)
+            c.kind(id) == Kind::Boolean && c.control(id).is_none() && !is_internal(c, id)
         }) {
             self.hidden.insert(c.label(id).to_owned());
         }
@@ -4496,7 +4613,13 @@ impl Log {
                 .chain(property_label)
                 .find(|t| gone.contains(*t))
                 .map(str::to_owned)
-                .filter(|_| !matches!(parsed, Some(Ok(Directive::ProtocolOrder(_)))));
+                .filter(|_| {
+                    !matches!(
+                        parsed,
+                        Some(Ok(Directive::ProtocolOrder(_)
+                            | Directive::SavedProperty(Property::Auxiliary { .. })))
+                    )
+                });
             let result = if let Some(label) = &taken {
                 Err(format!("`{label}` was left out before"))
             } else {
@@ -4577,6 +4700,8 @@ impl Log {
         }
         log.prune_image_assets(&mut c);
         log.tools = c.tools().clone();
+        // The lines say how the objects look.
+        c.take_look_requests();
         Ok((c, log, rejected))
     }
 
@@ -4773,11 +4898,18 @@ impl Log {
             .map_err(at)?;
             log.record_new_definition(&mut c, before, first, &line);
             late.recorded(&mut log, &mut c, before);
-            log.apply_hidden_requests(&mut c);
+            if snapshot {
+                // It says itself how the objects look.
+                c.take_look_requests();
+            } else {
+                log.apply_look_requests(&mut c);
+            }
             if !file && !line.contains("$saved(") {
                 log.hide_new_booleans(&c, before);
                 for id in c.ids_from(before).filter(|&id| {
-                    !snapshot && c.is_undrawn_scalar_formula(id) && !is_internal(&c, id)
+                    !snapshot
+                        && (c.is_undrawn_scalar_formula(id) || c.is_independent_list(id))
+                        && !is_internal(&c, id)
                 }) {
                     log.hidden.insert(c.label(id).to_owned());
                 }
@@ -4810,6 +4942,22 @@ impl Log {
         log.tools = c.tools().clone();
         Ok((c, log))
     }
+}
+
+/// Whether `line` holds a range with the cell (`A1:B3`), also inside a text.
+fn names_range_of(line: &str, cell: geo_kernel::spreadsheet::Address) -> bool {
+    use geo_kernel::spreadsheet::Address;
+    let part = |ch: char| ch.is_ascii_alphanumeric() || ch == '$';
+    let corner = |text: &str| Address::parse(&text.replace('$', ""));
+    line.match_indices(':').any(|(at, _)| {
+        let (before, after) = (line[..at].trim_end(), line[at + 1..].trim_start());
+        let first = corner(&before[before.trim_end_matches(part).len()..]);
+        let last = corner(&after[..after.len() - after.trim_start_matches(part).len()]);
+        first.zip(last).is_some_and(|(a, b)| {
+            (a.column.min(b.column)..=a.column.max(b.column)).contains(&cell.column)
+                && (a.row.min(b.row)..=a.row.max(b.row)).contains(&cell.row)
+        })
+    })
 }
 
 /// Whether `line` names `word` as a whole word, also inside a text (the

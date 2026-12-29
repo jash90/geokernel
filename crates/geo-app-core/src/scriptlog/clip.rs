@@ -290,6 +290,13 @@ impl Op {
                 Property::ImageAsset { .. } | Property::SettleConicIntersections => {
                     Some(self.clone())
                 }
+                Property::Auxiliary { labels } => {
+                    let copied: Vec<String> =
+                        labels.iter().filter_map(|label| name(label)).collect();
+                    (!copied.is_empty()).then(|| {
+                        Op::SavedProperty(Box::new(Property::Auxiliary { labels: copied }))
+                    })
+                }
                 property => match property.label() {
                     Some(label) if names.contains_key(label) => Some(Op::SavedProperty(Box::new(
                         rename_property(property, names, texts.contains(label))?,

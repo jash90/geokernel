@@ -1758,7 +1758,7 @@ impl Workbench {
         let at = self.construction.checkpoint();
         let accepted = geo_kernel::script::exec(&mut self.construction, &format!("{new} = 1"));
         let _ = self.construction.rollback(at);
-        self.construction.take_hidden_requests();
+        self.construction.take_look_requests();
         accepted?;
         self.charge_items(self.construction.len())?;
         self.rename_all(&[(label.to_owned(), new.to_owned())], Some((label, new)))?;

@@ -484,10 +484,11 @@ const SCENARIOS: &[Scenario] = &[
     Scenario {
         // Upstream hands the list to the controller as a hit (`processHits`),
         // as the algebra view's selection would; a click on one of the
-        // points the list draws hits the list here (`DrawList.hit`).
+        // points the list draws hits the list here (`DrawList.hit`), once
+        // the list is shown.
         name: "fitLineToolPointListSelection",
         tool: Tool::FitLine,
-        script: "l = {(1, -1), (2, -3), (3, -5)}\n",
+        script: "l = {(1, -1), (2, -3), (3, -5)}\nSetVisibleInView(l, 1, true)\n",
         right_button: false,
         drags: &[],
         tool_after_drags: None,

@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use super::cell_looks::{labels, LookSource, Takes};
 use super::{ToolUse, Workbench};
 use crate::scriptlog::rename::moved;
 use crate::spreadsheet::Shift;
@@ -15,8 +16,15 @@ use geo_kernel::spreadsheet::{edit_line, is_fill_line, Address};
 pub struct SheetChange {
     pub clear: Vec<Address>,
     pub lines: Vec<SheetLine>,
-    /// Copies that take the look of the cell they are made of.
-    pub looks: Vec<(Address, Address)>,
+    /// Copies and what they take their look from.
+    pub looks: Vec<(LookSource, Address)>,
+    /// The copies continue a linear pattern: they take no show flag
+    /// (`RelativeCopy.doCopyNoStoringUndoInfo1`).
+    pub series: bool,
+    /// The lines write cells: what they make is auxiliary.
+    pub cells: bool,
+    /// What the lines make is shown, whatever it is.
+    pub shows: bool,
     /// Copies and the lock of the object they are made of.
     pub locks: Vec<(Address, bool)>,
     /// Whether the cells that are defined anew are replaced all at once
@@ -38,6 +46,14 @@ impl SheetLine {
     fn target(&self) -> Option<Address> {
         let at = self.line.find([':', '='])?;
         Address::parse(self.line[..at].trim())
+    }
+
+    /// What the line writes into the cell, as it could be typed.
+    fn input(&self) -> String {
+        let Some((_, source)) = self.line.split_once([':', '=']) else {
+            return String::new();
+        };
+        geo_kernel::spreadsheet::stored_input(source).unwrap_or_else(|| source.trim().to_owned())
     }
 }
 
@@ -141,26 +157,48 @@ impl Workbench {
         let result = self.sheet_use(false, |w| {
             let lines = w.clear_cells(&change.clear)?;
             w.exec_lines(&lines, true)?;
-            let targets = change.lines.iter().filter_map(SheetLine::target);
-            let kept: Vec<_> = targets
-                .filter_map(|cell| Some((cell, w.cell_lock(cell)?)))
+            let used: Vec<_> = (change.lines.iter())
+                .filter_map(|line| Some((line, line.target()?)))
+                .filter_map(|(line, cell)| Some((line.input(), cell, w.used_cell(cell)?)))
                 .collect();
             let formulas = if change.collects {
                 w.formula_cells()
             } else {
                 Vec::new()
             };
-            w.run_sheet_lines(&change.lines, change.collects)?;
+            let before = (change.cells || change.shows).then(|| labels(&w.construction));
+            // The command of a series makes the number that it is.
+            if change.series {
+                w.run_sheet_lines(&change.lines, change.collects)?;
+            } else {
+                let lines = change.lines.iter().map(|line| w.class_keeping(line));
+                let lines: Vec<SheetLine> = lines.collect();
+                w.run_sheet_lines(&lines, change.collects)?;
+            }
             lost = w.loses_a_formula(&w.construction, &formulas, |cell| {
                 change.lines.iter().any(|line| line.target() == Some(cell))
             });
             if lost {
                 return Err("a cell cannot read the new definitions".into());
             }
-            w.carry_looks(&change.looks);
-            for (cell, locked) in kept {
-                w.keep_lock(cell, locked);
+            // A copy takes the look of its source instead.
+            for (input, cell, old) in &used {
+                w.keep_cell_look(*cell, old, input);
             }
+            if let Some(before) = &before {
+                if change.cells {
+                    let written = change.lines.iter().filter_map(SheetLine::target);
+                    w.flag_new_cells(before, written);
+                } else {
+                    w.log.hidden.retain(|label| before.contains(label));
+                }
+            }
+            let takes = if change.series {
+                Takes::Style
+            } else {
+                Takes::All
+            };
+            w.carry_looks(&change.looks, takes);
             for &(cell, locked) in &change.locks {
                 w.copy_lock(cell, locked);
             }
@@ -184,10 +222,7 @@ impl Workbench {
         // angle or truth value cannot be locked (`isFixable`).
         let shows = |to: Address| {
             let mut sources = change.looks.iter().filter(|look| look.1 == to);
-            sources.any(|&(from, _)| {
-                let source = self.construction.spreadsheet_cell(from);
-                source.is_some_and(|id| self.show_flag(id))
-            })
+            sources.any(|(from, _)| self.source_is_shown(from))
         };
         let fits = |&&(cell, locked): &&(Address, bool)| {
             let id = self.construction.spreadsheet_cell(cell);
@@ -200,7 +235,20 @@ impl Workbench {
             locks: change.locks.iter().filter(fits).copied().collect(),
             ..change.clone()
         };
-        self.change_sheet_in_use(&new, false)
+        let undrawn = (change.looks.iter()).filter(|(from, _)| !self.source_is_drawn(from));
+        let undrawn: Vec<Address> = undrawn.map(|&(_, to)| to).collect();
+        self.change_sheet_in_use(&new, false)?;
+        // The construction is read again from its file, which has no tag for
+        // the flags of a formula.
+        self.read_untagged_looks();
+        for cell in undrawn {
+            let c = &self.construction;
+            let formula = |&id: &Id| c.is_undrawn_scalar_formula(id);
+            if c.spreadsheet_cell(cell).filter(formula).is_some() {
+                self.log.hidden.insert(cell.label());
+            }
+        }
+        Ok(())
     }
 
     /// Whether the cell is locked, `None` for one that holds nothing.
@@ -212,13 +260,11 @@ impl Workbench {
 
     /// A new definition typed into a cell takes the lock of the old one
     /// (`Construction.replace` with `setAllVisualProperties`). A number and a
-    /// truth value that are shown cannot be locked (`isFixable`), and a text
-    /// that no formula makes is another object (`spreadsheet-equationlock`).
+    /// truth value that are shown cannot be locked (`isFixable`).
     pub(super) fn keep_lock(&mut self, cell: Address, locked: bool) {
         let c = &self.construction;
         let free = c.spreadsheet_cell(cell).is_none_or(|id| {
-            matches!(c.kind(id), Kind::Number | Kind::Angle | Kind::Boolean)
-                || c.is_independent_text(id)
+            matches!(c.kind(id), Kind::Number | Kind::Angle | Kind::Boolean) && self.show_flag(id)
         });
         if !(locked && free) {
             self.copy_lock(cell, locked);
@@ -347,13 +393,34 @@ impl Workbench {
             .log
             .replaced(&label, line)
             .ok_or_else(|| error.clone())?;
+        let untagged = self.untagged_readers(target);
+        let locks = self.reader_locks(target);
         let restored = self.restore_redefined(next, target, line, !collects);
         restored.map_err(|refused| refused.unwrap_or(error))?;
+        self.read_again_by_default(&untagged);
+        self.keep_reader_locks(locks);
         self.construction.forget_blank_cells();
         if let Some(tool_use) = &mut self.tool_use {
             tool_use.changed = true;
         }
         Ok(())
+    }
+
+    /// The line that writes a number into a used cell as an object of the
+    /// class that the cell has.
+    fn class_keeping(&self, line: &SheetLine) -> SheetLine {
+        let c = &self.construction;
+        let used = line.target().and_then(|cell| c.spreadsheet_cell(cell));
+        let kept = used.and_then(|id| {
+            let (name, body) = line.line.split_once('=')?;
+            (name.trim() == c.label(id))
+                .then(|| c.type_preserving_line(id, body.trim()))
+                .flatten()
+        });
+        SheetLine {
+            line: kept.unwrap_or_else(|| line.line.clone()),
+            ..line.clone()
+        }
     }
 
     fn run_sheet_lines(&mut self, lines: &[SheetLine], collects: bool) -> Result<(), String> {
@@ -397,29 +464,6 @@ impl Workbench {
                 self.replace_in_sheet_use(line, error, collects)
             }
             result => result,
-        }
-    }
-
-    /// The visibility and the edited style of each copied cell.
-    fn carry_looks(&mut self, looks: &[(Address, Address)]) {
-        for &(from, to) in looks {
-            let c = &self.construction;
-            let (Some(from), Some(to)) = (c.spreadsheet_cell(from), c.spreadsheet_cell(to)) else {
-                continue;
-            };
-            let label = c.label(to).to_owned();
-            if self.log.hidden.contains(c.label(from)) {
-                self.log.hidden.insert(label.clone());
-            }
-            let views = self.log.views.get(c.label(from));
-            self.log.views.set(&label, views);
-            let style = c.drawing_style(from);
-            if style == Default::default() || style == c.drawing_style(to) {
-                continue;
-            }
-            self.construction.set_drawing_style(to, style);
-            self.log
-                .record_saved_property(Property::DrawingStyle { label, style });
         }
     }
 

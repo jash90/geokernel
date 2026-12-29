@@ -13,7 +13,8 @@ use geo_kernel::{Construction, Id, Kind, Value};
 use super::modes::{bounds, cells, is_protected, size, used};
 use super::table::{number_source, parse_table, precise, trimmed};
 use super::{Selection, SelectionKind};
-use crate::workbench::{SheetChange, SheetLine, Workbench};
+use crate::properties::Field;
+use crate::workbench::{CellLook, LookSource, SheetChange, SheetLine, Workbench};
 
 /// The longest expression a series of functions grows to.
 const MAX_SERIES_SOURCE: usize = 4096;
@@ -45,6 +46,8 @@ pub struct Clip {
     /// before they are pasted.
     copied: CopiedCells,
     locked: Vec<bool>,
+    /// How the objects looked when they were copied.
+    looks: Vec<CellLook>,
     /// Cut cells are pasted as their text.
     cut: bool,
 }
@@ -202,6 +205,7 @@ pub(crate) fn fill_change(
     block_size(target.0, target.1)?;
     let mut change = SheetChange {
         collects: true,
+        cells: true,
         ..Default::default()
     };
     let vertical = source.0.column == target.0.column && source.1.column == target.1.column;
@@ -240,6 +244,7 @@ pub(crate) fn fill_change(
         });
     let lines = cells(source.0, at(source.1, start), !vertical);
     if pattern {
+        change.series = true;
         for cell in lines {
             series(wb, &mut change, at, cell, (start, end), (from, to), back);
         }
@@ -255,7 +260,7 @@ pub(crate) fn fill_change(
             }
             if let Some(line) = copy(c, id, cell, to) {
                 change.lines.push(line);
-                change.looks.push((cell, to));
+                change.looks.push((LookSource::Cell(cell), to));
             }
         }
     }
@@ -286,11 +291,11 @@ fn series(
     };
     let value = |address| c.value(c.spreadsheet_cell(address).expect("a pattern cell"));
     let mut values = (value(first), value(second));
-    let free = |address: Address| {
-        c.spreadsheet_cell(address)
-            .is_some_and(|id| matches!(c.kind(id), Kind::Number | Kind::Point))
-    };
-    let literals = free(first) && free(second);
+    let kind = |address: Address| c.spreadsheet_cell(address).map(|id| c.kind(id));
+    let kinds = [kind(first), kind(second)];
+    let angles = kinds == [Some(Kind::Angle); 2];
+    let plain = |kind: &Option<Kind>| matches!(kind, Some(Kind::Number | Kind::Point));
+    let literals = angles || kinds.iter().all(plain);
     // a function enters by its body, as the expression of the copy does
     let body = |address: Address| {
         let id = c.spreadsheet_cell(address)?;
@@ -314,9 +319,21 @@ fn series(
             (Value::Number(a), Value::Number(b)) => {
                 let value = 2.0 * b - a;
                 values = (values.1, Value::Number(value));
-                Some(geo_kernel::spreadsheet::literal(value))
+                Some(if angles {
+                    let degrees = geo_kernel::spreadsheet::literal(value.to_degrees());
+                    format!("{degrees}°")
+                } else {
+                    geo_kernel::spreadsheet::literal(value)
+                })
             }
-            (Value::Point { x: ax, y: ay }, Value::Point { x: bx, y: by }) => {
+            // A number with a point stands for both coordinates.
+            (a, b @ Value::Point { .. }) | (a @ Value::Point { .. }, b) => {
+                let both = |value| match value {
+                    Value::Point { x, y } => (x, y),
+                    Value::Number(n) => (n, n),
+                    _ => (f64::NAN, f64::NAN),
+                };
+                let ((ax, ay), (bx, by)) = (both(a), both(b));
                 let (x, y) = (2.0 * bx - ax, 2.0 * by - ay);
                 values = (values.1, Value::Point { x, y });
                 Some(format!(
@@ -342,7 +359,7 @@ fn series(
             fallback: None,
             optional: true,
         });
-        change.looks.push((second, next));
+        change.looks.push((LookSource::Cell(second), next));
         first = second;
         second = next;
     }
@@ -396,6 +413,7 @@ pub fn copy_cells(wb: &Workbench, selection: Selection) -> Result<Option<Clip>, 
         rows: rows as u16,
         copied: c.copied_cells(cells.iter().map(|&(id, _)| id)),
         locked: cells.iter().map(|&(id, _)| wb.is_fixed(id)).collect(),
+        looks: cells.iter().map(|&(id, _)| wb.cell_look(id)).collect(),
         cells: cells.into_iter().map(|(_, address)| address).collect(),
         cut: false,
     }))
@@ -440,6 +458,7 @@ fn paste_clip(
     };
     let mut change = SheetChange {
         collects: true,
+        cells: true,
         ..Default::default()
     };
     let mut paste = c.paste(&clip.copied);
@@ -458,10 +477,14 @@ fn paste_clip(
                 if change.lines.len() >= MAX_BLOCK_CELLS {
                     return Err(BlockError::TooLarge);
                 }
+                let look = match paste.current(index, from) {
+                    Some(_) => LookSource::Cell(from),
+                    None => LookSource::Copied(Box::new(clip.looks[index].clone())),
+                };
                 let line = paste.line(index, from, to);
                 if let Some(line) = line.map_err(|_| BlockError::TooLarge)? {
                     change.lines.push(copied_line(line, to));
-                    change.looks.push((from, to));
+                    change.looks.push((look, to));
                     change.locks.push((to, clip.locked[index]));
                 }
             }
@@ -519,7 +542,10 @@ pub(crate) fn paste_table(
     {
         return Err(BlockError::TooLarge);
     }
-    let mut change = SheetChange::default();
+    let mut change = SheetChange {
+        cells: true,
+        ..Default::default()
+    };
     for across in 0..tiles.0 {
         for down in 0..tiles.1 {
             for (y, row) in rows.iter().enumerate() {
@@ -594,9 +620,12 @@ impl Workbench {
         let mut change = fill_change(self, source.bounds(), target)?;
         // A series copies the look of the cell before.
         let mut locks = BTreeMap::new();
-        for &(from, to) in &change.looks {
-            let locked = locks.get(&from).copied().or_else(|| self.cell_lock(from));
-            locks.extend(locked.map(|locked| (to, locked)));
+        for (from, to) in &change.looks {
+            let LookSource::Cell(from) = from else {
+                continue;
+            };
+            let locked = locks.get(from).copied().or_else(|| self.cell_lock(*from));
+            locks.extend(locked.map(|locked| (*to, locked)));
         }
         change.locks = locks.into_iter().collect();
         self.change_sheet(&change).map_err(BlockError::Line)
@@ -647,6 +676,49 @@ impl Workbench {
         let columns = matches!(selection.kind, SelectionKind::Columns | SelectionKind::All);
         self.delete_cells(first, last, columns)
             .map_err(BlockError::Line)
+    }
+
+    /// The labels of the selected objects, column by column.
+    fn selected_objects(&self, selection: Selection) -> Vec<String> {
+        let c = self.construction();
+        let mut found: Vec<(Address, Id)> = c
+            .spreadsheet_cells()
+            .filter(|&(address, _)| selection.contains(address))
+            .collect();
+        found.sort_by_key(|(address, _)| (address.column, address.row));
+        found
+            .into_iter()
+            .map(|(_, id)| c.label(id).to_owned())
+            .collect()
+    }
+
+    /// The entries Show Object and Show Label of the menu of the selected
+    /// cells, checked as the first object has them: without a flag there is
+    /// no entry (`SpreadsheetContextMenu.initMenu`).
+    pub fn cell_menu_flags(&self, selection: Selection) -> [Option<bool>; 2] {
+        let c = self.construction();
+        let first = self.selected_objects(selection).into_iter().next();
+        let Some(id) = first.and_then(|label| c.id(&label)) else {
+            return [None; 2];
+        };
+        let label = Field::ShowLabel.supports(c, id);
+        [
+            self.menu_show_flag(id),
+            label.then(|| c.drawing_style(id).show_label),
+        ]
+    }
+
+    /// Shows or hides the selected objects in the graphics view, each from
+    /// its own state, as one undo step (`SpreadsheetContextMenu`).
+    pub fn toggle_cell_objects(&mut self, selection: Selection) {
+        let labels = self.selected_objects(selection);
+        self.toggle_show_flags(&labels);
+    }
+
+    /// The same for the labels of the objects.
+    pub fn toggle_cell_labels(&mut self, selection: Selection) {
+        let labels = self.selected_objects(selection);
+        self.toggle_all_labels(&labels);
     }
 
     /// Inserts a column or a row beside the selected ones.

@@ -12,6 +12,7 @@ use crate::snap::check_decimal_fraction;
 use crate::style::{ImportedStyles, Palette, Sides};
 use crate::undo::{Redo, Undo};
 use crate::view::Camera;
+pub use cell_looks::{CellLook, LookSource};
 pub use drag::{RubMode, Rubbed, PEN_SIZE};
 pub use file::{import_notice, rejected_notice, SNAPSHOT_VERSION};
 pub use geo_import::export::View as FileView;
@@ -881,7 +882,7 @@ impl Workbench {
             let before = w.construction.len();
             if geo_kernel::script::reserve_macro_cell_assignment(&mut w.construction, &line)? {
                 if w.construction.len() != before {
-                    w.log.apply_hidden_requests(&mut w.construction);
+                    w.log.apply_look_requests(&mut w.construction);
                     w.objects_changed();
                     w.version += 1;
                 }
@@ -1446,15 +1447,17 @@ impl Workbench {
             let lost = target.map(|target| self.lost_commands(target, &line));
             let named = |id: Option<Id>| id.map(|id| self.construction.label(id).to_owned());
             let (target_name, slider_name) = (named(target), named(slider));
-            self.construction.take_hidden_requests();
+            self.construction.take_look_requests();
             // Only lines that succeeded go into the log: a failed one would
             // fail again on every replay.
             // A statistic of a freehand function keeps the samples of
             // this moment, in the log and in a saved file.
             let line =
                 geo_kernel::script::frozen_freehand_line(&self.construction, &line).unwrap_or(line);
+            let mut filled = None;
             if fills_cells {
                 geo_kernel::spreadsheet::take_fill_writes();
+                filled = Some(cell_looks::labels(&self.construction));
             }
             let run = |c: &mut Construction| {
                 geo_kernel::script::exec_new(c, |c| exec_definition(c, &line))
@@ -1467,9 +1470,10 @@ impl Workbench {
             match result {
                 // An unlabelled fill keeps the cells it wrote, one line each.
                 Ok(None) if fills_cells && find_top_level(&line, '=').is_none() => {
-                    self.log
-                        .record_fill_writes(geo_kernel::spreadsheet::take_fill_writes());
-                    self.log.apply_hidden_requests(&mut self.construction);
+                    let writes = geo_kernel::spreadsheet::take_fill_writes();
+                    self.log.record_fill_writes(writes.clone());
+                    self.log.apply_look_requests(&mut self.construction);
+                    self.look_like_filled(&writes, &filled.unwrap_or_default());
                     updated = true;
                 }
                 Ok(first) => {
@@ -1564,7 +1568,7 @@ impl Workbench {
                             }
                         }
                         self.log.state_last_line(&self.construction);
-                        self.log.apply_hidden_requests(&mut self.construction);
+                        self.log.apply_look_requests(&mut self.construction);
                         // The slider dialog writes the saved form of its
                         // angle and shows it (`setEuclidianVisible(true)`).
                         if added && !line.contains("$saved(") {
@@ -1996,8 +2000,9 @@ impl Workbench {
             && !(typed.starts_with('"') && typed.ends_with('"'))
             && !spreadsheet_number(typed)
         {
+            // The text takes the look of a used cell like any other input.
             let quoted = geo_kernel::script::text::literal(typed);
-            return self.run_line(&geo_kernel::spreadsheet::edit_line(address, &quoted));
+            return self.define_spreadsheet_cell(address, &quoted);
         }
         let body = typed.strip_prefix('=').unwrap_or(typed).trim();
         // `prepareNewValue`: a cell named in another case (`a1`) is the
@@ -2009,16 +2014,44 @@ impl Workbench {
                 .filter(|named| named.label() != body && named.label() != address.label())
             {
                 if self.construction.id(&named.label()).is_some() {
-                    return self.rename_object(&named.label(), &address.label());
+                    return self.move_into_cell(&named.label(), address);
                 }
             }
         }
-        let lock = self.cell_lock(address);
+        self.define_spreadsheet_cell(address, input)
+    }
+
+    /// Runs the edit of a cell. A used cell keeps its class and its look.
+    fn define_spreadsheet_cell(
+        &mut self,
+        address: geo_kernel::spreadsheet::Address,
+        input: &str,
+    ) -> Result<(), String> {
+        let typed = input.trim();
+        let body = typed.strip_prefix('=').unwrap_or(typed).trim();
+        let used = self.used_cell(address);
         let plain_line = self.holds_plain_line(address);
-        self.run_line(&geo_kernel::spreadsheet::edit_line(address, input))?;
+        // A number typed over a function or over a point that a command made
+        // is a line of its own, which tells the class that it makes: the
+        // journal can be replayed without the object that was there.
+        let c = &self.construction;
+        let kept_class = c
+            .spreadsheet_cell(address)
+            .filter(|&id| c.kind(id) != Kind::Point || !c.def(id).is_free())
+            .and_then(|id| c.type_preserving_line(id, body));
+        if let Some(line) = kept_class {
+            self.run_line(&line)?;
+            let label = address.label();
+            let input = input.to_owned();
+            let property = Property::CellInput { label, input };
+            property.apply(&mut self.construction)?;
+            self.log.record_saved_property(property);
+        } else {
+            self.run_line(&geo_kernel::spreadsheet::edit_line(address, input))?;
+        }
         // The line stored the undo step, which these belong to.
-        if let Some(locked) = lock {
-            self.keep_lock(address, locked);
+        if let Some(used) = used {
+            self.keep_cell_look(address, &used, input);
         }
         if plain_line {
             self.keep_plain_form(address);
@@ -2165,12 +2198,16 @@ impl Workbench {
             Vec::new()
         };
         let redefinition = self.redefinition(Some(target));
+        let untagged = self.untagged_readers(target);
+        let locks = self.reader_locks(target);
         let group = self.begin_event_group();
         let before = self.state(snapshot);
         if let Err(refused) = self.restore_redefined(next, target, &line, true) {
             self.abandon_group(group);
             return Err(refused.unwrap_or(error));
         }
+        self.read_again_by_default(&untagged);
+        self.keep_reader_locks(locks);
         self.order_replayed(redefinition, &label);
         let class_changed = self
             .construction
@@ -2500,6 +2537,7 @@ impl Workbench {
             self.restored_formula_shows = Some((self.undo.position(), shown));
         }
         self.restore_views(next.view, (next.camera, next.decor), next.other);
+        self.read_untagged_looks();
         self.restore_number_drawings();
         // Undo reads the objects with the session defaults in force.
         // A visible slider added to an unopened view can still lack a track.
@@ -2918,13 +2956,14 @@ impl Workbench {
                         || c.elements(id)
                             .is_some_and(|list| self.list_has_drawable_members(list)))
             }
-            (Kind::Angle, Value::Number(n)) if matches!(c.def(id), Def::Expr(_)) => {
+            (Kind::Angle, Value::Number(n))
+                if matches!(c.def(id), Def::Expr(_)) || c.def(id).free_scalar().is_some() =>
+            {
                 n.is_finite() && c.has_slider_bounds(id)
             }
             (Kind::Number, Value::Number(n)) => {
                 n.is_finite()
-                    && (c.def(id).is_free()
-                        || c.has_slider_bounds(id)
+                    && (c.has_slider_bounds(id)
                         || c.is_function_area(id)
                         || c.chart(id).is_some()
                         || matches!(
@@ -2994,7 +3033,8 @@ impl Workbench {
         !self.log.hidden.contains(label) || self.shown_by_show_hide(label)
     }
 
-    /// Free Booleans and numbers without an interval begin hidden.
+    /// Booleans, numbers without an interval and free lists begin hidden
+    /// (the constructors of `GeoBoolean`, `GeoNumeric` and `GeoList`).
     fn hide_typed_scalars(&mut self, from: usize) {
         let c = &self.construction;
         self.log.hide_new_booleans(c, from);
@@ -3003,8 +3043,9 @@ impl Workbench {
             .skip(from)
             .filter(|&id| {
                 !c.label(id).starts_with('\0')
-                    && (c.def(id).free_scalar().is_some() || c.is_undrawn_scalar_formula(id))
-                    && !c.has_slider_track(id)
+                    && (c.is_independent_list(id)
+                        || (c.def(id).free_scalar().is_some() || c.is_undrawn_scalar_formula(id))
+                            && !c.has_slider_track(id))
             })
             .map(|id| c.label(id).to_owned())
             .collect();
@@ -4063,6 +4104,9 @@ mod animation_tests;
 mod bare_group_tests;
 #[cfg(test)]
 mod cell_lock_tests;
+#[cfg(test)]
+mod cell_look_tests;
+mod cell_looks;
 #[cfg(test)]
 mod chart_argument_tests;
 #[cfg(test)]

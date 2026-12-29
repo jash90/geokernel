@@ -299,6 +299,9 @@ fn move_property(
             move_label(label, to);
             move_label(linked, to);
         }
+        Property::Auxiliary { labels } => {
+            labels.iter_mut().for_each(|label| move_label(label, to));
+        }
         Property::Update { below, drawn } => {
             below.iter_mut().for_each(|label| move_label(label, to));
             drawn

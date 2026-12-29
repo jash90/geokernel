@@ -283,7 +283,7 @@ impl Workbench {
         };
         // The checkpoint was taken just above: the rollback cannot be refused.
         let _ = self.construction.rollback(at);
-        self.construction.take_hidden_requests();
+        self.construction.take_look_requests();
         debug_assert_eq!(self.construction.len(), before);
         argument
     }

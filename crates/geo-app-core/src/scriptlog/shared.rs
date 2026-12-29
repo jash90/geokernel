@@ -231,6 +231,12 @@ impl Labels {
         !self.0.contains(&label) && Arc::make_mut(&mut self.0).insert(label)
     }
 
+    pub fn extend(&mut self, labels: impl IntoIterator<Item = String>) {
+        for label in labels {
+            self.insert(label);
+        }
+    }
+
     /// Removes `label`; returns whether it was there.
     pub fn remove(&mut self, label: &str) -> bool {
         self.0.contains(label) && Arc::make_mut(&mut self.0).remove(label)

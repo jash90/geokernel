@@ -119,6 +119,8 @@ pub fn is_sheet_action(action: SpreadsheetAction) -> bool {
             | DeleteColumns
             | DeleteRows
             | Fix
+            | ShowObject
+            | ShowLabel
     )
 }
 
@@ -192,6 +194,58 @@ impl SheetFields {
         }
         out
     }
+}
+
+/// The labelling of the recordings: `LabelSettings` starts with labels for
+/// new points alone, and only the preferences of the desktop window change
+/// that.
+pub fn label_points_only(document: &mut Workbench) {
+    let labeling = geo_app_core::options::Opt::Labeling;
+    let set = document.set_option(labeling, "3");
+    set.expect("a labelling style");
+}
+
+/// What was recorded, what the document has, for each flag that differs, and
+/// for the order of the cells.
+pub fn flag_differences(
+    document: &Workbench,
+    step: &SpreadsheetStep,
+) -> Vec<(String, String, String)> {
+    let mut out = Vec::new();
+    let c = document.construction();
+    for (label, expected) in step.flags.iter().flatten() {
+        let actual = c.id(label).map_or_else(
+            || "no object".to_owned(),
+            |id| {
+                let set = [
+                    (document.show_flag(id), "show"),
+                    (document.is_euclidian_visible(id), "drawn"),
+                    (c.drawing_style(id).show_label, "label"),
+                    (document.auxiliary_object(id), "auxiliary"),
+                    (document.is_fixed(id), "locked"),
+                ];
+                let set = set.into_iter().filter_map(|(on, flag)| on.then_some(flag));
+                set.collect::<Vec<_>>().join(" ")
+            },
+        );
+        if actual != *expected {
+            out.push((format!("flags of {label}"), expected.clone(), actual));
+        }
+    }
+    if let Some(expected) = &step.order {
+        let cells = document.object_ids().map(|id| c.label(id));
+        let actual: Vec<&str> = cells
+            .filter(|label| Address::parse(label).is_some())
+            .collect();
+        if actual != *expected {
+            out.push((
+                "the order of the cells".into(),
+                format!("{expected:?}"),
+                format!("{actual:?}"),
+            ));
+        }
+    }
+    out
 }
 
 /// What one replay keeps between its actions.
@@ -291,6 +345,14 @@ impl Sheet {
             SpreadsheetAction::InsertRight => insert(document, selection, Insert::Right),
             SpreadsheetAction::InsertAbove => insert(document, selection, Insert::Above),
             SpreadsheetAction::InsertBelow => insert(document, selection, Insert::Below),
+            SpreadsheetAction::ShowObject => {
+                document.toggle_cell_objects(selection);
+                Ok(())
+            }
+            SpreadsheetAction::ShowLabel => {
+                document.toggle_cell_labels(selection);
+                Ok(())
+            }
             SpreadsheetAction::DeleteColumns => document.delete_columns(selection).map_err(failure),
             SpreadsheetAction::DeleteRows => document.delete_rows(selection).map_err(failure),
             action => Err(format!("{action:?} is not replayed")),

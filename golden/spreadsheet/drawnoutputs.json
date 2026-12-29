@@ -1,0 +1,420 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-drawnoutputs-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "H9",
+          "input": "1",
+          "cells": { "H9": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "H9": "1" },
+          "flags": { "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Intersect(x^2+y^2=4,y=x)",
+          "cells": { "A1": "(-1.41, -1.41)", "B1": "(1.41, 1.41)", "H9": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "show drawn label auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "H9": "1" },
+          "flags": { "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "(-1.41, -1.41)", "B1": "(1.41, 1.41)", "H9": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "show drawn label auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "(-1.41, -1.41)", "B1": "(1.41, 1.41)", "H9": "1" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "show drawn label auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnoutputs-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "H9",
+          "input": "1",
+          "cells": { "H9": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "H9": "1" },
+          "flags": { "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Tangent((3,0),x^2+y^2=4)",
+          "cells": { "A1": "-1.49x - 1.67y = -4.47", "B1": "1.49x - 1.67y = 4.47", "H9": "1" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "show drawn auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "H9": "1" },
+          "flags": { "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "-1.49x - 1.67y = -4.47", "B1": "1.49x - 1.67y = 4.47", "H9": "1" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "show drawn auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "-1.49x - 1.67y = -4.47", "B1": "1.49x - 1.67y = 4.47", "H9": "1" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "show drawn auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnoutputs-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "H9",
+          "input": "1",
+          "cells": { "H9": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "H9": "1" },
+          "flags": { "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=AngleBisector(y=x,y=2x)",
+          "cells": { "A1": "-0.81x + 0.58y = 0", "B1": "-0.58x - 0.81y = 0", "H9": "1" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "show drawn auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "H9": "1" },
+          "flags": { "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "-0.81x + 0.58y = 0", "B1": "-0.58x - 0.81y = 0", "H9": "1" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "show drawn auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "-0.81x + 0.58y = 0", "B1": "-0.58x - 0.81y = 0", "H9": "1" },
+          "flags": { "A1": "show drawn auxiliary", "B1": "show drawn auxiliary", "H9": "label auxiliary", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnoutputs-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "4" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Tangent((3,0),x^2+y^2=4)",
+          "cells": { "A1": "-1.49x - 1.67y = -4.47", "B1": "1.49x - 1.67y = 4.47" },
+          "flags": { "A1": "label auxiliary", "B1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "4" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "-1.49x - 1.67y = -4.47", "B1": "1.49x - 1.67y = 4.47" },
+          "flags": { "A1": "label auxiliary", "B1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "-1.49x - 1.67y = -4.47", "B1": "1.49x - 1.67y = 4.47" },
+          "flags": { "A1": "label auxiliary", "B1": "show drawn", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnoutputs-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4",
+          "cells": { "A1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "4" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=AngleBisector(y=x,y=2x)",
+          "cells": { "A1": "-0.81x + 0.58y = 0", "B1": "-0.58x - 0.81y = 0" },
+          "flags": { "A1": "label auxiliary", "B1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "4" },
+          "flags": { "A1": "label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "-0.81x + 0.58y = 0", "B1": "-0.58x - 0.81y = 0" },
+          "flags": { "A1": "label auxiliary", "B1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "-0.81x + 0.58y = 0", "B1": "-0.58x - 0.81y = 0" },
+          "flags": { "A1": "label auxiliary", "B1": "show drawn", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnoutputs-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(5,6)",
+          "cells": { "A1": "(5, 6)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(5, 6)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Tangent((3,0),x^2+y^2=4)",
+          "cells": { "A1": "-1.49x - 1.67y = -4.47", "B1": "1.49x - 1.67y = 4.47" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "(5, 6)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "-1.49x - 1.67y = -4.47", "B1": "1.49x - 1.67y = 4.47" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "-1.49x - 1.67y = -4.47", "B1": "1.49x - 1.67y = 4.47" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "show drawn", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-drawnoutputs-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 3",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(5,6)",
+          "cells": { "A1": "(5, 6)" },
+          "outputs": {}
+        },
+        {
+          "action": "observe_flags",
+          "cells": { "A1": "(5, 6)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=AngleBisector(y=x,y=2x)",
+          "cells": { "A1": "-0.81x + 0.58y = 0", "B1": "-0.58x - 0.81y = 0" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "cells": { "A1": "(5, 6)" },
+          "flags": { "A1": "show drawn label auxiliary", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "cells": { "A1": "-0.81x + 0.58y = 0", "B1": "-0.58x - 0.81y = 0" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "show drawn", "n": "label" },
+          "outputs": {}
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "-0.81x + 0.58y = 0", "B1": "-0.58x - 0.81y = 0" },
+          "flags": { "A1": "show drawn label auxiliary", "B1": "show drawn", "n": "label" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

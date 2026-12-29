@@ -611,8 +611,10 @@ impl Workbench {
                 }
             }
         }
+        // `CreateObjectModel.addNewGeoToConstruction` shows what it made.
         self.change_sheet(&SheetChange {
             lines: lines.into_iter().map(SheetLine::from).collect(),
+            shows: true,
             ..Default::default()
         })
         .map_err(ModeError::Line)

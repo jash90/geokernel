@@ -578,7 +578,18 @@ The toolbar modes and the block edits take the selection from `cell` to
 cell. These steps also record `labels`, the objects that are not cells in
 construction order, `definitions` of the dependent objects, `shown`, the
 visibility of the labelled objects, and from then on `outputs` of all of
-them. The modes run on the shared processors of the reference.
+them. The modes run on the shared processors of the reference. A
+`show_object` and a `show_label` run these entries of the menu of the sheet
+(`SpreadsheetContextMenu`) on the selection.
+
+An `observe_flags` does nothing but record `flags` from there on: for every
+labelled object the words `show` (its show flag, `isSetEuclidianVisible`),
+`drawn` (`isEuclidianVisible`), `label` (`isLabelVisible`), `auxiliary` and
+`locked` that are true of it. The recordings show the labels of new points,
+numbers, angles and truth values only, as `LabelSettings` starts. An
+`observe_order` records `order`, the cells in construction order. The cases of
+`spreadsheet_drawing.json` keep the undo points of the desktop program, which
+stores one also when nothing changed.
 
 A `fill` drags the fill handle of the selection over the cells from `at` to
 `at_end`. `copy`, `cut` and `delete` act on the selection; a copy or a cut

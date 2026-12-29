@@ -134,6 +134,17 @@ enable_giac() {
   java_opts+=("-DggbHarness.giac=$giac_dir/$giac_member")
 }
 
+# The undo points of UndoManagerD, for Session (`geokernel.harness.DesktopHistory`).
+enable_desktop_history() {
+  history="$(mktemp -d)"
+  trap 'rm -rf "$history"' EXIT
+  javac --release 17 -encoding UTF-8 -cp "$build/classes:$(classpath)" -d "$history" \
+    "$here/src/desktop/java/geokernel/harness/DesktopHistory.java" \
+    "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/main/undo/FileAppState.java"
+  history_cp="$history:"
+  java_opts+=("-Djava.io.tmpdir=$history" -DggbHarness.desktopHistory=true)
+}
+
 desktop_prover_dir="$build/prover-desktop"
 desktop_giac_jar=javagiac-70501-natives-linux-amd64.jar
 desktop_wu_jar=OpenGeoProver-20120725.jar
@@ -232,7 +243,7 @@ case "$cmd" in
       (
         output="$repo/golden"
         run_golden() {
-          java "${java_opts[@]}" -cp "${desktop_prover_cp:-}$build/classes:$(classpath)" \
+          java "${java_opts[@]}" -cp "${desktop_prover_cp:-}${history_cp:-}$build/classes:$(classpath)" \
             geokernel.harness.GoldenGenerator "$file" "$output" "$commit" "$@"
         }
         if [ "${file##*/}" = parsefunctions.json ]; then
@@ -285,6 +296,7 @@ case "$cmd" in
         fi
         case "${file##*/}" in
           prove.json|relationdetails.json) enable_desktop_prover ;;
+          spreadsheet_drawing.json) enable_desktop_history ;;
         esac
         if [ -n "${GGB_HARNESS_TOPICS:-}" ]; then
           run_golden "$GGB_HARNESS_TOPICS"

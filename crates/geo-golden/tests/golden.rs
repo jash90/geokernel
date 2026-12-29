@@ -5,7 +5,7 @@ use geo_kernel::{script, Construction, Def, Error, Kind, Value};
 
 /// Number of cases recorded by `ggb-harness` so far. Raise it when adding cases,
 /// so that losing a file is noticed.
-const MIN_GOLDEN_CASES: usize = 16055;
+const MIN_GOLDEN_CASES: usize = 16335;
 
 // Parse the corpus once per test binary. Platform-specific adjustments
 // must stay local to the full replay so focused tests see the recordings.
@@ -162,6 +162,14 @@ fn cells_with_equations_match_geogebra() {
     .map(|topic| format!("spreadsheet-{topic}"));
     let cases = selected_cases(|case| topics.iter().any(|topic| case.id.starts_with(topic)));
     assert_eq!(cases.len(), 662);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+/// The flags of the objects in cells, and the order in which a fill makes them.
+#[test]
+fn the_objects_of_cells_are_drawn_as_in_geogebra() {
+    let cases = selected_cases(|case| case.id.starts_with("spreadsheet-drawn"));
     let report = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
 }

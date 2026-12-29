@@ -550,7 +550,9 @@ pub fn default_fixed(c: &Construction, id: Id) -> bool {
     (matches!(c.def(id), Def::Chart(chart) if chart.is_box_plot()) && !c.number_off_drawing(id))
         || (c.kind(id) == Kind::Function && !c.is_boolean_function(id) && c.chart(id).is_none())
         || (c.kind(id) == Kind::ImplicitCurve && c.is_expression_implicit(id))
-        || (matches!(c.def(id), Def::Equation(_)) && Address::parse(c.label(id)).is_some())
+        || (matches!(c.def(id), Def::Equation(_) | Def::ImplicitCurve(_))
+            && Address::parse(c.label(id)).is_some()
+            && c.is_equation_copy(id))
 }
 
 /// The default background set on interactive controls by ConstructionDefaults.
@@ -683,6 +685,11 @@ impl Construction {
             self.propagate(id);
         }
         Ok(())
+    }
+
+    /// `setAuxiliaryObject(true)`, which leaves the rest of the look as it is.
+    pub(crate) fn set_auxiliary(&mut self, id: Id) {
+        self.appearances.entry(id).or_default().auxiliary = Some(true);
     }
 
     /// When replaying after deletion, an invalid color source is discarded

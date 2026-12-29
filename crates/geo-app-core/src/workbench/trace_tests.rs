@@ -37,8 +37,8 @@ fn a_traced_drag_is_one_step_and_one_journal_entry_per_row() {
     let (_, before) = (0, wb.log.len());
     drag(&mut wb, 1..=50);
     assert_eq!(wb.undo_depth().0, steps + 1);
-    // 50 rows and the last position of the slider.
-    assert_eq!(wb.log.len(), before + 51);
+    // 50 rows, the flag of their cells and the last position of the slider.
+    assert_eq!(wb.log.len(), before + 52);
     assert_eq!(cells(&wb).len(), 51);
     assert!(wb.undo());
     assert_eq!(cells(&wb), ["A1=n"]);

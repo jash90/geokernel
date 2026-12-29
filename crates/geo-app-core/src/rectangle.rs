@@ -732,7 +732,13 @@ mod tests {
             .collect();
         for (lists, count) in [
             (points.join("\n"), 4),
-            (format!("L = {{{}}}", functions.join(", ")), 1),
+            (
+                format!(
+                    "L = {{{}}}\nSetVisibleInView(L, 1, true)",
+                    functions.join(", ")
+                ),
+                1,
+            ),
             (
                 "L = Sequence(Polygon((k / 200, 0), (k / 200, 1), 4), k, 1, 1000)".to_owned(),
                 1,
