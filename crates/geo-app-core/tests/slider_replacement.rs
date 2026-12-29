@@ -1,4 +1,5 @@
 //! Desktop reuses existing numbers and angles in CmdSlider and processReplace.
+use geo_app_core::view::Camera;
 use geo_app_core::workbench::Workbench;
 use geo_kernel::{Kind, Value};
 
@@ -752,7 +753,7 @@ fn view_and_cas_history_read_the_formula_show_flag_from_their_own_checkpoint() {
             if cas {
                 assert!(w.submit_cas(0, "1+1"));
             } else {
-                w.run_line("SetAxesRatio(1,2)").unwrap();
+                w.run_line("Pan(10,20)").unwrap();
             }
         };
         let check = |w: &Workbench, show: bool| {
@@ -794,6 +795,40 @@ fn view_and_cas_history_read_the_formula_show_flag_from_their_own_checkpoint() {
             assert!(w.undo());
             check(&w, true);
             check(&reopened(&w), false);
+        }
+    }
+}
+
+/// Desktop 112919f: a typed zoom writes two undo files. The one of the line
+/// has no show tag of a formula that an undo has read again, and the way to
+/// the standard view (`ZoomIn()`) is in neither of them.
+#[test]
+fn both_steps_of_a_typed_zoom_save_the_formula_show_flag() {
+    let walk = |w: &mut Workbench, steps: &str, flags: &str| {
+        for (at, (step, flag)) in steps.chars().zip(flags.chars()).enumerate() {
+            assert!(if step == 'u' { w.undo() } else { w.redo() });
+            let id = w.construction().id("a").unwrap();
+            assert_eq!(w.show_flag(id), flag == 'T', "{steps} {at}");
+        }
+    };
+    for line in ["SetAxesRatio(1,2)", "ZoomIn()"] {
+        for slider in [
+            "a=Slider(m,k,0.1)",
+            "a=Slider(0,10,k/10)",
+            "a=Slider(m,10,0.1,k)",
+        ] {
+            let mut w = document(&["m=1", "k=2", "b=4", "a=2b", slider, "Delete(k)"]);
+            w.set_camera(Camera::uniform(1., 1., 50.));
+            w.run_line(line).unwrap();
+            w.run_line("u=1").unwrap();
+            walk(&mut w, "uuuu", "TTTT");
+            assert!(w.construction().id("k").is_some(), "{line}");
+            walk(&mut w, "rrrr", "TTTT");
+            walk(&mut w, "uuu", "TTT");
+            w.run_line(line).unwrap();
+            walk(&mut w, "uuu", "FTT");
+            assert!(w.construction().id("k").is_some(), "{line}");
+            walk(&mut w, "rrr", "TFF");
         }
     }
 }

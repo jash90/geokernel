@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.zip.ZipFile;
 import javax.imageio.ImageIO;
 
+import org.geogebra.common.euclidian.CoordSystemAnimation;
 import org.geogebra.common.euclidian.EuclidianConstants;
 import org.geogebra.common.euclidian.EuclidianController;
 import org.geogebra.common.euclidian.EuclidianView;
@@ -25,7 +26,6 @@ import org.geogebra.common.euclidian.event.PointerEventType;
 import org.geogebra.common.awt.GPoint;
 import org.geogebra.common.awt.GRectangle;
 import org.geogebra.common.awt.AwtFactory;
-import org.geogebra.common.factories.AwtFactoryCommon;
 import org.geogebra.common.gui.Layout;
 import org.geogebra.common.gui.dialog.ButtonDialogModel;
 import org.geogebra.common.gui.dialog.TextInputDialog;
@@ -43,6 +43,7 @@ import org.geogebra.common.jre.io.MyXMLioJre;
 import org.geogebra.common.gui.layout.DockManager;
 import org.geogebra.common.gui.layout.DockPanel;
 import org.geogebra.common.io.layout.Perspective;
+import org.geogebra.common.kernel.Construction;
 import org.geogebra.common.kernel.ModeSetter;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.geos.AbsoluteScreenLocateable;
@@ -59,7 +60,8 @@ import org.geogebra.common.main.GlobalKeyDispatcher;
 import org.geogebra.common.main.GuiManagerInterface;
 import org.geogebra.common.main.settings.LabelVisibility;
 import org.geogebra.common.main.settings.LayoutSettings;
-import org.geogebra.common.main.settings.config.AppConfigDefault;
+import org.geogebra.common.main.undo.DefaultUndoManager;
+import org.geogebra.common.main.undo.UndoManager;
 import org.geogebra.editor.share.util.KeyCodes;
 import org.geogebra.test.TestErrorHandler;
 import org.geogebra.test.TestEvent;
@@ -173,7 +175,13 @@ public final class ToolPointer {
     }
 
     private static Map<String, Object> record(Map<?, ?> input, boolean parity) throws Exception {
-        var app = new PointerApp(parity);
+        var app = parity && !"common".equals(input.get("history")) ? new PointerApp(parity)
+                : new PointerApp(parity) {
+                    @Override
+                    public UndoManager getUndoManager(Construction construction) {
+                        return new DefaultUndoManager(construction);
+                    }
+                };
         var view = app.getActiveEuclidianView();
         app.setAppletFlag(false);
         if ("context_menu_routes_object_or_canvas".equals(input.get("name"))) {
@@ -225,8 +233,10 @@ public final class ToolPointer {
         for (String key : List.of("name", "tool_mode", "initial_script", "events")) {
             result.put(key, input.get(key));
         }
-        if (app.controls) {
-            result.put("controls", true);
+        for (String key : List.of("history", "controls")) {
+            if (input.containsKey(key)) {
+                result.put(key, input.get(key));
+            }
         }
         if (input.containsKey("document")) {
             result.put("document", input.get("document"));
@@ -431,6 +441,7 @@ public final class ToolPointer {
                 case "pinch_end" -> controller.twoTouchEnd();
                 default -> throw new IllegalArgumentException("Unsupported pointer event " + type);
             }
+            app.finishAnimations();
             if (parity) {
                 int depth = app.getUndoManager().getHistorySize() - baseline;
                 if (depth > (observe == null ? MAX_UNDO_SNAPSHOTS : 12)) {
@@ -671,7 +682,7 @@ public final class ToolPointer {
         @Override public void remove() { }
     }
 
-    private static final class PointerApp extends AppCommon {
+    private static class PointerApp extends HistoryApp {
         private final List<Object> dialogs = new ArrayList<>();
         private GuiManagerInterface guiProbe;
         private boolean algebraVisible;
@@ -689,7 +700,8 @@ public final class ToolPointer {
         private final boolean requireSubmission;
 
         PointerApp(boolean submitTextAndInputBox) throws ReflectiveOperationException {
-            super(localization(), new AwtFactoryCommon(), new AppConfigDefault());
+            super(localization());
+            setUndoActive(false); // until the initial script has run
             requireSubmission = submitTextAndInputBox;
             Field dialog = AppCommon.class.getDeclaredField("dialogManager");
             dialog.setAccessible(true);
@@ -763,6 +775,11 @@ public final class ToolPointer {
                     } else {
                         super.focusTextField(box, caret);
                     }
+                }
+
+                @Override
+                protected CoordSystemAnimation newZoomer() {
+                    return zoomer(this);
                 }
             };
         }

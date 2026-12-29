@@ -1242,6 +1242,44 @@ fn select_objects_reaches_the_selection_of_the_window() {
     assert_eq!(app.wb.take_script_input_box_focus().as_deref(), Some("box"));
 }
 
+/// The recording `typed-select` through the input row: the next frame takes
+/// the selection over, and the undo and the redo of the step keep it.
+#[test]
+fn a_typed_selection_stays_through_the_undo_and_redo_of_its_step() {
+    let mut app = crate::app::App::new(Workbench::default(), None);
+    let submit = |app: &mut crate::app::App, line: &str| {
+        app.set_input_draft(line.into());
+        app.submit_input();
+        assert_eq!(app.input_error, None, "{line}");
+        app.take_script_view();
+    };
+    for line in [
+        "A=(0,0)",
+        "B=(4,0)",
+        "C=(1,3)",
+        "f=Line(A,B)",
+        "g=Line(B,C)",
+    ] {
+        submit(&mut app, line);
+    }
+    let depth = app.wb.undo_depth().0;
+    submit(&mut app, "SelectObjects(C,f)");
+    assert_eq!(app.selected_labels(), ["C", "f"], "typed");
+    assert_eq!(app.wb.selected, app.wb.construction().id("f"));
+    assert_eq!(app.wb.undo_depth(), (depth + 1, 0));
+
+    assert!(app.undo());
+    app.take_script_view();
+    assert_eq!(app.wb.undo_depth(), (depth, 1));
+    assert_eq!(app.selected_labels(), ["C", "f"], "undo");
+    assert!(app.redo());
+    app.take_script_view();
+    assert_eq!(app.wb.undo_depth(), (depth + 1, 0));
+    assert_eq!(app.selected_labels(), ["C", "f"], "redo");
+    assert_eq!(app.wb.selected, app.wb.construction().id("f"));
+    assert!(app.wb.construction().id("g").is_some());
+}
+
 #[test]
 fn set_perspective_can_open_and_close_properties() {
     let mut app = crate::app::App::new(Workbench::default(), None);
@@ -1795,7 +1833,13 @@ fn a_typed_scripting_command_runs_without_the_consent_its_scripts_need() {
     assert_eq!(number(&wb, "c"), 0.0);
     wb.run_line("RunClickScript(B)").unwrap();
     assert_eq!(number(&wb, "c"), 0.0);
+    // the typed command ran no script and is a step all the same
+    assert_eq!(wb.undo_depth(), (depth.0 + 2, 0));
     assert!(wb.undo());
+    assert_eq!(wb.undo_depth(), (depth.0 + 1, 1));
+    assert_eq!((number(&wb, "a"), number(&wb, "c")), (3.0, 0.0));
+    assert!(wb.undo());
+    assert_eq!(wb.undo_depth(), (depth.0, 2));
     assert_eq!(number(&wb, "a"), 1.0);
     // With the consent, the update script follows the typed command.
     wb.set_scripts_allowed(true);

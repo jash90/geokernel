@@ -4208,15 +4208,16 @@
         "action": { "do": "undo" },
         "result": "done",
         "after": {
-          "step": 3,
-          "last": 3,
-          "current": 4,
-          "count": 4,
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
           "rows": [
             { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
             { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
             { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
-            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
           ]
         }
       },
