@@ -14,8 +14,8 @@ pub enum Highlight {
         x: f64,
         y: f64,
     },
-    /// A straight piece of the plane: a segment, or a line clipped far
-    /// outside the area.
+    /// A straight piece of the plane: a segment, or a line or a ray clipped
+    /// far outside the area.
     Stroke {
         x1: f64,
         y1: f64,
@@ -26,10 +26,11 @@ pub enum Highlight {
 
 /// The highlight for `value`, or `None` for kinds without one (undefined
 /// objects, numbers, kinds this module does not know about, circles, which
-/// the window draws again in the glow).
+/// the window draws again in the glow, and vectors, whose value has no start
+/// point).
 ///
-/// `width` and `height` are the drawing area size in pixels; a line is
-/// extended past its edges. Line coefficients need not be normalised.
+/// `width` and `height` are the drawing area size in pixels; a line and a ray
+/// are extended past its edges. Line coefficients need not be normalised.
 pub fn of_value(value: &Value, t: &ViewTransform, width: f64, height: f64) -> Option<Highlight> {
     let finite = |vs: &[f64]| vs.iter().all(|v| v.is_finite());
     let h = of_value_unchecked(value, t, width, height)?;
@@ -75,6 +76,15 @@ fn of_value_unchecked(
             let (x2, y2) = t.world_to_screen(fx + reach * b, fy - reach * a);
             Some(Highlight::Stroke { x1, y1, x2, y2 })
         }
+        // From its start point along (b, -a), as far as the line goes.
+        Value::Ray { x, y, a, b, .. } if finite(&[x, y, a, b]) => {
+            let length = a.hypot(b);
+            let (mx, my) = t.screen_to_world(0.5 * width, 0.5 * height);
+            let reach = (width / t.xscale()).hypot(height / t.yscale()) + (x - mx).hypot(y - my);
+            let (x1, y1) = t.world_to_screen(x, y);
+            let (x2, y2) = t.world_to_screen(x + reach * (b / length), y - reach * (a / length));
+            Some(Highlight::Stroke { x1, y1, x2, y2 })
+        }
         _ => None,
     }
 }
@@ -115,6 +125,32 @@ mod tests {
         assert!((x1 - 120.0).abs() < 1e-9 && (x2 - 120.0).abs() < 1e-9);
         let (lo, hi) = (y1.min(y2), y1.max(y2));
         assert!(lo < 0.0 && hi > 100.0);
+    }
+
+    #[test]
+    fn a_ray_stroke_starts_at_its_point_and_leaves_the_area() {
+        // from (1, 2) to the right and up, with an unnormalised direction
+        let v = Value::Ray {
+            x: 1.0,
+            y: 2.0,
+            a: -3.0,
+            b: 4.0,
+            c: -5.0,
+        };
+        let Some(Highlight::Stroke { x1, y1, x2, y2 }) = of_value(&v, &t(), 200.0, 100.0) else {
+            panic!("expected a stroke");
+        };
+        assert_eq!((x1, y1), (110.0, 30.0));
+        assert!(x2 > 200.0 && y2 < 0.0, "({x2}, {y2})");
+        assert!(((y2 - y1) / (x2 - x1) + 0.75).abs() < 1e-9);
+        let point = Value::Ray {
+            x: 1.0,
+            y: 2.0,
+            a: 0.0,
+            b: 0.0,
+            c: 0.0,
+        };
+        assert_eq!(of_value(&point, &t(), 200.0, 100.0), None);
     }
 
     #[test]

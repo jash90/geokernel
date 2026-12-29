@@ -465,6 +465,24 @@ fn numbers_and_angles_are_asked_for() {
     assert_eq!(c.value(id), Value::Number(9.0));
 }
 
+/// A custom tool keeps its picks lit until it runs, also while it asks for
+/// a number (`ModeMacro.macroProcess` reads the selection).
+#[test]
+fn a_custom_tool_lights_its_picks_while_it_asks_for_a_number() {
+    let lines = ["A = (0, 0)", "n = 2", "B = A + (n, 0)"];
+    let mut app = app(&lines, &["A", "n"], &["B"], &["P = (1, 1)"]);
+    let lit = |app: &App| {
+        let mut ids = Vec::new();
+        app.fill_selection(&mut ids);
+        ids
+    };
+    click(&mut app, 1.0, 1.0);
+    assert!(app.tool.asking().is_some());
+    assert_eq!(lit(&app), [app.wb.construction().id("P").unwrap()]);
+    answer(&mut app, 1.5);
+    assert!(lit(&app).is_empty());
+}
+
 #[test]
 fn a_dialog_expression_updates_a_custom_tool_output() {
     let lines = ["A = (0, 0)", "n = 2", "B = A + (n, 0)"];

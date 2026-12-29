@@ -12,6 +12,7 @@ use crate::metrics::Metrics;
 use crate::options::{Opt, Plane};
 use crate::properties::EditError;
 use crate::snap::Snap;
+use crate::text::{self, Label};
 use crate::tools::{Outcome, Tool, ToolState};
 use crate::view::Camera;
 use crate::workbench::Workbench;
@@ -51,16 +52,20 @@ pub enum ViewRequest {
     Show(crate::view::Camera),
 }
 
-/// Rules where the window once differed from the reference app, one named
-/// switch each. `OURS` is what the window runs and now follows the
-/// reference in every switch; `REFERENCE` is kept for the tests that
-/// compare with its observed behaviour.
+/// Rules where the window differs or once differed from the reference app,
+/// one named switch each. `OURS` is what the window runs; it follows the
+/// reference in every switch but `undefined_result_notice`. `REFERENCE` is
+/// kept for the tests that compare with its observed behaviour.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct OwnerRules {
     /// `hit::SIDE_TAKES_THE_POLYGON`.
     pub side_takes_the_polygon: bool,
     /// `interact::REFUSED_DRAG_NOTICE`.
     pub refused_drag_notice: bool,
+    /// With the touch profile the window says so when a finished tool made
+    /// only undefined objects, of which the drawing shows nothing. The
+    /// reference app says nothing, and neither does the desktop profile.
+    pub undefined_result_notice: bool,
     /// `interact::EVERY_DRAG_IS_A_STEP`.
     pub every_drag_is_a_step: bool,
     /// Every view change is one undo step right after its gesture (spec
@@ -91,6 +96,7 @@ impl OwnerRules {
     pub const OURS: OwnerRules = OwnerRules {
         side_takes_the_polygon: crate::hit::SIDE_TAKES_THE_POLYGON,
         refused_drag_notice: crate::interact::REFUSED_DRAG_NOTICE,
+        undefined_result_notice: true,
         every_drag_is_a_step: crate::interact::EVERY_DRAG_IS_A_STEP,
         view_changes_are_steps: false,
         wheel_zoom_fixed_per_event: true,
@@ -101,6 +107,7 @@ impl OwnerRules {
     pub const REFERENCE: OwnerRules = OwnerRules {
         side_takes_the_polygon: false,
         refused_drag_notice: false,
+        undefined_result_notice: false,
         every_drag_is_a_step: false,
         view_changes_are_steps: false,
         wheel_zoom_fixed_per_event: true,
@@ -245,6 +252,9 @@ pub struct App {
     /// Where the preferences are kept, if the window was given a place.
     pub preferences: Option<crate::preferences::Store>,
     pub property_selection: crate::selection::Labels,
+    /// What the notice of an undefined result speaks of: the objects, and the
+    /// `Workbench::rebuilds` in which their ids are good.
+    undefined_result: Option<(u64, Vec<Id>)>,
     /// The copied objects; a document that is loaded leaves them.
     pub clipboard: Option<crate::workbench::clipboard::Clipboard>,
     /// The last press was in the spreadsheet: the clipboard and the keys of
@@ -547,6 +557,7 @@ impl App {
             copy_view: false,
             preferences: None,
             property_selection: Default::default(),
+            undefined_result: None,
             clipboard: None,
             spreadsheet_focus: false,
             trace_erasures: 0,
@@ -1058,6 +1069,7 @@ impl App {
     /// tool switch, a cancelled number dialog, a failed final step;
     /// `Kernel.restoreStateForInitNewMode`).
     pub fn reset_tool(&mut self) {
+        self.drop_undefined_result_notice();
         self.wb.end_show_hide();
         self.wb.finish_style_edits();
         self.style_source = None;
@@ -1226,6 +1238,7 @@ impl App {
                 // nothing, the use goes on.
                 self.tool.reset();
                 self.tool_press = None;
+                self.drop_undefined_result_notice();
                 self.set_input_draft(String::new());
                 self.input_cursor = 0;
                 self.input_error = None;
@@ -1243,13 +1256,63 @@ impl App {
     /// kernel changed). A failed step ends the use unfinished.
     pub fn apply_outcome(&mut self, outcome: Outcome) {
         let keeps_tool_open = matches!(outcome, Outcome::SelectionChanged | Outcome::Ignored);
+        // A point that the tool places is selected in its own way.
+        let picked_an_object = matches!(outcome, Outcome::Pending | Outcome::AskNumber(_));
         self.apply_pick(outcome);
+        if picked_an_object {
+            self.deselect_all_but_picks();
+        }
         if !keeps_tool_open && !self.tool_in_use() {
             self.wb.end_tool_use();
         }
     }
 
+    /// Says that nothing shows when every object made since the construction
+    /// had `before` of them is undefined (`OwnerRules::undefined_result_notice`).
+    /// The points the picks placed are no results and came before. A message
+    /// that waits to be read stays.
+    fn note_undefined_result(&mut self, before: usize) {
+        if self.metrics.hover || !self.rules.undefined_result_notice {
+            return;
+        }
+        let c = self.wb.construction();
+        let made: Vec<Id> = c
+            .ids_from(before)
+            .filter(|&id| !crate::scriptlog::is_internal(c, id))
+            .collect();
+        if made.is_empty() || made.iter().any(|&id| c.value(id).is_defined()) {
+            return;
+        }
+        let text = text::label(Label::ToolResultUndefined);
+        if *self.wb.notice.get_or_insert_with(|| text.to_owned()) == *text {
+            self.undefined_result = Some((self.wb.rebuilds(), made));
+        }
+    }
+
+    /// Takes the notice of an undefined result away once it is no longer
+    /// true: a new value defined one of the objects it speaks of, or a
+    /// rebuild replaced them all. The window asks before it draws the notice.
+    pub fn settle_undefined_result_notice(&mut self) {
+        let Some((rebuilds, made)) = &self.undefined_result else {
+            return;
+        };
+        let c = self.wb.construction();
+        let shows = |&id: &Id| !c.exists(id) || c.value(id).is_defined();
+        if *rebuilds != self.wb.rebuilds() || made.iter().any(shows) {
+            self.drop_undefined_result_notice();
+        }
+    }
+
+    /// Takes the notice of an undefined result away, and no other.
+    pub(crate) fn drop_undefined_result_notice(&mut self) {
+        self.undefined_result = None;
+        if self.wb.notice.as_deref() == Some(text::label(Label::ToolResultUndefined)) {
+            self.wb.notice = None;
+        }
+    }
+
     fn apply_pick(&mut self, outcome: Outcome) {
+        let before = self.wb.construction().len();
         match outcome {
             Outcome::Place {
                 line,
@@ -1286,6 +1349,7 @@ impl App {
                     Ok(()) => {
                         self.tool_error = None;
                         self.select_only(None);
+                        self.note_undefined_result(before);
                     }
                     Err(e) => {
                         self.tool_error = Some(errors::polish(&e));
@@ -1306,6 +1370,7 @@ impl App {
                     } else {
                         id
                     });
+                    self.note_undefined_result(before);
                 }
                 Err(e) => {
                     self.tool_error = Some(errors::polish(&e));
@@ -1317,6 +1382,7 @@ impl App {
                     Ok(id) => {
                         self.tool_error = None;
                         self.select_only(Some(id));
+                        self.note_undefined_result(before);
                     }
                     Err(e) => {
                         self.tool_error = Some(errors::polish(&e));
