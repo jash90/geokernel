@@ -221,10 +221,10 @@ fn the_touch_profile_says_that_a_result_is_undefined() {
     ] {
         for point in [(2.0, 3.0), (-2.0, -3.0)] {
             for point_first in [true, false] {
-                let mut h = window("f(x) = 0x\nA = (2, 3)\n", touch);
+                let mut h = window("f(x) = 0x + 1\nA = (2, 3)\n", touch);
                 h.state_mut().set_rules(rules);
                 select_tool(&mut h, Tool::Parallel);
-                let mut taps = [point, (4.0, 0.0)];
+                let mut taps = [point, (4.0, 1.0)];
                 if !point_first {
                     taps.reverse();
                 }
@@ -265,13 +265,13 @@ fn the_notice_needs_every_object_made_to_be_undefined() {
     assert_eq!(defined, [false; 4]);
     assert_eq!(said, notice);
     // the tangents from a point inside, which no list shows
-    let inside = "c = Circle((0, 0), 3)\nP = (1, 0)\n";
-    let (said, defined) = result(inside, Tool::Tangents, [(1.0, 0.0), (0.0, 3.0)]);
+    let inside = "c = Circle((0, 0), 3)\nP = (1, 1)\n";
+    let (said, defined) = result(inside, Tool::Tangents, [(1.0, 1.0), (-2.4, -1.8)]);
     assert_eq!(defined, [false, false]);
     assert_eq!(said, notice);
     // a segment that leaves the circle once
-    let once = "c = Circle((0, 0), 3)\ns = Segment((1, 0), (6, 0))\n";
-    let (said, defined) = result(once, Tool::Intersect, [(0.0, 3.0), (5.0, 0.0)]);
+    let once = "c = Circle((0, 0), 3)\ns = Segment((1, 1), (6, 1))\n";
+    let (said, defined) = result(once, Tool::Intersect, [(-2.4, -1.8), (5.0, 1.0)]);
     assert!(
         defined.contains(&true) && defined.contains(&false),
         "{defined:?}"
@@ -279,17 +279,17 @@ fn the_notice_needs_every_object_made_to_be_undefined() {
     assert_eq!(said, None);
     // both crossings of a line
     let through = "c = Circle((0, 0), 3)\ng: y = 1\n";
-    let (said, defined) = result(through, Tool::Intersect, [(0.0, 3.0), (5.0, 1.0)]);
+    let (said, defined) = result(through, Tool::Intersect, [(-2.4, -1.8), (5.0, 1.0)]);
     assert_eq!(defined, [true, true]);
     assert_eq!(said, None);
 }
 
 /// A window with an undefined parallel just made and its notice shown.
 fn with_notice() -> Harness<'static, App> {
-    let mut h = window("f(x) = 0x\nA = (2, 3)\ng: y = -2\n", true);
+    let mut h = window("f(x) = 0x + 1\nA = (2, 3)\ng: y = -2\n", true);
     select_tool(&mut h, Tool::Parallel);
     tap(&mut h, (2.0, 3.0));
-    tap(&mut h, (4.0, 0.0));
+    tap(&mut h, (4.0, 1.0));
     assert_eq!(h.state().wb.notice.as_deref(), Some(NOTICE));
     h
 }
@@ -349,7 +349,7 @@ fn the_notice_goes_when_the_result_is_defined() {
     let mut other = apart();
     assert!(shown(&other));
     let before = labels(&other);
-    tap(&mut other, (0.0, 4.0));
+    tap(&mut other, (2.0, 4.0));
     assert!(other.state().tool.picks().is_empty());
     assert_eq!(labels(&other), before);
     assert!(!shown(&other));
@@ -386,11 +386,11 @@ fn the_notice_covers_no_button_and_is_announced() {
 
 #[test]
 fn another_message_is_neither_replaced_nor_taken_away() {
-    let mut h = window("f(x) = 0x\nA = (2, 3)\n", true);
+    let mut h = window("f(x) = 0x + 1\nA = (2, 3)\n", true);
     h.state_mut().wb.notice = Some("Pominięte obiekty: 1".into());
     select_tool(&mut h, Tool::Parallel);
     tap(&mut h, (2.0, 3.0));
-    tap(&mut h, (4.0, 0.0));
+    tap(&mut h, (4.0, 1.0));
     let message = Some("Pominięte obiekty: 1");
     assert_eq!(h.state().wb.notice.as_deref(), message);
     tap(&mut h, (2.0, 3.0));
