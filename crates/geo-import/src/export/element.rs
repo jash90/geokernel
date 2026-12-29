@@ -690,15 +690,10 @@ impl<'a> Writer<'a> {
         if !caption.is_empty() {
             self.xml.val("caption", caption)?;
         }
-        if object_kind == Kind::Boolean {
-            // Keep the fixed setting of a canvas checkbox.
-            let fixed = match saved {
-                Some(saved) => saved.checkbox_fixed,
-                None => c.checkbox_position(id).map(|_| c.checkbox_style(id).fixed),
-            };
-            if let Some(fixed) = fixed {
-                self.xml.tag("checkbox", &[("fixed", flag(fixed))])?;
-            }
+        // GeoBoolean.getStyleXML writes only a locked position. An
+        // unlocked box keeps no tag and therefore reopens locked.
+        if object_kind == Kind::Boolean && c.checkbox_style(id).fixed {
+            self.xml.tag("checkbox", &[("fixed", "true")])?;
         }
         for script in c.object_scripts(label) {
             let tag = match script.language.as_str() {

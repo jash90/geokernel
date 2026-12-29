@@ -246,7 +246,7 @@ pub fn value(style: &Style, field: Field) -> Option<String> {
         Auxiliary => flag("auxiliary", "val", false),
         Selectable => flag("selectionAllowed", "val", true),
         Tooltip => text("tooltipMode", "val").or_else(|| Some("0".into())),
-        CheckboxFixed => flag("checkbox", "fixed", false),
+        CheckboxFixed => flag("checkbox", "fixed", true),
         Color => rgb(style, "objColor"),
         FillOpacity => number("objColor", "alpha")
             .filter(|alpha| (0.0..=1.0).contains(alpha))

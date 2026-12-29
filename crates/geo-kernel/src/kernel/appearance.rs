@@ -106,6 +106,8 @@ pub struct Appearance {
     pub edited_layer: bool,
     pub edited_thickness: bool,
     pub edited_slider: bool,
+    /// Kept for the byte format of version 1 journals, including the
+    /// value read from older snapshots. New edits only record CheckboxStyle.
     pub edited_checkbox: bool,
     pub dynamic: DynamicColor,
 }

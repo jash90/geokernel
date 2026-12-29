@@ -21,6 +21,15 @@ pub(crate) fn defaults_xml(defaults: &Defaults) -> Result<String, ExportError> {
             ],
         )?;
         for tag in tags {
+            // ConstructionDefaults asks GeoBoolean for its ordinary style
+            // XML. An unlocked default is live until the file is opened
+            // over the factory styles, which lock a checkbox by default.
+            if style.class() == "boolean"
+                && tag.name() == "checkbox"
+                && tag.get("fixed") != Some("true")
+            {
+                continue;
+            }
             write(&mut xml, tag)?;
         }
         xml.close("element");

@@ -467,6 +467,35 @@ mod tests {
     }
 
     #[test]
+    fn an_unlocked_checkbox_default_has_no_tag_in_the_file() {
+        // ConstructionDefaults.getDefaultsXML at 112919f. Reading over
+        // a fresh set of defaults restores the locked position.
+        let mut defaults = Defaults::default();
+        for locked in [false, true] {
+            let value = locked.to_string();
+            assert!(defaults.set(120, "checkbox", "fixed", value.clone()));
+            let file = defaults.file().unwrap();
+            let element = file
+                .split_once(r#"default="120">"#)
+                .unwrap()
+                .1
+                .split_once("</element>")
+                .unwrap()
+                .0;
+            assert_eq!(element.contains("<checkbox"), locked);
+            assert_eq!(
+                defaults.style(120).unwrap().get("checkbox", "fixed"),
+                Some(value.as_str())
+            );
+            let read = Defaults::from_file(&file).unwrap();
+            assert_eq!(
+                read.style(120).unwrap().get("checkbox", "fixed"),
+                Some("true")
+            );
+        }
+    }
+
+    #[test]
     fn a_file_changes_the_tags_it_has() {
         let mut styles = Defaults::default();
         styles

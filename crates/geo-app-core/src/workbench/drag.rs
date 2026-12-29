@@ -30,6 +30,9 @@ pub(super) enum Place {
     Number(f64, Option<String>),
     /// The track of a slider; `None` is its automatic place.
     Track(Option<(f64, f64)>),
+    /// Whether the place of a slider is locked: the part of its look that
+    /// the menu of a text changes (`fixGeo`, `setSliderFixed`).
+    SliderLock(bool),
     /// A text: its own position, or its offset from its point.
     Text(Option<TextPosition<&'static str>>, Option<[i32; 2]>),
     /// The whole look of a button, an input box or an object that is locked
@@ -136,46 +139,187 @@ impl Workbench {
             .filter(|&field| field != Field::SliderFixed || self.is_visible(id))
     }
 
-    /// Locks or frees objects from their menu: check boxes each by itself
-    /// (`fixCheckboxCmd`), others as the first of them says. For a text, a
-    /// picture or a button the reference stores no document (`fixObjectCmd`).
+    /// Locks or frees objects from their menu, as the row of the first of
+    /// them does in the reference (`ContextMenuGeoElementD.addForAllItems`):
+    ///
+    /// - a text, a picture or a control (`fixObjectCmd`, `fixGeo`): every
+    ///   object that is `isFixable` takes the lock of the object, a slider
+    ///   that is shown (not `isFixable`) the lock of its place, and nothing
+    ///   else changes. The step stores no document but the looks
+    ///   (`UpdateStyleActionStore`), so its undo and redo set them all.
+    /// - a slider (`fixObjectNumericCmd`): every slider takes the lock of
+    ///   its place. On other objects `setFixed` checks `isFixable` when
+    ///   locking and always allows unlocking. The step stores the document
+    ///   (`storeUndoInfo`).
+    /// - a check box (`fixCheckboxCmd`): see `lock_check_boxes`.
+    ///
+    /// The objects keep the order of the selection in each edit.
     pub(crate) fn lock(&mut self, ids: &[Id]) -> Result<(), EditError> {
-        let c = &self.construction;
         let Some((first, field)) = ids
             .first()
             .and_then(|&first| Some((first, self.lock_field(first)?)))
         else {
             return Ok(());
         };
-        // one edit takes one field: a slider among texts keeps its own
-        let takes = |&&id: &&Id| match self.lock_field(id) {
-            Some(own) => own == field,
-            None => field == Field::Fixed && field.supports(c, id),
-        };
-        let ids: Vec<Id> = ids.iter().filter(takes).copied().collect();
-        let locked = |id| self.property_value(id, field) == "true";
+        if field == Field::CheckboxFixed {
+            return self.lock_check_boxes(ids);
+        }
+        let value = (self.property_value(first, field) != "true").to_string();
+        let c = &self.construction;
+        let (mut objects, mut tracks) = (Vec::new(), Vec::new());
+        // `GeoElement.setFixed(false)` asks no `isFixable`: only its `true`
+        // branch does. `fixObjectNumericCmd` calls it for every object that
+        // is no number, so the row of a slider that frees also takes the
+        // lock from an object that can no longer be given one (a check box
+        // that was locked while hidden and is shown now). `fixGeo`, the row
+        // of a text, asks `isFixable` before both and leaves such a lock.
+        let unlock = value == "false";
+        let mut freed = Vec::new();
+        for &id in ids.iter().filter(|&&id| c.exists(id)) {
+            // `isFixable`: no Boolean value with a definition, no check box
+            // or slider that is shown (`Field::supports`, `offers_to`)
+            let fixable = Field::Fixed.supports_with(c, self.saved_style(c.label(id)), id)
+                && self.offers_to(Field::Fixed, id);
+            let numeric = matches!(c.kind(id), Kind::Number | Kind::Angle);
+            let slider = numeric && Field::SliderFixed.supports(c, id);
+            match field {
+                // `fixGeo` asks `isFixable` first, then `isGeoNumeric`
+                Field::Fixed if fixable => objects.push(id),
+                Field::Fixed if slider => tracks.push(id),
+                Field::Fixed => {}
+                // `fixObjectNumericCmd` asks `isGeoNumeric` first
+                _ if slider => tracks.push(id),
+                _ if !numeric && fixable => objects.push(id),
+                // `setFixed(false)` of what is not `isFixable`
+                _ if !numeric && unlock && self.fixed(id) => freed.push(c.label(id).to_owned()),
+                _ => {}
+            }
+        }
         let labels =
             |ids: &[Id]| -> Vec<String> { ids.iter().map(|&id| c.label(id).to_owned()).collect() };
-        if field == Field::CheckboxFixed {
-            let (on, off): (Vec<Id>, Vec<Id>) = ids.iter().partition(|&&id| locked(id));
-            let edits = [(labels(&on), "false"), (labels(&off), "true")];
-            return self.run_grouped(|wb| {
-                let mut edits = edits.iter().filter(|(labels, _)| !labels.is_empty());
-                edits.try_for_each(|(labels, value)| wb.edit_property(labels, field, value, None))
-            });
-        }
-        let labels = labels(&ids);
-        let value = (!locked(first)).to_string();
-        let objects = ids
+        let edits = [
+            (labels(&objects), Field::Fixed),
+            (labels(&tracks), Field::SliderFixed),
+        ];
+        // the looks before, for the step that stores no document
+        let looks = objects
             .iter()
             .filter_map(|&id| self.moved(id, Self::look_place));
-        let locks = Drag::of(objects.collect());
+        let places = tracks
+            .iter()
+            .filter_map(|&id| self.moved(id, Self::slider_lock_place));
+        let locks = Drag::of(looks.chain(places).collect());
         let steps = self.stored_steps();
-        self.edit_property(&labels, field, &value, None)?;
+        // both fields are one step; a refused edit leaves the other
+        let result = self.run_grouped(|wb| {
+            let mut edits = edits.iter().filter(|(labels, _)| !labels.is_empty());
+            let result = edits
+                .try_for_each(|(labels, field)| wb.edit_property(labels, *field, &value, None));
+            // the properties window has no such field for these objects
+            for label in &freed {
+                wb.free_unfixable_object(label);
+            }
+            result
+        });
         if field == Field::Fixed && self.stored_steps() > steps {
             self.store_drag(locks);
         }
-        Ok(())
+        result
+    }
+
+    /// `GeoElement.setFixed(false)` of an object that is not `isFixable`:
+    /// the lock of the object goes, the lock of its place stays as it is.
+    fn free_unfixable_object(&mut self, label: &str) {
+        let Some(id) = self.construction.id(label) else {
+            return;
+        };
+        let mut style = self.construction.appearance(id).clone();
+        style.fixed = Some(false);
+        if style != *self.construction.appearance(id) {
+            self.set_control(Property::Appearance {
+                label: label.to_owned(),
+                style: Box::new(style),
+            });
+        }
+    }
+
+    /// The row of a check box (`fixCheckboxCmd`): each check box changes by
+    /// itself, also a Boolean value with a definition, which has the row
+    /// too. The reference goes from the last object to the first and casts
+    /// each to `GeoBoolean`; at an object of another kind the cast throws,
+    /// so the objects before it stay as they are and no undo step is stored
+    /// (`storeUndoInfo` is not reached). Here nothing fails: the check boxes
+    /// after the last object of another kind change, in no step of their
+    /// own, and the undo of the next step takes the change back too.
+    fn lock_check_boxes(&mut self, ids: &[Id]) -> Result<(), EditError> {
+        let c = &self.construction;
+        let other = |&id: &Id| !c.exists(id) || c.kind(id) != Kind::Boolean;
+        let stop = ids.iter().rposition(other);
+        let boxes = &ids[stop.map_or(0, |at| at + 1)..];
+        if boxes.is_empty() {
+            return Ok(());
+        }
+        let (mut on, mut off, mut defined) = (Vec::new(), Vec::new(), Vec::new());
+        for &id in boxes {
+            let locked = c.checkbox_style(id).fixed;
+            let label = c.label(id).to_owned();
+            if !Field::CheckboxFixed.supports(c, id) {
+                // the properties window has no such field for it
+                defined.push((label, !locked));
+            } else if locked {
+                on.push(label);
+            } else {
+                off.push(label);
+            }
+        }
+        let change = |wb: &mut Self| -> Result<(), EditError> {
+            for (labels, value) in [(&on, "false"), (&off, "true")] {
+                if !labels.is_empty() {
+                    wb.edit_property(labels, Field::CheckboxFixed, value, None)?;
+                }
+            }
+            for (label, fixed) in &defined {
+                wb.lock_defined_check_box(label, *fixed);
+            }
+            Ok(())
+        };
+        match stop {
+            None => self.run_grouped(change),
+            Some(_) => self.without_checkpoint(|wb| wb.run_grouped(change)),
+        }
+    }
+
+    /// `GeoBoolean.setCheckboxFixed` of a Boolean value with a definition.
+    fn lock_defined_check_box(&mut self, label: &str, fixed: bool) {
+        let Some(id) = self.construction.id(label) else {
+            return;
+        };
+        let style = CheckboxStyle {
+            fixed,
+            ..self.construction.checkbox_style(id)
+        };
+        if style != self.construction.checkbox_style(id) {
+            self.set_control(Property::CheckboxStyle {
+                label: label.to_owned(),
+                style,
+            });
+        }
+    }
+
+    fn slider_lock_place(&self, id: Id) -> Option<Place> {
+        Some(Place::SliderLock(self.construction.slider_style(id).fixed))
+    }
+
+    /// Undo or redo of the lock of a slider's place among locked texts.
+    fn lock_slider(&mut self, id: Id, fixed: bool) {
+        let mut style = self.construction.slider_style(id).clone();
+        if style.fixed != fixed {
+            style.fixed = fixed;
+            self.set_control(Property::SliderStyle {
+                label: self.construction.label(id).to_owned(),
+                style,
+            });
+        }
     }
 
     /// Whether a script deleted what the pointer holds: the reference stores
@@ -347,6 +491,7 @@ impl Workbench {
                 self.update_twice(label);
             }
             Place::Track(position) => self.place_slider(id, *position),
+            Place::SliderLock(fixed) => self.lock_slider(id, *fixed),
             Place::Text(position, offset) => self.place_text(id, *position, *offset),
             Place::Look(look) => _ = self.edit_appearance(id, |style| style.clone_from(look)),
             Place::Field(position) => self.place_field(id, *position),
