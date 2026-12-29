@@ -43,6 +43,7 @@
 //! scripts and evaluates at most [`MAX_WORK`]. Past a bound the run stops
 //! with an error, and what ran so far stays journaled.
 
+mod animation;
 mod args;
 mod commands;
 mod edit;
@@ -61,6 +62,7 @@ pub(crate) use commands::typed as typed_line;
 pub use edit::{ObjectScript, EVENTS};
 
 use super::{Redo, UndoState, Workbench};
+use crate::view::Camera;
 use args::Arg;
 use geo_kernel::kernel::control::{ControlScript, CHANGE, CLICK, DRAG_END, GGBSCRIPT, UPDATE};
 use geo_kernel::kernel::text::ValueTemplate;
@@ -88,10 +90,21 @@ const MAX_DEPENDENTS: usize = 1 << 20;
 const MAX_COPY_DEPENDENTS: usize = 1 << 14;
 const MAX_COPY_DEPTH: usize = 32;
 
+/// A scripting command typed without a label, which stores its checkpoint
+/// also when it changes nothing (see `typed_command`). A labelled line
+/// (`k = Slider(...)`, a control, a free copy) is a construction and keeps
+/// the rule it had.
+fn typed_checkpoint_command(line: &str) -> bool {
+    call(line).is_some_and(|(name, arguments)| {
+        commands::lookup(name).is_some()
+            || name.eq_ignore_ascii_case("If") && commands::if_action::matches(&arguments, 0)
+    })
+}
+
 /// An object edit in the input bar stores an undo step even when it
 /// leaves the object as it was (Desktop 112919f, AlgebraProcessor and
-/// FileAppState). View changes and actions such as opening a dialog or
-/// requesting a script have their own rules.
+/// FileAppState). It is a step of the construction also when its scripts
+/// move the view; the other typed commands follow `typed_command`.
 fn typed_object_edit(line: &str) -> bool {
     let Some((name, _)) = call(line) else {
         return false;
@@ -187,7 +200,7 @@ struct Run {
 
 struct Checkpoint {
     before: UndoState,
-    /// Function copies already represent the final state if nothing followed.
+    /// The state is the final one already if nothing followed.
     copied_at: Option<(u64, u64)>,
 }
 
@@ -207,6 +220,10 @@ pub(crate) struct Scripting {
     /// active message mirrored in the public notice for headless clients.
     dialogs: std::collections::VecDeque<String>,
     zoom_started: bool,
+    /// A line of the input bar runs that makes its own steps.
+    typed_line: bool,
+    /// The animations of the views that have started and not ended.
+    animations: Vec<animation::Animation>,
     checkpoints: Vec<Checkpoint>,
     input_box_resets: BTreeSet<String>,
     /// A change script may rename the box currently being edited.
@@ -390,23 +407,45 @@ impl Workbench {
         if !commands::typed(line) {
             return None;
         }
-        // AlgebraInputD asks AlgebraProcessor to store the edit for
-        // every non-null result. A successful script action returns an
-        // empty array. FileAppState.equalsTo is always false, so even
-        // repeating a command unchanged stores another step. A click,
-        // drag or internal script line still uses its own group.
+        // AlgebraInputD asks AlgebraProcessor to store undo info for every
+        // non-null result, and a successful scripting command returns an
+        // empty array. FileAppState.equalsTo is always false, so a command
+        // that changes nothing stores another step as well. A click, drag
+        // or internal script line still uses its own group.
         let typed_set = typed_object_edit(line);
+        let command = typed_checkpoint_command(line);
         Some(self.outside_tool_use(|w| {
             let top = w.start();
             let group = w.begin_group();
+            // An outer group or an open drag covers the zooms as well.
+            w.scripting.typed_line = group.is_some() && w.gesture.is_none();
             let result = w.charged_line().and_then(|()| w.script_line(line));
+            w.scripting.typed_line = false;
             // A line that failed or whose run was stopped by a bound
             // invents no step.
-            let store = typed_set && result.is_ok() && !w.stopped();
+            let ok = result.is_ok() && !w.stopped();
+            // What moved the view alone is a view step of the group
+            // already, which does not replay the journal.
+            let viewed = w.script_view.touched() || w.other_view_touched();
+            let store = ok && (typed_set || command && !viewed);
             w.end_group_storing(group, store);
+            w.end_typed_animations();
             w.finish(top);
             result
         }))
+    }
+
+    /// The step of a typed line that has a result and leaves the journal as
+    /// it is: the label of an object, a construction step or a relation
+    /// (see `typed_command`). An open group or drag covers it. While a tool
+    /// use holds points that are no step yet it stores nothing: taking the
+    /// use back could remove the very object that was read.
+    pub(crate) fn store_typed_checkpoint(&mut self) {
+        if self.tool_use_pending() {
+            return;
+        }
+        let group = self.begin_group();
+        self.end_group_storing(group, true);
     }
 
     /// Makes `text` the GGB script of the object `label` for `event`
@@ -591,8 +630,34 @@ impl Workbench {
         }
     }
 
-    fn keep_zoom_checkpoint(&mut self, before: crate::view::Camera) {
+    /// `setStandardView(true)` of a typed line stores undo info at once.
+    fn keep_standard_view_checkpoint(&mut self) {
+        if self.scripting.typed_line {
+            // The history is still at the step before the line, whose file
+            // keeps what was read from it. This one is written anew.
+            let read = (
+                self.restored_locus_points.take(),
+                self.restored_formula_shows.take(),
+                self.frame_origin.take(),
+            );
+            let mut before = self.state(self.copy(&self.log));
+            (
+                self.restored_locus_points,
+                self.restored_formula_shows,
+                self.frame_origin,
+            ) = read;
+            before.camera = Some(self.current_view());
+            self.write_decor(&mut before);
+            self.scripting.checkpoints.push(Checkpoint {
+                before,
+                copied_at: None,
+            });
+        }
+    }
+
+    fn keep_zoom_checkpoint(&mut self, before: Camera) {
         if self.in_script_group
+            && !self.scripting.typed_line
             && self.gesture.is_none()
             && before != self.current_view()
             && std::mem::replace(&mut self.scripting.zoom_started, true)
@@ -607,13 +672,16 @@ impl Workbench {
         }
     }
 
-    fn keep_function_copy_checkpoint(&mut self) {
+    /// A command that stores undo info itself has ended: the copy of a
+    /// function (`CmdCopyFreeObject`) or a fill of cells from a list.
+    fn keep_command_checkpoint(&mut self) {
         if self.in_script_group && self.gesture.is_none() {
             let mut before = self.state(self.copy(&self.log));
-            self.stamp_decor(&mut before);
+            self.write_decor(&mut before);
             self.scripting.checkpoints.push(Checkpoint {
                 before,
-                copied_at: Some((self.version, self.rebuilds)),
+                // a typed line stores its own step after it in any case
+                copied_at: (!self.scripting.typed_line).then_some((self.version, self.rebuilds)),
             });
         }
     }
@@ -1454,7 +1522,35 @@ impl Workbench {
                 }
             }
         }
-        self.define(line)
+        self.define(line)?;
+        let fills = |line: &str| geo_kernel::spreadsheet::is_fill_line(line);
+        if self
+            .plain_fill_line(line)
+            .map_or(fills(line), |line| fills(&line))
+            && geo_kernel::spreadsheet::last_fill_stores_undo()
+        {
+            self.keep_command_checkpoint();
+        }
+        Ok(())
+    }
+
+    /// Runs a command that is an argument of another one (`If`). Its result
+    /// has no label until that one ends: the step that the copy of a
+    /// function stores is a file without the copy.
+    fn script_argument(&mut self, line: &str) -> Result<(), String> {
+        let copies =
+            call(line).is_some_and(|(name, _)| name.eq_ignore_ascii_case("CopyFreeObject"));
+        let before = (copies && self.scripting.typed_line).then(|| {
+            let mut before = self.state(self.copy(&self.log));
+            self.write_decor(&mut before);
+            before
+        });
+        let stored = self.scripting.checkpoints.len();
+        self.script_line(line)?;
+        if let Some((before, step)) = before.zip(self.scripting.checkpoints.get_mut(stored)) {
+            step.before = before;
+        }
+        Ok(())
     }
 
     /// A construction line of a script: a bare definition gets the next
@@ -1851,7 +1947,7 @@ impl Workbench {
                 })?;
                 self.run_labeled_definition(line)?;
                 if function {
-                    self.keep_function_copy_checkpoint();
+                    self.keep_command_checkpoint();
                 }
                 return Ok(());
             }
@@ -1981,7 +2077,7 @@ impl Workbench {
             }
         })?;
         if matches!(kind, Kind::Function | Kind::FunctionNVar) {
-            self.keep_function_copy_checkpoint();
+            self.keep_command_checkpoint();
         }
         Ok(())
     }

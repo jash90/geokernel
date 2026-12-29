@@ -101,6 +101,7 @@ fn a_fill_leaves_no_style_of_the_charts_in_its_cells() {
     let before = saved(&wb);
     assert_eq!(before.len(), 4);
     for (copy, mut wb) in copies(wb).into_iter().enumerate() {
+        let depth = wb.undo_depth().0;
         for line in &lines {
             wb.run_line(line).unwrap();
         }
@@ -109,7 +110,8 @@ fn a_fill_leaves_no_style_of_the_charts_in_its_cells() {
         for wb in [&wb, &back, &opened(&wb.export_ggb(None).unwrap())] {
             assert_eq!(named(saved(wb)), expected, "{copy}");
         }
-        for _ in &lines {
+        // a fill from a list takes two steps
+        while wb.undo_depth().0 > depth {
             assert!(wb.undo());
         }
         assert_eq!(saved(&wb), before, "{copy}: undone");

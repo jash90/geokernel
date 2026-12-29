@@ -1683,8 +1683,11 @@ fn parity_capture_undo_matches_checkpoint_depth() {
         let last = case["interaction"].as_array().unwrap().last().unwrap();
         let depth = last["undo_steps_added"].as_u64().unwrap() as usize;
         let recorded = case["undo"].as_array().unwrap().len();
+        // `ToolPointer` allows more where it observes two objects only: a
+        // typed zoom takes two steps.
+        let locus = case["name"].as_str().unwrap().starts_with("tangent_locus_");
         assert!(
-            recorded <= 4,
+            recorded <= if locus { 12 } else { 4 },
             "{} has too many undo snapshots",
             case["name"]
         );

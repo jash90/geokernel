@@ -400,6 +400,14 @@ impl Workbench {
         }
     }
 
+    /// Gives a state that is stored within a script the axes and the grid
+    /// that the script has left so far.
+    pub(super) fn write_decor(&mut self, state: &mut UndoState) {
+        for (view, decor) in self.decors_now() {
+            state.set_decor_of(view, decor);
+        }
+    }
+
     /// Keeps the axes and the grid for the way back over a step that changed
     /// them.
     pub(super) fn keep_decor(
@@ -415,7 +423,9 @@ impl Workbench {
         }
     }
 
-    /// Brings back the cameras and the decor of both views.
+    /// Brings back the cameras and the decor of both views. The file of a
+    /// step has only the bounds of a view whose bounds follow numbers: when
+    /// they give no view, the view stays where it is.
     pub(super) fn restore_views(
         &mut self,
         view: ViewId,
@@ -424,6 +434,8 @@ impl Workbench {
     ) {
         for (view, (camera, decor)) in [(view, of_view), (view.other(), of_other)] {
             self.with_view(view, |wb| {
+                let camera =
+                    camera.filter(|_| wb.view_bounds().is_none() || wb.followed_view().is_some());
                 wb.restored_view = camera.filter(|c| Some(*c) != wb.camera);
                 wb.camera = camera.or(wb.camera);
                 wb.restore_decor(decor);
@@ -830,6 +842,22 @@ impl UndoState {
         } else {
             &mut self.other.1
         } = Some(decor);
+    }
+
+    pub(super) fn camera_of(&self, view: ViewId) -> Option<Camera> {
+        if view == self.view {
+            self.camera
+        } else {
+            self.other.0
+        }
+    }
+
+    pub(super) fn set_camera_of(&mut self, view: ViewId, camera: Camera) {
+        *if view == self.view {
+            &mut self.camera
+        } else {
+            &mut self.other.0
+        } = Some(camera);
     }
 
     /// Keeps what a view was before a step, unless the step knows it.

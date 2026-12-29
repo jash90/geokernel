@@ -761,10 +761,22 @@ impl Workbench {
             ));
         }
         if geo_kernel::script::is_construction_step_command(&normalize(input)) {
-            // `SetConstructionStep` stores no undo checkpoint in the
-            // reference: an undo right after it takes back the step before
-            // (the recording `step-command-undo`).
-            return self.without_checkpoint(|w| w.run_typed_line(input));
+            // The step is no part of the undo file, but the typed line is an
+            // undo step like every other one: its undo only shows the last
+            // step (the recording `step-command-undo`). The navigation of
+            // the protocol (`set_construction_step`) stores none.
+            return self.outside_tool_use(|w| {
+                w.show_hide_before_step();
+                let waiting = w.unstored_before.is_some();
+                let result = w.without_checkpoint(|w| w.run_typed_line(input));
+                if result.is_ok() {
+                    w.store_typed_checkpoint();
+                } else if !waiting {
+                    // nothing happened that the next step has to take back
+                    w.unstored_before = None;
+                }
+                result
+            });
         }
         self.run_typed_line(input)
     }
@@ -772,7 +784,9 @@ impl Workbench {
     fn run_typed_line(&mut self, input: &str) -> Result<(), String> {
         let line = normalize(input);
         if self.construction.id(&line).is_some() {
-            return self.check_step(&line);
+            self.check_step(&line)?;
+            self.store_typed_checkpoint();
+            return Ok(());
         }
         let line = self.name_at_step(line);
         if script::attaches_copy(&line) {
@@ -905,6 +919,7 @@ impl Workbench {
         String,
     > {
         let report = self.outside_tool_use(|w| w.construction.evaluate_relation(args))?;
+        self.store_typed_checkpoint();
         self.history.push(input.trim());
         Ok(report)
     }
@@ -2895,13 +2910,14 @@ impl Workbench {
     /// `GeoElement.isSetEuclidianVisible`: the show flag of the graphics
     /// view itself, not whether a condition or the current view lets the
     /// object show. The Fix checkbox reads this one.
+    /// It also stays while the construction step does not reach the object,
+    /// which only `can_draw` asks for (the recording `typed-step-before`).
     pub fn show_flag(&self, id: Id) -> bool {
-        if id.index() >= self.construction.len() {
+        if id.index() >= self.construction.len() || !self.construction.exists(id) {
             return false;
         }
         let label = self.construction.label(id);
-        self.construction.available_at_step(id)
-            && (!self.log.hidden.contains(label) || self.shown_by_show_hide(label))
+        !self.log.hidden.contains(label) || self.shown_by_show_hide(label)
     }
 
     /// Free Booleans and numbers without an interval begin hidden.
@@ -4078,6 +4094,8 @@ mod text_rounding_tests;
 mod trace;
 #[cfg(test)]
 mod trace_tests;
+#[cfg(test)]
+mod typed_command_tests;
 #[cfg(test)]
 mod undefined_group_tests;
 #[cfg(test)]

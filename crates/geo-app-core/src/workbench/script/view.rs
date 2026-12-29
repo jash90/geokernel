@@ -1,6 +1,5 @@
 // Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
-//   source/shared/common/src/main/java/org/geogebra/common/euclidian/CoordSystemAnimation.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/EuclidianView.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
@@ -11,6 +10,7 @@
 
 use super::{UndoState, Workbench};
 use crate::app::Decor;
+use crate::options::Plane;
 use crate::view::{Bounds, Camera};
 use crate::views::ViewId;
 use geo_import::options::Section;
@@ -24,8 +24,6 @@ const DEFAULT_SIZE: (f64, f64) = (800.0, 600.0);
 
 /// `CoordSystemAnimation.MAX_STEPS`.
 const MAX_STEPS: u32 = 15;
-/// The steps of a zoom by a command (`CmdZoomIn`).
-const ZOOM_STEPS: u32 = 4;
 
 /// What scripts change of the view, and what the window has yet to take.
 #[derive(Default)]
@@ -110,11 +108,11 @@ impl ViewSide {
 
 /// The origin in pixels and the scales (`xZero`, `yZero`, `xscale`, `yscale`).
 #[derive(Clone, Copy)]
-struct CoordSystem {
-    x_zero: f64,
-    y_zero: f64,
-    xscale: f64,
-    yscale: f64,
+pub(super) struct CoordSystem {
+    pub(super) x_zero: f64,
+    pub(super) y_zero: f64,
+    pub(super) xscale: f64,
+    pub(super) yscale: f64,
 }
 
 impl Workbench {
@@ -310,7 +308,7 @@ impl Workbench {
         let decor = self.decor();
         if decor.axes != axes {
             self.set_script_decor(Decor { axes, ..decor });
-        } else if crate::options::Plane::of(self.options()).shown_axes() != [axes; 2] {
+        } else if Plane::of(self.options()).shown_axes() != [axes; 2] {
             self.begin_view_change();
             self.set_axes_options(axes);
             self.script_view.side.decor_changed = true;
@@ -333,7 +331,7 @@ impl Workbench {
         self.script_view.cancel_drag = true;
     }
 
-    fn coord_system(&self) -> CoordSystem {
+    pub(super) fn coord_system(&self) -> CoordSystem {
         let camera = self.current_view();
         let (width, height) = self.view_size();
         CoordSystem {
@@ -345,53 +343,45 @@ impl Workbench {
     }
 
     /// `EuclidianView.setCoordSystem`: a scale out of bounds is refused.
-    fn set_coord_system(&mut self, view: CoordSystem) {
+    /// `updateBounds` then keeps a locked ratio, and a view whose bounds
+    /// follow numbers goes back to them.
+    pub(super) fn set_coord_system(&mut self, view: CoordSystem) -> bool {
         let limits = self.scale_limits;
         let allowed = |scale: f64| scale >= limits.min && scale <= limits.max;
         if !allowed(view.xscale) || !allowed(view.yscale) {
-            return;
+            return false;
         }
         let (width, height) = self.view_size();
-        let (cx, cy) = (
-            (0.5 * width - view.x_zero) / view.xscale,
-            (view.y_zero - 0.5 * height) / view.yscale,
-        );
-        if cx.is_finite() && cy.is_finite() {
-            self.set_script_camera(Camera {
-                cx,
-                cy,
-                xscale: view.xscale,
-                yscale: view.yscale,
-            });
+        let mut camera = Camera {
+            cx: (0.5 * width - view.x_zero) / view.xscale,
+            cy: (view.y_zero - 0.5 * height) / view.yscale,
+            xscale: view.xscale,
+            yscale: view.yscale,
+        };
+        if !camera.cx.is_finite() || !camera.cy.is_finite() {
+            return false;
         }
+        if let Some(ratio) = Plane::of(self.options()).ratio {
+            camera.lock_ratio(ratio, limits);
+        }
+        self.set_script_camera(self.followed_view().unwrap_or(camera));
+        true
     }
 
-    /// `EuclidianView.zoom` about a pixel with its animation at once: a step
-    /// whose scale is refused leaves the one before it.
+    /// `EuclidianView.zoom` about a pixel.
     fn zoom_pixel(&mut self, px: f64, py: f64, factor: f64) {
-        if self.options().view_bounds(Section::View).is_some() {
+        if self.view_bounds().is_some() {
             return;
         }
         let before = self.current_view();
-        let old = self.coord_system();
-        let (dx, dy) = (old.x_zero - px, old.y_zero - py);
-        let add = (old.xscale * factor - old.xscale) / f64::from(ZOOM_STEPS);
-        for step in 1..=ZOOM_STEPS {
-            let by = if step == ZOOM_STEPS {
-                old.xscale * factor / old.xscale
-            } else {
-                1.0 + f64::from(step) * add / old.xscale
-            };
-            let now = self.coord_system();
-            self.set_coord_system(CoordSystem {
-                x_zero: px + dx * by,
-                y_zero: py + dy * by,
-                xscale: old.xscale * by,
-                yscale: old.xscale * by * (now.yscale / now.xscale),
-            });
-        }
-        self.script_view.side.factor_zoom = self.current_view() != before;
+        self.start_factor_zoom((px, py), factor);
+        self.end_script_animations();
         self.keep_zoom_checkpoint(before);
+    }
+
+    /// The window draws the steps of the zoom that ends here.
+    pub(super) fn keep_factor_zoom(&mut self) {
+        self.script_view.side.factor_zoom = true;
     }
 
     /// `ZoomIn` and `ZoomOut` about the middle of the view.
@@ -457,6 +447,24 @@ impl Workbench {
         None
     }
 
+    /// What the bounds that follow numbers are now, if there are such.
+    fn followed_bounds(&self) -> Option<Bounds> {
+        let bounds = self.view_bounds()?;
+        let [xmin, ymin, xmax, ymax] = bounds.map(|source| self.construction.numeric_value(source));
+        Some(Bounds {
+            xmin: xmin?,
+            ymin: ymin?,
+            xmax: xmax?,
+            ymax: ymax?,
+        })
+    }
+
+    /// The view that these bounds give. There is none while one of them is
+    /// undefined or an interval is empty: the view moves freely then.
+    pub(crate) fn followed_view(&self) -> Option<Camera> {
+        self.bounds_camera(self.followed_bounds()?)
+    }
+
     pub(crate) fn refresh_script_bounds(&mut self) {
         for (section, view) in [
             (Section::View, ViewId::First),
@@ -466,20 +474,10 @@ impl Workbench {
                 continue;
             }
             self.with_view(view, |w| {
-                let Some(sources) = w.options().view_bounds(Section::View) else {
+                let Some((sources, now)) = w.view_bounds().zip(w.followed_bounds()) else {
                     return;
                 };
-                let [Some(xmin), Some(ymin), Some(xmax), Some(ymax)] =
-                    sources.map(|source| w.construction.numeric_value(source))
-                else {
-                    return;
-                };
-                let Some(camera) = w.bounds_camera(Bounds {
-                    xmin,
-                    ymin,
-                    xmax,
-                    ymax,
-                }) else {
+                let Some(camera) = w.bounds_camera(now) else {
                     return;
                 };
                 let old = w.current_view();
@@ -490,7 +488,7 @@ impl Workbench {
                 let old = old.transform(width, height).view();
                 let changed = sources
                     .into_iter()
-                    .zip([xmin, ymin, xmax, ymax])
+                    .zip([now.xmin, now.ymin, now.xmax, now.ymax])
                     .zip([old.xmin, old.ymin, old.xmax, old.ymax])
                     .filter(|((_, now), old)| (now - old).abs() > 1e-8)
                     .map(|((source, _), _)| source);
@@ -519,28 +517,15 @@ impl Workbench {
         }
     }
 
-    /// `setStandardView`: scales further apart than the thousandth part
-    /// become equal.
+    /// `setStandardView(true)`, which stores undo info before the view moves.
     pub(super) fn show_standard_view(&mut self) {
-        if self.options().view_bounds(Section::View).is_some() {
+        if self.view_bounds().is_some() {
             return;
         }
+        self.keep_standard_view_checkpoint();
         let before = self.current_view();
-        let (width, height) = self.view_size();
-        let now = self.coord_system();
-        let ratio = now.yscale / now.xscale;
-        let standard = crate::view::STANDARD_SCALE;
-        self.moves_to_standard_view(before);
-        self.set_coord_system(CoordSystem {
-            x_zero: 0.5 * width,
-            y_zero: 0.5 * height,
-            xscale: standard,
-            yscale: if (ratio - 1.0).abs() > 0.001 {
-                standard
-            } else {
-                standard * ratio
-            },
-        });
+        self.start_standard_view();
+        self.end_script_animations();
         self.keep_zoom_checkpoint(before);
     }
 
@@ -582,42 +567,27 @@ impl Workbench {
         }
     }
 
-    /// `EuclidianView.centerView`.
+    /// `EuclidianView.centerView`; for bounds as in [`Self::set_coord_system`].
     pub(super) fn center_view(&mut self, (cx, cy): (f64, f64)) {
         if cx.is_finite() && cy.is_finite() {
-            self.set_script_camera(Camera {
-                cx,
-                cy,
-                ..self.current_view()
-            });
+            if self.followed_view().is_none() {
+                self.set_script_camera(Camera {
+                    cx,
+                    cy,
+                    ..self.current_view()
+                });
+            }
             self.view_moved();
         }
     }
 
-    /// `EuclidianView.zoomAxesRatio` with its animation at once.
+    /// `EuclidianView.zoomAxesRatio`: a locked ratio, as with a polar grid,
+    /// starts no animation.
     pub(super) fn zoom_axes_ratio(&mut self, ratio_x: f64, ratio_y: f64) {
-        let old = self.coord_system();
-        let x_axis = ratio_y == 1.0 && ratio_x != 1.0;
-        let (from, to) = if x_axis {
-            (old.xscale, old.yscale / ratio_x)
-        } else {
-            (old.yscale, old.xscale * ratio_x / ratio_y)
-        };
-        let add = (to - from) / f64::from(MAX_STEPS);
-        for step in 1..=MAX_STEPS {
-            let scale = if step == MAX_STEPS {
-                to
-            } else {
-                from * (1.0 + f64::from(step) * add / from)
-            };
-            let mut view = self.coord_system();
-            if x_axis {
-                view.xscale = scale;
-            } else {
-                view.yscale = scale;
-            }
-            self.set_coord_system(view);
-            self.view_moved();
+        if self.view_bounds().is_some() || Plane::of(self.options()).ratio.is_some() {
+            return;
         }
+        self.start_axes_ratio(ratio_x, ratio_y);
+        self.end_script_animations();
     }
 }

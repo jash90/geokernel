@@ -60,7 +60,14 @@ impl Workbench {
                 _ => Err(format!("{command} takes two arguments")),
             });
         }
-        Some(self.outside_tool_use(|w| w.fill_by_replay(call)))
+        Some(self.outside_tool_use(|w| {
+            w.fill_by_replay(call)?;
+            // the step of the command itself and that of the line
+            if geo_kernel::spreadsheet::last_fill_stores_undo() {
+                w.store_typed_checkpoint();
+            }
+            Ok(())
+        }))
     }
 
     /// The journal with the removals of `FillCells` and one line for each
