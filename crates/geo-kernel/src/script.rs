@@ -3699,7 +3699,11 @@ fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id
                 let def = if let Some(radians) = literal.strip_suffix(" rad") {
                     Def::Angle(parse_number(radians)?)
                 } else {
-                    Def::Number(parse_number(literal)?)
+                    let value = parse_saved_number(literal)?;
+                    if !value.is_finite() {
+                        return c.add_bare_number(name, value).map_err(|e| e.to_string());
+                    }
+                    Def::Number(value)
                 };
                 c.add(name, def).map_err(|e| e.to_string())
             }

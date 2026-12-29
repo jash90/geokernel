@@ -74,7 +74,7 @@ fn step(wb: &mut Workbench, step: &Json) {
 }
 
 /// The document of a recorded case, from `wb` on.
-fn played(mut wb: Workbench, name: &str, skipped: &str) -> Workbench {
+pub(super) fn played(mut wb: Workbench, name: &str, skipped: &str) -> Workbench {
     let case = case_of(name);
     for line in case["script"].as_array().unwrap() {
         wb.run_line(line.as_str().unwrap()).unwrap();
@@ -88,7 +88,7 @@ fn played(mut wb: Workbench, name: &str, skipped: &str) -> Workbench {
 }
 
 /// What `names` hold otherwise than in the recording, for every object.
-fn left(wb: &Workbench, name: &str, names: &[&str]) -> Vec<String> {
+pub(super) fn left(wb: &Workbench, name: &str, names: &[&str]) -> Vec<String> {
     let [here, there] = [saved(wb), recorded_file(name)];
     let objects = labels(&there).into_iter();
     objects

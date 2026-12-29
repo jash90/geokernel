@@ -159,22 +159,17 @@ impl<'a> Writer<'a> {
         }
         let shown = !self.presentation.hidden.contains(label);
         let off_drawing = c.number_off_drawing(id);
-        // AlgoDependentGeoCopy copies the drawable flag of a slider or
-        // geometric angle even when the copy has no independent interval.
-        let drawable_copy = saved.is_some_and(|style| style.untagged)
-            && matches!(object_kind, Kind::Number | Kind::Angle)
-            && c.construction_source(id)
-                .or_else(|| script::split_comment(line).0.split_once([':', '=']).map(|(_, rhs)| rhs))
-                .and_then(|source| c.id(source.trim().trim_start_matches('=').trim()))
-                .is_some_and(|source| {
-                    c.kind(source) == object_kind
-                        && ((!self.presentation.hidden.contains(c.label(source))
-                            && c.has_slider_bounds(source))
-                            || matches!(c.def(source), Def::AngleObject(_) if !c.def(source).is_free()))
-                });
+        // A copy takes over the drawable flag of a slider or a geometric
+        // angle even though it has no independent interval.
+        let drawable_copy = matches!(object_kind, Kind::Number | Kind::Angle)
+            && c.copies_drawable_scalar(id, |source| {
+                !self.presentation.hidden.contains(c.label(source))
+            });
+        // The reader hides the copy when its file has no tag.
+        let untagged_copy = drawable_copy && saved.is_some_and(|style| style.untagged);
         let label_shown = if style.label_edited {
             style.show_label
-        } else if drawable_copy {
+        } else if untagged_copy {
             true
         } else {
             saved.and_then(|s| s.show_label).unwrap_or(style.show_label)
@@ -284,10 +279,7 @@ impl<'a> Writer<'a> {
         // show tag. An expression can suppress the layer and label mode,
         // but the same number after SetValue writes both again.
         let inherited = c.inherited_scalar_drawing(id).is_some();
-        let free_number = !inherited
-            && !bounded
-            && (matches!(c.def(id), Def::Number(_))
-                || (bare && saved.is_some_and(|style| style.bare_undefined_number)));
+        let free_number = !inherited && !bounded && matches!(c.def(id), Def::Number(_));
         // A free angle is drawable, so its `<show>` is written; shown, it
         // would have an interval (`setEuclidianVisible`), so one without
         // bounds is saved hidden.
@@ -373,7 +365,7 @@ impl<'a> Writer<'a> {
                     && !c.value(id).is_defined()
                     && c.construction_source(id).is_none())
                 && !free_angle
-                && !drawable_copy
+                && !untagged_copy
                 && !free_number
                 && (!reader_decides || saved.is_some());
             let mut attrs = vec![("object", flag(shown)), ("label", flag(label_shown))];
@@ -503,6 +495,7 @@ impl<'a> Writer<'a> {
         // explicitly drawable number or one with interval endpoints.
         let plain_number = object_kind == Kind::Number
             && !bounded
+            && !drawable_copy
             && (free_number
                 || c.is_undrawn_scalar_formula(id)
                 || c.inherited_scalar_drawing(id) == Some(false));
@@ -760,7 +753,8 @@ impl<'a> Writer<'a> {
             || (!bounded
                 && c.is_free_scalar(id)
                 && numeric_definition
-                && animation.is_none_or(|a| a.speed.is_none())
+                // the reader leaves the usual speed out (`handleAnimation`)
+                && animation.is_none_or(|a| a.speed.as_deref().is_none_or(|speed| speed == "1"))
                 && speed_object.is_none())
             || (is_number && !c.is_free_scalar(id) && c.has_slider_bounds(id))
         {
