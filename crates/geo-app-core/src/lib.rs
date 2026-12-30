@@ -49,6 +49,7 @@ pub mod scriptlog;
 pub mod selection;
 pub mod shape;
 pub mod shortcuts;
+pub mod slope;
 pub mod snap;
 pub mod spreadsheet;
 pub mod start_point;

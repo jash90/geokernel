@@ -268,6 +268,12 @@ fn resolve_outputs(
         let [source, parameters @ ..] = args else {
             return Err(format!("{command} needs a function"));
         };
+        if let Some(line) = c
+            .id(source)
+            .filter(|&id| linear_root(c, id, command, parameters))
+        {
+            return Ok(AnalysisDef::outputs(c, line, Mode::Polynomial));
+        }
         let function = function(c, source)?;
         let params: Vec<_> = parameters
             .iter()
@@ -277,6 +283,12 @@ fn resolve_outputs(
         let mut next = ids.into_iter();
         outputs(c, command, args, |_| next.next())
     })())
+}
+
+fn linear_root(c: &Construction, id: Id, command: &str, rest: &[&str]) -> bool {
+    command == "Root"
+        && rest.is_empty()
+        && matches!(c.kind(id), Kind::Line | Kind::Segment | Kind::Ray)
 }
 
 fn outputs(
@@ -289,7 +301,7 @@ fn outputs(
         return Err(format!("{command} needs a function"));
     };
     let function = id(source)
-        .filter(|&id| c.kind(id) == Kind::Function)
+        .filter(|&id| c.kind(id) == Kind::Function || linear_root(c, id, command, rest))
         .ok_or_else(|| format!("{command} needs a function"))?;
     let mode = Mode::parse(command, rest, |arg| {
         let id = id(arg)

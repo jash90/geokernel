@@ -37,7 +37,7 @@ pub(crate) fn selected_index(c: &Construction, id: Id, count: usize) -> usize {
     c.appearance(id)
         .selected_index
         .or_else(|| {
-            super::slope::saved_attr(c, id, "selectedIndex", "val")?
+            geo_app_core::slope::saved_attr(c, id, "selectedIndex", "val")?
                 .parse()
                 .ok()
         })

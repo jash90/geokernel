@@ -879,6 +879,8 @@ fn ported_controller_scenarios_hold() {
         // A scenario may hit a bug that panics the window (a stale id in
         // the paint); that counts as a difference too, silently.
         let mut h = harness(s.script);
+        // `BaseEuclidianControllerTest` hides the axes, which the tools hit
+        h.state_mut().decor.axes = false;
         let quiet = std::panic::take_hook();
         std::panic::set_hook(Box::new(|_| {}));
         let diff = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(s, &mut h)))

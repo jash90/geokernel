@@ -13,6 +13,7 @@
 //! offers, the values of each option and its place in a file.
 
 use crate::defaults;
+use crate::interact::ViewTransform;
 use crate::properties::{EditError, Field, Input};
 pub use geo_import::options::Options;
 use geo_import::options::Section;
@@ -933,6 +934,12 @@ pub(crate) fn complete_grid(options: &mut Options, scales: [f64; 2]) {
     }
 }
 
+/// The size of the axis numbers: three quarters of the font size of the
+/// document, at least 10 points (`EuclidianView.initFontCoords`).
+pub fn tick_font_size(font_size: f32) -> f32 {
+    (font_size * 0.75).round().max(10.0)
+}
+
 impl Plane<'_> {
     /// How much thicker lines are drawn at the x scale `xscale`
     /// (`Drawable.updateStrokes`).
@@ -943,6 +950,44 @@ impl Plane<'_> {
         } else {
             1.0
         }
+    }
+
+    /// The crossing in view pixels and the actual positions of the axes,
+    /// including axes that are stuck to an edge.
+    pub fn axis_pixels(
+        &self,
+        t: &ViewTransform,
+        height: f64,
+        tick_font: f32,
+    ) -> ((f64, f64), (f64, f64)) {
+        let (x, y) = t.world_to_screen(self.axes[1].cross, self.axes[0].cross);
+        let axis_x = if self.axes[1].stick { 34.0 } else { x };
+        let axis_y = if self.axes[0].stick {
+            height - f64::from(tick_font) - 8.0
+        } else {
+            y
+        };
+        ((x, y), (axis_x, axis_y))
+    }
+
+    /// How far `(sx, sy)` is from each axis, in pixels; `None` where a
+    /// square of half-width `threshold` does not meet the axis
+    /// (`HitDetector.addXAxis`, `addYAxis`).
+    pub fn axis_distances(
+        &self,
+        t: &ViewTransform,
+        font_size: f32,
+        (sx, sy): (f64, f64),
+        threshold: f64,
+    ) -> [Option<f64>; 2] {
+        let ((turn_x, turn_y), (ox, oy)) =
+            self.axis_pixels(t, t.height(), tick_font_size(font_size));
+        let x = (sy - oy).abs();
+        let y = (sx - ox).abs();
+        [
+            (x < threshold && (!self.axes[0].positive || sx - threshold > turn_x)).then_some(x),
+            (y < threshold && (!self.axes[1].positive || sy - threshold < turn_y)).then_some(y),
+        ]
     }
 
     /// Which axes are drawn while the axes are shown at all.

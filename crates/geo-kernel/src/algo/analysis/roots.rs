@@ -74,6 +74,19 @@ impl Mode<f64> {
 
 pub(super) fn solve(c: &Construction, input: RootInput) -> Vec<Point> {
     let RootInput { function, mode, .. } = input;
+    // The Roots tool uses the polynomial of a line, even for a segment
+    // or ray. Intersect clips the result to the path.
+    if mode == Mode::Polynomial && c.kind(function) != crate::Kind::Function {
+        let Some((a, _, constant)) = c.raw_carrier(function) else {
+            return Vec::new();
+        };
+        let x = -constant / a;
+        return if x.is_finite() {
+            vec![(x, 0.0)]
+        } else {
+            Vec::new()
+        };
+    }
     solve_with(
         c,
         function,

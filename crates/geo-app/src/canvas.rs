@@ -30,6 +30,7 @@ use geo_app_core::camera;
 use geo_app_core::options::Opt;
 use geo_app_core::rectangle::Rectangle;
 use geo_app_core::text::{self, Label};
+use geo_app_core::toolpress::AxisToMove;
 use geo_app_core::views::{view_window, ViewId};
 use geo_kernel::kernel::{Id, Kind, Value};
 
@@ -585,9 +586,19 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         hit::pick_with_text(c, &t, pos, &hover_reach, app.wb.selected, text, accept)
             .filter(|&id| tool != Tool::MoveRotate || app.accepts_tool_hit(id))
     };
+    // The axes under a press of the move tool; a label comes before them.
+    let axis_to_move = |app: &App, pt: &ViewTransform, pos: (f64, f64)| {
+        let free = move_tool && app.label_at(pos).is_none();
+        free.then(|| app.axis_to_move(pt, pos, &press_reach))
+            .flatten()
+    };
     // What a press of the move tool at `pos` (in the area as it was, with
     // the transform `pt`) takes hold of.
     let target = |app: &App, pt: &ViewTransform, pos: (f64, f64)| -> Target {
+        if let Some(AxisToMove::Alone(_)) = axis_to_move(app, pt, pos) {
+            // a finger reaches no farther than the axis
+            return Target::Nothing;
+        }
         let c = app.wb.construction();
         let accept = |id| shown(app, id) && c.appearance(id).selection_allowed.unwrap_or(true);
         let text = app.text_at(pos, app.wb.selected, accept);
@@ -816,28 +827,22 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     let ratio_locked = geo_app_core::options::Plane::of(app.wb.options())
         .ratio
         .is_some();
-    let axis_under = |app: &App, pt: &ViewTransform, (sx, sy): (f64, f64), rescale: bool| {
+    let axis_under = |app: &App, pt: &ViewTransform, at: (f64, f64), rescale: bool| {
         let options = app.wb.options();
         let plane = geo_app_core::options::Plane::of(options);
-        let tick_font = grid::tick_font_size(crate::describe::font_size());
-        let ((turn_x, turn_y), (ox, oy)) =
-            grid::axis_pixels(pt, &plane, f64::from(rect.height()), tick_font);
-        let reach = press_reach.threshold;
+        let font = crate::describe::font_size();
+        let [near_x, near_y] = plane.axis_distances(pt, font, at, press_reach.threshold);
         let [show_x, show_y] = plane.shown_axes();
         let selectable =
             |shown, option: Opt| !rescale || (app.decor.axes && shown && option.is_on(options));
-        let x = selectable(show_x, Opt::XSelectable)
-            && (sy - oy).abs() < reach
-            && (!plane.axes[0].positive || sx - reach > turn_x);
-        let y = selectable(show_y, Opt::YSelectable)
-            && (sx - ox).abs() < reach
-            && (!plane.axes[1].positive || sy - reach < turn_y);
+        let x = near_x.filter(|_| selectable(show_x, Opt::XSelectable));
+        let y = near_y.filter(|_| selectable(show_y, Opt::YSelectable));
         match (x, y) {
-            (false, false) => None,
-            (true, false) => Some(true),
-            (false, true) => Some(false),
+            (None, None) => None,
+            (Some(_), None) => Some(true),
+            (None, Some(_)) => Some(false),
             // Both at the origin: the nearer axis.
-            (true, true) => Some((sy - oy).abs() <= (sx - ox).abs()),
+            (Some(x), Some(y)) => Some(x <= y),
         }
     };
     let mut grabbed = None;
@@ -909,6 +914,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             return Grab::Nothing;
         }
         if tool == Tool::CreateList {
+            if app.hits_axis(&pt, (sx, sy), &press_reach) {
+                return Grab::Nothing;
+            }
             rectangle = Some(Rectangle::selection((sx, sy)));
             return Grab::Rect;
         }
@@ -918,7 +926,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             // nothing, and the zoom out tool has no rectangle.
             let empty =
                 hit::pick(c, &pt, (sx, sy), &press_reach, None, |id| shown(app, id)).is_none();
-            if tool == Tool::ZoomIn && empty {
+            if tool == Tool::ZoomIn && empty && !app.hits_axis(&pt, (sx, sy), &press_reach) {
                 rectangle = Some(Rectangle::zoom((sx, sy)));
                 return Grab::Rect;
             }
@@ -996,6 +1004,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 }
                 Target::Nothing => return Grab::Pan,
             };
+            if let Some(AxisToMove::OnPolygon(axis)) = axis_to_move(app, &pt, (sx, sy)) {
+                selects = Some(axis);
+                return Grab::Nothing;
+            }
             // The press position, captured to the grid with no offset
             // (`wrapMousePressed` calls `transformCoords`).
             let press = app
@@ -1088,7 +1100,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             // The selection rectangle starts from empty space only; a drag
             // that begins on an object drags nothing (`view.getHits()
             // .isEmpty()` in `wrapMouseDraggedND`).
-            if hit::pick(c, &pt, (sx, sy), &press_reach, None, |id| shown(app, id)).is_none() {
+            if hit::pick(c, &pt, (sx, sy), &press_reach, None, |id| shown(app, id)).is_none()
+                && !app.hits_axis(&pt, (sx, sy), &press_reach)
+            {
                 rectangle = Some(Rectangle::selection((sx, sy)));
                 return Grab::Rect;
             }
@@ -1406,6 +1420,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     );
                 }
             }
+            Tool::CreateList if app.hits_axis(&t, local, &press_reach) => {
+                let hits = app.hits_with_axis(&t, local, &press_reach);
+                create_list(app, hits, MAX_LIST_TOOL_WORK);
+            }
             Tool::CreateList => {
                 let c = app.wb.construction();
                 let mut list_items_left = geo_kernel::expr::MAX_FRAME_CANVAS_LIST_ITEMS;
@@ -1475,13 +1493,18 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     app.press_view
                 };
                 let (local, pt) = at_view(view, pos);
+                let axes = axis_to_move(app, &pt, local);
                 let hit = if move_tool {
                     let slider = if tap_before_press {
                         earlier_slider
                     } else {
                         app.press_slider
                     };
-                    slider.map_or_else(|| target(app, &pt, local), |drag| Target::Object(drag.id()))
+                    match (slider, axes) {
+                        (Some(drag), _) => Target::Object(drag.id()),
+                        (None, Some(AxisToMove::OriginOnPolygon)) => Target::Nothing,
+                        _ => target(app, &pt, local),
+                    }
                 } else {
                     let c = app.wb.construction();
                     let accept = |id| {
@@ -1490,8 +1513,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     };
                     let text = app.text_at(local, None, accept);
                     match hit::pick_with_text(c, &pt, local, &press_reach, None, text, accept) {
-                        Some(id) => Target::Object(id),
-                        None => Target::Nothing,
+                        Some(id) if !app.behind_axis(&pt, local, &press_reach, id) => {
+                            Target::Object(id)
+                        }
+                        _ => Target::Nothing,
                     }
                 };
                 let adds = if tap_before_press {
@@ -1511,11 +1536,18 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                         input_box_click = Some(Some(id));
                     }
                     Target::Nothing
-                        if tool == Tool::ShowHide
-                            && axis_under(app, &pt, local, false)
-                                .is_some_and(|x| app.show_hide_axis(x)) => {}
+                        if tool == Tool::ShowHide && app.hide_axis_at(&pt, local, &press_reach) => {
+                    }
                     Target::Nothing => {
-                        click(app, &pt, local, None, false);
+                        match axes {
+                            // at the origin what is selected stays selected
+                            Some(AxisToMove::Alone(None)) => app.set_style_bar(false),
+                            Some(AxisToMove::Alone(axis)) => {
+                                click(app, &pt, local, None, false);
+                                app.select_only(axis);
+                            }
+                            _ => click(app, &pt, local, None, false),
+                        }
                         input_box_click = Some(None);
                     }
                 }
@@ -2370,13 +2402,10 @@ fn forget_rebuilt(app: &mut App, gesture: &mut Gesture) {
     app.label_rects.borrow_mut().clear();
     app.text_rects.borrow_mut().clear();
     gesture.forget_target();
-    // A tool's picks are labels: they outlive the rebuild unless one of them
-    // went (a change from outside takes an unfinished tool use back, a failed
-    // one puts it back as it was).
-    let c = app.wb.construction();
-    if app.tool.picks().iter().any(|p| c.id(p.label()).is_none()) {
-        app.reset_tool();
-    }
+    // A tool's picks are labels: they outlive the rebuild unless they went (a
+    // change from outside takes an unfinished tool use back, a failed one
+    // puts it back as it was).
+    app.drop_lost_picks();
 }
 
 /// Puts back or ends the drag that the automaton ended.
@@ -3598,7 +3627,11 @@ fn create_list(app: &mut App, mut ids: Vec<Id>, mut work_left: usize) -> Option<
     if ids.len() < 2 || ids.iter().map(|&id| c.label(id).len()).sum::<usize>() > 16384 {
         return None;
     }
-    ids.sort_unstable_by_key(|&id| c.drawing_order(id));
+    // the axes are hit last (`HitDetector.setHits`)
+    ids.sort_by_key(|&id| {
+        let axis = id.index() >= c.len();
+        (axis, (!axis).then(|| c.drawing_order(id)), id)
+    });
     let label = geo_app_core::labels::next_label(Kind::List, |label| c.id(label).is_some());
     let members = ids
         .iter()

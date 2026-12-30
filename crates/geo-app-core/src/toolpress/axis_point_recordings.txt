@@ -1,0 +1,250 @@
+pt_x|1|||2,0||A := point 2.00 0.00 on xAxis|1
+pt_y|1|||0,3||A := point 0.00 3.00 on yAxis|1
+pt_origin|1|||0,0||A := point 0.00 0.00 at xAxis yAxis|1
+pt_origin_near|1|||0,0@3,2||A := point 0.00 0.00 on xAxis|1
+pt_x_off3|1|||2,0@0,-3||A := point 2.00 0.00 on xAxis|1
+pt_x_off4|1|||2,0@0,-4||A := point 2.00 0.00 free|1
+pt_x_t9|1|||2,0@0,-9t||A := point 2.00 0.00 on xAxis|1
+pt_x_t20|1|||2,0@0,-20t||A := point 2.00 0.00 on xAxis|1
+pt_x_t28|1|||2,0@0,-28t||A := point 2.00 0.55 free|1
+pt_origin_t|1|||0,0@15,15t||A := point 0.00 0.00 at xAxis yAxis|1
+pt_xy_t|1|||0,0@15,40t||A := point 0.00 -0.81 on yAxis|1
+pt_line_cross|1||g: y = x - 2|2,0||A := point 2.00 0.00 at g xAxis|1
+pt_line_on|1||g: y = 0|2,0||A := point 2.00 0.00 on g|1
+pt_line_near|1||g: y = 0.02|2,0||A := point 2.00 0.02 on g|1
+pt_seg_cross|1||A = (2, -2);B = (2, 2);g = Segment(A, B)|2,0||C := point 2.00 0.00 at g xAxis|1
+pt_seg_end_off|1||A = (2, 1);B = (3, 2);g = Segment(A, B)|1,0||C := point 1.00 0.00 on xAxis|1
+pt_circle_cross|1||c: (x - 3)^2 + y^2 = 4|5,0||A := point 5.00 0.00 at c xAxis 2|1
+pt_circle_cross2|1||c = Circle((3, 0), 2)|5,0||A := point 5.00 0.00 at c xAxis 2|1
+pt_circle_tan|1||c = Circle((3, 2), 2)|3,0||A := point 3.00 0.00 at c xAxis 1|1
+pt_ellipse_cross|1||A=(-2,0);B=(2,0);C=(0,3);c=Ellipse(A,B,C)|0,3@20,0 0,-3||D := point 0.40 2.98 on c ; E := point 0.00 -3.00 at c yAxis 1|2
+pt_f_cross|1||f(x) = x - 2|2,0||A := point 2.00 0.00 at f xAxis 1|1
+pt_f_cross2|1||f(x) = x^2 - 4|2,0||A := point 2.00 0.00 at f xAxis 2|1
+pt_sin_cross|1||f(x) = sin(x)|3.14,0||A := point 3.14 0.00 at f xAxis|1
+pt_f_near|1||f(x) = 0.02|3,0||A := point 3.00 0.02 on f|1
+pt_vec_x|1||A = (1, 0);B = (5, 0);v = Vector(A, B)|3,0||C := point 3.00 0.00 on v|1
+pt_vec_cross|1||A = (3, -2);B = (3, 2);v = Vector(A, B)|3,0||C := point 3.00 0.00 on v|1
+pt_poly_x|1||q = Polygon((4, -1), (8, -1), (8, 1), (4, 1))|6,0||A := point 6.00 0.00 on xAxis|1
+pt_poly_side|1||A=(4,0);B=(8,0);C=(6,3);q=Polygon(A,B,C)|6,0||D := point 6.00 0.00 on c|1
+pt_poly_side_cross|1||A=(4,-1);B=(4,1);C=(6,3);q=Polygon(A,B,C)|4,0||D := point 4.00 0.00 at c xAxis|1
+pt_filled_c|1||c: (x - 3)^2 + y^2 = 4;SetFilling(c, 0.5)|3,0||A := point 3.00 0.00 on xAxis|1
+pt_curve|1||c = Curve(3+cos(t), sin(t), t, 0, 6)|4,0||A := point 4.00 0.00 at xAxis c ; B := point 2.00 0.00 at xAxis c|1
+pt_arc|1||A=(3,0);B=(5,0);C=(3,2);c=CircularArc(A,B,C)|0,3 3.1,0||D := point 0.00 3.00 on yAxis|1
+pt_list|1||l = {(6, 0), (1, 1)}|6,0||A := point 6.00 0.00 on xAxis|1
+pt_pt|1||A = (6, 0)|6,0|||0
+pt_nox|1|nox||2,0||A := point 2.00 0.00 free|1
+pt_noy_origin|1|noy||0,0||A := point 0.00 0.00 on xAxis|1
+pt_nox_origin|1|nox||0,0||A := point 0.00 0.00 on yAxis|1
+pt_cross|1|cross||2,1||A := point 2.00 0.00 on xAxis|1
+pt_cross0|1|cross||2,0||A := point 2.00 0.00 free|1
+pt_pos|1|pos||-2,0||A := point -2.00 0.00 free|1
+pt_nosel|1|nosel||2,0||A := point 2.00 0.00 free|1
+pt_text|1||t = Text("abc", (5.8, -0.2))|6,0||A := point 6.00 0.00 on xAxis|1
+pt_grid_snap|1|||2.1,0@0,2||A := point 2.00 0.00 on xAxis|1
+pt_grid_y|1|||0,2.96@1,0||A := point 0.00 3.00 on yAxis|1
+pt_num|1||a = 3|2,0||A := point 2.00 0.00 on xAxis|1
+line_x_y|2|||2,0 0,3||A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis ; f := line -3.00 -2.00 6.00|1
+line_x_free|2|||2,0 4,3||A := point 2.00 0.00 on xAxis ; B := point 4.00 3.00 free ; f := line -3.00 2.00 6.00|1
+line_free_x|2|||4,3 2,0||A := point 4.00 3.00 free ; B := point 2.00 0.00 on xAxis ; f := line 3.00 -2.00 -6.00|1
+line_origin|2|||0,0 4,3||A := point 0.00 0.00 at xAxis yAxis ; B := point 4.00 3.00 free ; f := line -3.00 4.00 0.00|1
+line_x_same|2|||2,0 2,0|A|A := point 2.00 0.00 on xAxis|0
+line_x_t|2|||2,0@0,-20t 4,3t||A := point 2.00 0.00 on xAxis ; B := point 4.00 3.00 free ; f := line -3.00 2.00 6.00|1
+seg_x_y|15|||2,0 0,3||A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis ; f := 3.61|1
+ray_x_y|18|||2,0 0,3||A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis ; f := -3x - 2y = -6|1
+vec_o_x|7|||0,0 3,0||A := point 0.00 0.00 at xAxis yAxis ; B := point 3.00 0.00 on xAxis ; u := (3, 0)|1
+circ_x_y|10|||2,0 0,3||A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis ; c := (x - 2)² + y² = 13|1
+circ_o_x|10|||0,0 3,0||A := point 0.00 0.00 at xAxis yAxis ; B := point 3.00 0.00 on xAxis ; c := x² + y² = 9|1
+circ3_x|11|||2,0 0,3 -1,0||A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis ; C := point -1.00 0.00 on xAxis ; c := (x - 0.5)² + (y - 1.17)² = 3.61|1
+semi_x|24|||2,0 0,3||A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis ; c := 5.66|1
+arc_x|20|||2,0 0,3 -1,0||A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis ; C := point -1.00 0.00 on xAxis ; c := 3.54|1
+sect_x|21|||2,0 0,3 -1,0||A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis ; C := point -1.00 0.00 on xAxis ; c := 6.39|1
+carc_x|22|||2,0 0,3 -1,0||A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis ; C := point -1.00 0.00 on xAxis ; c := 8.48|1
+csect_x|23|||2,0 0,3 -1,0||A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis ; C := point -1.00 0.00 on xAxis ; c := 8.06|1
+ell_x|55|||-2,0 2,0 0,3||A := point -2.00 0.00 on xAxis ; B := point 2.00 0.00 on xAxis ; C := point 0.00 3.00 on yAxis ; c := 144x² + 208y² = 1872|1
+hyp_x|56|||-3,0 3,0 1,0||A := point -3.00 0.00 on xAxis ; B := point 3.00 0.00 on xAxis ; C := point 1.00 0.00 on xAxis ; c := -8x² + y² = -8|1
+con5_x|12|||-2,0 2,0 0,3 0,-1 3,2||A := point -2.00 0.00 on xAxis ; B := point 2.00 0.00 on xAxis ; C := point 0.00 3.00 on yAxis ; D := point 0.00 -1.00 on yAxis ; E := point 3.00 2.00 free ; c := 6x² - 5x y + 8y² - 16y = 24|1
+poly_x|16|||2,0 4,3 0,3 2,0||A := point 2.00 0.00 on xAxis ; B := point 4.00 3.00 free ; C := point 0.00 3.00 on yAxis ; t1 := 6 ; c := 3.61 ; a := 4 ; b := 3.61|1
+poly_o|16|||0,0 4,0 0,3 0,0||A := point 0.00 0.00 at xAxis yAxis ; B := point 4.00 0.00 on xAxis ; C := point 0.00 3.00 on yAxis ; t1 := 6 ; c := 4 ; a := 5 ; b := 3|1
+pline_x|65|||2,0 4,3 0,3 2,0||A := point 2.00 0.00 on xAxis ; B := point 4.00 3.00 free ; C := point 0.00 3.00 on yAxis ; f := 7.61|1
+reg_x|51|||1,0 3,0|*|A := point 1.00 0.00 on xAxis ; B := point 3.00 0.00 on xAxis|*
+cr_x|34|||2,0|*|A := point 2.00 0.00 on xAxis|*
+sf_x|45|||2,0|*|A := point 2.00 0.00 on xAxis|*
+cplx_x|72|||2,0||z_{1} := point 2.00 0.00 on xAxis|1
+cplx_y|72|||0,3||z_{1} := point 0.00 3.00 on yAxis|1
+cplx_o|72|||0,0||A := point 0.00 0.00 at xAxis yAxis|1
+mid_x|19|||2,0 0,3||A := point 2.00 0.00 free ; B := point 0.00 3.00 free ; C := point 1.00 1.50|1
+mid_o|19|||0,0 4,0||A := point 0.00 0.00 free ; B := point 4.00 0.00 free ; C := point 2.00 0.00|1
+angf_x|46|||2,0 0,3||A := point 2.00 0.00 free ; B := point 0.00 3.00 free|0
+vpol_x|70|||2,0 0,3 4,3 2,0||A := point 2.00 0.00 free ; a := value -2.00 ; b := value 3.00 ; B := point 0.00 3.00 ; c := value 2.00 ; d := value 3.00 ; C := point 4.00 3.00 ; t1 := 6 ; c_1 := 3.61 ; a_1 := 4 ; b_1 := 3.61|1
+cmp_c_o|53||c = Circle((3, 2), 1)|4,2 0,0||A := point 0.00 0.00 at xAxis yAxis ; d := x² + y² = 1|1
+par_g_o|3||g: y = x + 2|1,3 0,0||A := point 0.00 0.00 at xAxis yAxis ; f := line -1.00 1.00 0.00|1
+par_g_cross|3||g: y = x + 2;h: y = x - 3|1,3 3,0||A := point 3.00 0.00 at h xAxis ; f := line -1.00 1.00 3.00|1
+perp_x_y|4|||6,0 0,5||A := point 0.00 5.00 on yAxis ; f := line -1.00 0.00 0.00|1
+par_x_o|3|||6,0 0,0||A := point 0.00 0.00 at xAxis yAxis ; f := line 0.00 1.00 0.00|1
+par_seg_x|3||A=(1,1);B=(3,2);g = Segment(A, B)|2,1.5 3,0||C := point 3.00 0.00 on xAxis ; f := line -1.00 2.00 3.00|1
+line_c_cross|2||c: (x - 3)^2 + y^2 = 4|5,0 4,3||A := point 5.00 0.00 at c xAxis 2 ; B := point 4.00 3.00 free ; f := line -3.00 -1.00 15.00|1
+line_poly_x|2||q = Polygon((4, -1), (8, -1), (8, 1), (4, 1))|6,0 4,3||A := point 6.00 0.00 on xAxis ; B := point 4.00 3.00 free ; j := line -3.00 -2.00 18.00|1
+line_poly_side|2||A=(4,0);B=(8,0);C=(6,3);q=Polygon(A,B,C)|6,0 1,3||D := point 6.00 0.00 on c ; E := point 1.00 3.00 free ; f := line -3.00 -5.00 18.00|1
+line_f_cross|2||f(x) = x^2 - 4|2,0 4,3||A := point 2.00 0.00 at f xAxis 2 ; B := point 4.00 3.00 free ; g := line -3.00 2.00 6.00|1
+line_v_x|2||A = (1, 0);B = (5, 0);v = Vector(A, B)|3,0 4,3||C := point 3.00 0.00 on v ; D := point 4.00 3.00 free ; f := line -3.00 1.00 9.00|1
+line_pt_near|2||A = (2.1, 0.02)|2,0 4,3||B := point 4.00 3.00 free ; f := line -2.98 1.90 6.22|1
+line_nox|2|nox||2,0 4,3||A := point 2.00 0.00 free ; B := point 4.00 3.00 free ; f := line -3.00 2.00 6.00|1
+line_noy_o|2|noy||0,0 4,3||A := point 0.00 0.00 on xAxis ; B := point 4.00 3.00 free ; f := line -3.00 4.00 0.00|1
+line_two_cross|2||g: y = x - 2;h: y = 2 - x|2,0 4,3||A := point 2.00 0.00 at g h ; B := point 4.00 3.00 free ; f := line -3.00 2.00 6.00|1
+line_t_near|2||g: y = 0.4|2,0@0,-1t 4,3||A := point 2.00 0.00 on xAxis ; B := point 4.00 3.00 free ; f := line -3.00 2.00 6.00|1
+line_t_near2|2||g: y = 0.1|2,0@0,3t 4,3||A := point 2.00 0.10 on g ; B := point 4.00 3.00 free ; f := line -2.90 2.00 5.60|1
+po_x|501|||2,0||A := point 2.00 0.00 on xAxis|1
+po_o|501|||0,0||A := point 0.00 0.00 at xAxis yAxis|1
+po_g_x|501||g: y = x - 2|2,0||A := point 2.00 0.00 at g xAxis|1
+po_c_x|501||c: (x - 3)^2 + y^2 = 4|5,0||A := point 5.00 0.00 at c xAxis 2|1
+po_f_x|501||f(x) = x^2 - 4|2,0||A := point 2.00 0.00 at f xAxis 2|1
+po_v_x|501||A = (1, 0);B = (5, 0);v = Vector(A, B)|3,0||C := point 3.00 0.00 on v|1
+po_poly_x|501||q = Polygon((4, -1), (8, -1), (8, 1), (4, 1))|6,0||A := point 6.00 0.00 on xAxis|1
+po_filled|501||c: (x - 3)^2 + y^2 = 4;SetFilling(c, 0.5)|3,0||A := point 1.00 0.00 at c xAxis 1|1
+po_poly_side|501||A=(4,0);B=(8,0);C=(6,3);q=Polygon(A,B,C)|6,0||D := point 6.00 0.00 on q|1
+po_curve|501||c = Curve(3+cos(t), sin(t), t, 0, 6)|4,0||A := point 4.00 0.00 at xAxis c ; B := point 2.00 0.00 at xAxis c|1
+att_pt_x|67||A = (2, 3)|2,3 6,0||A := point 6.00 0.00 on xAxis|1
+att_x_pt|67||A = (2, 3)|6,0 2,3||A := point 2.00 0.00 on xAxis|1
+att_onx|67||A = Point(xAxis)|0,0||A := point 0.40 0.40 free|1
+att_onx2|67||A = Point(xAxis);SetCoords(A, 3, 0)|3,0||A := point 3.40 0.40 free|1
+att_origin|67||A = (2, 3)|2,3 0,0|A||0
+att_pt_t|67||A = (2, 3)|2,3 6,0@0,-20t||A := point 6.00 0.00 on xAxis|1
+att_pt_line_on|67||A = (2, 3);g: y = 0|2,3 6,0||A := point 6.00 0.00 on g|1
+att_x_only|67|||6,0|xAxis||0
+pt_arc_cross|1||A=(3,0);B=(5,0);C=(1,0.5);c=CircularArc(A,B,C)|0.25,3||D := point 0.26 2.99 free|1
+pt_arc_x|1||A=(3,1);B=(5,1);C=(3,-1);c=CircularArc(A,C,B)|4.73205,0||D := point 4.73 0.00 at c xAxis 1|1
+pt_arc_x2|1||A=(3,1);B=(5,1);C=(1,1);c=CircularArc(A,B,C)|1.268,0||D := point 1.26 0.00 on xAxis|1
+pt_semi_x|1||A=(3,-2);B=(3,2);c=Semicircle(A,B)|1,0||C := point 1.00 0.00 at c xAxis 1|1
+pt_sect_x|1||A=(3,1);B=(5,1);C=(3,-1);c=CircularSector(A,C,B)|4.73205,0||D := point 4.73 0.00 at c xAxis 1|1
+pt_ray_x|1||A=(3,-2);B=(3,2);g=Ray(A,B)|3,0||C := point 3.00 0.00 at g xAxis|1
+pt_pline_x|1||A=(3,-2);B=(3,2);C=(5,2);g=PolyLine(A,B,C)|3,0||D := point 3.00 0.00 on g|1
+pt_impl_x|1||c: x^3 + y^3 + x y = 8|2,0||A := point 2.00 0.00 on c|1
+pt_ell_eq|1||c: x^2/9 + y^2/4 = 1|3,0||A := point 3.00 0.00 at c xAxis 2|1
+pt_hyp_eq|1||c: x^2 - y^2 = 1|1,0||A := point 1.00 0.00 at c xAxis 2|1
+pt_par_eq|1||c: y = x^2|0,0||A := point 0.00 0.00 at c xAxis 1|1
+pt_seg_end|1||A=(3,0);B=(3,2);g=Segment(A,B);SetVisibleInView(A,1,false)|3,0||C := point 3.00 0.00 at g xAxis|1
+pt_seg_mid|1||A=(3,0.04);B=(3,2);g=Segment(A,B);SetVisibleInView(A,1,false)|3,0||C := point 3.00 0.04 on g|1
+pt_c_near|1||c: (x - 3)^2 + (y - 2.02)^2 = 4|3,0||A := point 3.00 0.02 on c|1
+pt_two_c|1||c: (x - 3)^2 + y^2 = 4;d: (x - 7)^2 + y^2 = 4|5,0||A := point 5.00 0.00 at c d 1|1
+pt_g_o|1||g: y = x|0,0||A := point 0.00 0.00 at g xAxis|1
+pt_g_on_o|1||g: y = 0|0,0||A := point 0.00 0.00 on g|1
+pt_c_o|1||c: (x - 2)^2 + y^2 = 4|0,0||A := point 0.00 0.00 at c xAxis 1|1
+pt_f_o|1||f(x) = x^2|0,0||A := point 0.00 0.00 at f xAxis 1|1
+pt_f_sin_o|1||f(x) = sin(x)|0,0||A := point 0.00 0.00 at f xAxis|1
+pt_text_o|1||t = Text("abc", (-0.2, -0.2))|0,0||A := point 0.00 0.00 free|1
+pt_v_o|1||A = (-2, -2);B = (2, 2);v = Vector(A, B)|0,0||C := point 0.00 0.00 on v|1
+pt_f_x2t|1||f(x) = x^2 - 4|2,0@0,8t||A := point 2.00 0.00 at f xAxis 2|1
+pt_line_ang|1||g: y = 0.001x|50,0||A := point 0.00 0.00 at g xAxis|1
+pt_num_sl|1||a = Slider(0,5,1)|2,0||A := point 2.00 0.00 on xAxis|1
+pt_axis_y1|1|cross||0,1||A := point 0.00 0.00 at xAxis yAxis|1
+pt_poly_hid|1||A=(4,-1);B=(8,-1);C=(6,3);q=Polygon(A,B,C)|0,2 5,0||D := point 0.00 2.00 on yAxis ; E := point 5.00 0.00 on xAxis|2
+att_g_cross|67||A = (2, 3);g: x = 6|2,3 6,0||A := point 6.00 -0.01 on g|1
+att_f_cross|67||A = (2, 3);f(x) = x - 6|2,3 6,0||A := point 6.00 0.00 on f|1
+att_nox|67|nox|A = (2, 3)|2,3 6,0|A||0
+att_x_y|67||A = (2, 3)|6,0 0,5|xAxis||0
+att_x_x|67||A = (2, 3)|6,0 6,0|||0
+att_x_empty|67||A = (2, 3)|6,0 5,5|xAxis||0
+att_dep|67||A = (2, 3);B = (3, 4);g = Line(A, B)|2,3 6,0||A := point 6.00 0.00 on xAxis ; g := line -4.00 -3.00 24.00|1
+att_pt_on_x|67||A = (3, 0)|3,0 0,2||A := point 0.00 1.99 on yAxis|1
+att_pt_on_x2|67||A = (3, 0)|3,0 5,0||A := point 5.00 0.00 on xAxis|1
+seg_two_t|15||g: y = 0.4|2,0@0,3t 4,2||A := point 2.00 0.00 on xAxis ; B := point 4.00 2.00 free ; f := 2.83|1
+cplx_g_x|72||g: y = x - 2|2,0||A := point 2.00 0.00 at g xAxis|1
+line_x_drop|2|||2,0 2,0 4,3||A := point 2.00 0.00 on xAxis ; B := point 4.00 3.00 free ; f := line -3.00 2.00 6.00|1
+mid_x_y|19|||6,0 2,3||A := point 6.00 0.00 free ; B := point 2.00 3.00 free ; C := point 4.00 1.50|1
+sf_o|45|||0,0|*|A := point 0.00 0.00 at xAxis yAxis|*
+cr_o|34|||0,0|*|A := point 0.00 0.00 at xAxis yAxis|*
+cr_g|34||g: y = x - 2|2,0|*|A := point 2.00 0.00 at g xAxis|*
+reg_o|51|||0,0 3,0|*|A := point 0.00 0.00 at xAxis yAxis ; B := point 3.00 0.00 on xAxis|*
+po_poly_g_x|501||q = Polygon((4, -1), (8, -1), (8, 1), (4, 1));g: x = 6|6,0||A := point 6.00 0.00 at g xAxis|1
+po_poly_side_x|501||A=(4,-1);B=(4,1);C=(6,3);q=Polygon(A,B,C)|4,0||D := point 4.00 0.00 on q|1
+po_circ_g|501||c: (x - 3)^2 + y^2 = 4;SetFilling(c, 0.5);g: x = 3|3,0||A := point 3.00 2.00 at c g 1|1
+pt_circ_g|1||c: (x - 3)^2 + y^2 = 4;SetFilling(c, 0.5);g: x = 3|3,0||A := point 3.00 0.00 at g xAxis|1
+line_poly_g|2||q = Polygon((4, -1), (8, -1), (8, 1), (4, 1));g: x = 6|6,0 1,3||A := point 6.00 0.00 at g xAxis ; B := point 1.00 3.00 free ; f := line -3.00 -5.00 18.00|1
+pt_x_g_near|1||g: y = 0.03x|2,0||A := point 2.00 0.00 on xAxis|1
+pt_vec_g|1||A = (3, -2);B = (3, 2);v = Vector(A, B);g: y = x - 3|3,0||C := point 3.00 0.00 on v|1
+pt_c_g_x|1||c: (x - 3)^2 + y^2 = 4;g: y = x - 5|5,0||A := point 5.00 0.00 at c g 2|1
+pt_f_g_x|1||f(x) = x^2 - 4;g: y = x - 2|2,0||A := point 2.00 0.00 at f g 2|1
+pt_f_h_x|1||f(x) = x^2 - 4;h(x) = x - 2|2,0||A := point 2.00 0.00 at f h 2|1
+pt_curve_t|1||c = Curve(3+cos(t), sin(t) + 1.05, t, 0, 6.28)|3,0||A := point 3.00 0.05 on c|1
+line_curve|2||c = Curve(3+cos(t), sin(t), t, 0, 6)|4,0 1,3||A := point 4.00 0.00 at xAxis c ; B := point 2.00 0.00 at xAxis c ; C := point 1.00 3.00 free ; f := line -3.00 -3.00 12.00|1
+pt_ineq|1||a: y > x|2,2||A := point 2.00 2.00 free|1
+pt_f_undef|1||f(x) = sqrt(x - 2)|2,0||A := point 2.00 0.00 at f xAxis|1
+pt_f_tan|1||f(x) = (x-2)^2|2,0@4,0||A := point 2.00 0.00 at f xAxis 1|1
+pt_f_two|1||f(x) = (x-2)(x-2.1)|2.1,0||A := point 2.00 0.00 at f xAxis 1|1
+pt_xy_near|1|||0.02,0.02||A := point 0.00 0.00 at xAxis yAxis|1
+att_vec|67||A = (2, 3);P=(4,0);Q=(8,0);v=Vector(P,Q)|2,3 6,0||A := point 6.00 0.00 on v|1
+att_t_pt|67||A = (6, 0.4)|6,0@0,-3t 2,2|A||0
+att_t_pt2|67||A = (6, 0.4)|6,0@0,-8t|A||0
+cmp_seg_x|53||A=(3,2);B=(4,2);g=Segment(A,B)|3.5,2 2,0||C := point 2.00 0.00 on xAxis ; c := (x - 2)² + y² = 1|1
+par_g_free|3||g: y = x + 2|1,3 3,1||A := point 3.00 1.00 free ; f := line -1.00 1.00 2.00|1
+att_poly_x2|67||P=(4,-1);Q=(8,-1);R=(6,3);q=Polygon(P,Q,R);A = (2, 3)|2,3 6,0||A := point 6.00 -0.01 in q|1
+att_filled_x2|67||c: (x - 3)^2 + y^2 = 4;SetFilling(c, 0.5);A = (2, 3)|2,3 3,0||A := point 3.00 -0.01 in c|1
+seg_same_x|15|||2,0 2,0|A|A := point 2.00 0.00 on xAxis|0
+circ_same_x|10|||2,0 2,0 4,3||A := point 2.00 0.00 on xAxis ; B := point 4.00 3.00 free ; c := (x - 2)² + y² = 13|1
+c3_same_x|11|||2,0 0,3 2,0|A B|A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis|0
+c3_same_x2|11|||2,0 0,3 2,0 4,4||A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis ; C := point 4.00 4.00 free ; c := (x - 2.29)² + (y - 2.36)² = 5.64|1
+poly_same_x|16|||2,0 0,3 0,3 4,4 2,0||A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis ; C := point 4.00 4.00 free ; t1 := 7 ; c := 3.61 ; a := 4.12 ; b := 4.47|1
+poly_same2_x|16|||2,0 4,3 4,0 4,0|A B C|A := point 2.00 0.00 on xAxis ; B := point 4.00 3.00 free ; C := point 4.00 0.00 on xAxis|0
+con5_same|12|||2,0 0,3 2,0|A B|A := point 2.00 0.00 on xAxis ; B := point 0.00 3.00 on yAxis|0
+mid_same_x|19|||2,0 2,0 4,3||A := point 2.00 0.00 free ; B := point 4.00 3.00 free ; C := point 3.00 1.50|1
+reg_same_x|51|||2,0 2,0|A|A := point 2.00 0.00 on xAxis|0
+cmp_same_x|53||c = Circle((3, 2), 1);A=(2,0)|2,0 2,0|A||0
+pline_same_x|65|||4,3 2,0 2,0|A B|A := point 4.00 3.00 free ; B := point 2.00 0.00 on xAxis|0
+cmp_c_g|53||c = Circle((3, 2), 1);g: y = x - 2|2,2 2,0||A := point 2.00 0.00 at g xAxis ; d := (x - 2)² + y² = 1|1
+h7|501||q = Polygon((4, -1), (8, -1), (8, 1), (4, 1));k: x = 6|6,0||A := point 6.00 0.00 on k|1
+h8|501||A=(4,-1);B=(4,1);C=(6,3);q=Polygon(A,B,C);k: y = x - 4|4,0||D := point 4.00 0.00 at k c|1
+h9|501||c: (x - 3)^2 + y^2 = 4;SetFilling(c, 0.5);A=(4,-1);B=(8,-1);C=(6,3);q=Polygon(A,B,C)|4.7,0||D := point 4.70 0.00 on xAxis|1
+h10|1||c: (x - 3)^2 + y^2 = 4;SetFilling(c, 0.5);d: (x - 4)^2 + y^2 = 4;SetFilling(d, 0.5)|3.5,0||A := point 3.50 0.00 on xAxis|1
+h11|501||c: (x - 3)^2 + y^2 = 4;SetFilling(c, 0.5);d: (x - 4)^2 + y^2 = 4;SetFilling(d, 0.5)|3.5,0||A := point 3.50 -1.94 at c d 2|1
+perp_g_cross|4||g: y = x - 2|6,4 2,0||A := point 2.00 0.00 at g xAxis ; f := line -1.00 -1.00 2.00|1
+perp_g_cross_y|4||g: y = x - 2|6,4 0,-2||A := point 0.00 -2.00 at g yAxis ; f := line -1.00 -1.00 -2.00|1
+perp_g_cross_t2|4||g: y = x - 2|6,4t 2,0@6,4t||A := point 2.00 0.00 at g xAxis ; f := line -1.00 -1.00 2.00|1
+par_g_cross_2|3||g: y = x - 2|6,4 2,0||A := point 2.00 0.00 at g xAxis ; f := line -1.00 1.00 2.00|1
+perp_g_self|4||g: y = x - 2|6,4 4,2||A := point 4.00 2.00 on g ; f := line -1.00 -1.00 6.00|1
+perp_seg_cross|4||A = (3, -2);B = (3, 2);g = Segment(A, B)|3,1 3,0||C := point 3.00 0.00 at g xAxis ; f := line 0.00 -16.00 0.00|1
+comp_c_cross|53||c = Circle((3, 0), 2)|3,2 5,0||A := point 5.00 0.00 at c xAxis 2 ; d := (x - 5)² + y² = 4|1
+comp_seg_cross|53||A = (1, -1);B = (3, 1);g = Segment(A, B)|2.5,0.5 2,0||C := point 2.00 0.00 at g xAxis ; c := (x - 2)² + y² = 8|1
+comp_o|53||c = Circle((0, 0), 3)|2.12,2.12 0,3||A := point 0.00 3.00 at c yAxis 2 ; d := x² + (y - 3)² = 9|1
+perp_off|4||g: y = x - 2|6,4 2,0@3,-2||A := point 2.00 0.00 at g xAxis ; f := line -1.00 -1.00 2.00|1
+perp_h|4||g: y = x - 2;h: y = 2 - x|6,4 2,0||A := point 2.00 0.00 at g h ; f := line -2.00 -2.00 4.00|1
+perp_ho|4||g: y = x;h: y = 2 - x|3,3 0,0||A := point 0.00 0.00 at g xAxis ; f := line -1.00 -1.00 0.00|1
+perp_x_line|4||g: y = x - 2|6,0 2,0||A := point 2.00 0.00 at g xAxis ; f := line -1.00 0.00 2.00|1
+perp_f|4||g: y = x - 2;A = (2, 0)|6,4 2,0||f := line -1.00 -1.00 2.00|1
+par_text_2|3||g: y = 5;t = Text("abcdef",(5.8,-0.2))|-3,5 6,0|g||0
+perp_text|4||g: y = 5;t = Text("abcdef",(5.8,-0.2))|-3,5 6,0|g||0
+perp_ineq|4||g: y = 5;a: y < x|-3,5 4,0|g||0
+par_ineq|3||g: y = 5;a: y < x|-3,5 4,0|g||0
+perp_int|4||g: y = 5;a = Integral(0.2x^2+1, 2, 6)|-3,5 4,0|g||0
+perp_poly|4||g: y = 5;P = (4, -1);Q = (8, -1);R = (6, 3);q = Polygon(P, Q, R)|-3,5 6,0||A := point 6.00 0.00 on xAxis ; f := line -1.00 0.00 6.00|1
+perp_vec|4||g: y = 5;u = Vector((1,-1),(3,1))|-3,5 2,0||A := point 2.00 0.00 on u ; f := line -1.00 0.00 2.00|1
+perp_text_h|4||g: y = 5;h: y = x - 6;t = Text("abcdef",(5.8,-0.2))|-3,5 6,0||A := point 6.00 0.00 on h ; f := line -1.00 0.00 6.00|1
+perp_self_text|4||g: y = x - 6;t = Text("abcdef",(5.8,-0.2))|3,-3 6,0||A := point 6.00 0.00 on g ; f := line -1.00 -1.00 6.00|1
+perp_x_text|4||t = Text("abcdef",(5.8,-0.2))|-3,0 6,0|xAxis||0
+perp_loc|4||g: y = 5;B = Point(yAxis);A = (B + (1, 0));L = Locus(A, B)|-3,5 1,0||f := line -1.00 0.00 1.00|1
+perp_arc|4||g: y = 5;c = CircularArc((3, 1), (3, -1), (5, 1))|-3,5 4.732,0||A := point 4.73 0.00 at c xAxis 1 ; f := line -1.00 0.00 4.73|1
+comp_text|53||c = Circle((3, 3), 1);t = Text("abcdef",(5.8,-0.2))|3,4 6,0||A := point 6.00 0.00 on xAxis ; d := (x - 6)² + y² = 1|1
+comp_ineq|53||c = Circle((3, 3), 1);a: y < x|3,4 4,0||A := point 4.00 0.00 on xAxis ; d := (x - 4)² + y² = 1|1
+perp_text_t|4||g: y = 5;t = Text("abcdef",(5.8,-0.2))|-3,5t 6,0t|g||0
+ln_loc|2||B = Point(yAxis);A = (B + (1, 0));SetCoords(B, 0, 3);L = Locus(A, B)|1,0 -3,3||C := point 1.00 0.00 on L ; D := point -3.00 3.00 free ; f := line -3.00 -4.00 3.00|1
+poo_loc|501||B = Point(yAxis);SetCoords(B, 0, 3);A = (B + (1, 0));L = Locus(A, B)|1,0||C := point 1.00 0.00 on L|1
+pt_loc2|1||B = Point(yAxis);SetCoords(B, 0, 3);A = (B + (1, 0));L = Locus(A, B)|1,0||C := point 1.00 0.00 on L|1
+att_loc|67||B = Point(yAxis);SetCoords(B, 0, 3);A = (B + (1, 0));L = Locus(A, B);D = (-3, 3)|-3,3 1,0||D := point 1.00 -0.01 on L|1
+att_loc_off|67||B = Point(yAxis);SetCoords(B, 0, 3);A = (B + (1, 0));L = Locus(A, B);D = (-3, 3)|-3,3 1,-2||D := point 1.00 -2.01 on L|1
+att_imp|67||A = (-2, 3);c: x^3 + y^3 = 8|-2,3 2,0||A := point 2.00 -0.01 on c|1
+att_imp_off|67||A = (-2, 3);c: x^3 + y^3 = 8|-2,3 1.5874,1.5874||A := point 1.58 1.59 on c|1
+poo_imp|501||c: x^3 + y^3 = 8|2,0||A := point 2.00 0.00 on c|1
+poo_imp_off|501||c: x^3 + y^3 = 8|1.5874,1.5874||A := point 1.58 1.59 on c|1
+att_far|67||g: y = 0.5;A = (3, 3)|3,3t 6,0@0,-6t||A := point 6.00 0.00 on xAxis|1
+att_far2|67||g: x = 0.5;A = (3, 3)|0,-3@6,0t 3,3t||A := point 0.00 2.99 on yAxis|1
+att_text|67||A = (2, 3);t = Text("abcdef",(5.8,-0.2))|2,3 6,0|A||0
+att_text2|67||A = (2, 3);t = Text("abcdef",(5.8,-0.2))|6,0 2,3|A||0
+att_int|67||A = (-2, 3);a = Integral(0.2x^2+1, 2, 6)|-2,3 4,0|A||0
+att_int2|67||A = (-2, 3);a = Integral(0.2x^2+1, 2, 6)|4,0 -2,3|A||0
+att_text_t|67||A = (2, 3);g: y = 0.4;t = Text("abcdef",(5.8,-0.2))|2,3t 6,0t|A||0
+att_ineq|67||A = (-2, 3);a: y < x|-2,3 4,0||A := point 4.00 0.00 on xAxis|1
+att_arc|67||c = CircularArc((3, 1), (3, -1), (5, 1))|4.414,-0.414 4.732,0|c||0
+att_c|67||c = Circle((3, 0), 2)|3,2 5,0|c||0
+att_q|67||P = (4, -1);Q = (8, -1);R = (6, 3);q = Polygon(P, Q, R)|6,1 6,0|q||0
+att_g|67||g: y = x - 2|6,4 2,0|g||0
+poo_o|501||P = (-1, -1);Q = (1, -1);R = (0, 3);q = Polygon(P, Q, R)|0,0||A := point 0.00 0.00 in q|1
+poo_o_t|501||P = (-1, -1);Q = (1, -1);R = (0, 3);q = Polygon(P, Q, R)|0,0@3,4t||A := point 0.00 0.00 in q|1

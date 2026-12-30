@@ -15,6 +15,7 @@ use geo_kernel::kernel::Value;
 mod algebra_view;
 mod angle_slider;
 mod angle_slider_window;
+mod axis_tools;
 mod chart_parts;
 mod chrome;
 mod clipboard;
@@ -595,18 +596,18 @@ fn the_point_tool_on_an_existing_point_selects_it() {
 }
 
 #[test]
-fn a_second_click_on_the_same_point_deselects_without_creating_a_duplicate() {
+fn a_second_click_on_the_same_point_creates_no_duplicate() {
     let mut h = harness("A = (0, 0)\n");
     h.state_mut().tool.set_tool(Tool::Line);
     click(&mut h, world(0.0, 0.0));
     click(&mut h, world(0.0, 0.0));
     assert_eq!(labels(&h), ["A"], "nothing created yet");
-    assert!(h.state().tool.picks().is_empty());
+    // hit with the axes, the point is not given back (`addToSelectionList`)
+    assert_eq!(h.state().tool.picks().len(), 1);
     click(&mut h, world(3.0, 0.0));
-    assert_eq!(labels(&h), ["A", "B"]);
-    click(&mut h, world(0.0, 0.0));
     assert_eq!(labels(&h), ["A", "B", "f"]);
-    assert_eq!(h.state().wb.definition("f"), Some("Line(B, A)"));
+    assert_eq!(h.state().wb.definition("B"), Some("Point(xAxis)"));
+    assert_eq!(h.state().wb.definition("f"), Some("Line(A, B)"));
 }
 
 #[test]

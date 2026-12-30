@@ -303,7 +303,12 @@ impl App {
 
     fn delete_selected(&mut self, cut: bool) -> bool {
         let labels = self.selected_labels();
-        if labels.is_empty() || !self.wb.delete_objects(&labels, cut) {
+        if labels.is_empty() {
+            // a selected axis stays, but not its selection
+            self.wb.selected = None;
+            return false;
+        }
+        if !self.wb.delete_objects(&labels, cut) {
             return false;
         }
         let last = labels

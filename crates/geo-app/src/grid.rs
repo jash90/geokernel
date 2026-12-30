@@ -14,13 +14,8 @@ use crate::ticks;
 use eframe::egui::{pos2, vec2, Align2, Color32, FontId, Mesh, Painter, Pos2, Rect};
 use eframe::egui::{Shape, Stroke, TextFormat, Vec2};
 use geo_app_core::app::Decor;
+pub(crate) use geo_app_core::options::tick_font_size;
 use geo_app_core::options::{Axis, Plane};
-
-/// The size of the axis numbers: three quarters of the font size of the
-/// document, at least 10 points (`EuclidianView.initFontCoords`).
-pub(crate) fn tick_font_size(font_size: f32) -> f32 {
-    (font_size * 0.75).round().max(10.0)
-}
 
 /// Lines closer than this many pixels are not drawn, nor are dots, dashes
 /// and circles closer than `SPARSE`.
@@ -263,24 +258,6 @@ fn is_fraction_of_pi(step: f64) -> bool {
     (count - count.round()).abs() < 1e-8 && count >= 0.5
 }
 
-/// The crossing in view pixels and the actual positions of the axes,
-/// including axes that are stuck to an edge.
-pub(crate) fn axis_pixels(
-    t: &ViewTransform,
-    plane: &Plane,
-    height: f64,
-    tick_font: f32,
-) -> ((f64, f64), (f64, f64)) {
-    let (x, y) = t.world_to_screen(plane.axes[1].cross, plane.axes[0].cross);
-    let axis_x = if plane.axes[1].stick { 34.0 } else { x };
-    let axis_y = if plane.axes[0].stick {
-        height - f64::from(tick_font) - 8.0
-    } else {
-        y
-    };
-    ((x, y), (axis_x, axis_y))
-}
-
 /// Paints the decoration; `numbering_px` is `Metrics::numbering_px` (the
 /// major lines are the axis numbering step apart).
 pub fn paint(
@@ -331,7 +308,7 @@ pub fn paint(
     let tick_font = tick_font_size(font_size);
     let font = theme::canvas_font(tick_font, plane.serif, plane.bold);
     let galley_of = |s: String| axis_text(painter, s, font.clone(), text, plane.italic);
-    let ((ox, oy), (ax, ay)) = axis_pixels(t, plane, h, tick_font);
+    let ((ox, oy), (ax, ay)) = plane.axis_pixels(t, h, tick_font);
     let width = if plane.axes_bold { 2.4 } else { 1.2 };
     let stroke = Stroke::new(width, color(plane.axes_color, theme::AXIS));
     let heads = plane.axes_line;

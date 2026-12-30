@@ -39,6 +39,17 @@ pub(crate) fn is_inequality(c: &Construction, id: Id) -> bool {
     two_variable_result(c, id) == Some(Ty::Bool)
 }
 
+/// Whether the inequality `id` of two variables reads one of them alone.
+pub(crate) fn reads_one_coordinate(c: &Construction, id: Id) -> bool {
+    let Def::Expr(def) = c.def(id) else {
+        return false;
+    };
+    let nodes = &entry(c, def).nodes;
+    let x = (nodes.iter()).any(|node| matches!(node, Node::Var | Node::Local(0, _)));
+    let y = (nodes.iter()).any(|node| matches!(node, Node::VarY | Node::Local(1, _)));
+    is_inequality(c, id) && x != y
+}
+
 /// `GeoFunction.isBooleanFunction` for a function whose variable is not
 /// y, which can be drawn on the x-axis (`IneqStyleModel`).
 pub(crate) fn is_line_inequality(c: &Construction, id: Id) -> bool {

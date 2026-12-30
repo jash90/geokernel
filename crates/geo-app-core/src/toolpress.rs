@@ -37,14 +37,26 @@
 use crate::app::App;
 use crate::hit::{self, Reach};
 use crate::interact::{self, ViewTransform};
-use crate::options::Opt;
 use crate::rectangle::{self, Selection};
 use crate::tools::{
-    creates_by_drag, cut_arg_rank, cut_of, cuts, cuts_single, intersection_pair,
-    new_points_on_objects, NewPoint, Outcome, Pick, Tool, MAX_RIGID_VERTICES,
+    creates_by_drag, cut_arg_rank, cut_of, cuts_single, new_points_on_objects, NewPoint, Outcome,
+    Pick, Tool, MAX_RIGID_VERTICES,
 };
 use crate::workbench::{RubMode, Rubbed};
 use geo_kernel::kernel::{Id, Kind, Value};
+
+#[path = "toolpress/axes.rs"]
+mod axes;
+#[path = "toolpress/hits.rs"]
+mod hits;
+#[path = "toolpress/kinds.rs"]
+mod kinds;
+#[path = "toolpress/new_points.rs"]
+mod new_points;
+use axes::is_conic;
+pub use axes::AxisToMove;
+use hits::{Hit, PressHits};
+use new_points::is_a_path;
 
 /// Polygon preparation and vertex reads allowed for one constraint pick.
 const CONSTRAINT_VERTEX_WORK: usize = hit::SHAPE_HIT_WORK;
@@ -279,11 +291,16 @@ fn label_each_output(
         return;
     }
     // Two circles that cross: the tangents that are not defined get their
-    // names later.
-    let defined = (kind == Kind::Line)
+    // names later. The points that are not on an arc and the tangents that
+    // do not touch it get none.
+    let arc = geo_kernel::script::split_call(rhs).is_some_and(|(_, args)| {
+        let mut kinds = args.iter().filter_map(|arg| Some(c.kind(c.id(arg)?)));
+        kinds.any(|kind| matches!(kind, Kind::Arc | Kind::Sector))
+    });
+    let defined = (kind == Kind::Line || arc)
         .then(|| geo_kernel::script::initial_output_slots(c, rhs))
         .flatten()
-        .filter(|slots| slots.iter().filter(|&&defined| defined).count() > 1);
+        .filter(|slots| arc || slots.iter().filter(|&&defined| defined).count() > 1);
     let mut next = Some(label.to_owned());
     let mut names: Vec<String> = Vec::new();
     for at in 0..count {
@@ -296,7 +313,13 @@ fn label_each_output(
         });
         names.push(name);
     }
-    if names.len() > 1 {
+    // the points of a curve are as many as there are: one of them takes the
+    // name alone too
+    let on_curve = geo_kernel::script::split_call(rhs).is_some_and(|(_, args)| {
+        let mut kinds = args.iter().filter_map(|arg| Some(c.kind(c.id(arg)?)));
+        kinds.any(|kind| kind == Kind::Curve)
+    });
+    if names.len() > 1 || on_curve {
         *last = format!("{{{}}} = {rhs}", names.join(", "));
     }
 }
@@ -334,12 +357,57 @@ pub struct ToolPress {
     /// The press made `point`: its drag belongs to the same step.
     pub made: bool,
     attachment: Option<Id>,
+    /// A point that the press made on a path and that the pointer does not
+    /// hit there.
+    beside: Option<Id>,
     /// The existing point a press of the circle with radius tool found: the
     /// release decides between the radius dialog and a drag radius.
     pub radius_center: Option<Id>,
     /// A transformation tool's press on empty space: a drag pulls a
     /// selection rectangle, a click acts on its release.
     pub empty: bool,
+    /// Where the pointer was moved last, and how often it was.
+    last: (f64, f64),
+    moves: u8,
+    /// A move started farther from the press than the drag threshold.
+    dragged: bool,
+}
+
+impl ToolPress {
+    /// The pointer moves to `pos`. A move that starts beyond `threshold` makes
+    /// the press a drag: the reference compares the position of the move
+    /// before (`wrapMouseDraggedND`: `isDraggingBeyondThreshold`).
+    fn observe(&mut self, pos: (f64, f64), threshold: f64) {
+        if pos != self.last {
+            self.dragged |= self.moves > 0 && self.is_beyond(self.last, threshold);
+            self.last = pos;
+            self.moves = self.moves.saturating_add(1);
+        }
+    }
+
+    /// Whether the release at `pos` ends a drag. One jump of the pointer is
+    /// all that is left of the moves of a quick one.
+    fn is_drag(mut self, pos: (f64, f64), threshold: f64) -> bool {
+        self.observe(pos, threshold);
+        self.dragged || self.moves == 1 && self.is_beyond(pos, threshold)
+    }
+
+    fn is_beyond(&self, pos: (f64, f64), threshold: f64) -> bool {
+        (pos.0 - self.at.0).abs().max((pos.1 - self.at.1).abs()) > threshold
+    }
+}
+
+/// When the tool sees a click.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Step {
+    /// At a press, or at the release where the press waits for it: a new
+    /// point is made.
+    Press,
+    /// At the release of a press that hit something: no point is made.
+    Release,
+    /// At the release of a drag that draws from point to point: the tool
+    /// takes the new point wherever it lands.
+    Drag,
 }
 
 /// The kinds a new point can be put on (`Path` in the reference; polygons
@@ -402,81 +470,6 @@ impl App {
         self.wb.is_drawn(id)
     }
 
-    /// What a new point made by a click at `pos` (in the area, `t` the view
-    /// it was made in) is (`EuclidianController.getNewPoint`; spec E2): the
-    /// crossing of the first two paths under the pointer when the kernel
-    /// intersects them and the point is defined
-    /// (`getSingleIntersectionPoint`, of two points the one nearer the
-    /// pointer), else a point on the path under the pointer (`chooseGeo`
-    /// among the path hits), else a free point; the position is captured to
-    /// the grid (`transformCoords`). Only the tools that allow it put points
-    /// on objects (`new_points_on_objects`). A point under the pointer is
-    /// not this function's business: the tool picks it.
-    pub fn new_point_at(&mut self, t: &ViewTransform, pos: (f64, f64), reach: &Reach) -> NewPoint {
-        let (x, y) = self
-            .snap(t.xscale(), t.yscale())
-            .apply(t.screen_to_world(pos.0, pos.1));
-        if !new_points_on_objects(self.tool.tool(), self.tool.picks()) {
-            return NewPoint::Free(x, y);
-        }
-        let c = self.wb.construction();
-        let paths = hit::hits(c, t, pos, reach, |id| {
-            self.hittable(id) && (is_path(c, id) || c.kind(id) == Kind::Conic)
-        });
-        if let [a, b, ..] = paths[..] {
-            if let Some(two) = intersection_pair(c.kind(a), c.kind(b)) {
-                let (a, b) = (c.label(a).to_owned(), c.label(b).to_owned());
-                let raw = t.screen_to_world(pos.0, pos.1);
-                if let Some(index) = self.nearest_intersection(&a, &b, two, raw) {
-                    return NewPoint::Intersection { a, b, index };
-                }
-            }
-        }
-        let c = self.wb.construction();
-        if self.tool.tool() == Tool::PointOnObject {
-            if let Some((object, region)) = self.constraint_at(t, pos, reach).or_else(|| {
-                self.decor
-                    .axes
-                    .then(|| {
-                        [("xAxis", Opt::XSelectable), ("yAxis", Opt::YSelectable)]
-                            .into_iter()
-                            .filter(|(_, option)| option.is_on(self.wb.options()))
-                            .filter_map(|(name, _)| c.id(name))
-                            .find(|&id| hit::hit(c, id, t, pos, reach.threshold, reach).is_some())
-                    })
-                    .flatten()
-                    .map(|axis| (axis, false))
-            }) {
-                let label = c.label(object).to_owned();
-                return if region {
-                    NewPoint::InRegion {
-                        region: label,
-                        x,
-                        y,
-                    }
-                } else {
-                    NewPoint::OnPath { path: label, x, y }
-                };
-            }
-            return NewPoint::Free(x, y);
-        }
-        let path = hit::pick(c, t, pos, reach, None, |id| {
-            self.hittable(id)
-                && (is_path(c, id)
-                    || self.tool.tool() == Tool::SegmentFixed
-                        && c.kind(id) == Kind::Function
-                        && geo_kernel::algo::path::function_is_path(c, id))
-        });
-        match path {
-            Some(p) => NewPoint::OnPath {
-                path: c.label(p).to_owned(),
-                x,
-                y,
-            },
-            None => NewPoint::Free(x, y),
-        }
-    }
-
     /// A click of the intersect tool on two objects at once completes it
     /// (`singlePointWanted`: the click selects both): the crossing nearest
     /// the pointer for the pairs with a single point
@@ -485,28 +478,37 @@ impl App {
         &mut self,
         t: &ViewTransform,
         pos: (f64, f64),
-        reach: &Reach,
-    ) -> Option<Outcome> {
+        (a, b): (Id, Id),
+    ) -> Outcome {
         let c = self.wb.construction();
-        let mut hits = hit::hits(c, t, pos, reach, |id| {
-            self.hittable(id) && cut_of(c.kind(id)).is_some()
-        });
-        // Stable: the selection order of the reference, nearest first within a kind.
-        hits.sort_by_key(|&id| cut_of(c.kind(id)));
-        let (a, b) = hits.iter().enumerate().find_map(|(i, &a)| {
-            hits[i + 1..]
-                .iter()
-                .find(|&&b| cuts(c.kind(a), c.kind(b)))
-                .map(|&b| (a, b))
-        })?;
         let (a, b) = if cut_arg_rank(c.kind(b)) < cut_arg_rank(c.kind(a)) {
             (b, a)
         } else {
             (a, b)
         };
         let single = cuts_single(c.kind(a), c.kind(b));
+        let rhs = self.crossing_definition(a, b, single, t, t.screen_to_world(pos.0, pos.1));
+        let c = self.wb.construction();
+        let is_taken = |label: &str| c.id(label).is_some();
+        let label = crate::labels::next_label(Kind::Point, is_taken);
+        let mut lines = vec![format!("{label} = {rhs}")];
+        label_each_output(c, &mut lines, Kind::Point, &is_taken);
+        self.tool.reset();
+        Outcome::Run(lines)
+    }
+
+    /// The command for the crossings of `a` and `b`, or for a `single` one,
+    /// the nearest to `(x, y)`.
+    fn crossing_definition(
+        &mut self,
+        a: Id,
+        b: Id,
+        single: bool,
+        t: &ViewTransform,
+        (x, y): (f64, f64),
+    ) -> String {
+        let c = self.wb.construction();
         let (a, b) = (c.label(a).to_owned(), c.label(b).to_owned());
-        let (x, y) = t.screen_to_world(pos.0, pos.1);
         let all = format!("Intersect({a}, {b})");
         let mut rhs = all.clone();
         if single {
@@ -523,119 +525,93 @@ impl App {
                     }
                 }
             }
-            if let Some((_, n)) = best {
+            if let Some(seeded) = self.crossing_from_pointer(&all, t, (x, y)) {
+                rhs = seeded;
+            } else if let Some((_, n)) = best {
                 rhs = format!("Intersect({a}, {b}, {n})");
-            } else if count == 0 {
-                // Pairs without a closed form start at the pointer.
-                let seeded = format!("Intersect({a}, {b}, ({x}, {y}))");
-                if self.wb.probe_point(&seeded).is_some() {
-                    rhs = seeded;
-                }
             }
         }
-        let c = self.wb.construction();
-        let is_taken = |label: &str| c.id(label).is_some();
-        let label = crate::labels::next_label(Kind::Point, is_taken);
-        let mut lines = vec![format!("{label} = {rhs}")];
-        label_each_output(c, &mut lines, Kind::Point, &is_taken);
-        self.tool.reset();
-        Some(Outcome::Run(lines))
+        rhs
     }
 
-    /// The intersection of `a` and `b` to use: `Some(None)` for the one
-    /// point of two lines, `Some(Some(n))` for the defined point of two that
-    /// is nearer `(x, y)`, `None` when none is defined (`!showInEuclidianView`).
-    fn nearest_intersection(
+    /// `rhs`, the intersection of a function that is no polynomial with a
+    /// line or a function, looked for from the pointer
+    /// (`AlgoIntersectFunctionLineNewton` with the `initPoint` of
+    /// `intersect`); `None` where that gives the point of `rhs`, to a pixel.
+    fn crossing_from_pointer(
         &mut self,
-        a: &str,
-        b: &str,
-        two: bool,
+        rhs: &str,
+        t: &ViewTransform,
         (x, y): (f64, f64),
-    ) -> Option<Option<u8>> {
-        if !two {
-            return self
-                .wb
-                .probe_point(&format!("Intersect({a}, {b})"))
-                .map(|_| None);
+    ) -> Option<String> {
+        let ("Intersect", args) = geo_kernel::script::split_call(rhs)? else {
+            return None;
+        };
+        let [a, b] = args.as_slice() else {
+            return None;
+        };
+        let c = self.wb.construction();
+        let kinds = [c.kind(c.id(a)?), c.kind(c.id(b)?)];
+        let graph = |kind| {
+            matches!(
+                kind,
+                Kind::Function | Kind::Line | Kind::Segment | Kind::Ray
+            )
+        };
+        let single = geo_kernel::script::multi_output_count(c, rhs)
+            .is_none_or(|count| count.is_ok_and(|count| count == 1));
+        if !kinds.contains(&Kind::Function) || !kinds.into_iter().all(graph) || !single {
+            return None;
         }
-        let mut best: Option<(f64, u8)> = None;
-        for n in [1u8, 2] {
-            if let Some((px, py)) = self.wb.probe_point(&format!("Intersect({a}, {b}, {n})")) {
-                let d = (px - x).hypot(py - y);
-                if best.is_none_or(|(bd, _)| d < bd) {
-                    best = Some((d, n));
-                }
-            }
-        }
-        best.map(|(_, n)| Some(n))
+        let seeded = format!("Intersect({a}, {b}, ({x}, {y}))");
+        let from_pointer = self.wb.probe_point(&seeded)?;
+        let first = self.wb.probe_point(rhs);
+        let pixel = |(x, y): (f64, f64)| t.world_to_screen(x, y);
+        let same = first.is_some_and(|first| {
+            let ((ax, ay), (bx, by)) = (pixel(first), pixel(from_pointer));
+            (ax - bx).hypot(ay - by) < 1.0
+        });
+        (!same).then_some(seeded)
     }
 
+    /// The path or the region (`true`) that Attach / Detach takes of `hits`.
     fn constraint_at(
         &self,
+        hits: &PressHits,
         t: &ViewTransform,
         pos: (f64, f64),
-        reach: &Reach,
     ) -> Option<(Id, bool)> {
         let c = self.wb.construction();
-        let polygon = || {
-            hit::pick(c, t, pos, reach, None, |id| {
-                self.hittable(id) && c.kind(id) == Kind::Polygon
-            })
-        };
-        let carrier = hit::pick(c, t, pos, reach, None, |id| {
-            self.hittable(id)
-                && (is_path(c, id)
-                    || c.kind(id) == Kind::Vector
-                    // `GeoCurveCartesian` is a `Path`
-                    || c.kind(id) == Kind::Curve
-                    || c.kind(id) == Kind::Function
-                        && geo_kernel::algo::path::function_is_path(c, id))
-        });
-        let polygon = carrier
-            .is_none_or(|id| c.kind(id) == Kind::Segment)
-            .then(polygon)
+        let paths = |hit: &Hit| hit.kind == Kind::Polygon || is_a_path(c, hit.id);
+        let path = self.choose(&hits.of(paths))?;
+        let polygon = matches!(c.kind(path), Kind::Segment | Kind::Polygon)
+            .then(|| self.choose(&hits.of(|hit| hit.kind == Kind::Polygon)))
             .flatten();
-        let polygon_boundary =
-            polygon.is_some_and(|id| hit::polygon_boundary(c, id, t, pos, reach));
-        let object = match (carrier, polygon) {
-            (Some(_), Some(polygon)) if polygon_boundary => polygon,
-            (Some(carrier), _) => carrier,
-            (None, polygon) => polygon?,
-        };
+        let boundary = |id: &Id| hit::polygon_boundary(c, *id, t, pos, &hits.reach);
+        let object = polygon.filter(boundary).unwrap_or(path);
         // Alt makes Attach / Detach take the region, not the path
         // (`attachDetach`: "press alt to force region")
-        if self.tool.tool() == Tool::AttachDetach && self.press_alt {
-            if let Some(polygon) = polygon {
-                return Some((polygon, true));
-            }
-            if matches!(c.kind(object), Kind::Circle | Kind::Conic) {
-                return Some((object, true));
-            }
+        let conic = matches!(c.kind(object), Kind::Circle | Kind::Conic);
+        let forced = self.press_alt.then(|| polygon.or(conic.then_some(object)));
+        if let Some(region) = forced.flatten() {
+            return Some((region, true));
         }
-        let region = match c.kind(object) {
-            Kind::Polygon => !polygon_boundary || self.tool.tool() == Tool::AttachDetach,
-            // a filled conic is a `Region` too: its inside takes the point
-            Kind::Sector | Kind::Arc | Kind::Circle | Kind::Conic => {
-                hit::hit(c, object, t, pos, reach.threshold, reach) == Some(hit::HitType::Filling)
-            }
-            _ => false,
-        };
-        Some((object, region))
+        // a filled conic is a `Region` too: its inside takes the point
+        let mut hits = hits.list.iter();
+        Some((object, hits.any(|hit| hit.id == object && hit.inside)))
     }
 
     fn attach_detach_click(
         &mut self,
         t: &ViewTransform,
         pos: (f64, f64),
-        reach: &Reach,
+        hits: &PressHits,
     ) -> Outcome {
         use geo_kernel::algo::path::PathDef;
         use geo_kernel::Def;
 
         let c = self.wb.construction();
-        let point = hit::pick(c, t, pos, reach, None, |id| {
-            self.hittable(id) && c.kind(id) == Kind::Point
-        });
+        let point = self.choose(&hits.of(|hit| hit.kind == Kind::Point));
         let existing = self.tool.picks().first().cloned();
         if let Some(id) = point {
             let label = c.label(id).to_owned();
@@ -681,7 +657,11 @@ impl App {
             }
             return Outcome::Ignored;
         }
-        let Some((id, region)) = self.constraint_at(t, pos, reach) else {
+        if hits.top().len() < hits.list.len() {
+            // a text or a number hides what is under it
+            return Outcome::Ignored;
+        }
+        let Some((id, region)) = self.constraint_at(hits, t, pos) else {
             return Outcome::Ignored;
         };
         let label = c.label(id).to_owned();
@@ -690,6 +670,10 @@ impl App {
         }
         if existing.is_none_or(|pick| pick.label() == label) {
             let kind = c.kind(id);
+            if self.tool.picks().len() == 1 && hits.list.len() > 1 {
+                // hit with something else it is not given back
+                return Outcome::Ignored;
+            }
             return self
                 .tool
                 .set_attachment_pick(Pick::Object { label, kind }, region);
@@ -701,7 +685,7 @@ impl App {
         &mut self,
         t: &ViewTransform,
         pos: (f64, f64),
-        reach: &Reach,
+        hits: &PressHits,
         point: Id,
     ) -> Outcome {
         use geo_kernel::algo::path::PathDef;
@@ -715,7 +699,7 @@ impl App {
             Def::FreePoint { .. } => None,
             _ => return Outcome::Ignored,
         };
-        let constraint = self.constraint_at(t, pos, reach);
+        let constraint = self.constraint_at(hits, t, pos);
         // A point that left its path or region, or reached a path, and
         // has dependents is replaced by the point it is released on
         // (`attachDetach`: `Construction.replace(movedGeoPoint, hit)`).
@@ -724,9 +708,8 @@ impl App {
             None => constraint.is_some(),
         };
         if leaves && c.direct_dependents(point).next().is_some() {
-            let target = hit::pick(c, t, pos, reach, None, |id| {
-                id != point && self.hittable(id) && c.kind(id) == Kind::Point
-            });
+            let others = hits.of(|hit| hit.id != point && hit.kind == Kind::Point);
+            let target = self.choose(&others);
             if let Some(target) = target {
                 let label = c.label(target).to_owned();
                 if self.wb.merge_point(point, target) {
@@ -845,7 +828,8 @@ impl App {
                 None => c.kind(id) == Kind::Point,
             };
         }
-        if tool == Tool::AngleFixed && self.tool.picks().is_empty() && c.kind(id) == Kind::Segment {
+        // its ends take the place of a point picked before
+        if tool == Tool::AngleFixed && c.kind(id) == Kind::Segment {
             return true;
         }
         if matches!(tool, Tool::PointOnObject | Tool::AttachDetach)
@@ -889,7 +873,24 @@ impl App {
     }
 
     /// One click of a construction tool at `pos`, with the picks it allows.
-    fn tool_click(&mut self, t: &ViewTransform, pos: (f64, f64), reach: &Reach) -> Outcome {
+    fn tool_click(
+        &mut self,
+        t: &ViewTransform,
+        pos: (f64, f64),
+        reach: &Reach,
+        step: Step,
+    ) -> Outcome {
+        self.click_on(&self.tool_hits(t, pos, reach), t, pos, step)
+    }
+
+    /// The click on `hits`.
+    fn click_on(
+        &mut self,
+        hits: &PressHits,
+        t: &ViewTransform,
+        pos: (f64, f64),
+        step: Step,
+    ) -> Outcome {
         let tool = self.tool.tool();
         if let Tool::Custom(uid) = tool {
             // the document may have lost or changed the tool
@@ -898,109 +899,91 @@ impl App {
                 return Outcome::Ignored;
             }
         }
-        if tool == Tool::Intersect && self.tool.picks().is_empty() {
-            if let Some(outcome) = self.intersect_crossing(t, pos, reach) {
-                self.apply_outcome(outcome.clone());
-                return outcome;
-            }
+        if self.tool.asking().is_some() {
+            return Outcome::Ignored;
         }
-        let c = self.wb.construction();
+        let at = t.screen_to_world(pos.0, pos.1);
         if tool == Tool::AttachDetach {
-            let outcome = self.attach_detach_click(t, pos, reach);
+            let outcome = self.attach_detach_click(t, pos, hits);
             self.apply_outcome(outcome.clone());
             return outcome;
         }
-        let analysis = matches!(tool, Tool::Extremum | Tool::Roots);
-        let mut id = None;
-        if analysis {
-            for kinds in [&[Kind::Function][..], &[Kind::Conic, Kind::Circle][..]] {
-                id = hit::pick(c, t, pos, reach, None, |id| {
-                    self.hittable(id) && kinds.contains(&c.kind(id))
-                });
-                if id.is_some() {
-                    break;
-                }
-            }
+        if tool == Tool::Distance {
+            return self.distance_click(hits, at);
         }
-        if id.is_none() {
-            let text = if tool == Tool::Relation {
-                self.text_at(pos, None, |id| self.hittable(id))
-            } else {
-                None
-            };
-            let (picked, refused) =
-                hit::pick_with_shape_limit(c, t, pos, reach, None, text, |id| self.hittable(id));
-            if refused
-                && matches!(tool, Tool::PointOnObject | Tool::RigidPolygon)
-                && picked.is_none_or(|id| c.kind(id) == Kind::List)
-            {
-                return Outcome::Ignored;
-            }
-            id = picked;
+        let only_lists = hits.list.iter().all(|hit| hit.kind == Kind::List);
+        if hits.refused && only_lists && matches!(tool, Tool::PointOnObject | Tool::RigidPolygon) {
+            return Outcome::Ignored;
         }
-        if tool == Tool::FitLine && id.is_some_and(|id| c.kind(id) == Kind::List) {
-            // A list is hit only when nothing else is: `HitDetector.setHits`
-            // removes the lists when there are other objects among the hits.
-            if hit::hits(c, t, pos, reach, |id| self.hittable(id))
-                .iter()
-                .any(|&other| c.kind(other) != Kind::List)
-            {
-                id = None;
-            }
-        }
-        let accepts = |id| self.accepts_tool_hit(id);
-        if matches!(
+        let new_point = (step != Step::Release && self.places_point(hits))
+            .then(|| self.new_point(hits, t, pos));
+        let is_hit = new_point
+            .as_ref()
+            .is_some_and(|point| step == Step::Drag || self.hits_new_point(point, hits, t, pos));
+        // a rotation that has its centre makes the point and does not take it
+        let accepts_new_point = self.tool.accepts_new_point() && !self.tool.is_centered();
+        let makes_only = matches!(
             tool,
-            Tool::Area
-                | Tool::Slope
-                | Tool::Tangents
-                | Tool::Polar
-                | Tool::Intersect
-                | Tool::Parabola
-                | Tool::VectorFromPoint
-                | Tool::Locus
-                | Tool::Extremum
-                | Tool::Roots
-                | Tool::Custom(_)
-        ) && id.is_none_or(|id| !accepts(id))
-        {
-            id = hit::pick(c, t, pos, reach, None, |id| {
-                self.hittable(id) && accepts(id)
-            })
-            .or(id);
+            Tool::Point | Tool::PointOnObject | Tool::ComplexNumber
+        );
+        let takes_new_point = new_point.is_some() && accepts_new_point && (is_hit || makes_only);
+        let mut placed = Outcome::Ignored;
+        if let Some(point) = new_point.as_ref().filter(|_| !takes_new_point) {
+            // the tool goes on without the point
+            let c = self.wb.construction();
+            placed = self.tool.place_only(point, &|label| c.id(label).is_some());
+            // it belongs to the use of the tool
+            self.apply_pick(placed.clone());
         }
-        if let Some((outcome, measured)) =
-            id.filter(|_| self.tool.picks().is_empty()).and_then(|id| {
-                crate::tools::measure::single_pick(c, tool, id, t.screen_to_world(pos.0, pos.1))
-                    .map(|outcome| (outcome, id))
-            })
-        {
-            if tool == Tool::Distance && c.kind(measured) == Kind::Segment {
-                // `distance` shows the segment's value as its label and
-                // returns the segment, yet stores no checkpoint
-                // (`tool_distance_segment_value_label`): the next step
-                // starts before it.
-                let Outcome::Run(lines) = &outcome else {
-                    return Outcome::Ignored;
-                };
-                let done = self.wb.without_checkpoint(|wb| {
-                    let done = wb.run_tool_lines(lines);
-                    wb.end_tool_use();
-                    done
-                });
-                self.tool_error = done.err().map(|e| crate::errors::polish(&e));
-            } else {
-                self.apply_outcome(outcome.clone());
+        let mut taken = Vec::new();
+        if !takes_new_point {
+            taken = self.takes(hits, is_hit);
+        }
+        if tool == Tool::Translate && !(hits.list.is_empty() && new_point.is_none()) {
+            // `translateByVector` counts an object, a polygon, a list, a vector
+            let c = self.wb.construction();
+            let counts = |id: &Id| c.kind(*id) != Kind::Point || self.tool.picks().is_empty();
+            let area = hits.has(Kind::Polygon) || hits.has(Kind::List);
+            if !area && !taken.iter().any(counts) {
+                self.tool.look_for_vector();
             }
+        }
+        if tool == Tool::Intersect {
+            let (id, pair) = self.cuts_at(hits);
+            taken = id.into_iter().collect();
+            if let Some((a, b)) = pair {
+                if self.tool.picks().is_empty() {
+                    let outcome = self.intersect_crossing(t, pos, (a, b));
+                    self.apply_outcome(outcome.clone());
+                    return outcome;
+                }
+                if !self.is_picked(a) {
+                    let pick = self.pick_of(a);
+                    self.tool.keep_only(pick);
+                }
+                taken = vec![b];
+            }
+        }
+        let id = taken.pop();
+        // a custom tool can ask for a number without a pick
+        let asks = matches!(tool, Tool::Custom(_)) && !accepts_new_point;
+        if id.is_none() && !takes_new_point && !asks {
+            return placed;
+        }
+        let c = self.wb.construction();
+        let analysis = matches!(tool, Tool::Extremum | Tool::Roots);
+        let accepts = |id| self.accepts_tool_hit(id);
+        let alone = id.filter(|_| self.tool.picks().is_empty());
+        if let Some(outcome) =
+            alone.and_then(|id| crate::tools::measure::single_pick(c, tool, id, at))
+        {
+            self.tool.reset();
+            self.apply_outcome(outcome.clone());
             self.select_only(None);
             return outcome;
         }
-        if let Some(polygon) = id.filter(|&id| {
-            c.kind(id) == Kind::Polygon
-                && (tool == Tool::Area || tool == Tool::Distance && self.tool.picks().is_empty())
-        }) {
-            let at = t.screen_to_world(pos.0, pos.1);
-            let mut outcome = polygon_area(c, polygon, at, tool == Tool::Distance);
+        if let Some(polygon) = id.filter(|&id| tool == Tool::Area && c.kind(id) == Kind::Polygon) {
+            let mut outcome = polygon_area(c, polygon, at, false);
             if !self.take_labels_for(&mut outcome) {
                 return Outcome::Ignored;
             }
@@ -1012,30 +995,24 @@ impl App {
         }
         let picks = self.tool.picks();
         if let Some(id) = id {
-            if tool == Tool::Compasses
-                && !accepts(id)
-                && matches!(
-                    self.tool_pick_kind(id),
-                    Kind::Conic | Kind::Arc | Kind::Sector
-                )
-                && (picks.is_empty() || matches!(picks, [point] if point.kind() == Kind::Point))
-            {
+            // a conic that is no circle ends these tools
+            let ends = match tool {
+                Tool::Compasses => matches!(picks, [] | [_]),
+                Tool::ReflectCircle => !picks.is_empty(),
+                _ => false,
+            };
+            if ends && is_conic(c.kind(id)) && !accepts(id) {
                 self.tool.reset();
                 self.apply_outcome(Outcome::SelectionChanged);
                 return Outcome::SelectionChanged;
             }
-            if tool == Tool::Compasses && !accepts(id) && !new_points_on_objects(tool, picks) {
-                // The radius comes from existing objects, unless the click is empty.
-                return Outcome::Ignored;
+            if !accepts(id) {
+                // the kernel or the tool cannot use it
+                return placed;
             }
-            if tool == Tool::AngleFixed
-                && matches!(c.kind(id), Kind::Segment | Kind::Circle | Kind::Conic)
-            {
+            if tool == Tool::AngleFixed && c.kind(id) == Kind::Segment {
                 self.tool.reset();
                 let Some((start, end)) = c.side_endpoints(id) else {
-                    if c.kind(id) != Kind::Segment {
-                        return Outcome::Ignored;
-                    }
                     let outcome =
                         self.tool
                             .click(Some((c.label(id), Kind::Segment)), (0.0, 0.0), &|label| {
@@ -1082,15 +1059,6 @@ impl App {
             {
                 return Outcome::Ignored;
             }
-            if tool == Tool::Parabola
-                && matches!(
-                    self.tool_pick_kind(id),
-                    Kind::Line | Kind::Segment | Kind::Ray
-                )
-                && !accepts(id)
-            {
-                return Outcome::Ignored;
-            }
         }
         if tool == Tool::Locus
             && id.is_some_and(|id| !crate::tools::locus_pick_is_valid(c, picks.first(), id))
@@ -1098,14 +1066,14 @@ impl App {
             return Outcome::Ignored;
         }
         let hit = id.map(|id| (c.label(id).to_owned(), self.tool_pick_kind(id)));
-        let new_point = if self.tool.accepts_new_point()
-            && id.is_none_or(|id| {
-                c.kind(id) != Kind::Point && (tool == Tool::PointOnObject || !accepts(id))
-            }) {
-            self.new_point_at(t, pos, reach)
-        } else {
-            NewPoint::Free(0.0, 0.0)
-        };
+        // what the click takes besides, before it
+        for id in taken {
+            let pick = self.pick_of(id);
+            self.tool.add_pick(pick);
+        }
+        let new_point = new_point
+            .filter(|_| takes_new_point)
+            .unwrap_or(NewPoint::Free(0.0, 0.0));
         let c = self.wb.construction();
         let label_probes = std::cell::Cell::new(0);
         let is_taken = |label: &str| {
@@ -1131,10 +1099,7 @@ impl App {
                 let (_, rhs) = lines[0]
                     .split_once(" = ")
                     .expect("tool recipe is an assignment");
-                let slots = if hit
-                    .as_ref()
-                    .is_some_and(|(_, kind)| matches!(kind, Kind::Circle | Kind::Conic))
-                {
+                let slots = if hit.as_ref().is_some_and(|&(_, kind)| is_conic(kind)) {
                     geo_kernel::script::initial_output_slots(c, rhs)
                 } else {
                     geo_kernel::script::multi_output_count(c, rhs)
@@ -1160,19 +1125,29 @@ impl App {
                 }
             }
         }
-        if tool == Tool::Distance {
-            crate::tools::measure::show_measured_names(c, &mut outcome);
-        }
         if tool == Tool::ReflectCircle {
             invert_ray_points(&self.wb, &mut outcome);
         }
-        if let (Tool::Tangents | Tool::Intersect, Outcome::Run(lines)) = (tool, &mut outcome) {
-            let kind = if tool == Tool::Tangents {
-                Kind::Line
-            } else {
+        if let (Tool::Tangents | Tool::AngleBisector | Tool::Intersect, Outcome::Run(lines)) =
+            (tool, &mut outcome)
+        {
+            let kind = if tool == Tool::Intersect {
                 Kind::Point
+            } else {
+                Kind::Line
             };
             label_each_output(c, lines, kind, &is_taken);
+        }
+        if let (Tool::Intersect, Outcome::Run(lines)) = (tool, &mut outcome) {
+            let at = t.screen_to_world(pos.0, pos.1);
+            for line in lines {
+                let Some((label, rhs)) = line.split_once(" = ") else {
+                    continue;
+                };
+                if let Some(seeded) = self.crossing_from_pointer(rhs, t, at) {
+                    *line = format!("{label} = {seeded}");
+                }
+            }
         }
         if let Outcome::RigidCopy(label) = outcome {
             let c = self.wb.construction();
@@ -1205,16 +1180,17 @@ impl App {
             point: None,
             made: false,
             attachment: None,
+            beside: None,
             radius_center: None,
             empty: false,
+            last: pos,
+            moves: 0,
+            dragged: false,
         };
-        if self.tool.takes_selection_rectangle() {
-            let c = self.wb.construction();
-            if hit::pick(c, t, pos, reach, None, |id| self.hittable(id)).is_none() {
-                press.empty = true;
-                press.deferred = true;
-                return press;
-            }
+        if self.tool.takes_selection_rectangle() && self.tool_hits(t, pos, reach).list.is_empty() {
+            press.empty = true;
+            press.deferred = true;
+            return press;
         }
         if tool == Tool::CircleRadius
             && self.tool.picks().is_empty()
@@ -1222,10 +1198,8 @@ impl App {
         {
             // `switchModeForMousePressed`: a press on a point only marks the
             // centre (`firstSelectedPoint`) and starts the preview.
-            let c = self.wb.construction();
-            press.radius_center = hit::pick(c, t, pos, reach, None, |id| {
-                self.hittable(id) && c.kind(id) == Kind::Point
-            });
+            let hits = self.tool_hits(t, pos, reach);
+            press.radius_center = self.choose(&hits.of(|hit| hit.kind == Kind::Point));
             if press.radius_center.is_some() {
                 press.deferred = true;
                 press.acted = true;
@@ -1241,26 +1215,37 @@ impl App {
                 return press;
             }
             let c = self.wb.construction();
-            press.attachment = hit::pick(c, t, pos, reach, None, |id| {
-                self.hittable(id) && c.kind(id) == Kind::Point && interact::movable(c, id)
-            });
-            press.acted = press.attachment.is_some();
-            if press.acted {
-                return press;
-            }
+            let hits = self.tool_hits(t, pos, reach);
+            let movable = |hit: &Hit| hit.kind == Kind::Point && interact::movable(c, hit.id);
+            press.attachment = self.choose(&hits.of(movable));
+            // anything else is picked at the release
+            press.deferred = press.attachment.is_none();
+            press.acted = !hits.list.is_empty();
+            return press;
         }
         if creates_by_drag(tool) && self.tool.picks().len() == 1 && self.tool.asking().is_none() {
             press.deferred = true;
             press.acted = true;
             return press;
         }
-        let before = self.wb.construction().len();
-        let outcome = self.tool_click(t, pos, reach);
-        press.acted = !matches!(outcome, Outcome::Ignored);
-        if matches!(
+        let makes_only = matches!(
             tool,
             Tool::Point | Tool::PointOnObject | Tool::ComplexNumber
-        ) {
+        );
+        if !makes_only && !creates_by_drag(tool) {
+            let hits = self.tool_hits(t, pos, reach);
+            if !self.places_point(&hits) {
+                // only a new point is made at once: an object is picked at
+                // the release (`wrapMouseReleased`: `processMode`)
+                press.deferred = true;
+                press.acted = !hits.list.is_empty();
+                return press;
+            }
+        }
+        let before = self.wb.construction().len();
+        let outcome = self.tool_click(t, pos, reach, Step::Press);
+        press.acted = !matches!(outcome, Outcome::Ignored);
+        if makes_only {
             let c = self.wb.construction();
             press.made = c.len() > before;
             press.point = match outcome {
@@ -1270,6 +1255,9 @@ impl App {
                 _ => None,
             }
             .filter(|&id| interact::movable(c, id));
+        } else if self.wb.construction().len() == before + 1 {
+            let point = self.wb.construction().ids().last();
+            press.beside = point.filter(|&id| !self.is_picked(id));
         }
         press
     }
@@ -1277,6 +1265,9 @@ impl App {
     pub fn observe_tool_pointer(&mut self, pos: (f64, f64)) {
         if self.tool.tool() == Tool::AttachDetach {
             self.tool.observe_attachment_pointer(pos);
+        }
+        if let Some(press) = &mut self.tool_press {
+            press.observe(pos, f64::from(self.metrics.drag_threshold));
         }
     }
 
@@ -1297,39 +1288,166 @@ impl App {
             if let Some(point) = press.attachment {
                 let distance = (pos.0 - press.at.0).hypot(pos.1 - press.at.1);
                 if distance <= reach.threshold {
-                    self.tool_click(t, pos, reach);
+                    self.tool_click(t, pos, reach, Step::Press);
                 } else {
-                    let outcome = self.attach_detach_drag(t, pos, reach, point);
+                    let hits = self.tool_hits(t, pos, reach);
+                    let outcome = self.attach_detach_drag(t, pos, &hits, point);
                     self.apply_outcome(outcome);
                 }
-            }
-            return;
-        }
-        if press.empty {
-            let distance = (pos.0 - press.at.0).hypot(pos.1 - press.at.1);
-            if distance < reach.threshold + reach.point_min {
-                self.tool_click(t, press.at, reach);
+            } else if press.deferred {
+                self.release_waiting(press, t, pos, reach);
             }
             return;
         }
         if let Some(center) = press.radius_center {
             let distance = (pos.0 - press.at.0).hypot(pos.1 - press.at.1);
             if distance < reach.threshold + reach.point_min {
-                self.tool_click(t, press.at, reach);
+                self.tool_click(t, press.at, reach, Step::Press);
             } else {
                 let outcome = self.drag_radius_circle(t, center, pos);
                 self.apply_outcome(outcome);
             }
             return;
         }
-        if !creates_by_drag(self.tool.tool()) || self.tool.picks().len() != 1 {
+        if !creates_by_drag(self.tool.tool()) {
+            self.release_waiting(press, t, pos, reach);
+            return;
+        }
+        if self.tool.picks().len() != 1 {
             return;
         }
         let distance = (pos.0 - press.at.0).hypot(pos.1 - press.at.1);
-        let within = distance < reach.threshold + reach.point_min;
-        if press.deferred || !within {
-            self.tool_click(t, pos, reach);
+        if distance < reach.threshold + reach.point_min {
+            // on the first point nothing happens, whatever else is hit
+            let mut hits = self.press_hits(t, pos, reach).list.into_iter();
+            if press.deferred && !hits.any(|hit| self.is_picked(hit.id)) {
+                self.tool_click(t, pos, reach, Step::Press);
+            }
+        } else if !press.deferred || !self.draw_to_dragged(press.at, t, pos, reach) {
+            // a polygon stays among the hits here
+            let hits = self.press_hits(t, pos, reach);
+            self.click_on(&hits, t, pos, Step::Drag);
         }
+    }
+
+    /// A drag with one point picked has moved the point that its press at
+    /// `from` made (`movePointWithOffset`); the tool takes what is under the
+    /// pointer now, the new point if that is nothing. Where no point is hit,
+    /// as the new one is held by its path or its crossing, it goes on from
+    /// the first point to another one that it makes there
+    /// (`wrapMouseReleased`). False when the press made none.
+    fn draw_to_dragged(
+        &mut self,
+        from: (f64, f64),
+        t: &ViewTransform,
+        pos: (f64, f64),
+        reach: &Reach,
+    ) -> bool {
+        let hits = self.tool_hits(t, from, reach);
+        if !self.places_point(&hits) {
+            return false;
+        }
+        let mut point = self.new_point(&hits, t, from);
+        let to = self
+            .snap(t.xscale(), t.yscale())
+            .apply(t.screen_to_world(pos.0, pos.1));
+        if let NewPoint::Free(x, y)
+        | NewPoint::OnPath { x, y, .. }
+        | NewPoint::InRegion { x, y, .. } = &mut point
+        {
+            (*x, *y) = to;
+        }
+        let c = self.wb.construction();
+        let before = c.len();
+        let placed = self.tool.place_only(&point, &|label| c.id(label).is_some());
+        self.apply_pick(placed);
+        if !matches!(point, NewPoint::Crossing { .. }) {
+            self.wb.store_tool_drag();
+        }
+        let Some(made) = self.wb.construction().ids_from(before).last() else {
+            return true;
+        };
+        let mut hits = self.tool_hits(t, pos, reach);
+        if hits.list.is_empty() {
+            hits.list.push(Hit {
+                id: made,
+                kind: Kind::Point,
+                inside: false,
+                axis: false,
+            });
+        }
+        let first = self.tool.picks().to_vec();
+        self.click_on(&hits, t, pos, Step::Release);
+        let hits = self.press_hits(t, pos, reach);
+        if !hits.has(Kind::Point) && !matches!(point, NewPoint::Free(..)) {
+            if self.tool.picks().is_empty() {
+                first.into_iter().for_each(|pick| self.tool.add_pick(pick));
+            }
+            self.click_on(&hits, t, pos, Step::Drag);
+        }
+        true
+    }
+
+    /// The release of a press that waits for it: a click picks what is under
+    /// the pointer now. A drag from an object does too, but gives back every
+    /// pick where the tool has a selection rectangle, which does not start
+    /// on an object (`processSelectionRectangle`: `clearSelections`). A drag
+    /// from empty space has pulled the rectangle or moved the view.
+    fn release_waiting(
+        &mut self,
+        press: ToolPress,
+        t: &ViewTransform,
+        pos: (f64, f64),
+        reach: &Reach,
+    ) {
+        let dragged = press.is_drag(pos, f64::from(self.metrics.drag_threshold));
+        let transforms = self.tool.takes_selection_rectangle();
+        if !press.deferred {
+            if let Some(point) = press.beside.filter(|_| dragged) {
+                self.take_dragged(point, t, pos, reach);
+            }
+        } else if !dragged {
+            // a transformation makes its point at the release
+            let step = if transforms {
+                Step::Press
+            } else {
+                Step::Release
+            };
+            self.tool_click(t, pos, reach, step);
+        } else if press.acted {
+            if transforms || matches!(self.tool.tool(), Tool::FitLine | Tool::Relation) {
+                self.tool.reset();
+            } else {
+                self.tool_click(t, pos, reach, Step::Release);
+            }
+        }
+    }
+
+    /// The drag has moved the new `point` along its path: the tool takes what
+    /// is under the pointer by now, the point too if its path is, or if
+    /// nothing is (`addPointCreatedForMouseReleased`).
+    fn take_dragged(&mut self, point: Id, t: &ViewTransform, pos: (f64, f64), reach: &Reach) {
+        use geo_kernel::algo::path::PathDef;
+        let mut hits = self.tool_hits(t, pos, reach);
+        hits.list.retain(|hit| hit.id != point);
+        let c = self.wb.construction();
+        let (x, y) = t.screen_to_world(pos.0, pos.1);
+        let moved = match c.def(point) {
+            geo_kernel::Def::Path(PathDef::On { path }) => {
+                let path = c.label(path).to_owned();
+                NewPoint::OnPath { path, x, y }
+            }
+            _ => NewPoint::Free(x, y),
+        };
+        if self.hits_new_point(&moved, &hits, t, pos) {
+            hits.list.push(Hit {
+                id: point,
+                kind: Kind::Point,
+                inside: false,
+                axis: false,
+            });
+        }
+        self.click_on(&hits, t, pos, Step::Release);
     }
 
     /// The circle a drag of the circle with radius tool makes from the
@@ -1807,15 +1925,12 @@ mod tests {
         let mut app = app(CIRCLE_AND_LINE, Tool::Point);
         let r = reach(&app);
         for x in [3f64.sqrt(), -(3f64.sqrt())] {
-            let NewPoint::Intersection { a, b, index } = app.new_point_at(&t(), at(x, 1.0), &r)
-            else {
+            let NewPoint::Crossing { line, hit } = app.new_point_at(&t(), at(x, 1.0), &r) else {
                 panic!("not an intersection at {x}");
             };
-            let n = index.expect("two points");
-            let p = app
-                .wb
-                .probe_point(&format!("Intersect({a}, {b}, {n})"))
-                .unwrap();
+            assert_eq!(hit.as_deref(), Some("A"), "{line}");
+            let (_, crossing) = line.split_once(" = ").unwrap();
+            let p = app.wb.probe_point(crossing).unwrap();
             assert!((p.0 - x).abs() < 1e-9 && (p.1 - 1.0).abs() < 1e-9, "{p:?}");
         }
     }
@@ -1842,10 +1957,12 @@ mod tests {
             app.new_point_at(&t(), on_f, &r),
             NewPoint::Free(..)
         ));
-        app.press_tool(&t(), on_f, &r);
+        let press = app.press_tool(&t(), on_f, &r);
+        assert!(press.acted && app.tool.picks().is_empty());
+        app.release_tool(press, &t(), on_f, &r);
         assert_eq!(app.tool.picks().len(), 1, "the line is picked");
         assert!(matches!(
-            app.new_point_at(&t(), at(0.0, 2.0), &r),
+            app.new_point_at(&t(), at(2f64.sqrt(), 2f64.sqrt()), &r),
             NewPoint::OnPath { path, .. } if path == "c"
         ));
     }
@@ -2102,7 +2219,7 @@ mod tests {
             (Tool::Perpendicular, "Perpendicular"),
         ] {
             let mut app = app("f(x) = 2x + 1\nA = (4, 2)", tool);
-            click_tool(&mut app, 0.0, 1.0);
+            click_tool(&mut app, 1.0, 3.0);
             click_tool(&mut app, 4.0, 2.0);
             let want = format!("{command}(A, f)");
             assert_eq!(app.wb.definition("g"), Some(want.as_str()), "{tool:?}");
@@ -2812,6 +2929,30 @@ mod tests {
         assert!(app.undo());
         assert_eq!(labels(&app), ["f"]);
         assert!(!app.undo());
+    }
+
+    #[test]
+    fn roots_uses_the_line_of_a_segment_or_ray_beyond_its_ends() {
+        for command in ["Segment", "Ray"] {
+            let mut app = app(
+                &format!("P = (2, 1)\nQ = (3, 2)\ns = {command}(P, Q)"),
+                Tool::Roots,
+            );
+            click_tool(&mut app, 2.5, 1.5);
+            assert_eq!(point(app.wb.construction(), "A"), (1.0, 0.0));
+            let bytes = app.wb.export_ggb(None).unwrap();
+            let mut opened = Workbench::default();
+            opened.load_bytes(&bytes, "root.ggb").unwrap();
+            assert_eq!(point(opened.construction(), "A"), (1.0, 0.0));
+            let q = opened.construction().id("Q").unwrap();
+            opened.move_point(q, 2.0, 2.0);
+            assert_eq!(point(opened.construction(), "A"), (2.0, 0.0));
+            opened.move_point(q, 3.0, 1.0);
+            let c = opened.construction();
+            assert_eq!(c.point(c.id("A").unwrap()), None);
+            assert!(app.undo());
+            assert!(app.wb.construction().id("A").is_none());
+        }
     }
 
     #[test]
@@ -3761,3 +3902,7 @@ mod tests {
         assert_eq!(app.wb.undo_depth(), (0, 0));
     }
 }
+
+#[cfg(test)]
+#[path = "toolpress/axis_tests.rs"]
+mod axis_tests;

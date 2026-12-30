@@ -1572,7 +1572,13 @@ impl<'a> Writer<'a> {
             _ => {}
         }
 
-        if let Some(matrix) = saved.matrix {
+        if let Some(mut matrix) = saved.matrix {
+            // A straight part is made again by its command. The reader would
+            // then turn the copy of one into a double line, but it leaves
+            // the part alone when all is zero.
+            if c.arc(id).is_some_and(|part| part.segment().is_some()) {
+                matrix = [0.0; 6];
+            }
             if let Some(properties) = self
                 .presentation
                 .object_styles

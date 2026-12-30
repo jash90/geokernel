@@ -981,7 +981,8 @@ impl App {
             self.select_only((!selected).then_some(id));
             return;
         }
-        if let Some(previous) = self.wb.selected {
+        // A selected axis has no object properties to edit with the new selection.
+        if let Some(previous) = self.wb.selected.filter(|id| id.index() < c.len()) {
             self.property_selection.insert(c.label(previous).to_owned());
         }
         if !self.property_selection.remove(label) {
@@ -1107,6 +1108,25 @@ impl App {
         }
     }
 
+    /// Drops the picks that are no longer in the construction. The tool keeps
+    /// the others, so an undo takes back its use and not the deletion; a
+    /// transformation or a request for a number does not go on without one.
+    pub fn drop_lost_picks(&mut self) {
+        let c = self.wb.construction();
+        let picks = self.tool.picks();
+        let mut kept = picks.to_vec();
+        kept.retain(|pick| c.id(pick.label()).is_some());
+        if kept.len() == picks.len() {
+            return;
+        }
+        let whole = self.tool.tool().is_transform() || self.tool.asking().is_some();
+        if whole || kept.is_empty() {
+            self.reset_tool();
+        } else {
+            self.tool.hold(kept);
+        }
+    }
+
     /// Ends the use of the active tool unfinished: its picks are dropped and
     /// the points it placed are taken away, with no undo step (Escape, a
     /// tool switch, a cancelled number dialog, a failed final step;
@@ -1150,6 +1170,9 @@ impl App {
             return true;
         }
         let cut = self.property_selection.take_cut(self.wb.version());
+        if self.tool.has_left_over() {
+            self.tool.reset();
+        }
         if self.wb.undo() {
             self.kept_rectangle = None;
             if let Some(labels) = cut {
@@ -1229,7 +1252,7 @@ impl App {
 
     /// The active tool holds picks or waits for its number.
     fn tool_in_use(&self) -> bool {
-        !self.tool.picks().is_empty()
+        !(self.tool.picks().is_empty() || self.tool.has_left_over())
             || self.tool.asking().is_some()
             || self.tool.control_request().is_some()
             || self.image_request.is_some()
@@ -1365,7 +1388,7 @@ impl App {
         }
     }
 
-    fn apply_pick(&mut self, outcome: Outcome) {
+    pub(crate) fn apply_pick(&mut self, outcome: Outcome) {
         let before = self.wb.construction().len();
         match outcome {
             Outcome::Place {

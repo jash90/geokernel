@@ -12,25 +12,20 @@ use geo_kernel::kernel::{Construction, Def, Id, Kind, Value};
 
 /// The attribute `key` of the last tag `name` of `id`: what the
 /// properties window set, else what the file saved.
-pub(super) fn saved_attr<'c>(
-    c: &'c Construction,
-    id: Id,
-    name: &str,
-    key: &str,
-) -> Option<&'c str> {
-    geo_app_core::properties::file_tag(c, None, id, name, key)
+pub fn saved_attr<'c>(c: &'c Construction, id: Id, name: &str, key: &str) -> Option<&'c str> {
+    crate::properties::file_tag(c, None, id, name, key)
 }
 
 /// `GeoNumeric.slopeTriangleSize`: 1 unless the window or the file set
 /// another.
-pub(super) fn triangle_size(c: &Construction, id: Id) -> i32 {
+pub fn triangle_size(c: &Construction, id: Id) -> i32 {
     saved_attr(c, id, "slopeTriangleSize", "val")
         .and_then(|v| v.trim().parse().ok())
         .unwrap_or(1)
 }
 
 /// The line or function a `Slope` number measures.
-pub(super) fn measured(c: &Construction, id: Id) -> Option<Id> {
+pub fn measured(c: &Construction, id: Id) -> Option<Id> {
     match c.def(id) {
         Def::Measure(MeasureDef::Slope(l)) => Some(l),
         _ => None,
@@ -40,14 +35,14 @@ pub(super) fn measured(c: &Construction, id: Id) -> Option<Id> {
 /// The slope triangle on the screen (`DrawSlope.update`): the corner on
 /// the line, the corner `size` units to the right and the one above or
 /// below it; `screen` maps world to screen points.
-pub(super) struct Triangle {
+pub struct Triangle {
     pub corners: [(f64, f64); 3],
     pub size: i32,
     /// The world height, `slope * size`.
     pub height: f64,
 }
 
-pub(super) fn triangle(
+pub fn triangle(
     c: &Construction,
     id: Id,
     (xscale, yscale): (f64, f64),
@@ -92,7 +87,7 @@ fn screen_point_on_line(c: &Construction, line: Id) -> Option<(f64, f64)> {
 
 /// The label of a slope triangle (`DrawSlope.update`): with a size above
 /// one the size before the name, else `None` for the usual label.
-pub(super) fn label(c: &Construction, id: Id, triangle: &Triangle, mode: i32) -> Option<String> {
+pub fn label(c: &Construction, id: Id, triangle: &Triangle, mode: i32) -> Option<String> {
     use geo_kernel::kernel::control::resolve_label_mode;
     if triangle.size <= 1 {
         return None;

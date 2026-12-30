@@ -561,15 +561,10 @@ impl App {
         match action {
             Undo => self.can_undo(),
             Redo => self.wb.can_redo(),
-            Copy
-            | Cut
-            | Duplicate
-            | InvertSelection
-            | SelectAncestors
-            | SelectDescendants
-            | ToggleVisible
-            | ToggleLabels
-            | Action::Delete => layer != NothingSelected,
+            Copy | Cut | Duplicate | InvertSelection | SelectAncestors | SelectDescendants
+            | ToggleVisible | ToggleLabels => layer != NothingSelected,
+            // with an axis selected it ends the selection
+            Action::Delete => layer != NothingSelected || self.wb.selected.is_some(),
             SelectCurrentLayer => matches!(layer, Layer(_)),
             Paste => self.can_paste(),
             Properties | SelectAll => self.wb.object_ids().next().is_some(),
@@ -774,6 +769,12 @@ impl App {
         self.selected_ids().first().copied()
     }
 
+    /// The axis that is selected alone; it is no object of the construction.
+    fn selected_axis(&self) -> Option<Id> {
+        let axis = self.wb.selected?;
+        self.selected_ids().is_empty().then_some(axis)
+    }
+
     /// What the input row takes for the object
     /// (`getDefinitionForInputBar`): a free object's value, else its
     /// definition as the Algebra view shows it; a form of the journal the
@@ -821,7 +822,12 @@ impl App {
     /// several objects as a list (`copyDefinitionsToInputBarAsList`).
     fn input_definitions(&mut self) {
         let ids = self.selected_ids();
-        let input = if let [id] = ids[..] {
+        let input = if let Some(axis) = self.selected_axis() {
+            // `getNameAndDefinition` of an object without a definition
+            let label = self.wb.construction().label(axis);
+            self.value_for_input(axis)
+                .map(|value| format!("{label}: {value}"))
+        } else if let [id] = ids[..] {
             self.definition_for_input(id)
                 .map(|definition| format!("{} = {definition}", self.wb.construction().label(id)))
         } else {
@@ -852,6 +858,7 @@ impl App {
     fn input_value(&mut self) -> bool {
         let value = self
             .first_selected()
+            .or_else(|| self.selected_axis())
             .and_then(|id| self.value_for_input(id));
         self.insert_input(value)
     }
@@ -860,6 +867,7 @@ impl App {
     fn input_label(&mut self) -> bool {
         let label = self
             .first_selected()
+            .or_else(|| self.selected_axis())
             .map(|id| self.wb.construction().label(id).to_owned());
         self.insert_input(label)
     }

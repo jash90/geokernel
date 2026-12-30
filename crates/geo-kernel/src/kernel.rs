@@ -1612,6 +1612,11 @@ pub struct Construction {
     /// `AxisStepX`, `AxisStepY`); the app keeps it current, a headless
     /// construction uses the reference window.
     view_state: Option<[f64; 6]>,
+    /// The graphics window of the construction that this one replays: it is
+    /// still shown, whatever window the file has.
+    pub(crate) replayed_view: Option<[f64; 6]>,
+    /// The window for the next replay, if it is not the shown one.
+    replay_window: Option<[f64; 6]>,
     pub(crate) grid_spacing: algo::measure::GridSpacing,
     /// Dimensions of the application window in logical pixels for Corner(6).
     window_size: [u32; 2],
@@ -9452,6 +9457,12 @@ impl Construction {
     /// [`Construction::is_plane_inequality`] holds for may be never drawn.
     pub fn draws_inequality(&self, id: Id) -> bool {
         self.is_plane_inequality(id) && expr::inequality::is_shown(self, id)
+    }
+
+    /// Whether the plane inequality `id` reads one coordinate alone: the
+    /// reference makes a function of one variable of it, which is a path.
+    pub fn reads_one_coordinate(&self, id: Id) -> bool {
+        expr::inequality::reads_one_coordinate(self, id)
     }
 
     /// Whether `id` is a Boolean function of one variable

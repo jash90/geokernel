@@ -320,6 +320,29 @@ impl Construction {
         self.view_state.or(self.locus_view).unwrap_or(HEADLESS_VIEW)
     }
 
+    /// The first graphics window as the paths of the implicit curves are
+    /// traced in it.
+    pub(crate) fn trace_view(&self) -> [f64; 6] {
+        self.shown_view().unwrap_or(HEADLESS_VIEW)
+    }
+
+    /// Lets the construction that replaces this one be read in `window`, as a
+    /// state that was stored in it, instead of the shown window.
+    pub fn replay_in(&mut self, window: Option<[f64; 6]>) {
+        self.replay_window = window;
+    }
+
+    /// The first graphics window. The app publishes the one of the loci only
+    /// while there are any.
+    pub fn shown_view(&self) -> Option<[f64; 6]> {
+        let (first, second) = if self.has_loci() {
+            (self.locus_view, self.view_state)
+        } else {
+            (self.view_state, self.locus_view)
+        };
+        first.or(second).or(self.replayed_view)
+    }
+
     /// Sets the window the view-dependent objects read (`Corner`,
     /// `AxisStepX`, `AxisStepY`) and recomputes them, as GeoGebra's
     /// `euclidianViewUpdate` does on every view change. Returns whether any
@@ -2738,6 +2761,25 @@ fn parse_hull(c: &Construction, list: &str, number: &str) -> Result<LocusDef, St
 
 #[cfg(test)]
 mod tests {
+
+    /// The window publishes no view for the loci without any, but the path of
+    /// an implicit curve is traced in the one it shows (recorded: the point
+    /// stays where it is put).
+    #[test]
+    fn a_point_on_an_implicit_curve_is_put_on_the_path_in_the_shown_window() {
+        let mut c = crate::script::load("c: x^4 + y^4 = 1000\nA = Point(c)\n").unwrap();
+        let a = c.id("A").unwrap();
+        c.set_view(-8.92, 8.92, -7.47, 7.47, 50.0, 50.0);
+        c.move_point(a, -5.0, 4.4).unwrap();
+        let (x, y) = c.point(a).unwrap();
+        assert!((x + 5.0).hypot(y - 4.4) < 0.02, "({x}, {y})");
+        // a replay of the construction keeps the window, whatever window the
+        // file was saved with
+        let mut replay = c.empty_with_same_random();
+        assert_eq!(replay.trace_view(), c.trace_view());
+        crate::script::exec(&mut replay, "$samplingView(-0.5, 4, -0.7, 3, 200, 200)").unwrap();
+        assert_eq!(replay.trace_view(), c.trace_view());
+    }
 
     #[test]
     fn an_integral_locus_accepts_inline_slope_and_point_arguments() {

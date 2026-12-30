@@ -1468,6 +1468,52 @@ impl Log {
         }
     }
 
+    /// Logs where the points on loci are if another place was logged last. A
+    /// window that samples the locus anew, or a change of an object it depends
+    /// on, moves them along it; a state of the reference holds their
+    /// coordinates.
+    pub(crate) fn record_locus_points(&mut self, c: &Construction) {
+        use geo_kernel::algo::path::PathDef;
+        if !c.has_loci() {
+            return;
+        }
+        for id in c.ids() {
+            let on_locus = matches!(c.def(id), geo_kernel::Def::Path(PathDef::On { path })
+                if c.kind(path) == geo_kernel::Kind::Locus);
+            let (true, Some((x, y))) = (on_locus, c.point(id)) else {
+                continue;
+            };
+            let label = c.label(id);
+            if label.is_empty() || is_internal_label(label) {
+                continue;
+            }
+            let logged = self.ops.items_rev().find_map(|op| match op {
+                Op::Set {
+                    label: l,
+                    to: Setting::Point(x, y),
+                    ..
+                } if l == label => Some(Some((*x, *y))),
+                Op::MovePoints(points) => {
+                    let point = points.iter().find(|(l, ..)| l == label);
+                    point.map(|&(_, x, y)| Some((x, y)))
+                }
+                Op::Define(e) if e.labels.iter().any(|l| l == label) => Some(None),
+                _ => None,
+            });
+            let near = |(a, b): (f64, f64)| (a - x).hypot(b - y) < geo_kernel::tol::MIN_PRECISION;
+            if !logged.flatten().is_some_and(near) {
+                // not in the place of the one before: the change that moved
+                // the point can be logged after this
+                self.ops.push(Op::Set {
+                    label: label.to_owned(),
+                    to: Setting::Point(x, y),
+                    ordered: false,
+                    replaced_angles: Box::default(),
+                });
+            }
+        }
+    }
+
     pub(crate) fn saved_slider_bounds(&self) -> BTreeMap<&str, [Option<&str>; 2]> {
         let mut saved = BTreeMap::new();
         for op in self.ops.items() {
@@ -1853,10 +1899,13 @@ impl Log {
     /// between 4000 and 4999 cannot yet be restored in 5000..5999.
     pub(crate) fn before_new_draws(&mut self, start: usize, record: impl FnOnce(&mut Self)) {
         let mut draws = Vec::new();
-        while self.ops.len() > start
-            && matches!(self.ops.last(),
-            Some(Op::SavedProperty(p)) if matches!(p.as_ref(),Property::RandomValues{..}))
-        {
+        let new = |op: &Op| match op {
+            Op::SavedProperty(p) => matches!(p.as_ref(), Property::RandomValues { .. }),
+            // the place of a point on a locus
+            Op::Set { to, .. } => matches!(to, Setting::Point(..)),
+            _ => false,
+        };
+        while self.ops.len() > start && self.ops.last().is_some_and(new) {
             draws.push(self.ops.pop().expect("a saved draw"));
         }
         record(self);

@@ -123,6 +123,9 @@ struct UndoState {
     /// What a drag moved, when the step is one: undo and redo set these
     /// places on the document as it is and load nothing.
     drag: Option<Arc<drag::Drag>>,
+    /// The first graphics window when the state was stored: the loci and the
+    /// implicit curves of a file are read in the window it has.
+    window: Option<[f64; 6]>,
 }
 
 /// Draws the icon of a tool as a PNG image.
@@ -204,6 +207,8 @@ pub struct Workbench {
     picture_requests: Vec<script::PictureRequest>,
     pub history: History,
     undo: Undo<UndoState>,
+    /// The first graphics window at the last step, or as it was shown first.
+    stored_window: Option<[f64; 6]>,
     /// A step reached again by undo or redo reads the same coordinates
     /// each time, even if the file read itself moved a point.
     restored_locus_points: Option<(u64, Vec<geo_kernel::kernel::LocusReader>)>,
@@ -370,6 +375,8 @@ impl Workbench {
     pub fn set_view(&mut self, view: crate::interact::ViewTransform) {
         self.sync_density_plot_views();
         let v = view.view();
+        let window = [v.xmin, v.xmax, v.ymin, v.ymax, view.xscale(), view.yscale()];
+        self.stored_window.get_or_insert(window);
         if self
             .construction
             .set_view(v.xmin, v.xmax, v.ymin, v.ymax, view.xscale(), view.yscale())
@@ -444,6 +451,7 @@ impl Workbench {
 
     fn state_with_conic_order(&self, log: Log, conic_order: ConicOrders) -> UndoState {
         UndoState {
+            window: self.stored_window,
             log,
             conic_order,
             locus_points: self
@@ -694,6 +702,7 @@ impl Workbench {
         self.apply_options();
         self.selected = None;
         self.undo.clear();
+        self.stored_window = None;
         self.step_decor = None;
         self.gesture = None;
         self.tool_use = None;
@@ -1347,6 +1356,20 @@ impl Workbench {
                 self.record_undo(state);
             }
         }
+    }
+
+    /// Stores the drag of a point that the open tool use has placed: the
+    /// reference has a step for it (`wrapMouseReleasedND`: `labeledGeoMoved`)
+    /// and shows there what was there before the tool.
+    pub fn store_tool_drag(&mut self) {
+        let Some(t) = &self.tool_use else {
+            return;
+        };
+        let snapshot = self.copy(&t.snapshot);
+        let mut state = self.state_with_conic_order(snapshot, t.conic_order.clone());
+        state.file_object_styles = t.file_object_styles.clone();
+        state.label_presentation = t.label_presentation.clone();
+        self.record_undo(state);
     }
 
     /// Ends the open tool use unfinished: the points it placed go, and no
@@ -2747,6 +2770,8 @@ impl Workbench {
                 placed += 1;
             }
         }
+        // a deletion moves nothing in the reference
+        next.record_locus_points(&self.construction);
         if !next.remove(label, &self.construction) {
             return false;
         }
@@ -2922,7 +2947,12 @@ impl Workbench {
                 .with_tools(&self.log.tools)
                 .without_deleted_constants()
                 .read_angle_definitions(&self.construction);
-            self.restore_presentation(log, true, next.file_object_styles, next.label_presentation)?;
+            self.construction.replay_in(next.window);
+            let (styles, labels) = (next.file_object_styles, next.label_presentation);
+            let restored = self.restore_presentation(log, true, styles, labels);
+            self.construction.replay_in(None);
+            restored?;
+            self.stored_window = next.window;
             self.construction
                 .restore_animation_undo_values(&next.stopped);
             // Reading an undo file makes the list afresh. With no
@@ -3773,6 +3803,8 @@ impl Workbench {
     }
 
     fn record_undo(&mut self, mut before: UndoState) {
+        self.stored_window = self.construction.shown_view();
+        self.log.record_locus_points(&self.construction);
         self.log.record_random_values(&self.construction);
         self.show_hide_before_step();
         if let Some(style) = self.style_before.take() {
@@ -3969,18 +4001,24 @@ impl Workbench {
     /// without adding it: the line runs on the construction and is rolled
     /// back at once. `None` when it fails or makes no defined point.
     pub fn probe_point(&mut self, rhs: &str) -> Option<(f64, f64)> {
+        self.probe_points(rhs).first().copied().flatten()
+    }
+
+    /// [`Self::probe_point`] for each output of `rhs`.
+    pub(crate) fn probe_points(&mut self, rhs: &str) -> Vec<Option<(f64, f64)>> {
         let c = &mut self.construction;
         let at = c.checkpoint();
         let before = c.len();
         let made = geo_kernel::script::exec(c, &format!("Probe_ = {rhs}")).is_ok();
-        let point = match c.ids().nth(before).map(|id| c.value(id)) {
-            Some(Value::Point { x, y }) if made && x.is_finite() && y.is_finite() => Some((x, y)),
+        let point = |id| match c.value(id) {
+            Value::Point { x, y } if made && x.is_finite() && y.is_finite() => Some((x, y)),
             _ => None,
         };
+        let points = c.ids().skip(before).map(point).collect();
         // A checkpoint taken just above, with nothing moved since: the
         // rollback cannot be refused.
         let _ = c.rollback(at);
-        point
+        points
     }
 
     /// Translates the free points `ids` by `(dx, dy)` within the drag in

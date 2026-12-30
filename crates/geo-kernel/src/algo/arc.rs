@@ -598,6 +598,19 @@ pub(crate) fn value(sector: bool, a: &ArcData) -> Value {
 }
 
 impl ArcDef {
+    /// The points the part is drawn through, which GeoGebra adds to its
+    /// points on the conic; not the end of an arc around a centre, which
+    /// need not lie on it.
+    pub(crate) fn points(self) -> [Option<Id>; 5] {
+        let [p, q, r] = match self {
+            Self::Circle { start, .. } => [Some(start), None, None],
+            Self::Circum { a, b, c, .. } => [Some(a), Some(b), Some(c)],
+            Self::Semicircle { a, b } => [Some(a), Some(b), None],
+            _ => [None; 3],
+        };
+        [p, q, r, None, None]
+    }
+
     /// Whether this makes an arc or sector, which has an [`ArcData`]
     /// record, rather than a number measured on one.
     pub(crate) fn has_record(self) -> bool {
@@ -673,7 +686,7 @@ impl ArcDef {
                 if !a.conic.defined {
                     return undefined_part();
                 }
-                let alpha = (pb.1 - pa.1).atan2(pb.0 - pa.0);
+                let alpha = libm::atan2(pb.1 - pa.1, pb.0 - pa.0);
                 a.set_parameters(true, alpha, alpha + PI, true);
             }
             ArcDef::Circum {
@@ -1355,10 +1368,12 @@ pub(crate) fn inverted_ray(ray: Value, k: &ConicData) -> ArcData {
 fn circum_circle(a: &mut ArcData, pa: (f64, f64), pb: (f64, f64), pc: (f64, f64)) {
     match a.conic.ty {
         ConicType::Circle => {
-            // `computeCircle`: start angle from MA, end angle from MC
+            // `computeCircle`: start angle from MA, end angle from MC, with
+            // the rounding of `Math.atan2`, which decides whether an end is
+            // on the part
             let [mx, my] = a.conic.midpoint;
-            let alpha = (pa.1 - my).atan2(pa.0 - mx);
-            let beta = (pc.1 - my).atan2(pc.0 - mx);
+            let alpha = libm::atan2(pa.1 - my, pa.0 - mx);
+            let beta = libm::atan2(pc.1 - my, pc.0 - mx);
             // the orientation of the triangle decides the direction
             let det = (pb.0 - pa.0) * (pc.1 - pa.1) - (pb.1 - pa.1) * (pc.0 - pa.0);
             let defined = a.conic.defined;
@@ -1391,6 +1406,10 @@ fn circum_degenerate(a: &mut ArcData, pa: (f64, f64), pb: (f64, f64), pc: (f64, 
     let length = my_length(dx, dy);
     a.conic.midpoint = [pa.0, pa.1];
     a.conic.eigenvec = [[dx / length, dy / length], [-dy / length, dx / length]];
+    // its first line, the other one is at infinity: 0 = 1
+    let (nx, ny) = (-dy / length, dx / length);
+    let nz = -(pa.0 * nx + pa.1 * ny);
+    a.conic.matrix = [0.0, 0.0, nz, 0.0, nx / 2.0, ny / 2.0];
     a.line_points = Some([pa, pc]);
     let (x, y, z) = join(pa, pc);
     let lambda = affine_ratio(pa, pc, pb);

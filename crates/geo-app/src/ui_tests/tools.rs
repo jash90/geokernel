@@ -11,7 +11,7 @@ const TOOL_SCENE: &str = "A = (-6, -3)\nB = (-2, -3)\nC = (-4, 1)\nf = Line(A, B
 #[test]
 fn every_tool_works_with_real_clicks() {
     let (a, b, c) = ((-6.0, -3.0), (-2.0, -3.0), (-4.0, 1.0));
-    let (f, k, u, empty) = ((0.0, -3.0), (4.0, 0.0), (-5.0, 3.5), (0.0, 2.0));
+    let (f, k, u, empty) = ((1.0, -3.0), (2.0, -2.0), (-5.0, 3.5), (0.0, 2.0));
     let plan = |tool: Tool| -> Vec<(f64, f64)> {
         match tool {
             Tool::Point | Tool::PointOnObject | Tool::ComplexNumber => vec![empty],
@@ -52,9 +52,9 @@ fn every_tool_works_with_real_clicks() {
     // The first output of each tool: label, kind and definition.
     let expected = |tool: Tool| -> (&str, Kind, &str) {
         match tool {
-            Tool::Point => ("F", Kind::Point, "(0, 2)"),
+            Tool::Point => ("F", Kind::Point, "Point(yAxis)"),
             Tool::PointOnObject => ("F", Kind::Point, "Point(yAxis)"),
-            Tool::ComplexNumber => ("z_{1}", Kind::Point, "$point(0, 2)"),
+            Tool::ComplexNumber => ("z_{1}", Kind::Point, "Point(yAxis)"),
             Tool::RigidPolygon => ("t1", Kind::Polygon, "RigidPolygon(A, B, C)"),
             Tool::SegmentFixed => ("g", Kind::Segment, "Segment(A, 2)"),
             Tool::AngleFixed => ("α", Kind::Angle, "Angle(A, C, 0.7853981633974483)"),
@@ -362,8 +362,8 @@ fn the_direct_tools_act_on_one_click() {
 
 #[test]
 fn new_curve_tools_group_free_points_and_result_in_one_step() {
-    let a = (-4.0, 0.0);
-    let b = (2.0, 0.0);
+    let a = (-4.0, -1.0);
+    let b = (2.0, -1.0);
     let c = (1.0, 3.0);
     let d = (-2.0, -2.0);
     let e = (4.0, 3.0);
@@ -464,14 +464,14 @@ fn compasses_copies_radii_and_can_reuse_a_radius_point_as_center() {
 
 #[test]
 fn parabola_creates_a_free_focus_in_either_order() {
-    for clicks in [[(0.0, 2.0), (0.0, -2.0)], [(0.0, -2.0), (0.0, 2.0)]] {
+    for clicks in [[(1.0, 2.0), (1.0, -2.0)], [(1.0, -2.0), (1.0, 2.0)]] {
         let mut h = harness("A=(-4,-2)\nB=(4,-2)\nf=Line(A,B)");
         h.state_mut().select_tool(Tool::Parabola);
         click(&mut h, world(clicks[0].0, clicks[0].1));
         assert_eq!(h.state().wb.undo_depth(), (0, 0));
         click(&mut h, world(clicks[1].0, clicks[1].1));
         assert_eq!(h.state().wb.definition("c"), Some("Parabola(C, f)"));
-        assert_eq!(h.state().wb.definition("C"), Some("(0, 2)"));
+        assert_eq!(h.state().wb.definition("C"), Some("(1, 2)"));
         assert_eq!(h.state().wb.undo_depth(), (1, 0));
         undo(&mut h);
         assert_eq!(labels(&h), ["A", "B", "f"]);
@@ -528,7 +528,7 @@ fn vector_polygon_copies_an_existing_polygon_with_its_own_anchor() {
     let mut h = harness("A=(-3,0)\nB=(0,3)\nC=(3,0)\nt1=Polygon(A,B,C)");
     let before = labels(&h);
     h.state_mut().select_tool(Tool::VectorPolygon);
-    click(&mut h, world(0.0, 1.0));
+    click(&mut h, world(1.0, 1.0));
     assert_eq!(h.state().wb.definition("t2"), Some("Polygon(D, E, F)"));
     let c = h.state().wb.construction();
     let a = c.value(c.id("A").unwrap());
@@ -546,14 +546,14 @@ fn move_picks_nearby_outlines_and_the_filled_sector() {
             "A=(-2,0)\nB=(2,0)\nC=(0,3)\nc=Ellipse(A,B,C)",
             "c",
             (-13.0_f64.sqrt(), 0.0),
-            (0.0, 1.0),
+            (0.5, 1.0),
             false,
         ),
         (
             "A=(-3,0)\nB=(3,0)\nc=Semicircle(A,B)",
             "c",
             (0.0, 3.0),
-            (0.0, -3.0),
+            (0.5, -3.0),
             false,
         ),
         (
@@ -605,7 +605,7 @@ fn intersect_picks_a_conic_and_line_and_makes_both_intersections_atomically() {
     let mut h =
         harness("A=(-2,0)\nB=(2,0)\nC=(0,3)\nc=Ellipse(A,B,C)\nD=(-6,1)\nE=(6,1)\nf=Line(D,E)");
     h.state_mut().select_tool(Tool::Intersect);
-    click(&mut h, world(13.0_f64.sqrt(), 0.0));
+    click(&mut h, world(2.5, 3.0 * (1.0 - 6.25 / 13.0_f64).sqrt()));
     assert_eq!(h.state().wb.undo_depth(), (0, 0));
     click(&mut h, world(0.0, 1.0));
     assert_eq!(h.state().wb.definition("F"), Some("Intersect(f, c, 1)"));
@@ -654,13 +654,13 @@ fn compasses_matches_the_reference_construction_lists() {
     for (scene, clicks, expected, circle) in [
         (
             "A=(2,-2)\nB=(0,0)",
-            vec![(2.0, -2.0), (0.0, 0.0), (3.0, 0.0)],
+            vec![(2.0, -2.0), (0.0, 0.0), (3.0, 1.0)],
             vec!["A", "B", "C", "c"],
             "c",
         ),
         (
             "A=(2,-2)\nB=(0,0)\nc=Circle(A,B)",
-            vec![(4.0, -4.0), (3.0, 0.0)],
+            vec![(4.0, -4.0), (3.0, 1.0)],
             vec!["A", "B", "c", "C", "d"],
             "d",
         ),
@@ -683,7 +683,7 @@ fn compasses_matches_the_reference_construction_lists() {
         let Value::Circle { cx, cy, r } = c.value(c.id(circle).unwrap()) else {
             panic!("missing circle")
         };
-        assert_eq!((cx, cy), (3.0, 0.0));
+        assert_eq!((cx, cy), (3.0, 1.0));
         assert!((r - 8.0_f64.sqrt()).abs() < 1e-9);
         assert_eq!(wb.undo_depth(), (1, 0));
     }
@@ -691,14 +691,14 @@ fn compasses_matches_the_reference_construction_lists() {
 
 #[test]
 fn polyline_deselects_non_closing_vertices() {
-    let a = (-2.0, 0.0);
-    let b = (0.0, 0.0);
-    let c = (0.0, -3.0);
+    let a = (-2.0, 1.0);
+    let b = (1.0, 1.0);
+    let c = (1.0, -3.0);
     for (clicks, selected) in [
         (vec![a, b, a], vec!["B"]),
         (vec![a, b, c, b], vec!["A", "C"]),
     ] {
-        let mut h = harness("A=(-2,0)\nB=(0,0)\nC=(0,-3)");
+        let mut h = harness("A=(-2,1)\nB=(1,1)\nC=(1,-3)");
         h.state_mut().select_tool(Tool::Polyline);
         for (x, y) in clicks {
             click(&mut h, world(x, y));
@@ -824,7 +824,7 @@ fn vector_polygon_can_copy_a_polygon_during_vertex_selection() {
     let before = labels(&h);
     h.state_mut().select_tool(Tool::VectorPolygon);
     click(&mut h, world(-3.0, -3.0));
-    click(&mut h, world(0.0, 1.0));
+    click(&mut h, world(1.0, 1.0));
     assert_eq!(h.state().wb.definition("t2"), Some("Polygon(E, F, G)"));
     assert!(h.state().tool.picks().is_empty());
     assert_eq!(h.state().wb.undo_depth(), (1, 0));
